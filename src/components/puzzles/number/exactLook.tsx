@@ -5,7 +5,7 @@
  */
 import type { CSSProperties, ReactNode } from "react";
 
-import { span, type FinishClock } from "@/components/puzzles/number/looks";
+import { span, useFinishClock } from "@/components/puzzles/number/looks";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { lineLength, scoreLength } from "@/components/puzzles/number/boxText";
 import type { Operator, TargetStep } from "@/lib/duel/types";
@@ -123,11 +123,14 @@ export const lineFont = (text: string, most: number, room: number): number => Ma
 /* -------------------------------------------------------------------------- */
 
 /** The brass frame and its glass; `gold` 0 to 1 is how far the glass has turned. */
-export function TargetPlate({ spot, font, target, par, done, total, gold = 0, gap = null }: {
+export function TargetPlate({ spot, font, target, par, done, total, gold: landed = 0, closest = null }: {
   spot: Spot; font: number; target: number; par: number | null; done: number; total: number; gold?: number;
   /** The loss: the closest number and how far the gap has drawn (0 to 1). */
-  gap?: { closest: number; p: number } | null;
+  closest?: number | null;
 }) {
+  const clock = useFinishClock("target", "both", 0.4);
+  const gold = clock?.outcome.result === "win" ? Math.max(0, Math.min(1, (clock.p - 0.3) / 0.1)) : landed;
+  const gap = clock && closest !== null ? { closest, p: Math.max(0, (clock.p - 0.05) / 0.3) } : null;
   const size = Math.min(font, (spot.w - 150) / (String(target).length * 0.62));
   const both = gap ? Math.min(font * 0.74, (spot.w - 48 - 100) / ((String(target).length + String(gap.closest).length) * 0.64)) : 0;
   const away = gap ? gap.closest - target : 0;
@@ -204,7 +207,7 @@ const LONG_RAYS = rayLines(true);
 const homeOf = (s: Spot): Spot => ({ x: s.x + 2, y: s.y + 4, w: s.w - 4, h: s.h - 3 });
 
 function Star({ x, y, r, o }: { x: number; y: number; r: number; o: number }) {
-  if (o <= 0) return null;
+
   return (
     <g opacity={o}>
       <circle cx={x} cy={y} r={r * 1.8} fill="url(#nex-glow)" opacity={0.6} />
@@ -222,8 +225,8 @@ const Glow = () => (
 );
 
 /** The win, over the board: the used keys leap to the plate, strike it, ring it, and land face up. */
-export function ExactWin({ clock, scene, keys, values, text }: { clock: FinishClock; scene: ExactScene; keys: readonly number[]; values: readonly number[]; text: string }) {
-  const p = clock.p;
+export function ExactWin({ scene, keys, values, text }: { scene: ExactScene; keys: readonly number[]; values: readonly number[]; text: string }) {
+  const p = useFinishClock("target")?.p ?? 1;
   const used = [...keys].sort((a, b) => (a % 3) - (b % 3) || a - b);
   const strike = p <= 0.3 ? 0 : p < 0.38 ? (p - 0.3) / 0.08 : Math.max(0, 1 - (p - 0.44) / 0.14);
   const rung = Math.max(0, Math.min(1, (p - 0.32) / 0.2));
@@ -243,8 +246,8 @@ export function ExactWin({ clock, scene, keys, values, text }: { clock: FinishCl
       ))}
       <svg className="nl-layer" width={scene.width} height={scene.height} aria-hidden="true">
         <Glow />
-        {strike > 0 ? <ellipse cx={cx} cy={cy + 6} rx={150} ry={62} fill="url(#nex-flash)" opacity={strike * 0.5} /> : null}
-        {strike > 0 ? used.map((key, i) => {
+        <ellipse cx={cx} cy={cy + 6} rx={150} ry={62} fill="url(#nex-flash)" opacity={strike * 0.5} />
+        {used.map((key, i) => {
           const at = leap(0.4, i, used.length, scene.keys[key]!, scene);
           const x = at.x + at.w / 2;
           return (
@@ -257,12 +260,12 @@ export function ExactWin({ clock, scene, keys, values, text }: { clock: FinishCl
               </g>
             </g>
           );
-        }) : null}
-        {rung > 0 && rung < 1 ? [0, 1, 2].map((i) => {
+        })}
+        {[0, 1, 2].map((i) => {
           const g = Math.max(0, rung - i * 0.24) * 1.2;
-          return g > 0 ? <ellipse key={i} cx={cx} cy={cy} rx={98 + g * 112} ry={50 + g * 48} fill="none" stroke="#fff4b4" strokeWidth={1.5 + i * 0.5} pathLength={100} strokeDasharray="20 9 17 8 15 12 19 0" opacity={Math.min(1, (1 - rung) * 2.6)} style={{ filter: "drop-shadow(0 0 3px #ffd860)" }} /> : null;
-        }) : null}
-        {bars > 0 ? <g opacity={bars}><rect x={cx - 161} y={low + 2} width={322} height={16} fill="#ffe27c" opacity={0.55} style={{ filter: "blur(5px)" }} />{[2.5, 8.5, 14.5].map((dy) => <line key={dy} x1={cx - 161} x2={cx + 161} y1={low + dy} y2={low + dy} stroke="#ffd877" strokeWidth={2} />)}</g> : null}
+          return <ellipse key={i} cx={cx} cy={cy} rx={98 + g * 112} ry={50 + g * 48} fill="none" stroke="#fff4b4" strokeWidth={1.5 + i * 0.5} pathLength={100} strokeDasharray="20 9 17 8 15 12 19 0" opacity={g > 0 && rung < 1 ? Math.min(1, (1 - rung) * 2.6) : 0} style={{ filter: "drop-shadow(0 0 3px #ffd860)" }} />;
+        })}
+        <g opacity={bars}><rect x={cx - 161} y={low + 2} width={322} height={16} fill="#ffe27c" opacity={0.55} style={{ filter: "blur(5px)" }} />{[2.5, 8.5, 14.5].map((dy) => <line key={dy} x1={cx - 161} x2={cx + 161} y1={low + dy} y2={low + dy} stroke="#ffd877" strokeWidth={2} />)}</g>
       </svg>
       {used.map((key, i) => {
         const home = scene.keys[key]!;
@@ -293,8 +296,8 @@ export function ExactWin({ clock, scene, keys, values, text }: { clock: FinishCl
 }
 
 /** The loss, over the board: the light runs along the used keys and stops, a cool reflection crosses, and the light goes. */
-export function ExactLoss({ clock, scene, keys, near }: { near: boolean; clock: FinishClock; scene: ExactScene; keys: readonly number[] }) {
-  const p = clock.p;
+export function ExactLoss({ scene, keys, near }: { near: boolean; scene: ExactScene; keys: readonly number[] }) {
+  const p = useFinishClock("target")?.p ?? 1;
   const [top, foot] = [[0, 1, 2], [3, 4, 5]].map((row) => row.filter((k) => keys.includes(k)));
   const run = span(p, 0.08, 0.5);
   // A close run catches a second reflection and leaves its route lit.

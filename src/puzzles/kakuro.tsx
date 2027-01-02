@@ -339,7 +339,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   });
 
   const { ref: arena, size: scene } = useSceneSize<HTMLDivElement>();
-  const clock = useFinishClock("kakuro");
+  const clock = useFinishClock("kakuro", "loss");
 
   // kakuroRev 4 (kakuroSupply.ts): a used-up digit never goes in; its key shows where the player's own copies are.
   const [shownDigit, setShownDigit] = useState<number | null>(null);

@@ -3,14 +3,14 @@
  * a dark board that fills the screen, square on the 5x5. Drawing only: kakuro.tsx keeps every rule, entry and answer. Every
  * stamp plays on this board; the intro example keeps its own.
  */
-import { memo, useMemo, type CSSProperties, type ReactNode } from "react";
+import { memo, useCallback, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { lineLength, scoreLength } from "@/components/puzzles/number/boxText";
 import { kakuroRunBroken, kakuroRuns, kakuroRunState } from "@/lib/duel/kakuro";
 import type { KakuroPuzzleData } from "@/lib/duel/types";
 import { squareBoard } from "@/lib/gameFrame/placement";
-import { span, type FinishClock } from "./looks";
+import { span, useWinPaint, type FinishClock } from "./looks";
 import "@/polish-number/looks-kakuro.css";
 
 export type KakuroTone = "entry" | "wrong" | "missing" | "missed" | "given";
@@ -99,12 +99,43 @@ export function KakuroLookBoard({
   const lost = clock !== null && !won;
   const p = clock?.p ?? 0;
   const lastGap = lost && board.white.filter((cell) => !values[cell]).length === 1 && !states.includes("bad");
-  const impact = won ? Math.sin(Math.PI * span(p, 0.87, 0.94)) : 0;
+  const grid = useRef<HTMLDivElement>(null);
+  const last = moves?.last;
+  // Keep the clue blocks, notes and all resting tiles mounted. Only write a
+  // tile while its own wave is passing. No geometry reads during motion.
+  useWinPaint("kakuro", useCallback(() => {
+    const root = grid.current;
+    if (!won || !root) return;
+    const tiles = Array.from(root.querySelectorAll<HTMLElement>(".nkk-tile"), (node) => {
+      const cell = Number(node.parentElement?.dataset["kakuroCell"]);
+      return { node, row: Math.floor(cell / size), col: cell % size, final: cell === last, resting: false };
+    });
+    return (progress) => {
+      root.style.setProperty("--gold", String(span(progress, 0.3, 0.45)));
+      root.style.setProperty("--lift", String(span(progress, 0, 0.12)));
+      for (const entry of tiles) {
+        const { node, row, col, final } = entry;
+        const tile = winTile(progress, row, col, rows, size, final);
+        const impact = final ? Math.sin(Math.PI * span(progress, 0.87, 0.94)) : 0;
+        const resting = tile.up === 0 && impact < 0.001 && tile.gold === 1;
+        if (resting && entry.resting) continue;
+        entry.resting = resting;
+        node.toggleAttribute("data-up", tile.up > 0.04);
+        node.style.setProperty("--g", String(tile.gold));
+        node.style.setProperty("--up", String(tile.up));
+        node.style.transformOrigin = impact > 0.001 ? "bottom" : "";
+        node.style.transform = impact > 0.001
+          ? `scale(${1 + impact * 0.06}, ${1 - impact * 0.11})`
+          : tile.up > 0.01 ? `translateY(${-17 * tile.up}%) rotate(${tile.turn}deg) scale(${tile.scale})` : "";
+      }
+    };
+  }, [won, size, rows, last, board]));
   const sum = (i: number, value: number, down: boolean) => (
     <b className={`nkk-sum${down ? " nkk-down" : ""}`} data-state={states[i] === "bad" ? "bad" : states[i] === "done" || lit.has(i) ? "lit" : undefined} data-tapped={tappedRun === i ? "" : undefined} data-kakuro-run={i}>{value}</b>
   );
   return (
     <div
+      ref={grid}
       className="kakuro-board nkk-board"
       data-kakuro-signed=""
       data-finish={clock?.outcome.result}
@@ -151,7 +182,6 @@ export function KakuroLookBoard({
         const bad = !tones && mine.some((i) => states[i] === "bad");
         const done = !tones && mine.some((i) => states[i] === "done");
         const state = lost ? (value ? (done ? "done" : "held") : "gap") : cell === selected && !clock ? "selected" : bad ? "bad" : !clock && mine.some((i) => lit.has(i)) ? "lit" : undefined;
-        const tile = won ? winTile(p, row, col, rows, size, cell === moves?.last) : null;
         const open = lost && value ? mine.filter((i) => states[i] !== "done") : [];
         return (
           <button
@@ -170,11 +200,10 @@ export function KakuroLookBoard({
           >
             <span
               className="nkk-tile"
-              data-up={tile && tile.up > 0.04 ? "" : undefined}
               style={lastGap && !value ? {
                 outline: "2px solid var(--jz-gold)", outlineOffset: -3,
                 transform: `scale(${1 - 0.1 * Math.sin(Math.PI * span(p, 0.26, 0.7))})`,
-              } : tile ? ({ "--g": tile.gold, "--up": tile.up, ...(cell === moves?.last && impact > 0.001 ? { transform: `scale(${1 + impact * 0.06}, ${1 - impact * 0.11})`, transformOrigin: "bottom" } : tile.up > 0.01 ? { transform: `translateY(${(-7 * tile.up).toFixed(1)}%) rotate(${tile.turn.toFixed(2)}deg) scale(${tile.scale.toFixed(3)})` } : {}) } as CSSProperties & { "--g": number; "--up": number }) : undefined}
+              } : undefined}
             >
               {tone === "wrong" && corrections?.[cell] ? (
                 <span className="flex items-center gap-1" style={{ fontSize: "max(12px, calc(var(--cw) * 0.44))" }}>
@@ -235,12 +264,30 @@ const TileFlash = memo(function TileFlash({ cell, x, y, cw, ch, spring }: {
 
 /** The light round the tiles that are up, drawn over the board in its own box: long fine rays from each and a star at its corner. */
 export function KakuroSparks({ board, clock, last, style }: { board: Board; clock: FinishClock | null; last: number | null; style: { left: number; top: number; width: number; height: number } }) {
-  if (clock?.outcome.result !== "win" || clock.p >= 0.96) return null;
+  const svg = useRef<SVGSVGElement>(null);
   const rows = board.rows ?? board.size;
+  useWinPaint("kakuro", useCallback(() => {
+    if (!svg.current) return;
+    const lights = Array.from(svg.current.querySelectorAll<SVGGElement>("[data-flash]"), (node) => {
+      const cell = Number(node.dataset["flash"]);
+      return { node, row: Math.floor(cell / board.size), col: cell % board.size, final: cell === last };
+    });
+    return (p) => {
+      for (const { node, row, col, final } of lights) {
+        const { up } = winTile(p, row, col, rows, board.size, final);
+        node.style.opacity = up < 0.3 ? "0" : String(up);
+        if (final) {
+          node.children[0]?.setAttribute("visibility", p > 0.68 ? "hidden" : "visible");
+          node.children[1]?.setAttribute("visibility", p > 0.68 ? "visible" : "hidden");
+        }
+      }
+    };
+  }, [board, last, rows]));
+  if (clock?.outcome.result !== "win") return null;
   const cw = (style.width - 10) / board.size;
   const ch = (style.height - 10) / rows;
   return (
-    <svg className="nkk-sparks" viewBox={`0 0 ${style.width} ${style.height}`} style={style} aria-hidden="true">
+    <svg ref={svg} className="nkk-sparks" viewBox={`0 0 ${style.width} ${style.height}`} style={style} aria-hidden="true">
       <defs>
         <radialGradient id="nkk-glow"><stop offset="0" stopColor="#ffe96a" stopOpacity="0" /><stop offset="0.42" stopColor="#ffe96a" stopOpacity="0.06" /><stop offset="0.62" stopColor="#ffe05a" stopOpacity="0.24" /><stop offset="1" stopColor="#ffd84a" stopOpacity="0" /></radialGradient>
         <radialGradient id="nkk-star"><stop offset="0" stopColor="#fffef0" stopOpacity="0.95" /><stop offset="0.35" stopColor="#ffeb80" stopOpacity="0.4" /><stop offset="1" stopColor="#ffe060" stopOpacity="0" /></radialGradient>
@@ -248,14 +295,12 @@ export function KakuroSparks({ board, clock, last, style }: { board: Board; cloc
       {board.white.map((cell) => {
         const row = Math.floor(cell / board.size);
         const col = cell % board.size;
-        const { up } = winTile(clock.p, row, col, rows, board.size, cell === last);
-        if (up < 0.3) return null;
         const x = 5 + (col + 0.5) * cw;
         const y = 5 + (row + 0.42) * ch;
-        const spring = cell === last && clock.p > 0.68;
         return (
-          <g key={cell} opacity={up}>
-            <TileFlash cell={cell} x={x} y={y} cw={cw} ch={ch} spring={spring} />
+          <g key={cell} data-flash={cell} opacity={0}>
+            <g><TileFlash cell={cell} x={x} y={y} cw={cw} ch={ch} spring={false} /></g>
+            {cell === last ? <g><TileFlash cell={cell} x={x} y={y} cw={cw} ch={ch} spring /></g> : null}
           </g>
         );
       })}

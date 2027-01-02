@@ -42,7 +42,8 @@ import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { EXACT_PAR_BONUS, closestExactResult, exactFewestRoute, exactParOf } from "@/lib/duel/numberRedesign";
 import { EXACT_ROUNDS_PAR, exactRoundsDealt } from "@/lib/duel/exactParRounds";
 import { parPoints } from "@/lib/duel/standard/shape";
-import { inIntroDemo, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
+import { useRoundEnd } from "@/lib/roundEnd/moment";
+import { inIntroDemo, useSceneSize } from "@/components/puzzles/number/looks";
 import { ExactBox, exactScene, expressions, ExactLoss, ExactWin, keyFont, lineFont, place, RevealPlates, signFace, TargetPlate, waiting } from "@/components/puzzles/number/exactLook";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { exactLine } from "@/components/puzzles/number/resultLines";
@@ -430,7 +431,7 @@ function TargetStage({
   const solving = useSolveFx(flight !== null, "target.solve", 1150);
   // The signed December look: today's rounds. Older rounds and the recorded intro demo keep the layout they were made on.
   const signed = exactRoundsDealt(puzzle) && !inIntroDemo(stateKey);
-  const clock = useFinishClock("target");
+  const clock = useRoundEnd("target");
   const { ref: sceneRef, size: sceneSize } = useSceneSize<HTMLDivElement>();
 
   const steps = history.map((h) => h.step);
@@ -677,8 +678,7 @@ function TargetStage({
           <NoInstructions />
           <div className="nex-col" style={{ left: scene.left, width: scene.width }}>
             <TargetPlate spot={scene.plate} font={scene.font.target} target={target} par={par} done={roundIndex ?? 0} total={total}
-              gold={won ? Math.max(0, Math.min(1, (clock.p - 0.3) / 0.1)) : landed ? 1 : 0}
-              gap={lost && closest !== null ? { closest, p: clock.p < 0.05 ? 0 : (clock.p - 0.05) / 0.3 } : null} />
+              gold={landed ? 1 : 0} closest={lost ? closest : null} />
             <p className="sr-only" role="status">{`Moves ${steps.length}${par !== null ? `, par ${par}` : ""}${closest !== null && away ? `, ${away} ${closest > target ? "over" : "to go"}` : ""}`}</p>
             {won ? null : (
               <p key={shake} aria-label="Your steps" className={`nex-line${shake ? " nl-refused" : ""}`} style={{ top: scene.line, ...(showValues ? { right: "auto", width: valuesFrom } : {}), fontSize: lineFont(text, showValues && text.length > 10 ? scene.font.line - 4 : scene.font.line, room) }}>{text}</p>
@@ -722,8 +722,8 @@ function TargetStage({
                 <PlayButton tone="blue" data-puzzle-label="" className="press nex-word" disabled={isLockedNow || (history.length === 0 && selectedId === null)} onClick={reset} style={{ ...place(scene.clear), fontSize: scene.font.word }}><span className="nex-face">Clear</span></PlayButton>
               </PlayActions>
             </div>
-            {won && clock && winner ? <ExactWin clock={clock} scene={scene} keys={winner.keys} values={startTiles} text={winner.text} /> : null}
-            {lost && clock ? <ExactLoss near={closest !== null && Math.abs(closest - target) <= 2} clock={clock} scene={scene} keys={nearest?.keys ?? []} /> : null}
+            {won && clock && winner ? <ExactWin scene={scene} keys={winner.keys} values={startTiles} text={winner.text} /> : null}
+            {lost && clock ? <ExactLoss near={closest !== null && Math.abs(closest - target) <= 2} scene={scene} keys={nearest?.keys ?? []} /> : null}
           </div>
         </div>
       </div>

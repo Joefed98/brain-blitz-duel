@@ -999,7 +999,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
     this.host.setCamera(v.cam);
     this.host.render(size.width, size.height, this.ratio);
     if (v.rush) this.streak(ctx, v.rush, size);
-    foot3d(ctx, this.host.renderer?.domElement, size);
+    foot3d(ctx, this.host.renderer?.domElement, size, v.holdFoot);
   }
 
   protected readonly smear = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");

@@ -302,6 +302,7 @@ export function paintVertigoEdge(ctx: Ctx, s: VgState, size: CanvasSize, p: numb
   // Nor a wider stretch just before it: the eye stands over that one (a gap's own road is the one it rolled off).
   const from = tiles ? sim(q.s1) : lip - 4;
   paintWorld(v, gateOf(v), from, lip + 30, (z) => (!z.route || z.route === q.route) && !(gap && z === q) && !(z !== prev && (tiles || z.hw > (prev ?? q).hw * 1.1) && z.s2 <= q.s1));
+  v.holdFoot = p >= 0.9;
   const night = ease(part(p, 0.34, 0.74)) * 0.68;
   const glow = ease(part(p, 0.12, 0.34));
   const reach = open ? Math.min(wide, hw + 0.3) : 0;

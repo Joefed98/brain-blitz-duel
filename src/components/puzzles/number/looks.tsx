@@ -59,22 +59,23 @@ export interface FinishClock {
 }
 
 /** The finish as it stands now, or null while the round is played. Draws only while the finish is moving. */
-export function useFinishClock(type: string): FinishClock | null {
+export function useFinishClock(type: string, animate: "both" | "loss" = "both", until = 1): FinishClock | null {
   const moment = useRoundEnd(type);
+  const moving = moment?.phase === "finish" && !moment.still && (animate === "both" || moment.outcome.result === "loss");
   const [p, setP] = useState(0);
   useEffect(() => {
-    if (!moment || moment.phase !== "finish") return;
+    if (!moment || !moving) return;
     let frame = 0;
     const draw = () => {
       const now = roundEndProgress(moment, performance.now());
       setP(now);
-      if (now < 1) frame = arenaFrame(draw, 5000);
+      if (now < until) frame = arenaFrame(draw, 5000);
     };
     draw();
     return () => cancelArenaFrame(draw, frame);
-  }, [moment]);
+  }, [moment, moving, until]);
   if (!moment) return null;
-  return { outcome: moment.outcome, p: moment.phase === "finish" ? (moment.still ? 1 : p) : 1 };
+  return { outcome: moment.outcome, p: moving ? p : 1 };
 }
 
 /** 0 to 1 as `p` runs from `from` to `to`, eased out. */
@@ -89,3 +90,25 @@ export function span(p: number, from: number, to: number): number {
  * recorded on today's screen and plays on it.
  */
 export const inIntroDemo = (stateKey: string | undefined): boolean => stateKey?.startsWith("intro-demo-") === true && !stateKey.startsWith("intro-demo-staged-");
+
+/**
+ * A fixed drawing with moving attributes. Mount its settled pose once and
+ * update only the lit pieces on the existing arena clock. No React state or
+ * layout reads in the frame loop. A resized drawing resumes at its current age.
+ */
+export function useWinPaint(type: string, prepare: () => ((p: number) => void) | undefined) {
+  const moment = useRoundEnd(type);
+  useBeforePaint(() => {
+    if (moment?.outcome.result !== "win") return;
+    const paint = prepare();
+    if (!paint) return;
+    let frame = 0;
+    const draw = () => {
+      const p = moment.phase === "finish" ? roundEndProgress(moment, performance.now()) : 1;
+      paint(p);
+      if (p < 1) frame = arenaFrame(draw, 5000);
+    };
+    draw();
+    return () => cancelArenaFrame(draw, frame);
+  }, [moment, prepare]);
+}
