@@ -57,6 +57,7 @@ section.game{border-top:1px solid var(--line);padding:clamp(28px,4vw,56px) max(5
 .verdict{font-size:19px;line-height:1.4;font-weight:600;max-width:60ch}.meta{color:var(--ink3);font-size:14px}
 .marks{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 14px;color:var(--ink2)}.marks b{color:var(--ink);font-size:20px;margin-left:5px}.marks .ov b{font-size:30px;line-height:1}.marks .bad b{color:var(--red)}.marks .top b{color:var(--gold)}
 figure{margin:18px 0 22px;max-width:760px}.lv{display:grid;grid-template-columns:62px minmax(0,1fr) 148px;gap:12px;align-items:center;font-size:14px;margin-bottom:7px}.track{position:relative;height:14px;background:var(--surface);border-radius:7px}.track i,.track u{position:absolute;top:0;height:14px;border-radius:7px}.track u{width:3px;top:-3px;height:20px;background:var(--red);margin-left:-1px}i.beginner{background:#7d8cc4}i.good{background:var(--cyan)}i.master{background:var(--gold)}b.b{color:#a3b0e0}b.g{color:var(--cyan)}b.m{color:var(--gold)}b.r{color:var(--red)}.nums{font-variant-numeric:tabular-nums}figcaption{color:var(--ink3);font-size:14px;margin-top:10px}
+p,li,td{overflow-wrap:anywhere}
 @media(max-width:760px){#t th:last-child,#t td:last-child{display:none}section.game .in{grid-template-columns:minmax(0,1fr)}.shot{position:static;max-width:240px}.lv{grid-template-columns:52px minmax(0,1fr);row-gap:2px}.nums{grid-column:2}}
 </style></head><body>
 <header class="band"><div class="in"><h1>${esc(title!.replace(/^# /, ""))}</h1>${block(rest.join("\n").split("\n## ")[0]!)}
