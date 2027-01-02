@@ -8,6 +8,7 @@
  */
 import { useMemo, useRef, type PointerEvent } from "react";
 
+import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ActionStill } from "@/components/puzzles/ActionStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { RunEndPicture } from "@/components/puzzles/RunEndPicture";
@@ -116,7 +117,12 @@ function AllrounderStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
       discrete
       discreteTick={(state): PointerPayload | null => hand.tick(state)}
       pointer={() => null}
-      overlay={locked ? null : <Thumb thumb={hand} />}
+      overlay={
+        <>
+          {locked ? null : <Thumb thumb={hand} />}
+          <ActionEdge />
+        </>
+      }
       keys={(kind, key, _send, state) => hand.key(kind, key, state)}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}

@@ -5,7 +5,7 @@
  */
 import { captainJoints, type P3 as J3 } from "@/lib/three/captainPose";
 import type { CameraMatrices } from "@/lib/three/projection";
-import { asStill, drawRounderHud, ROUNDER_WIN, rounderEnd } from "./allrounder.hud";
+import { asStill, drawRounderHud, ROUNDER_WIN, rounderEnd, rounderStrip } from "./allrounder.hud";
 import { ROUNDER_FX } from "./allrounderFx";
 import { withArcadeFx } from "./arcadeFx.renderer";
 import { AR_H, AR_HAMMER, AR_HIGH, AR_LONG, AR_SPRINT, AR_VAULT, AR_W, rounderGameFor, type ArState } from "./allrounder";
@@ -454,11 +454,9 @@ function burst(pen: Pen, p: ArPicture): void {
   }
 }
 
-export function drawRounder(ctx: Ctx, s: ArState, size: CanvasSize): void {
-  const { t, won } = rounderEnd(s);
-  const p = arPicture(s, t, won);
+/** The meeting itself, without a word on it. */
+function world(ctx: Ctx, size: CanvasSize, p: ArPicture, t: number): void {
   const pen = new Pen(ctx, arCamera(p.shot, size));
-  ctx.save();
   place(ctx, pen, size, p);
   kit(pen, p, false);
   // His shadow.
@@ -474,11 +472,23 @@ export function drawRounder(ctx: Ctx, s: ArState, size: CanvasSize): void {
   burst(pen, p);
   if (p.mood < 0) {
     ctx.fillStyle = `rgba(2,4,14,${(0.55 * clamp(t * 2)).toFixed(2)})`; // design-lint-ignore: arcade art (the lights go down)
-    ctx.fillRect(0, 0, size.width, size.height);
+    ctx.fillRect(0, 0, size.width, size.height * 1.5);
   } else if (p.mood > 0) {
     ctx.fillStyle = `rgba(255,190,80,${(0.14 * clamp(t * 2)).toFixed(3)})`; // design-lint-ignore: arcade art (the winner's light)
-    ctx.fillRect(0, 0, size.width, size.height);
+    ctx.fillRect(0, 0, size.width, size.height * 1.5);
   }
+}
+
+export function drawRounder(ctx: Ctx, s: ArState, size: CanvasSize): void {
+  const { t, won } = rounderEnd(s);
+  const p = arPicture(s, t, won);
+  ctx.save();
+  world(ctx, size, p, t);
+  rounderStrip(ctx, s, size, p, (strip) => {
+    const k = strip.canvas.width / size.width;
+    strip.setTransform(k, 0, 0, k, 0, -size.height * k);
+    world(strip, size, p, t);
+  });
   drawRounderHud(ctx, s, size, p);
   ctx.restore();
 }

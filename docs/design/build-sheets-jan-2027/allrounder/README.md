@@ -13,7 +13,7 @@ same moment of the real game, played in the app. `check-lines.md`: every old and
 4. **The line in the box** names your best event ("Best event: sprint, 9.99 s"). The drawing said "Best meeting, up 9". The box is not told a player's best.
 5. **The line under the total** is the vault's height ("6.20 m in the pole vault"). The drawing said "your best yet" or "Bar down at 5.80 m".
 6. **Long jump's run-up** has gold stretches with arrows where holding pays. The drawing had plain gold and blue bars.
-7. **Sprint payoff** is nearer and lower, with confetti and the finish overhead.
+7. **Sprint payoff** is nearer and lower, with confetti and, at 390×844, the finish overhead. The High jump's cleared bar is seen from its other side.
 8. **Hammer.** The ring at the thumb sits a little higher and its gold moves with the deal. The second line says "Pulling hard", not the wind, which the hammer does not use.
    After the release the camera goes with the ball to where it lands.
 9. **Vault.** Three tries, not two. The pole stays gold over the bar; the drawing turned it cyan. The plant is seen from further back.
@@ -22,11 +22,7 @@ same moment of the real game, played in the app. `check-lines.md`: every old and
     had no such moment.
 12. **The header** is the app's own of today: a green ring and icon, and the ring runs with the clock.
 
-## Only at 390×844
-
-13. A 16 px dark band under the picture, the app's own space above a phone's home bar. The drawings ran to the edge.
-
 ## Only at 375×667
 
-14. Nothing was drawn at this size. The same cameras show less sky, so the bar at the end of a won meeting is above the screen, and the finish sign and the video board
+13. Nothing was drawn at this size. The same cameras show less sky, so the bar at the end of a won meeting is above the screen, and the finish sign and the video board
     sit behind the row of events. Nothing the thumb aims at moves or is cut.

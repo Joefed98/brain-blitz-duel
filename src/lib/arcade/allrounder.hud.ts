@@ -2,6 +2,7 @@
  * All-Rounder's words and thumb (docs/arcade-standard/allrounder.md "The picture"): the five chips, the figure, the verb, the thumb's own
  * control and each event's result, over the 3D meeting and the flat one alike. Only reads the sim.
  */
+import { actionEdges } from "./actionFoot.renderer";
 import type { CanvasSize } from "./engine";
 import {
   AR_DO, AR_EV, AR_H, AR_HAMMER, AR_HAND, AR_HIGH, AR_HJ_FLY, AR_HJ_RUN, AR_HM_X, AR_HM_Y, AR_LJ_HIGH, AR_LONG, AR_OPEN, AR_PH, AR_PV_BEND, AR_PV_LOCK, AR_PV_PLANT, AR_SPRINT, AR_VAULT, AR_W,
@@ -425,10 +426,7 @@ export function drawRounderHud(ctx: Ctx, s: ArState, size: CanvasSize, p: ArPict
     hint(ctx, ev, verb(s));
     moment(ctx, s);
   } else if (p.mode === "lead") {
-    const first = s.ph === AR_PH.open;
-    const k0 = first ? s.k : s.k - (AR_HAND - 66);
-    const left = (first ? AR_OPEN : AR_HAND) - s.k;
-    const a = smooth(0, 9, k0) * smooth(0, 9, left);
+    const a = footDark(s, p);
     foot(ctx, 220, a);
     ctx.globalAlpha = a;
     say(ctx, NAMES[ev]!, W / 2, 522, { size: 46, weight: 900, wide: true, align: "center", shadow: 14, max: 360 });
@@ -439,8 +437,7 @@ export function drawRounderHud(ctx: Ctx, s: ArState, size: CanvasSize, p: ArPict
   } else if (p.mode === "payoff") {
     const r = result(s);
     const k0 = s.ph === AR_PH.show ? s.k : 99;
-    const out = s.ph === AR_PH.hand ? smooth(0, 8, AR_HAND - 66 - s.k) : 1;
-    const a = smooth(2, 10, k0) * out;
+    const a = footDark(s, p);
     foot(ctx, 200, a);
     ctx.globalAlpha = a;
     const grow = 1 + 0.16 * (1 - smooth(2, 14, k0));
@@ -450,7 +447,7 @@ export function drawRounderHud(ctx: Ctx, s: ArState, size: CanvasSize, p: ArPict
     say(ctx, r.line, 0, 32, { size: 18, weight: 700, align: "center", shadow: 10, max: 340, wide: true });
     ctx.globalAlpha = 1;
   } else {
-    const a = smooth(0.15, 0.6, t);
+    const a = footDark(s, p);
     foot(ctx, 240, a);
     ctx.globalAlpha = a;
     const total = Math.round(rounderScore(s) * smooth(0.15, 1.15, t));
@@ -461,11 +458,46 @@ export function drawRounderHud(ctx: Ctx, s: ArState, size: CanvasSize, p: ArPict
   }
   ctx.restore();
 }
+/** How far in the big words at the foot are, and the dark under them (0 to 1). */
+function footDark(s: ArState, p: ArPicture): number {
+  if (p.mode === "play") return 0;
+  if (p.mode === "lead") {
+    const first = s.ph === AR_PH.open;
+    return smooth(0, 9, first ? s.k : s.k - (AR_HAND - 66)) * smooth(0, 9, (first ? AR_OPEN : AR_HAND) - s.k);
+  }
+  if (p.mode === "payoff") return smooth(2, 10, s.ph === AR_PH.show ? s.k : 99) * (s.ph === AR_PH.hand ? smooth(0, 8, AR_HAND - 66 - s.k) : 1);
+  return smooth(0.15, 0.6, rounderEnd(s).t);
+}
+/**
+ * The strip between the play canvas and the screen's end (ActionEdge), when there is one: `scene` lays the ground that runs on into
+ * it, `gap` being its height in the stage's own px; the dark under the big words, or the thumb's own marks, go on over that.
+ */
+export function rounderStrip(ctx: Ctx, s: ArState, size: CanvasSize, p: ArPicture, scene: (strip: Ctx, gap: number) => void): void {
+  const strip = ctx.canvas ? actionEdges.get(ctx.canvas) : undefined;
+  if (!strip?.canvas.width) return;
+  const { width, height } = strip.canvas;
+  strip.save();
+  strip.setTransform(1, 0, 0, 1, 0, 0);
+  scene(strip, (height * size.width) / width);
+  strip.setTransform(1, 0, 0, 1, 0, 0);
+  const a = footDark(s, p);
+  if (a > 0) {
+    strip.fillStyle = `rgba(4,7,18,${(FOOT_DARK * a).toFixed(3)})`; // design-lint-ignore: arcade HUD art
+    strip.fillRect(0, 0, width, height);
+  } else {
+    // A thumb mark low on the stage isn't cut at its edge.
+    const k = width / size.width;
+    strip.setTransform(k, 0, 0, k, 0, -size.height * k);
+    drawRounderHud(strip, s, size, p);
+  }
+  strip.restore();
+}
+const FOOT_DARK = 0.78;
 /** A dark foot under big words. */
 function foot(c: Ctx, h: number, a: number): void {
   const g = c.createLinearGradient(0, AR_H - h, 0, AR_H);
   g.addColorStop(0, "rgba(4,7,18,0)"); // design-lint-ignore: arcade HUD art
-  g.addColorStop(1, `rgba(4,7,18,${(0.78 * a).toFixed(3)})`); // design-lint-ignore: arcade HUD art
+  g.addColorStop(1, `rgba(4,7,18,${(FOOT_DARK * a).toFixed(3)})`); // design-lint-ignore: arcade HUD art
   c.fillStyle = g;
   c.fillRect(-400, AR_H - h, AR_W + 800, h + 2);
 }

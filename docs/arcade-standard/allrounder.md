@@ -33,6 +33,7 @@ same. Keys: Space taps and holds (sprint, long jump) and lets the hammer go; the
 ball, the pole and the camera. The 3D view (`src/lib/three/games/allrounder3d.ts`, with `allrounderStadium.ts` and `allrounderKit.ts`) and the flat
 one (`allrounder.renderer.ts`: reduced motion, Battery saver, a slow phone, no WebGL) both draw from it, and the words and controls over either are
 `allrounder.hud.ts`. Every camera is fitted from the foot of the screen up, so a taller phone shows more sky and nothing the thumb aims at moves.
+The ground is drawn on into the strip under the play canvas (`ActionEdge`, `rounderStrip`), so no black band shows at the screen's end.
 The stadium is built in code; the only picture file is the scoreboard's steel (`public/sports/allrounder/board.webp`). He is the gold Captain for
 everyone for now.
 

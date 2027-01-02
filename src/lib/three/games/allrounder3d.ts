@@ -6,13 +6,13 @@
 import { Fog, Group, HemisphereLight, PointLight, type Vector3 } from "three";
 import { AR_HAMMER, AR_SPRINT, AR_VAULT, type ArState } from "@/lib/arcade/allrounder";
 import { arCamera, arPicture, TALL, type ArPicture } from "@/lib/arcade/allrounder.picture";
-import { drawRounderHud, rounderEnd } from "@/lib/arcade/allrounder.hud";
+import { drawRounderHud, rounderEnd, rounderStrip } from "@/lib/arcade/allrounder.hud";
 import { ROUNDER_FX } from "@/lib/arcade/allrounderFx";
 import { arcadeFx } from "@/lib/arcade/arcadeFx.renderer";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 import { type Captain3D, loadCaptain } from "../captain3d";
-import { createHost, type ThreeHost } from "../host";
+import { applyToThreeCamera, createHost, type ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
 import type { ThreeView, ThreeViewModule } from "../view";
 import { at, stadium, type Stadium } from "./allrounderStadium";
@@ -92,8 +92,25 @@ class MeetingView implements ThreeView<ArState> {
     this.shade.scale.setScalar(1 + up * 0.5);
     this.shade.material.opacity = 0.5 / (1 + up * 2);
 
-    this.host.setCamera(arCamera(p.shot, size));
+    const cam = arCamera(p.shot, size);
+    const gl = this.host.renderer;
+    // The ground under the stage first: the same picture moved up by the strip's height, its foot alone, copied out before the stage's own.
+    rounderStrip(ctx, s as ArState, size, p, (strip, gap) => {
+      const proj = cam.proj.slice(), up = (2 * gap) / size.height;
+      for (let c = 0; c < 16; c += 4) proj[c + 1]! += up * proj[c + 3]!;
+      applyToThreeCamera(this.host.camera, { ...cam, proj });
+      gl.setScissor(0, 0, size.width, gap);
+      gl.setScissorTest(true);
+      gl.render(this.host.scene, this.host.camera);
+      gl.setScissorTest(false);
+      const from = gl.domElement, h = (gap * from.height) / size.height;
+      strip.drawImage(from, 0, from.height - h, from.width, h, 0, 0, strip.canvas.width, strip.canvas.height);
+      // His shadow is thrown once a frame.
+      gl.shadowMap.autoUpdate = false;
+    });
+    this.host.setCamera(cam);
     this.host.render(size.width, size.height, this.ratio);
+    gl.shadowMap.autoUpdate = true;
     arcadeFx(ctx, ROUNDER_FX, s as ArState, () => drawRounderHud(ctx, s as ArState, size, p), size);
   }
   private readonly goldC = this.hemi.color.clone().set("#ffbe55"); // design-lint-ignore: 3D game art (light)
