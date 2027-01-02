@@ -15,6 +15,7 @@
  * The face is drawn at the boss's sim position with the sim's ring widths, the hoop at its centre and radius, every
  * arrow's tip on its sim point (in flight and in the face) (CLAUDE.md rule 3).
  */
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
   FP_ARROWS, FP_BOSS_HALF, FP_CH, FP_D, FP_DONE, FP_DRAW, FP_DRAW_MAX, FP_FACE_R, FP_FLY, FP_FULL, FP_HOOP_R, FP_HOOP_Z, BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS,
@@ -566,7 +567,7 @@ function drawHoop(ctx: CanvasRenderingContext2D, cam: CameraMatrices, hoop: { x:
   ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
   ctx.stroke();
   ctx.shadowColor = "rgba(255,210,90,0.95)";
-  ctx.shadowBlur = glow ? 18 : 10;
+  ctx.shadowBlur = arcadeReducedEffects() ? 0 : glow ? 18 : 10;
   ctx.strokeStyle = glow ? "#ffe08a" : FP_GOLD;
   ctx.lineWidth = w;
   ctx.stroke();

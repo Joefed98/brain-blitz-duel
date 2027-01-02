@@ -957,7 +957,7 @@ function chargeTube(c: Ctx, L: Look, t: number, still: boolean): void {
       c.fillRect(mx, my, 2, 2);
     }
     c.globalAlpha = 1;
-    if (!still || k > 0.05) {
+    if (!lite && (!still || k > 0.05)) {
       const f = Math.floor(t * 16);
       for (let j = 0; j < 2; j++) bolt(c, gx + 4, ft + 12 + j * 22, gx + gw - 4, ft + 18 + j * 22, 8, 7, f * 7 + j, 1.3, "rgba(255,248,220,.55)", "rgba(255,226,154,.8)");
     }

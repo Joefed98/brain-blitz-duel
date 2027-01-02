@@ -204,7 +204,7 @@ function bolt(c: Ctx, s: ObState, at: Look, dead: number): void {
   const r = litRand(Math.trunc(at.t / 3) + 11);
   if (pts.length > 3) {
     lit(c, () => {
-      tailLight(c, pts, 24, dead ? "#77736a" : "#ffb300", dead ? 0.7 * live : 0.95, at.low);
+      if (!at.low) tailLight(c, pts, 24, dead ? "#77736a" : "#ffb300", dead ? 0.7 * live : 0.95, at.low);
       tailLight(c, pts, 11, dead ? "#b5b0a2" : "#fff07a", dead ? live : 1, at.low);
       if (dead || at.low) return;
       // Loose lightning along it, further out the older it is.
