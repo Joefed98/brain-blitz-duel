@@ -212,7 +212,7 @@ function rocks(ctx: Ctx, v: StView, z: number): void {
   ctx.globalAlpha = 1;
 }
 
-function road(ctx: Ctx, v: StView, z: number): void {
+function road(ctx: Ctx, v: StView, z: number, lean: boolean): void {
   const plate = actionImage("stampede/road");
   const hy = stHorizon(v);
   // The ground slides under a camera that moves across: a shear about the horizon.
@@ -244,7 +244,7 @@ function road(ctx: Ctx, v: StView, z: number): void {
     const near = stPoint(v, -15.6, Math.max(-30, y0));
     const far = stPoint(v, -15.6, Math.min(ST_FAR + 14, y0 + slab));
     const fog = clamp01(1.15 - y0 / ST_FAR);
-    if (near.y < 0 && far.y < 0) continue;
+    if ((near.y < 0 && far.y < 0) || (lean && (far.y > v.H || near.y - far.y < 2))) continue;
     for (let i = (j & 1) as number; i < 4; i += 2) {
       const x0 = -15.7 + i * 7.85;
       const a = stPoint(v, x0, Math.max(-30, y0));
@@ -763,8 +763,9 @@ function picture(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, 
   const sheet = actionImage("stampede/crew");
   const z = s.z / P / 10;
   backdrop(ctx, v, red);
-  road(ctx, v, z);
-  if (!slowPaint(ctx)) {
+  const lean = slowPaint(ctx);
+  road(ctx, v, z, lean);
+  if (!lean) {
     litter(ctx, v, z);
     haze(ctx, v, red);
     rocks(ctx, v, z);
@@ -801,7 +802,7 @@ function picture(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, 
       ctx.beginPath();
       ctx.ellipse(p.x, p.y, 0.95 * p.u, 0.52 * p.u, 0, 0, Math.PI * 2);
       ctx.stroke();
-      actionGlow(ctx, p.x, p.y, 1.9 * p.u, GREEN, 0.35);
+      if (!lean) actionGlow(ctx, p.x, p.y, 1.9 * p.u, GREEN, 0.35);
       shade(ctx, [p]);
       person(ctx, sheet, WAIT, p.x, p.y, p.u);
       if (row.v > 1 && y < 40) say(ctx, `+${row.v}`, p.x, p.y - 2.9 * p.u, Math.max(10, 0.95 * p.u), "#d6ffe6", "center", 800);
@@ -849,7 +850,7 @@ function picture(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, 
     } else drawMen(ctx, v, runners({ ...s, n: stPast(s.n) }), s.tick, sheet);
     if (!reducedMotion() && (s.climb || end)) slam(ctx, v, cx, s.climb ? s.climb / 34 : t / 0.6);
   } else if (s.n > 0) {
-    if (!reducedMotion()) dust(ctx, v, squad, stWide(s.n, s.f) / 10, s.n, s.tick);
+    if (!lean && !reducedMotion()) dust(ctx, v, squad, stWide(s.n, s.f) / 10, s.n, s.tick);
     drawMen(ctx, v, runners(s), s.tick, sheet);
     // The line again, faint over them, so the split still shows in a thick crowd.
     if (nextGate >= 0 && !s.ended) {

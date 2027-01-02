@@ -421,7 +421,7 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
 
   /* The sky and the far hills, a strip at a time round the picture. */
   const sky = CUT["sky"]!, f = sky[6]!, dir = (az: number, e: number) => project(cam, [eye[0] + Math.sin(az) * 1000, eye[1] + Math.tan(e) * 1000, eye[2] - Math.cos(az) * 1000]);
-  const horizon = dir(cam0, 0).y, full = Math.PI * 2, step = o.coarse ? 0.2 : 0.1, upA = sky[5]! / f, downA = (sky[3]! - sky[5]!) / f;
+  const horizon = dir(cam0, 0).y, full = Math.PI * 2, step = o.coarse ? 0.3 : 0.1, upA = sky[5]! / f, downA = (sky[3]! - sky[5]!) / f;
   g.fillStyle = T(L.out[0], 9e9);
   g.fillRect(0, 0, W, H);
   g.imageSmoothingQuality = "low";
@@ -472,7 +472,7 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
       }
       a = b;
     }
-    const z = o.coarse ? 2 : 1;
+    const z = o.coarse ? 3 : 1;
     for (const [to, by] of [[here + 70 / z, z], [here + 150, 2 * z], [here + 330, 4 * z]] as const) for (; k < to; k += by) rows.push(rowAt(k));
   }
   /** How high on the screen the road already reaches: what lies lower is behind a crest. */
@@ -673,7 +673,7 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
     const own = ((Math.floor(ch % lapChunks) % lapChunks) + lapChunks) % lapChunks, k = Math.floor(own), shift = ch * CHUNK - k * CHUNK;
     if (place === 1) for (const s of stacksOf(course, k)) stand(s.i + shift, (r) => stackOf(r, s));
     else treesOf(course, k).forEach((t, n) => {
-      if (o.coarse && (n % 4 || t.i + shift > here + 80)) return;
+      if (o.coarse && (n % 6 || t.i + shift > here + 64)) return;
       if (t.i + shift > here + 120 && n % 3) return;
       stand(t.i + shift, (r) => upright(r, t.x, CUT[`tree${t.kind}`]!, t.h, (n & 2) > 0));
     });

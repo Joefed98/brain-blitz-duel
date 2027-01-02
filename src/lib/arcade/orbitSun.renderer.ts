@@ -444,7 +444,7 @@ function paintFarRings(v: Scene, ring: (i: number) => { a: number; pulse: number
     const { rgb } = worldOf(s.planets[i]!, i), coarse = v.lite ? 3 : 8, a = Math.round(Math.min(1.25, r.a * v.dim) * coarse) / coarse, w = v.lite ? 1.4 : Math.round((Math.max(0.7, (1.1 + mid.d * 0.0022) * mid.s) + 0.4) * 3) / 3, key = `${rgb}/${a}/${w}`;
     let run = runs.get(key);
     if (!run) runs.set(key, (run = { a, rgb, w, path: new Path2D() }));
-    const pts = ringPath(p), step = v.lite && px < 10 ? 8 : px > 22 ? 2 : 4;
+    const pts = ringPath(p), step = v.lite ? (px < 10 ? 8 : 4) : px > 22 ? 2 : 4;
     for (let k = 0; k < PATH; k += step) {
       const q = lens.at(p.x / FP + pts[k * 2]!, p.y / FP + pts[k * 2 + 1]!);
       if (k) run.path.lineTo(q.x, q.y);
@@ -507,6 +507,7 @@ function globe(v: Scene, key: string, world: World, i: number, at: Spot, r: numb
 
 /** The river from world to world: a slow run of lit dust, warmer the nearer the sun. */
 function paintRiver(v: Scene, i: number): void {
+  if (v.lite && i > v.s.cur + 1) return;
   const strip = riverStrip();
   if (!strip) return;
   const { ctx, s, lens } = v, a = s.planets[i]!, b = s.planets[i + 1]!, p0 = s.planets[Math.max(0, i - 1)]!, p3 = s.planets[Math.min(ORBIT_TOTAL, i + 2)]!;
@@ -573,7 +574,7 @@ export function paintBelt(v: Scene, i: number): void {
   const start = from + cut, span = ORBIT_BELT_SPAN - 2 * cut;
   const mid = v.lens.at(p.x / FP, p.y / FP);
   if (mid.s < 0.12) return;
-  if (mid.s < (v.lite ? 0.5 : 0.28)) return paintFarBelt(v, p, start, span);
+  if (mid.s < (v.lite ? 0.75 : 0.28)) return paintFarBelt(v, p, start, span);
   const n = mid.s > 0.42 ? 34 : 18;
   for (let k = 0; k <= n; k++) {
     const o = orbitBeltOffset(p, (start + Math.trunc((span * k) / n)) & 65535), h = hash(p.x ^ p.y, k * 7 + 1), big = k % 4 === 0 ? 3.5 : 2.2 + h * 1.1;
@@ -583,11 +584,16 @@ export function paintBelt(v: Scene, i: number): void {
 /** A belt too far off to tell one rock's face from another's: the same rocks, each a chip of one shape with its lit side. */
 function paintFarBelt(v: Scene, p: Planet, start: number, span: number): void {
   const { ctx, lens } = v, n = 18;
+  // The lit face and the base use the very same projected rock.
+  const rocks = Array.from({ length: n + 1 }, (_, k) => {
+    const offset = orbitBeltOffset(p, (start + Math.trunc((span * k) / n)) & 65535);
+    return lens.at((p.x + offset.u) / FP, (p.y + offset.v) / FP);
+  });
   for (const [fill, up, wide] of [["#4A3A30", 0, 1], ["#A08A74", 0.35, 0.6]] as const) {
     ctx.fillStyle = fill;
     ctx.beginPath();
     for (let k = 0; k <= n; k++) {
-      const o = orbitBeltOffset(p, (start + Math.trunc((span * k) / n)) & 65535), at = lens.at((p.x + o.u) / FP, (p.y + o.v) / FP), r = (k % 4 ? 2.4 : 3.3) * at.s * wide, y = at.y - r * up;
+      const at = rocks[k]!, r = (k % 4 ? 2.4 : 3.3) * at.s * wide, y = at.y - r * up;
       ctx.moveTo(at.x - r, y);
       ctx.lineTo(at.x - r * 0.2, y - r);
       ctx.lineTo(at.x + r, y - r * 0.2);
