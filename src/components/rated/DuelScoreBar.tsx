@@ -92,7 +92,7 @@ export function DuelBarView({ me, them, names = ["You", "Opponent"], mine, their
   const seconds = gap && (gap.seconds < 0.05 ? "Level" : `${gap.seconds.toFixed(1)} s ${gap.side === "them" ? "behind" : "ahead"}`);
   return (
     <div className="dsb" data-duel-bar="" data-frame-score data-rated-score={hidden ? "hidden" : "live"} style={style}>
-      <div className="dsb-top">
+      <div className="dsb-top" data-one-line="">
         <div className="dsb-side" data-score-row="me">
           <PlayerDisc player={{ kind: "card", name: me?.username ?? names[0], look: me?.look ?? NO_LOOK }} size={28} />
           <div>
@@ -140,7 +140,7 @@ export function DuelBarView({ me, them, names = ["You", "Opponent"], mine, their
       </div>
       <div className="dsb-slot" data-event-slot={shown ? shown.who : "empty"}>
         {shown ? (
-          <div key={shown.id} className="dsb-event" data-who={shown.who}>
+          <div key={shown.id} className="dsb-event" data-who={shown.who} data-one-line="">
             <Icon of={shown.icon} />
             <FitText className="dsb-words">
               <b>{shown.word}</b>
