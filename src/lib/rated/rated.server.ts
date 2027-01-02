@@ -144,8 +144,9 @@ import { cooldownLine } from "./rules";
 import { ratingsReady, toRatingsResult, type RatedSettlement, type SettledPlayer } from "./ratingsAdapter.server";
 import { scoreTimeline } from "./timeline.server";
 import { liveDark } from "@/lib/live/finalRound";
-import { ghostTrack } from "./ghostTrack.server";
+import { runTracks } from "./ghostTrack.server";
 import { recordedGhostPart, type StoredGhostTrack } from "./recordedGhost";
+import { rivalFromGhost, rivalPart, type StoredRivalTrack } from "./rivalTrack";
 import { gradeFlagged } from "./practiceDeals.server";
 import { repeatsSeen, seenContent, unseenRounds } from "./seenContent.server";
 import { isRatedRoom, matchOfRoom } from "./ratedRoom.server";
@@ -240,6 +241,8 @@ interface StoredRecordedGame extends RecordedGame {
   extra?: Record<string, unknown> | null;
   /** A course game's position track (stage 3 PR 4, ghostTrack.server.ts): the recorded run's ghost. Absent for other games. */
   ghost?: StoredGhostTrack;
+  /** A ranked race's whole run (2 Jan 2027, rivalTrack.ts): what its ghost plays. Absent for other games and older matches. */
+  run?: StoredRivalTrack;
 }
 
 interface StoredRecorded {
@@ -347,10 +350,10 @@ async function fairRecordedGames(games: readonly StoredRecordedGame[], rounds: r
   });
 }
 
-function withGhost(round: SourceRound, withTimeline: boolean): { ghost?: StoredGhostTrack } {
+function withGhost(round: SourceRound, withTimeline: boolean): { ghost?: StoredGhostTrack; run?: StoredRivalTrack } {
   if (!withTimeline || !round.answer || round.flagged) return {};
-  const track = ghostTrack(round.puzzle, round.answer);
-  return track ? { ghost: track } : {};
+  const tracks = runTracks(round.puzzle, round.answer);
+  return { ...(tracks?.ghost ? { ghost: tracks.ghost } : {}), ...(tracks?.run ? { run: tracks.run } : {}) };
 }
 
 /* ------------------------------------------------------------------ status and the queue */
@@ -1188,6 +1191,32 @@ export interface OpponentGhost {
   round: number;
   /** The recorded run's positions up to a little ahead of now, never into the hidden final 20 %. */
   track: StoredGhostTrack;
+}
+
+/** A ranked race's recorded run in one piece (2 Jan 2027, rivalTrack.ts). */
+export interface OpponentRun {
+  round: number;
+  run: StoredRivalTrack;
+}
+
+/**
+ * The recorded opponent's run for the ranked race on now, as far as the hidden final 20 % and never past it, so that their ghost
+ * is there when the race starts and moves with every frame. The same limits as opponentGhost below: their players only, never the
+ * match's last game; and never a game not yet reached (from its title on). Null when there is nothing to show.
+ */
+export async function opponentRun(client: Db, userId: string, matchId: string): Promise<OpponentRun | null> {
+  const found = await participantMatch(client, matchId, userId);
+  if (!found) return null;
+  const { match, room } = found;
+  if (match.kind !== "recorded" || !["round_title", "intro", "puzzle"].includes(room.phase)) return null;
+  const round = room.current_round;
+  if (liveDark(round, room.round_count)) return null;
+  const puzzles = Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[]) : [];
+  const puzzle = puzzles[round - 1];
+  const game = storedRecorded(match)?.games[round - 1];
+  if (!puzzle || !game || game.type !== puzzle.type) return null;
+  const run = game.run ?? rivalFromGhost(game.type, game.ghost);
+  return run ? { round, run: rivalPart(run, puzzleTimeLimitMs(puzzle)) } : null;
 }
 
 /**

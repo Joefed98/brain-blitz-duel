@@ -9,6 +9,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { hover as rivalRead } from "@/lib/live/rival/reads";
 import type { ArcadeGame, ArcadeInputEvent } from "@/lib/arcade/engine";
 import { hoverSkimCheckpoint, HK_BOTH, HK_CHECKPOINT_INTERVAL, HK_INPUT, HK_LEFT, HK_RIGHT, HK_WORLD_H, HK_WORLD_W, type HoverSkimState } from "@/lib/arcade/hoverSkim";
 import { drawHoverSkim, hoverSkimArtGame, hoverSkimFill } from "@/lib/arcade/hoverSkim.renderer";
@@ -118,6 +119,7 @@ export function HoverSkimStage({ data, stage }: { data: HoverPuzzleData; stage: 
   return (
     <ArcadeCanvasStage
       diagKey="hover"
+      rival={rivalRead}
       label={`${gameDisplayName("hover")}: hold the left or right of the screen for that engine, both to climb`}
       background="#000000"
       fitWorld

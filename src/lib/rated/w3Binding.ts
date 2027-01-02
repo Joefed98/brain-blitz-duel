@@ -493,8 +493,12 @@ export async function bindW3(): Promise<RatedBackend> {
 
     async opponentGhost(matchId) {
       const r = await rated.ratedGhostFn({ data: { matchId } }).catch(() => null);
-      if (!r || busy(r)) return null;
+      if (!r || busy(r) || !("track" in r)) return null;
       return { round: r.round, track: r.track };
+    },
+    async opponentRun(matchId) {
+      const r = await rated.ratedGhostFn({ data: { matchId, whole: true } }).catch(() => null);
+      return !r || busy(r) || !("run" in r) ? null : { round: r.round, run: r.run };
     },
 
     async progress(matchId, round, score) {

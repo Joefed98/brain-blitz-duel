@@ -60,8 +60,9 @@ import {
   type SvrView,
 } from "@/lib/arcade/swerveRace.renderer";
 import { svrLiveView } from "@/lib/arcade/swerveRace.live";
-import { isSvrState, type SvrState } from "@/lib/arcade/swerveRace";
+import { isSvrState, SVR_RUN_TICKS, type SvrState } from "@/lib/arcade/swerveRace";
 import { createHost } from "../host";
+import { RivalGhost3d } from "../rivalGhost3d";
 import type { ThreeView, ThreeViewModule } from "../view";
 
 const FOG = "#2A1466"; // design-lint-ignore: 3D game art
@@ -592,6 +593,11 @@ export const threeView: ThreeViewModule<SvrState> = {
 
     const { ship, flames, cores, halos } = buildShip(dot);
     scene.add(ship);
+    /* The opponent in a ranked race: a ship of its own, in their colour. */
+    const ghost = new RivalGhost3d(host, () => {
+      const { ship: root } = buildShip(dot);
+      return { root, model: root };
+    });
 
     /* Dust streams along the course it is really on; two ribbons keep the path its wings have flown. */
     const R = stream(3),
@@ -765,6 +771,16 @@ export const threeView: ThreeViewModule<SvrState> = {
         ship.rotateZ(3.6 * a * w);
       }
       ship.visible = !(s.holdT > 0 && q.hitAge < 0.05);
+      ghost.see((o, g) => {
+        o.position.copy(v3([g.gx / 256, g.gy / 256, (g.gz ?? 0) / 256]));
+        const way = v3(g.vel ?? [0, 0, 0]);
+        if (way.length() > 256) {
+          const on = way.normalize(), side = new Vector3().crossVectors(roof, on).normalize();
+          basis.makeBasis(side, new Vector3().crossVectors(on, side), on);
+          o.quaternion.setFromRotationMatrix(basis);
+        }
+        return s.done || s.tick >= SVR_RUN_TICKS ? 0 : clamp((o.position.distanceTo(shipAt) - 2) / 6);
+      });
       const beat = 0.94 + 0.06 * Math.sin(now * 0.09),
         long = q.flame * (2.5 + 4 * q.boost + 1.9 * q.burn) * beat,
         fat = 0.9 + 0.35 * q.boost + 0.2 * q.burn;
