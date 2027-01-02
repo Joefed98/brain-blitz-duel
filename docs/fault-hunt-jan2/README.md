@@ -170,7 +170,7 @@ forage-play, forage-verdict, forage-clock, wordhunt-levels, depth-wordhunt, roun
 swapword-levels, interlock-play, tilegrid-levels, tile-grid-word-count. Number: number-pyramid, number-pyramid-partial, number-overhaul-equation-pyramid,
 number-levels-equation-pyramid, number-overhaul-checkout-kakuro, number-levels-checkout-kakuro, number-overhaul-measure-numline,
 number-levels-measure-numline, number-ballpark-bulls, number-redesign. Attention: attention-demos, -levels, -pattern, -play, -redesign and -rework. Pattern:
-pattern-attention-speed-review-fixes, tessellate-joins, pattern-redesign-blockparty, -flow, -gravity, -iceslide, -laser and -push, pattern-overhaul-blockparty,
+pattern-attention-speed-review-fixes, tessellate-joins, pattern-redesign-blockparty, -flow, -gravity, -gravity-browser, -iceslide, -laser and -push, pattern-overhaul-blockparty,
 -blockparty-levels, -unblock, -unblock-levels, -flow, -flow-levels, -gravity, -gravity-levels, -iceslide, -iceslide-levels, -laser, -laser-levels, -push and -push-levels, push-plate, rings5, tiles-rings, gridlock-joint,
 blueprint, blueprint-kept, blueprint-checked, chroma-lanes, gravity4, iceslide-portals, laser, laser-log, laser-tower-maze, lightbender-glass,
 nonogram-pair-flood, push-walk, skid-save, topsy-line, topsy-switch, tubes-safe-bomb. Logic: logic-1-steps, -agreed-b-legacy, -art, -current, -deadline, -demos,
