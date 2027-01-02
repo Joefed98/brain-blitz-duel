@@ -294,6 +294,7 @@ export function svrSee(view: SvrView, state: SvrState, now: number): SvrShown {
     );
   const eye = add(add(add(mid, ahead, -(20.5 + view.pull)), up0, 6.1), right0, jolt),
     look = add(add(mid, ahead, 32), up0, 2.4);
+  const course = svrCourse(s.seed, s.level, s.svr);
   // The race is over: through the ring it flies on and away while the camera falls back; out of time the engine dies and it coasts.
   if (s.done || s.tick >= SVR_RUN_TICKS) {
     if (!view.still && view.at > state.tick - 1.2) view.over += dt / 1000;
@@ -310,11 +311,11 @@ export function svrSee(view: SvrView, state: SvrState, now: number): SvrShown {
     on(p, go);
     on(eye, cam);
     on(look, cam);
-    if (!s.done) view.flame = ease(view.flame, 0, s.far >= 0.9 * svrCourse(s.seed, s.level).len ? 210 : 90);
+    if (!s.done) view.flame = ease(view.flame, 0, s.far >= 0.9 * course.len ? 210 : 90);
   }
   view.shown = {
     s,
-    course: svrCourse(s.seed, s.level, s.svr),
+    course,
     at: view.at,
     p,
     n,

@@ -139,9 +139,9 @@ function canvasMarks(type: string, stage: Element, marks: Element[]) {
   if (type === "maze") {
     const grid = stage.querySelector<HTMLElement>("[data-maze-board]");
     if (!grid) return;
-    const cols = Number(grid.dataset.cols),
-      rows = Number(grid.dataset.rows);
-    const head = Number(grid.parentElement?.dataset.mazeHead);
+    const cols = Number(grid.dataset["cols"]),
+      rows = Number(grid.dataset["rows"]);
+    const head = Number(grid.parentElement?.dataset["mazeHead"]);
     mark(
       grid,
       (100 * ((head % cols) + 0.5)) / cols,
@@ -154,7 +154,7 @@ function canvasMarks(type: string, stage: Element, marks: Element[]) {
     const canvas = stage.querySelector<HTMLCanvasElement>("canvas[data-crate-grid]");
     const board = canvas?.parentElement;
     if (!canvas || !board) return;
-    const [cols, ox, oy, w, h] = canvas.dataset.crateGrid!.split(",").map(Number) as [
+    const [cols, ox, oy, w, h] = canvas.dataset["crateGrid"]!.split(",").map(Number) as [
       number,
       number,
       number,
@@ -162,7 +162,7 @@ function canvasMarks(type: string, stage: Element, marks: Element[]) {
       number,
     ];
     for (const crate of board.querySelectorAll<HTMLElement>("[data-push-crate]")) {
-      const cell = Number(crate.dataset.pushCrate);
+      const cell = Number(crate.dataset["pushCrate"]);
       mark(
         board,
         (100 * (ox + ((cell % cols) + 0.5) * w)) / canvas.width,
@@ -175,8 +175,8 @@ function canvasMarks(type: string, stage: Element, marks: Element[]) {
   } else if (type === "untangle") {
     const board = stage.querySelector<HTMLElement>("[data-ut-layout][data-ut-dots]");
     if (!board) return;
-    const [w, h, pad] = board.dataset.utLayout!.split(",").map(Number) as [number, number, number];
-    for (const point of board.dataset.utDots!.split(" ").slice(0, 8)) {
+    const [w, h, pad] = board.dataset["utLayout"]!.split(",").map(Number) as [number, number, number];
+    for (const point of board.dataset["utDots"]!.split(" ").slice(0, 8)) {
       const [x, y] = point.split(".").map(Number) as [number, number];
       mark(
         board,
