@@ -83,7 +83,7 @@ export const proof: GameplayProof = {
 
     // The clock, the red's turn and how long it all takes.
     const p = proof.puzzle("normal", seed);
-    ok(puzzleRunMs(p) === 70_000 && puzzleTimeLimitMs(p) === 73_000 && shownTimeLimitMs("curling") === 73_000, "the shown clock is 70 s");
+    ok(puzzleRunMs(p) === 70_000 && puzzleTimeLimitMs(p) === 73_000 && shownTimeLimitMs("curling") === 103_000, "its clock is 70 s (curlRev 10, dealt since 2 Jan 2027, shows 100 s)");
     ok(puzzleDurationMs(p) >= (CURL8_RUN_TICKS / 60) * 1000 + 3000, "the round is given as long as the longest run");
     const game = curlingGameFor(CURLING_REV, "normal");
     let least = Infinity;
