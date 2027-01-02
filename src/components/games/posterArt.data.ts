@@ -61,7 +61,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   lightup: "df499a38d5",
   mahjong: "94100424c7",
   matchup: "96700edccf",
-  maze: "b2e9c1046c",
+  maze: "d2c2b27476",
   measure: "56292eafd5",
   minesweeper: "068d7f3ce4",
   minigolf: "6fc41162af",
