@@ -50,6 +50,8 @@ export class RaceDrive implements LiveDrive {
   private at = 0;
   private lastFrame: number | null = null;
   private stageAt = -Infinity;
+  /** Frames since the stage last asked for its ticks. */
+  private unasked = 3;
   /** The largest correction let out, by key: what a check holds to a limit. */
   readonly worst: Record<string, number> = {};
   /** Ticks skipped because this screen couldn't keep up. */
@@ -82,14 +84,18 @@ export class RaceDrive implements LiveDrive {
     return now + ((tick - 0.5 - this.phone.time(now)) * 1000) / TICKS_PER_SECOND;
   }
 
-  /** The stage isn't playing (it is loading, or its run is over): the race goes on without it. Once a frame, after the stage's own. */
+  /**
+   * The stage isn't playing (it is loading, or its run is over): the race goes on without it. Once a frame. A phone whose frames are
+   * long is not that: as long as the stage asks, every tick is its own, or its player's presses would be lost with them.
+   */
   keepUp(time: number): void {
-    if (time - this.stageAt < 50) return;
+    if (++this.unasked < 3 || time - this.stageAt < 50) return;
     for (let n = this.pace(time); n > 0; n--) this.step(null);
   }
 
   ticks(time: number): number {
     this.stageAt = time;
+    this.unasked = 0;
     return this.pace(time);
   }
 
