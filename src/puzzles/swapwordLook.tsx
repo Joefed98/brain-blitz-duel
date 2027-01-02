@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, Ref } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
@@ -61,8 +62,7 @@ const PLATE = (
   <span aria-hidden="true" data-t="" className="word-plate" style={timed(0, 240)} />
 );
 
-/** The crossing words as type in their sockets. Its own box is the lattice's: every cell the same share of it. */
-export function SwapBoard({ letters, looks, lattice, lit, picked, aim, lifted, style, boardRef, onPointerDown, end, last }: {
+type BoardPaint = {
   letters: string;
   looks: readonly Look[];
   lattice: SwLattice;
@@ -78,7 +78,30 @@ export function SwapBoard({ letters, looks, lattice, lit, picked, aim, lifted, s
   end?: SceneEnd | null;
   /** The last swap made: the pair that slams home on a win. */
   last?: SwSwap | undefined;
-}) {
+};
+
+/** The crossing words as type in their sockets. Its own box is the lattice's: every cell the same share of it. */
+export function SwapBoard({ style, boardRef, onPointerDown, ...paint }: BoardPaint) {
+  const { cols, rows } = paint.lattice;
+  return (
+    <div
+      ref={boardRef}
+      data-sw-board=""
+      onPointerDown={onPointerDown}
+      className="sw-board"
+      style={{ ...style, "--sw-cols": cols, "--sw-rows": rows, "--sw-w": pct(1 / cols), "--sw-h": pct(1 / rows) } as CSSProperties}
+      aria-label={`${gameDisplayName("swapword")} board`}
+    >
+      <BoardContents {...paint} />
+    </div>
+  );
+}
+
+// Moving the ghost changes neither the lattice nor the marks. Keep the pointer
+// handler on the live wrapper so its closure always sees the current round.
+const BoardContents = memo(function BoardContents({
+  letters, looks, lattice, lit, picked, aim, lifted, end, last,
+}: Omit<BoardPaint, "style" | "boardRef" | "onPointerDown">) {
   const { cols, rows, cells, slots } = lattice;
   const geometry = swGeometry(lattice);
   const cellOf = (t: number) => ({ c: cells[t]! % cols, r: Math.floor(cells[t]! / cols) });
@@ -89,14 +112,7 @@ export function SwapBoard({ letters, looks, lattice, lit, picked, aim, lifted, s
   const from = picked !== null && picked !== undefined ? cellOf(picked) : null;
   const to = aim !== null && aim !== undefined && aim !== picked ? cellOf(aim) : null;
   return (
-    <div
-      ref={boardRef}
-      data-sw-board=""
-      onPointerDown={onPointerDown}
-      className="sw-board"
-      style={{ ...style, "--sw-cols": cols, "--sw-rows": rows, "--sw-w": pct(1 / cols), "--sw-h": pct(1 / rows) } as CSSProperties}
-      aria-label={`${gameDisplayName("swapword")} board`}
-    >
+    <>
       {cells.map((cell, t) => <span key={cell} aria-hidden="true" className="sw-socket" style={{ left: pct((cell % cols) / cols), top: pct(Math.floor(cell / cols) / rows) }} />)}
       {end?.result === "win" ? <Rings hub={hub} cols={cols} rows={rows} far={Math.max(...cells.map((_, t) => Math.hypot(cellOf(t).c - hub.c, cellOf(t).r - hub.r)))} /> : null}
       {cells.map((cell, t) => {
@@ -140,9 +156,9 @@ export function SwapBoard({ letters, looks, lattice, lit, picked, aim, lifted, s
       {end?.result === "win" ? <Burst style={timed(SLAM - 80, 1500, { left: pct((hub.c + 0.5) / cols), top: pct((hub.r + 0.5) / rows), width: 260, height: 260, zIndex: -1 })} /> : null}
       {pair ? <Trail from={cellOf(pair[0])} to={cellOf(pair[1])} cols={cols} rows={rows} /> : null}
       {end?.result === "win" ? <WinLight hub={hub} lit={cells.map((_, t) => ({ ...cellOf(t), far: Math.hypot(cellOf(t).c - hub.c, cellOf(t).r - hub.r) }))} cols={cols} rows={rows} glints={[0, slots[0]!.len + 3, cells.length - 7, cells.length - 4].map(cellOf)} /> : null}
-    </div>
+    </>
   );
-}
+});
 
 /** The trade about to be made: out of the tile in hand, over to the tile under the finger. */
 function SwapArrow({ from, to, cols, rows }: { from: { c: number; r: number }; to: { c: number; r: number }; cols: number; rows: number }) {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { solutionProgress } from "@/lib/duel/progressFigures";
 import { ArrowLeftRight } from "lucide-react";
 
@@ -362,10 +362,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
     else setSwapPair("", "");
   }, [lastSwap, slabBoard]);
 
+  const looks = useMemo<TileLook[]>(
+    () => Array.from({ length: swGeometry(lattice).tiles }, (_, t) => marks?.[t] ?? "pending"),
+    [lattice, marks],
+  );
   if (!data) return null;
   const board = replaySwapword(data.start, swaps, data.maxSwaps).board;
   const done = locked || submitted.current || result.solved || result.over || left === 0;
-  const looks: TileLook[] = Array.from({ length: swGeometry(lattice).tiles }, (_, t) => marks?.[t] ?? "pending");
   // Each colour's count, once every tile has its mark (between a swap and its reply the last counts stay).
   const counts =
     marks && marks.length === swGeometry(lattice).tiles && marks.every((m) => m !== null)
@@ -495,7 +498,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
                 />
               </div>
               {drag ? (
-                <span aria-hidden="true" className="sw-ghost word-cap" data-cap={ghostLook === 2 ? "gold" : ghostLook === 1 ? "mint" : "cream"} style={{ left: drag.x, top: drag.y, width: place.w / lattice.cols - 2.4, height: place.h / lattice.rows - 5.5, fontSize: (place.w / lattice.cols) * 0.53 }}>
+                <span aria-hidden="true" className="sw-ghost word-cap" data-cap={ghostLook === 2 ? "gold" : ghostLook === 1 ? "mint" : "cream"} style={{ left: 0, top: 0, translate: `calc(${drag.x}px - 50%) calc(${drag.y}px - 58%)`, width: place.w / lattice.cols - 2.4, height: place.h / lattice.rows - 5.5, fontSize: (place.w / lattice.cols) * 0.53 }}>
                   <span>{board[drag.tile]}</span>
                 </span>
               ) : null}

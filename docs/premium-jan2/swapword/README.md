@@ -35,3 +35,57 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 ## Frame rate follow-up
 
 Combined the enamel glint with the main gradient. Removed the extra socket gradient, ink shadow and blurred selection glow. The reduced-effects path omits the lift fade and arrow animation.
+
+## Before reusing the artwork
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build (22b27077ca). Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 41.9 → 42.1 → 44.6
+- Median — 16.7 → 16.7 → 16.7
+- 95th percentile — 150.0 → 149.9 → 150.0
+- Compared with the original, the combined build was slower in 8 of 12 pairs. Mean paired difference when the combined build ran first +1.2 ms, when it ran second +4.2 ms.
+- Compared with the frame-rate branch, the combined build was slower in 7 of 12 pairs. Mean paired difference when the combined build ran first +2.6 ms, when it ran second +2.3 ms.
+
+### 375 × 667
+
+- Mean — 37.1 → 35.1 → 41.6
+- Intervals — 1240 → 1262 → 1192
+- Original run means — 33.8, 29.3, 52.5, 37.3, 35.7, 36.3
+- Frame-rate branch run means — 29.8, 35.1, 41.8, 36.0, 33.8, 35.5
+- Combined run means — 36.8, 52.0, 33.9, 42.2, 48.2, 37.9
+
+### 390 × 844
+
+- Mean — 47.1 → 50.1 → 47.8
+- Intervals — 1147 → 1107 → 1106
+- Original run means — 50.8, 38.8, 48.3, 58.9, 37.8, 50.5
+- Frame-rate branch run means — 43.3, 46.9, 45.6, 55.0, 54.0, 56.9
+- Combined run means — 41.7, 52.7, 42.8, 70.4, 44.8, 39.0
+
+The board now reuses its lettering and sockets when the pointer moves within the same highlight. Only the loose letter translates. Pointer handling stays on the outer board.
+
+## Six orders
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build with the rendering reuse above. Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 38.9 → 43.9 → 32.8
+- Median — 16.7 → 16.7 → 16.7
+- 95th percentile — 133.3 → 150.1 → 116.7
+- Compared with the original, the combined build was slower in 3 of 12 pairs. Mean paired difference when the combined build ran first -4.3 ms, when it ran second -8.4 ms.
+- Compared with the frame-rate branch, the combined build was slower in 3 of 12 pairs. Mean paired difference when the combined build ran first -16.2 ms, when it ran second -9.9 ms.
+
+### 375 × 667
+
+- Mean — 35.1 → 35.3 → 29.0
+- Intervals — 1308 → 1262 → 1333
+- Original run means — 37.2, 30.4, 29.4, 42.1, 28.9, 44.1
+- Frame-rate branch run means — 43.1, 29.0, 26.9, 26.6, 57.7, 36.6
+- Combined run means — 27.4, 31.7, 27.4, 29.3, 25.5, 33.1
+
+### 390 × 844
+
+- Mean — 42.9 → 54.5 → 37.0
+- Intervals — 1232 → 1032 → 1215
+- Original run means — 46.6, 34.6, 45.6, 33.0, 47.4, 53.3
+- Frame-rate branch run means — 50.8, 46.6, 59.1, 42.7, 66.1, 67.9
+- Combined run means — 37.2, 39.7, 31.1, 34.9, 39.9, 39.2
