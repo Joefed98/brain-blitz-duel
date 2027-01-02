@@ -4,11 +4,11 @@
  */
 import { burstEdge, BURST_INPUT_FIRE, BURST_WORLD_W, type BurstDirection, type BurstState } from "../../../src/lib/arcade/burst";
 import { burstArtGameFor } from "../../../src/lib/arcade/burst.renderer";
-import { BURST_REV_FUSION } from "../../../src/lib/arcade/burstFusion";
+import { BURST_REV_STEPS } from "../../../src/lib/arcade/burstFusion";
 import { TICK_MS, type ArcadeInputEvent } from "../../../src/lib/arcade/engine";
 import { decodeBurstRun } from "../../../src/lib/duel/burst";
 import type { Level } from "../../../src/lib/levels/levels";
-import { readWins } from "../../burst18-deal";
+import { readWins } from "../../burst19-deal";
 import type { DriverCtx } from "../driver";
 import { again, rawOf, tickOnScreen } from "./liveDeal";
 import { playedOut } from "./play";
@@ -16,7 +16,7 @@ import type { Recipes } from "./recipe";
 
 const wins = readWins();
 const run = (seed: number, level: Level = "normal") => [...decodeBurstRun(rawOf(wins, level, seed))!.events] as ArcadeInputEvent[];
-const game = burstArtGameFor(BURST_REV_FUSION, "normal");
+const game = burstArtGameFor(BURST_REV_STEPS, "normal");
 const idle = (s: BurstState) => burstEdge(s, 0, false);
 /** Never fires: eight looks a second, 110 ticks ahead, for the way that stays clear longest. */
 const dodge = () => {
@@ -83,7 +83,7 @@ export const low: Worth = (s) => {
   return !beam || x < 80 || x > 310 ? 0 : near.reduce((n, b) => n + 1 + b.size * 0.6, 0) - cut * 2;
 };
 const mid = (level: Level, worthOf: Worth = crowd) => async (ctx: DriverCtx) => {
-  const own = burstArtGameFor(BURST_REV_FUSION, level);
+  const own = burstArtGameFor(BURST_REV_STEPS, level);
   // Its clock stays stopped there: the tool waits a second and a half before its picture.
   await ctx.page.clock.install();
   await type(ctx, (seed) => {

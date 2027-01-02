@@ -21,14 +21,14 @@ const PROOFS: Record<string, { field: string; rev: number; run: Proof }> = {
   breaker: { field: "brkRev", rev: 17, run: async (seed) => (await import("./breaker17-oracle")).breaker17Oracle(seed, "normal").raw },
   blockfall: { field: "blockfallRev", rev: 6, run: async (seed) => (await import("./blockzone6-oracle")).blockzone6OracleRun(seed, "normal").raw },
   rally: { field: "rallyRev", rev: 17, run: async (seed) => won((await import("./rally17-deal")).readWins().normal, seed) },
-  wavefront: { field: "wavRev", rev: 19, run: async (seed) => won((await import("./wavefront19-deal")).readWins().normal, seed) },
+  wavefront: { field: "wavRev", rev: 20, run: async (seed) => won((await import("./wavefront20-deal")).readWins().normal, seed) },
   cross: { field: "crossRev", rev: 19, run: async (seed) => won((await import("./cross19-deal")).readWins().normal, seed) },
   beat: {
     field: "beatRev",
-    rev: 16,
+    rev: 17,
     run: async (seed) => {
       const { playEvents, runOf } = await import("./beat-song-player");
-      return runOf(seed, "normal", playEvents(seed, "normal")).raw;
+      return runOf(seed, "normal", playEvents(seed, "normal", { rev: 17 }), 17).raw;
     },
   },
   fivehands: {

@@ -20,7 +20,7 @@ import {
   type CanvasSize,
   type InputRange,
 } from "./engine";
-import { burstFusionBandParts, burstFusionFor, burstFusionSums, BURST_REV_FUSION, type BurstFusion } from "./burstFusion";
+import { burstFusionBandParts, burstFusionFor, burstFusionRev, burstFusionSums, type BurstFusion } from "./burstFusion";
 import { stdCappedPenalty, stdFinal, stdLine, stdLivesCharged } from "./arcadeStandard";
 import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, BAND_FINISH_BONUS, type BandFields, type BandParts } from "./scoreBands";
@@ -94,9 +94,11 @@ export const BURST_RADIUS = [32, 22, 14, 8] as const;
 export const BURST_RADIUS_BIG = [38, 26, 17, 10] as const;
 /** burstRev 14 (D5, Joe, 20 Nov 2026; the polish plan's C1.8): atoms between burstRev 13's and the original table. */
 export const BURST_RADIUS_SMALL = [35, 24, 15, 9] as const;
+/** burstRev 19 (2 Jan 2027): the signed picture's atoms (`small: 2`). */
+export const BURST_RADIUS_SIGNED = [44, 32, 21, 14] as const;
 /** An atom's radius (px) on this state's revision: burstRev 14's middle table, burstRev 13's bigger atoms, or the original table. */
 export function burstRadius(state: { big?: number | undefined; small?: number | undefined; lv?: BurstLv | undefined }, size: number): number {
-  const r = (state.small ? BURST_RADIUS_SMALL : state.big ? BURST_RADIUS_BIG : BURST_RADIUS)[size] ?? 8;
+  const r = (state.small === 2 ? BURST_RADIUS_SIGNED : state.small ? BURST_RADIUS_SMALL : state.big ? BURST_RADIUS_BIG : BURST_RADIUS)[size] ?? 8;
   // A level (stage 3 of the Retro overhaul) scales the atoms (Easy's larger).
   return state.lv && state.lv.sizePct !== 100 ? Math.trunc((r * state.lv.sizePct) / 100) : r;
 }
@@ -926,7 +928,7 @@ export function burstGameFor(rev?: number | null, level?: Level | null): ArcadeG
   // burstRev 14 (D5): burstRev 13 with the middle atoms; at a level (D5, 23 Nov 2026) BURST_LEVELS_SMALL's waves, lives,
   // atom size, quick time, free misses and full lines (burstSmallLevelGame).
   // burstRev 18 (22 Dec 2026): splits and fusions (burstFusion.ts) on burstRev 17's inputs.
-  if (rev === BURST_REV_FUSION) return directionalGame(burstFusionFor(burstGame, level ?? "normal"));
+  if (burstFusionRev(rev)) return directionalGame(burstFusionFor(burstGame, level ?? "normal", rev));
   if (rev === BURST_REV_DIRECTIONAL) return directionalGame(burstGameFor(BURST_REV_RETRO, level));
   if (rev === BURST_REV_RETRO) {
     const base = burstOverchargeFor(level);
@@ -1998,12 +2000,12 @@ function burstOverchargeFor(level?: Level | null): ArcadeGame<BurstState, Arcade
 export const BURST_REV_RETRO = 16;
 export const BURST_REV_DIRECTIONAL = 17;
 export function isBurstRetro(rev?: number | null) {
-  return rev === BURST_REV_RETRO || rev === BURST_REV_DIRECTIONAL || rev === BURST_REV_FUSION;
+  return rev === BURST_REV_RETRO || rev === BURST_REV_DIRECTIONAL || burstFusionRev(rev);
 }
 
 /** Whether a stamp takes burstRev 17's hold-and-tap inputs. */
 export function burstDirectional(rev?: number | null): boolean {
-  return rev === BURST_REV_DIRECTIONAL || rev === BURST_REV_FUSION;
+  return rev === BURST_REV_DIRECTIONAL || burstFusionRev(rev);
 }
 
 export type BurstDirection = -1 | 0 | 1;

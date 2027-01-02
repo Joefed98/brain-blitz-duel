@@ -8,7 +8,7 @@ import { rallyBoxLine } from "@/components/roundEnd/retro/lines";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { RALLY_REV_PLACE } from "@/lib/arcade/rally";
-import { rallyAttackParts, RALLY_REV_ATTACK } from "@/lib/arcade/rallyAttack";
+import { rallyAttackParts, RALLY_REV_ATTACK, RALLY_REV_BUILD } from "@/lib/arcade/rallyAttack";
 import { WORLD_END_MS } from "@/lib/arcade/retroFx.renderer";
 import { drawRallyCourtOverlay } from "@/lib/arcade/rallyCourt.renderer";
 import { useArenaThreeView } from "@/components/puzzles/useArenaThreeView";
@@ -72,12 +72,12 @@ import { holdRoundEnd } from "@/lib/roundEnd/run";
  */
 function IntroExample() {
   // The dealt stamp's neon table (rallyRev 17: the pink pads, the two finish panels, blue in play).
-  const game = { ...rallyGameFor(RALLY_REV_ATTACK), draw: rallyArtGame.draw };
+  const game = { ...rallyGameFor(RALLY_REV_BUILD), draw: rallyArtGame.draw };
   return (
     <ArtStill
       game={game}
-      worldW={rallyWorldWFor(RALLY_REV_ATTACK)}
-      worldH={rallyWorldHFor(RALLY_REV_ATTACK)}
+      worldW={rallyWorldWFor(RALLY_REV_BUILD)}
+      worldH={rallyWorldHFor(RALLY_REV_BUILD)}
       ticks={150}
       input={null}
       caption="Hit pink with gold to light a finish, then hit a finish panel. Keep blue alive."
@@ -101,7 +101,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const state = useRef<RallyState>(rallyGame.init(seed));
   // rallyRev 16 (the Retro redesign): the world fills the slot, and the 3D table draws it where the device allows.
   // rallyRev 17's signed look (Dec 2026) is drawn in 2D.
-  const placing = data?.rallyRev === RALLY_REV_PLACE || data?.rallyRev === RALLY_REV_ATTACK;
+  const placing = data?.rallyRev === RALLY_REV_PLACE || (data?.rallyRev ?? 0) >= RALLY_REV_ATTACK;
   const three = useArenaThreeView<RallyState>(data?.rallyRev === RALLY_REV_PLACE ? "rally" : undefined, !!data, state);
   const threeRef = useRef(three);
   threeRef.current = three;
@@ -309,7 +309,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   };
 
   return (
-    <ArcadeArenaSlot portraitFill={placing} width={RALLY_WORLD_W} height={rallyWorldHFor(data.rallyRev)} scene={data.rallyRev === RALLY_REV_ATTACK ? rallySides : rallyScene(RALLY_WORLD_W, rallyWorldHFor(data.rallyRev))}>
+    <ArcadeArenaSlot portraitFill={placing} width={RALLY_WORLD_W} height={rallyWorldHFor(data.rallyRev)} scene={(data.rallyRev ?? 0) >= RALLY_REV_ATTACK ? rallySides : rallyScene(RALLY_WORLD_W, rallyWorldHFor(data.rallyRev))}>
       <div
         ref={wrap}
         data-fill-slot={placing ? "" : undefined}

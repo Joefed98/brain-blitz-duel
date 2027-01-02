@@ -1,4 +1,53 @@
-# Wavefront on the arcade scoring standard (wavRev 12, 29 Oct 2026; wavRev 19, 22 Dec 2026)
+# Wavefront on the arcade scoring standard (wavRev 12, 29 Oct 2026; wavRev 19, 22 Dec 2026; wavRev 20, 2 Jan 2027)
+
+## wavRev 20 (the signed sizes, and a run that builds, 2 Jan 2027: what rooms deal)
+
+The difficulty pass (`docs/arcade-difficulty-jan2027.md`) and Joe's signed sizes, in one stamp. Every level deals **`wavRev 20`**
+(`WAV_REV_BUILD`): wavRev 19's game, controls and attacks, with bodies, levels and points of its own (`FLEET_BODY_20`,
+`FLEET20_LEVELS`, `FLEET20_POINTS`). `arcadePreDifficulty` deals 19, which keeps its sizes on screen and replays as before.
+
+**Sizes**, CSS px at 390x844, drawn and hit alike (at 375x667 the whole field is drawn a little smaller):
+
+| | Signed | wavRev 20 | wavRev 19 |
+| --- | --- | --- | --- |
+| Gold leader | 82 x 68 | 82 x 68 | 48 |
+| The player's ship | 66 x 50 | 66 x 50 (hit: 64 x 48) | 54 x 42 |
+| Armoured ship | 52 x 45 | 52 x 45 | 48 |
+| Plain ship | 48 | 48 (hit: 44) | 48 |
+| Between ships | 62 | 62 | 54 |
+| Mothership | 390 wide | 390 | 334 |
+
+A formation is as wide as the screen now, so it slides only 16 px before it drops; it drops 9 px a time (12 on Expert) where
+wavRev 19's dropped 16 to 24. The places on either side of a leader stay open.
+
+**A run builds.** Each level starts calm and moves to its `late` figures (`FLEET_BUILD`: 0, 15, 35 per cent for waves one to
+three, 50 for the gunship, 75 and 100 for waves four and five, 100 for the mothership).
+
+| | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- |
+| Lives | 4 | 3 | 3 | 3 |
+| A shot every, s (start → end) | 3.1 → 0.7 | 2.5 → 0.6 | 2.2 → 0.5 | 1.0 → 0.8 |
+| An attack every, s | 6.7 → 1.8 | 5.3 → 1.6 | 4.7 → 1.2 | 4.0 → 1.7 |
+| Its warning, s | 1.1 → 0.7 | 1.1 → 0.7 | 1.0 → 0.6 | 0.8 → 0.6 |
+| Bolt speed, px a tick | 3.7 → 7.4 | 4.3 → 5.3 | 5.1 → 5.7 | 3.5 → 5.7 |
+| A barricade's gap, px | 155 → 112 | 155 → 108 | 155 → 104 | 155 → 104 |
+| Hits: leader / cannon / gunship core | 2 / 3 / 6 | 2 / 4 / 6 | 2 / 5 / 6 | 2 / 5 / 8 |
+| Hits: generator / weapon / mothership core | 3 / 2 / 8 | 3 / 2 / 8 | 3 / 2 / 8 | 3 / 2 / 12 |
+
+| Part | Points |
+| --- | --- |
+| Waves (the core) | 15, 20, 25, 35, 35: the share of each wave's hits dealt, 130 |
+| Gunship | 20, by the share of its hits dealt |
+| Mothership | 40, by the share of its hits dealt (20 before) |
+| Completion speed | 10 at the level's par, falling to 0 at 90 s |
+
+**The proof** (`scripts/wavefront20-deal.ts`, `wavefront20-check`): 60 seeds a level of its own, each with a 200-point run through
+the server by the player held to human limits, no life lost.
+
+**Two pairs of hands.** The deal-proof player used to measure the strengths read a dive's whole path and never misjudged one; it
+was too good. It now sees dives only as they drift, watches a few bolts at a time and misreads by a few pixels
+(`scripts/arcade-difficulty/players/wavefront.ts`). A second player that shares none of its code
+(`scripts/arcade-difficulty/second/wavefront.ts`) plays by feel. The pass is tuned to both.
 
 ## wavRev 19 (linked leaders, 22 Dec 2026)
 

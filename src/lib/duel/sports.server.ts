@@ -44,7 +44,7 @@ import { MINIGOLF_HOLES_BANK, type MinigolfHoleEntry } from "./minigolfHolesBank
 import { MINIGOLF_HOLES_BANK_V5, type MinigolfHoleEntryV5 } from "./minigolfHolesBankV5.server";
 import { MG_V6_ALL_FEATURES, MINIGOLF_HOLES_BANK_V6, type MinigolfHoleEntryV6 } from "./minigolfHolesBankV6.server";
 import { POOL_REV, POOL_REV_AGREED, POOL_REV_BIG_BALL, POOL_REV_FIFTH, POOL_REV_V4, POOL_REV_ZONES } from "@/lib/arcade/pool";
-import { CURL6_PAUSE_MS, CURL7_PAUSE_MS, CURL8_PAUSE_MS, CURL9_PAUSE_MS, CURLING_REV, CURLING_REV_V9, CURLING_REV_V4, CURLING_REV_V5, CURLING_REV_V6, CURLING_REV_V7 } from "@/lib/arcade/curling";
+import { CURL6_PAUSE_MS, CURL7_PAUSE_MS, CURL8_PAUSE_MS, CURL10_PAUSE_MS, CURL9_PAUSE_MS, CURLING_REV, CURLING_REV_V10, CURLING_REV_V9, CURLING_REV_V4, CURLING_REV_V5, CURLING_REV_V6, CURLING_REV_V7 } from "@/lib/arcade/curling";
 import { CURLING_BANK_V4 } from "./curlingBankV4.server";
 import { CURLING_LEVEL_BANKS } from "./curlingLevelBanks.server";
 import { CURLING_BANK_V5 } from "./curlingBankV5.server";
@@ -58,8 +58,8 @@ import { POOL_BANK_V6 } from "./poolBankV6.server";
 import { POOL_BANK_V7 } from "./poolBankV7.server";
 import { POOL_BANK_V8 } from "./poolBankV8.server";
 import { ALLEYROLL_REV_DEALT } from "@/lib/arcade/alleyroll";
-import { PUCKRUSH_REV, PUCKRUSH_REV_AGREED, PUCKRUSH_REV_DEALT } from "@/lib/arcade/puckrush";
-import { CURLING8_TIME_MS, HOMERUN10_TIME_MS } from "./types";
+import { PUCKRUSH_REV, PUCKRUSH_REV_AGREED, PUCKRUSH_REV_DEALT, PUCKRUSH_REV_STICK } from "@/lib/arcade/puckrush";
+import { CURLING10_TIME_MS, CURLING8_TIME_MS, HOMERUN10_TIME_MS } from "./types";
 import type { AlleyRollPuzzleData, PuckRushPuzzleData, CurlingPuzzleData, FreekickPuzzleData, HomerunPuzzleData, MinigolfPuzzleData, PoolPuzzleData, RacingPuzzleData } from "./types";
 import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_FEEL, ALLEYROLL_REV_SUM } from "@/lib/arcade/ringer3";
 import { ringerDealSeedV3 } from "./ringerDealV3.server";
@@ -319,7 +319,10 @@ export function generateCurling(level?: string | null): CurlingPuzzleData {
     if (dealPinned("arcadePreB")) return { type: "curling", seed: curlingDealSeed(at, arcadeSeed()), curlRev: CURLING_REV_V7, pauseMs: CURL7_PAUSE_MS };
     // Aim, push, sweep (curlRev 9, 30 Dec 2026): its own proved deal, the same clock; checks written for curlRev 8 pin sportsPreFeel.
     if (dealPinned("sportsPreFeel")) return { type: "curling", seed: curling8DealSeed(at, arcadeSeed()), curlRev: CURLING_REV, pauseMs: CURL8_PAUSE_MS, timeLimitMs: CURLING8_TIME_MS };
-    return { type: "curling", seed: curling9DealSeed(at, arcadeSeed()), curlRev: CURLING_REV_V9, pauseMs: CURL9_PAUSE_MS, timeLimitMs: CURLING8_TIME_MS };
+    if (dealPinned("arcadePreDifficulty")) return { type: "curling", seed: curling9DealSeed(at, arcadeSeed()), curlRev: CURLING_REV_V9, pauseMs: CURL9_PAUSE_MS, timeLimitMs: CURLING8_TIME_MS };
+    // Time to aim (curlRev 10, 2 Jan 2027, the difficulty pass): the same proved seeds, since a throw with its frost swept leaves the same sheet
+    // on both (arcade-difficulty-check grades every one). Checks written for curlRev 9 pin arcadePreDifficulty.
+    return { type: "curling", seed: curling9DealSeed(at, arcadeSeed()), curlRev: CURLING_REV_V10, pauseMs: CURL10_PAUSE_MS, timeLimitMs: CURLING10_TIME_MS };
   }
   // curlRev 5 (the signed Sports redesign, Dec 2026: sweep taps and the red team's throws between yours): Normal deals
   // from its own bank (curlingBankV5.server.ts), Easy, Hard and Expert from theirs (curlingLevelBanksV5.server.ts), every
@@ -362,5 +365,8 @@ export function generatePuckRush(): PuckRushPuzzleData {
   // (puckrush-v2-check). Checks written for puckRev 1 pin puckrushPreAgreed.
   // puckRev 3 (23 Dec 2026, the stick): the same, each serve proved by a plain strike of the stick at a hand's pace, with a
   // degree and three ticks to spare (puckrush-v3-check). Checks written for puckRev 2 pin puckrushPreStick.
-  return { type: "puckrush", seed: arcadeSeed(), puckRev: dealPinned("puckrushPreAgreed") ? PUCKRUSH_REV : dealPinned("puckrushPreStick") ? PUCKRUSH_REV_AGREED : PUCKRUSH_REV_DEALT };
+  // puckRev 4 (2 Jan 2027, the signed sizes and the difficulty pass): the same, each serve proved against its own quarter's
+  // gliding keeper and obstacles (arcade-difficulty-check). Checks written for puckRev 3 pin arcadePreDifficulty.
+  const puckRev = dealPinned("puckrushPreAgreed") ? PUCKRUSH_REV : dealPinned("puckrushPreStick") ? PUCKRUSH_REV_AGREED : dealPinned("arcadePreDifficulty") ? PUCKRUSH_REV_STICK : PUCKRUSH_REV_DEALT;
+  return { type: "puckrush", seed: arcadeSeed(), puckRev };
 }

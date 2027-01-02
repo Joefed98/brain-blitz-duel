@@ -1,4 +1,4 @@
-import { CURL_AIM, CURL_INPUT_TAP, CURL_INPUT_THROW, CURL_TRAVEL, curlCall, curlGoal, curlingStdParts, curlOnFrost, curlRunOutlook, CU, type CurlingState } from "../../../src/lib/arcade/curling";
+import { CURL_AIM, CURL_INPUT_TAP, CURL_INPUT_THROW, CURL_TRAVEL, curlCall, curlGoal, curlingStdParts, curlOnFrost, curlRunOutlook, curlSpot, curlThrowOutlook, CU, type CurlingState } from "../../../src/lib/arcade/curling";
 import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
 import { gameOf, play } from "../bands";
 import { personFor, type Player } from "../lib";
@@ -24,6 +24,8 @@ export const player: Player = (p, strength, level) => {
   const run = (from: CurlingState, shot: Shot, t: number, late: number, leave: boolean, judge: number, log?: ArcadeInputEvent[]): CurlingState => {
     const call = curlCall(shot.sx, shot.x, shot.y, shot.turn);
     let s = from;
+    // A stone that is meant to touch another is let run once it will (the line at the top says so), never swept on to its mark.
+    const touches = judge > 0 && curlThrowOutlook(from, shot.sx, call.broomX, 0, call.weight, shot.turn).hit >= 0;
     let want = false, since = 0, short = false;
     for (;;) {
       let e: ArcadeInputEvent | null = null;
@@ -32,7 +34,7 @@ export const player: Player = (p, strength, level) => {
         const k = s.active - s.theirs;
         const y = s.y[s.active]!;
         // Past the last frost a player who watches the ring sweeps on while the stone would stop short.
-        if (judge > 0 && s.tick % 8 === 0) short = y / CU < (s.frost![k]?.at(-1)?.[1] ?? 1e9) && curlRunOutlook(s).y > shot.y + judge;
+        if (judge > 0 && s.tick % 8 === 0) short = y / CU < (s.frost![k]?.at(-1)?.[1] ?? 1e9) && ((o) => o.y > shot.y + judge && !(touches && o.hit >= 0))(curlRunOutlook(s));
         const on = curlOnFrost(s, k, y) || short;
         if (on !== want) [want, since] = [on, s.tick];
         if (s.tick - since >= (on ? late : Math.min(late, 9)) && want !== s.sweep > 0) e = { t: s.tick + 1, k: CURL_INPUT_TAP, a: want ? 1 : 0, b: 0, c: 0, d: 0 };
@@ -50,13 +52,15 @@ export const player: Player = (p, strength, level) => {
       continue;
     }
     const goal = curlGoal(s);
-    const called: Shot = goal.kind === "hit" ? { sx: 0, x: s.x[goal.red]! / CU, y: s.y[goal.red]! / CU - 150, turn: 0 } : { sx: 0, x: 0, y: 0, turn: h.int(0, 1) };
+    const called: Shot = goal.kind === "hit" ? { sx: 0, x: s.x[goal.red]! / CU, y: s.y[goal.red]! / CU - 150, turn: 0 } : { sx: 0, ...(s.rev >= 10 ? curlSpot(s) : { x: 0, y: 0 }), turn: h.int(0, 1) };
     let shot = called;
     if (strength !== "beginner") {
       const shots: Shot[] = [called];
       for (const sx of strength === "good" ? [0] : [-40, 0, 40])
         for (const turn of [0, 1]) for (const [x, y] of strength === "good" ? [[0, 0], [-20, 15], [20, 15]] : [[0, 0], [-25, 0], [25, 0], [0, 25], [0, -60], [0, -150]]) shots.push({ sx, x: x!, y: y!, turn });
-      shot = shots[h.pick(shots.map((c) => sum(run(s, c, s.tick + 1, 0, false, 0))))]!;
+      // A good player asks how the sheet would lie; a master also how it would lie a little either way, and throws the shot that forgives.
+      const near = strength === "master" ? [[0, 0], [5, 4], [-5, -4]] : [[0, 0]];
+      shot = shots[h.pick(shots.map((c) => near.reduce((n, [dx, dy]) => n + sum(run(s, { ...c, x: c.x + dx!, y: c.y + dy! }, s.tick + 1, 0, false, 0)), 0)))]!;
     }
     const t = s.tick + Math.max(30, Math.round(60 * how.aimS * (1 + 0.15 * h.normal())));
     const off = { ...shot, x: Math.round(shot.x + how.out * h.normal()), y: Math.round(shot.y + how.out * 1.3 * h.normal()) };

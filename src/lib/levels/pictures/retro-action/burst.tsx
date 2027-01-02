@@ -1,9 +1,9 @@
 /**
  * Fission's lever picture (the lever-picture slot, src/lib/levels/leverPicture.tsx): the atoms in each wave. Drawn from the
- * level's own settings (FUSION_LEVELS in src/lib/arcade/burstFusionTuning.ts, the table the sim reads on burstRev 18): the
+ * level's own settings (FUSION19_LEVELS in src/lib/arcade/burstFusionTuning.ts, the table the sim reads on burstRev 19): the
  * opening wave's atoms at their sizes (Easy's a quarter bigger), the five waves' hits as a strip of bars, and the lives.
  */
-import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
+import { FUSION19_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import type { Level } from "@/lib/levels/levels";
 
 /** The slot's props (P2's LeverPictureProps, declared here until the slot is on main). */
@@ -12,8 +12,8 @@ export interface BurstPictureProps {
   size: "l" | "s";
 }
 
-/** The atom radii, px (burst.ts BURST_RADIUS_SMALL: L, M, S, XS), and the hits an atom holds (L 15 … XS 1). */
-const RADIUS = [35, 24, 15, 9];
+/** The atom radii, px (burst.ts BURST_RADIUS_SIGNED: L, M, S, XS), and the hits an atom holds (L 15 … XS 1). */
+const RADIUS = [44, 32, 21, 14];
 const ATOMS = [15, 7, 3, 1];
 /** The boss's two rings and its own hit (burstFusion.ts FUSION_BOSS_RINGS). */
 const BOSS = 3;
@@ -21,7 +21,7 @@ const BOSS = 3;
 const SIZE_COLOURS = ["--jz-player-2", "--jz-player-1", "--jz-player-0", "--jz-player-8"];
 
 function settingsAt(level: Level): { waves: readonly (readonly number[])[]; hits: readonly number[]; lives: number; sizePct: number } {
-  const lv = FUSION_LEVELS[level];
+  const lv = FUSION19_LEVELS[level];
   const waves = [...lv.waves, lv.bossInto].map((w) => w.map((a) => a.size));
   return { waves, hits: waves.map((w, i) => w.reduce((n, size) => n + ATOMS[size]!, i === 4 ? BOSS : 0)), lives: lv.lives, sizePct: lv.sizePct };
 }

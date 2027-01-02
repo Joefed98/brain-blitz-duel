@@ -17,6 +17,7 @@ import { proof as bar } from "../sports-gameplay/curling";
 import { proof as delivery } from "../sports-controls/curling";
 import { proof as four } from "../arcade-b/curling";
 import { proof } from "../sports-feel/curling";
+import { gameplay as aim } from "../arcade-difficulty/proofs/curling";
 import { gameplayEntry } from "../sports-gameplay/entry";
 import type { StdEntry } from "./entry";
 
@@ -79,4 +80,5 @@ const before: StdEntry = {
   },
 };
 
-export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(four, gameplayEntry(delivery, gameplayEntry(bar, before))));
+/** curlRev 10 (2 Jan 2027, the difficulty pass): four stones at 35 and the final house 60; curlRev 9's and older assertions all still run. */
+export const entry: StdEntry = gameplayEntry(aim, gameplayEntry(proof, gameplayEntry(four, gameplayEntry(delivery, gameplayEntry(bar, before)))));

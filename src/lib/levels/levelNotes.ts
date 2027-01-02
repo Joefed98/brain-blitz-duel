@@ -7,9 +7,9 @@ import { NORMAL, type Level } from "./levels";
 
 export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "normal">, string>>>> = {
   puckrush: {
-    easy: "Easy: a slower, smaller keeper that reacts later, no pillars or bar, and 8 goals to score.",
-    hard: "Hard: a quicker keeper with more reach, and a pillar and a sliding bar together on every serve.",
-    expert: "Expert: the quickest keeper, two pillars, a bar sliding across the middle, and 12 goals to score.",
+    easy: "Easy: an open table, and a slow keeper that leaves one side wide open.",
+    hard: "Hard: a quicker keeper, a pillar from the start, then the sliding bar, then both at once.",
+    expert: "Expert: the quickest keeper, two pillars or a wide bar from the start, and all of them from your sixth goal.",
   },
   vertigo: {
     easy: "Easy: the widest roads, the gentlest corners and the shortest gaps.",

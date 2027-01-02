@@ -18,6 +18,7 @@ export interface FusionSpawn {
 const L = (bounce = BOUNCE_PLAIN): FusionSpawn => ({ size: 0, bounce });
 const M = (bounce = BOUNCE_PLAIN): FusionSpawn => ({ size: 1, bounce });
 const S = (bounce = BOUNCE_PLAIN): FusionSpawn => ({ size: 2, bounce });
+const X = (bounce = BOUNCE_PLAIN): FusionSpawn => ({ size: 3, bounce });
 
 export interface FusionLevel {
   lives: number;
@@ -27,6 +28,8 @@ export interface FusionLevel {
   waves: readonly (readonly FusionSpawn[])[];
   /** What the boss of wave five splits into at its third hit. */
   bossInto: readonly FusionSpawn[];
+  /** burstRev 19, drawing only: 1 shows where every atom's halves would go, not only the one over the cannon. */
+  ghosts?: 1;
   /** Unstable fragments a wave (as many as it can use, if fewer). */
   unstable: number;
   /** Clear speed: all 6 points within `parHit` ticks for each hit the wave holds (never under `parMin`), none at `parZeroPct` per cent of it. */
@@ -64,6 +67,52 @@ export const FUSION_LEVELS: Readonly<Record<Level, FusionLevel>> = {
     parHit: 42, parMin: 450, parZeroPct: 200, accFull: 80, accZero: 50,
   },
 };
+
+/** What the cannon is to an atom: boxes standing on the floor, [half its width, its height], and how the beam and the shield meet one. */
+export interface FusionBody {
+  boxes: readonly (readonly [number, number])[];
+  /** Half its foot: how near a wall it can stand. */
+  half: number;
+  /** px a tick. */
+  walk: number;
+  /** Half the beam: an atom within this of its line is struck. */
+  beam: number;
+  /** The shield's dome: an atom that meets it breaks it (0: the shield is the cannon's own box). */
+  dome: number;
+}
+export const FUSION_BODY_18: FusionBody = { boxes: [[17, 36]], half: 17, walk: 4, beam: 0, dome: 0 };
+/** burstRev 19: the signed cannon (69 x 80: a foot and six steps, each a box of its own), beam and dome, measured off look/390x844-start and -mid. */
+export const FUSION_BODY_19: FusionBody = { boxes: [[34, 17], [27, 27], [21, 37], [15, 47], [9, 62], [4, 78]], half: 34, walk: 5, beam: 6, dome: 93 };
+
+/** burstRev 19 (2 Jan 2027, the difficulty pass): the same levers on levels of their own. */
+export const FUSION19_LEVELS: Readonly<Record<Level, FusionLevel>> = {
+  easy: {
+    lives: 4, sizePct: 120, unstable: 3, ghosts: 1,
+    waves: [[S()], [S(), S()], [S(), S(), S(), M()], [L(), S(), S(), S(), S()]],
+    bossInto: [L(), L()],
+    parHit: 42, parMin: 370, parZeroPct: 205, accFull: 80, accZero: 40,
+  },
+  normal: {
+    lives: 3, sizePct: 100, unstable: 3,
+    waves: [[S()], [S(), S(BOUNCE_HEAVY)], [X(BOUNCE_LIGHT), L(BOUNCE_LIGHT)], [L(), S(BOUNCE_HEAVY), X(BOUNCE_HEAVY)]],
+    bossInto: [L(), L(BOUNCE_HEAVY)],
+    parHit: 65, parMin: 420, parZeroPct: 220, accFull: 80, accZero: 40,
+  },
+  hard: {
+    lives: 2, sizePct: 100, unstable: 3,
+    waves: [[X(BOUNCE_HEAVY), M(BOUNCE_HEAVY)], [M()], [X(BOUNCE_LIGHT), L(BOUNCE_LIGHT)], [L(), S(BOUNCE_LIGHT), S(BOUNCE_HEAVY)]],
+    bossInto: [S(), L(BOUNCE_HEAVY)],
+    parHit: 55, parMin: 420, parZeroPct: 220, accFull: 80, accZero: 40,
+  },
+  expert: {
+    lives: 2, sizePct: 100, unstable: 4,
+    waves: [[X(BOUNCE_LIGHT), S(), S()], [M(), M(BOUNCE_LIGHT)], [M(BOUNCE_LIGHT), M()], [M(BOUNCE_LIGHT), L()]],
+    bossInto: [S(BOUNCE_LIGHT), L(BOUNCE_HEAVY)],
+    parHit: 50, parMin: 420, parZeroPct: 220, accFull: 80, accZero: 40,
+  },
+};
+/** burstRev 19's points: more of them for clearing a wave quickly and cleanly. */
+export const FUSION19_POINTS = { waves: [10, 20, 25, 35, 40], speed: 10, accuracy: 4 } as const;
 
 export const FUSION_TUNING = {
   /** The middle of an atom that splits it evenly, per cent of its radius either side of the centre; outside it, a side hit. */

@@ -3,7 +3,7 @@ import { reducedMotion } from "@/lib/arcade/art.renderer";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { beatWorldH, BEAT_REV_STREAK25 } from "@/lib/arcade/beat";
-import { BEAT_REV_SONG, SONG_TRACKS, SONG_GOLD, songLead, songTrackOf } from "@/lib/arcade/beatSong";
+import { BEAT_REV_DEALT, beatSongRev, SONG_TRACKS, SONG_GOLD, songLead, songTrackOf } from "@/lib/arcade/beatSong";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import { demoCut } from "@/lib/arcade/demoFeed";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
@@ -99,7 +99,7 @@ const SWIPE_MIN_PX = 24;
  * stamp's own renderer a few seconds into a fixed track's run, with no input, the first notes falling to the lane buttons.
  */
 function IntroExample() {
-  const game = { ...beatGameFor(BEAT_REV_SONG), draw: beatArtGame.draw };
+  const game = { ...beatGameFor(BEAT_REV_DEALT), draw: beatArtGame.draw };
   return (
     <ArtStill
       game={game}
@@ -129,9 +129,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // beatRev 15 (the Retro redesign, 18 Dec 2026): the note highway fills the slot to the controls, drawn in 3D where the
   // phone allows (lib/three/games/beat3d.ts) with the 2D highway as the fallback; the sim is untouched. beatRev 16 draws
   // the signed look on its pixel grid (beatSignal.renderer.ts), 2D on every phone.
-  const highway = data?.beatRev === BEAT_REV_STREAK25 || data?.beatRev === BEAT_REV_SONG;
+  const highway = data?.beatRev === BEAT_REV_STREAK25 || beatSongRev(data?.beatRev);
   // beatRev 16 (22 Dec 2026): the round's own track, two layers played on the sim's clock (sound only).
-  const song = data?.beatRev === BEAT_REV_SONG ? songTrackOf(seed) : null;
+  const song = beatSongRev(data?.beatRev) ? songTrackOf(seed) : null;
   const three = useArenaThreeView<BeatState>(highway && !song ? "beat" : undefined, !!data, state);
   const threeRef = useRef(three);
   threeRef.current = three;
@@ -406,7 +406,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot portraitFill={highway} width={BEAT_WORLD_W} height={BEAT_WORLD_H} scene={data.beatRev === BEAT_REV_SONG ? beatSides : beatScene(BEAT_WORLD_H, stageLanes)} sceneKey={stageLanes}>
+    <ArcadeArenaSlot portraitFill={highway} width={BEAT_WORLD_W} height={BEAT_WORLD_H} scene={beatSongRev(data.beatRev) ? beatSides : beatScene(BEAT_WORLD_H, stageLanes)} sceneKey={stageLanes}>
       <div
         ref={wrap}
         data-fill-slot={highway ? "" : undefined}

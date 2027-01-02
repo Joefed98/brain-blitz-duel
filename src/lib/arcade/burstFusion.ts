@@ -16,13 +16,19 @@ import type { Level } from "@/lib/levels/levels";
 import { clampInt, inputRange, isqrt, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { stdPart, stdScore, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve, bandInit, bandStep, type BandParts } from "./scoreBands";
-import { BOUNCE_PLAIN, FUSION_LEVELS, FUSION_TUNING as T, type FusionLevel, type FusionSpawn } from "./burstFusionTuning";
+import { BOUNCE_PLAIN, FUSION_BODY_18, FUSION_BODY_19, FUSION19_LEVELS, FUSION19_POINTS, FUSION_LEVELS, FUSION_TUNING as T, type FusionBody, type FusionLevel, type FusionSpawn } from "./burstFusionTuning";
 import {
-  burstAtomId, burstAtomsOf, burstCeilingV8, burstRadius, BURST_INPUT_FIRE, BURST_INPUT_MOVE, BURST_PLAYER_H, BURST_RUN_TICKS,
+  burstAtomId, burstAtomsOf, burstCeilingV8, burstRadius, BURST_INPUT_FIRE, BURST_INPUT_MOVE, BURST_RUN_TICKS,
   BURST_WORLD_W, type BurstBall, type BurstState,
 } from "./burst";
 
 export const BURST_REV_FUSION = 18;
+/** 2 Jan 2027, the difficulty pass: burstRev 18's game on levels of its own, more of the score for quick, clean waves. */
+export const BURST_REV_STEPS = 19;
+/** The stamp rooms deal, and whether a stamp is the fusion game's (18 on). */
+export const BURST_REV_DEALT = BURST_REV_STEPS;
+export const burstFusionRev = (rev: number | null | undefined): rev is number => rev === BURST_REV_FUSION || rev === BURST_REV_STEPS;
+export const fusionLevelsOf = (rev: number): Readonly<Record<Level, FusionLevel>> => (rev === BURST_REV_STEPS ? FUSION19_LEVELS : FUSION_LEVELS);
 export const FUSION_WAVES = 5;
 export const FUSION_WAVE_POINTS = [20, 25, 30, 35, 40] as const;
 export const FUSION_SPEED_POINTS = 6;
@@ -33,6 +39,8 @@ export const FUSION_BOSS_RINGS = 2;
 export const FUSION_BOSS_WAVE = 5;
 
 export interface BurstFusion {
+  /** burstRev 19 on: the stamp (18 carries none). */
+  rev?: number;
   lv: FusionLevel;
   /** Per wave: the atoms it enters with (the boss's wave: the boss), its hits in all and the seeded unstable fragments' ids. */
   spawns: { size: number; bounce: number; side: number; lift: number }[][];
@@ -65,6 +73,20 @@ export const BURST_FUSION_STD: StdSpec = {
     { key: "accuracy", label: "Accuracy", max: FUSION_ACCURACY_POINTS * FUSION_WAVES, how: `up to ${FUSION_ACCURACY_POINTS} for each wave you clear with few missed beams` },
   ],
 };
+const WAVES_19 = FUSION19_POINTS.waves.reduce((a: number, b) => a + b, 0);
+export const BURST_STEPS_STD: StdSpec = {
+  field: "burstRev",
+  rev: BURST_REV_STEPS,
+  parts: [
+    { key: "core", label: "Waves", max: WAVES_19, how: `up to ${FUSION19_POINTS.waves.join(", ")} for the five waves, by the share of each wave’s atoms you clear` },
+    { key: "speed", label: "Clear speed", max: FUSION19_POINTS.speed * FUSION_WAVES, how: `up to ${FUSION19_POINTS.speed} for each wave you clear quickly` },
+    { key: "accuracy", label: "Accuracy", max: FUSION19_POINTS.accuracy * FUSION_WAVES, how: `up to ${FUSION19_POINTS.accuracy} for each wave you clear with few missed beams` },
+  ],
+};
+export const BURST_V19_BAND_CURVE = bandCurve([0, WAVES_19], [0, WAVES_19]);
+/** What a wave pays at the most, by stamp. */
+const pointsOf = (fu: Pick<BurstFusion, "rev">): { waves: readonly number[]; speed: number; accuracy: number } =>
+  fu.rev === BURST_REV_STEPS ? FUSION19_POINTS : { waves: FUSION_WAVE_POINTS, speed: FUSION_SPEED_POINTS, accuracy: FUSION_ACCURACY_POINTS };
 /** The core line LIVE_BANDS lists: wave points one for one to 150. */
 export const BURST_V18_BAND_CURVE = bandCurve([0, FUSION_CORE_MAX], [0, FUSION_CORE_MAX]);
 
@@ -77,16 +99,17 @@ export function fusionPar(fu: Pick<BurstFusion, "lv" | "worth">, w: number): num
   return Math.max(fu.lv.parMin, fu.worth[w]! * fu.lv.parHit);
 }
 export function fusionWavePoints(fu: BurstFusion, w: number): { core: number; speed: number; accuracy: number } {
-  const core = Math.trunc((FUSION_WAVE_POINTS[w]! * fu.done[w]!) / fu.worth[w]!);
+  const pts = pointsOf(fu);
+  const core = Math.trunc((pts.waves[w]! * fu.done[w]!) / fu.worth[w]!);
   const took = fu.took[w]!;
   if (!took) return { core, speed: 0, accuracy: 0 };
   const par = fusionPar(fu, w);
   const zero = Math.trunc((par * fu.lv.parZeroPct) / 100);
-  const speed = took <= par ? FUSION_SPEED_POINTS : took >= zero ? 0 : Math.trunc((FUSION_SPEED_POINTS * (zero - took)) / (zero - par));
+  const speed = took <= par ? pts.speed : took >= zero ? 0 : Math.trunc((pts.speed * (zero - took)) / (zero - par));
   // A wave whose last atoms fused before any beam landed has nothing to aim: full marks unless beams missed.
   const beams = fu.landed[w]! + fu.missed[w]!;
   const pct = beams ? Math.trunc((100 * fu.landed[w]!) / beams) : 100;
-  const accuracy = clampInt(Math.trunc((FUSION_ACCURACY_POINTS * (pct - fu.lv.accZero)) / (fu.lv.accFull - fu.lv.accZero)), 0, FUSION_ACCURACY_POINTS);
+  const accuracy = clampInt(Math.trunc((pts.accuracy * (pct - fu.lv.accZero)) / (fu.lv.accFull - fu.lv.accZero)), 0, pts.accuracy);
   return { core, speed, accuracy };
 }
 
@@ -104,10 +127,11 @@ export function burstFusionParts(state: BurstState): StdPart[] | null {
   const landed = fu.landed.reduce((a, b) => a + b, 0);
   const missed = fu.missed.reduce((a, b) => a + b, 0);
   const cleared = `${state.cleared} of ${FUSION_WAVES} waves cleared`;
+  const spec = fu.rev === BURST_REV_STEPS ? BURST_STEPS_STD : BURST_FUSION_STD;
   return [
-    stdPart(BURST_FUSION_STD, "core", sum.core, cleared),
-    stdPart(BURST_FUSION_STD, "speed", sum.speed, cleared),
-    stdPart(BURST_FUSION_STD, "accuracy", sum.accuracy, `${landed} of ${landed + missed} beams hit`),
+    stdPart(spec, "core", sum.core, cleared),
+    stdPart(spec, "speed", sum.speed, cleared),
+    stdPart(spec, "accuracy", sum.accuracy, `${landed} of ${landed + missed} beams hit`),
   ];
 }
 /** burstRev 18's breakdown for the results' lines. */
@@ -127,12 +151,13 @@ export function fusionRadius(state: Pick<BurstState, "small" | "lv">, ball: Pick
   return burstRadius(state, ball.size) + (ball.ring ?? 0) * T.ringPx;
 }
 
+/** The cannon, beam and shield by stamp. */
+export const fusionBody = (state: Pick<BurstState, "fu">): FusionBody => (state.fu!.rev === BURST_REV_STEPS ? FUSION_BODY_19 : FUSION_BODY_18);
+
 const FP = 256;
 /** stated here because burst.ts imports this file (burst18-check holds the two together). */
 export const FUSION_FLOOR = 650;
 const FLOOR = FUSION_FLOOR;
-const HALF = 17;
-const WALK = 4 * FP;
 const BEAM = 9 * FP;
 const GRAVITY = 32;
 const KICK = 3 * FP;
@@ -176,8 +201,8 @@ function sameLine(a: number, b: number): boolean {
   return false;
 }
 
-function fusionInit(seed: number, level: Level): BurstState {
-  const lv = FUSION_LEVELS[level];
+function fusionInit(seed: number, level: Level, rev: number): BurstState {
+  const lv = fusionLevelsOf(rev)[level];
   let rng = seed | 0;
   const draw = (n: number) => {
     const d = rngBelow(rng, n);
@@ -201,19 +226,18 @@ function fusionInit(seed: number, level: Level): BurstState {
     tick: 0, rng, waves: spawns, wave: 0, nextWaveAt: T.gapTicks, balls: [], x: mid, targetX: mid, shots: [], icons: [], shield: 0, burst: 0,
     burstLeft: 0, burstNext: 0, lives: lv.lives, invuln: 0, hits: 0, cleared: 0, ended: 0, endedTick: 0, popX: 0, popY: 0, popTick: -100, popSize: 0,
     // The chamber's shape and the atoms' table (burstRev 8's arena, burstRev 14's sizes), and the retro drawing.
-    worldH: FLOOR, exp: 1, small: 1, retro: 1, waveAt: 0, done: 0, heldDir: 0, fireBit: 0,
+    worldH: FLOOR, exp: 1, small: rev === BURST_REV_STEPS ? 2 : 1, retro: 1, waveAt: 0, done: 0, heldDir: 0, fireBit: 0,
     lv: { lives: lv.lives, sizePct: lv.sizePct, quickPct: 100, freeWhiffs: 0 },
     fu: {
-      lv, spawns, worth, unstable, done: none(), landed: none(), missed: none(), took: none(), fusions: 0, shieldWave: 0, shields: 0, fuseAt: -100,
+      ...(rev === BURST_REV_FUSION ? {} : { rev }), lv, spawns, worth, unstable, done: none(), landed: none(), missed: none(), took: none(), fusions: 0, shieldWave: 0, shields: 0, fuseAt: -100,
       fuseX: 0, fuseY: 0, side: 0, shieldBroke: -100,
     },
   };
   return bandInit(base);
 }
 
-/** The two children of an atom struck `offset` from its centre (1/256 px; negative: on its left). */
-function children(ball: BurstBall, offset: number, radius: number, into: readonly FusionSpawn[] | null, unstable: readonly number[]): BurstBall[] {
-  const side = Math.abs(offset) * 100 <= radius * FP * T.centrePct ? 0 : offset < 0 ? -1 : 1;
+/** The two children of an atom struck in its middle (0), on its left (-1) or its right (1). */
+function children(ball: BurstBall, side: number, into: readonly FusionSpawn[] | null, unstable: readonly number[]): BurstBall[] {
   return [0, 1].map((k) => {
     const kid = into?.[k] ?? { size: ball.size + 1, bounce: ball.bounce ?? 0 };
     const dir = side ? -side : k ? 1 : -1;
@@ -226,9 +250,62 @@ function children(ball: BurstBall, offset: number, radius: number, into: readonl
 
 function touchesCannon(state: BurstState, ball: BurstBall): boolean {
   const r = fusionRadius(state, ball) * FP;
-  const dx = ball.x - clampInt(ball.x, state.x - HALF * FP, state.x + HALF * FP);
-  const dy = ball.y - clampInt(ball.y, (FLOOR - BURST_PLAYER_H) * FP, FLOOR * FP);
-  return dx * dx + dy * dy <= r * r;
+  const body = fusionBody(state);
+  if (state.shield && body.dome) return inDome(ball, state.x, r + body.dome * FP);
+  return body.boxes.some(([half, high]) => {
+    const dx = ball.x - clampInt(ball.x, state.x - half * FP, state.x + half * FP);
+    const dy = ball.y - clampInt(ball.y, (FLOOR - high) * FP, FLOOR * FP);
+    return dx * dx + dy * dy <= r * r;
+  });
+}
+function inDome(ball: BurstBall, x: number, reach: number): boolean {
+  const dx = ball.x - x;
+  const dy = ball.y - FLOOR * FP;
+  return dx * dx + dy * dy <= reach * reach;
+}
+/** One atom's tick of flight: it falls, bounces as its size and kind do, and the walls and the ceiling are mirrors. */
+export function fusionFly(state: Pick<BurstState, "small" | "lv">, ball: BurstBall, ceil = burstCeilingV8(1, FLOOR)): void {
+  const r = fusionRadius(state, ball) * FP;
+  ball.vy += GRAVITY;
+  ball.y += ball.vy;
+  ball.x += ball.vx;
+  if (ball.y + r >= FLOOR * FP) {
+    ball.y = FLOOR * FP - r;
+    ball.vy = -fusionBounceV(ball.bounce ?? BOUNCE_PLAIN, ball.size);
+  }
+  if (ball.y - r < ceil * FP) {
+    ball.y = ceil * FP + r;
+    if (ball.vy < 0) ball.vy = -ball.vy;
+  }
+  if (ball.x - r < 0) {
+    ball.x = r;
+    ball.vx = Math.abs(ball.vx);
+  } else if (ball.x + r > BURST_WORLD_W * FP) {
+    ball.x = BURST_WORLD_W * FP - r;
+    ball.vx = -Math.abs(ball.vx);
+  }
+}
+/** The side of an atom a beam `dx` from its middle strikes: -1 left, 0 middle, 1 right (1/256 px). */
+const sideOf = (dx: number, radius: number): number => (Math.abs(dx) * 100 <= radius * FP * T.centrePct ? 0 : dx < 0 ? -1 : 1);
+
+/** For the aiming marks (burstRev 19): the atom a beam fired now from here would be under, and the side it would strike. */
+export function fusionAim(state: BurstState): { ball: BurstBall; side: number } | null {
+  const { beam } = fusionBody(state);
+  let low: BurstBall | null = null;
+  for (const b of state.balls) if (Math.abs(b.x - state.x) <= (fusionRadius(state, b) + beam) * FP && (!low || b.y > low.y)) low = b;
+  return low && { ball: low, side: sideOf(state.x - low.x, fusionRadius(state, low)) };
+}
+/** The next `ticks` of the two halves `ball` would make if struck on `side` now, a point every `every`, px: the sim's own flight. */
+export function fusionSplitPaths(state: BurstState, ball: BurstBall, side: number, ticks: number, every: number): { size: number; at: [number, number][] }[] {
+  if (ball.ring || ball.size >= 3) return [];
+  return children(ball, side, ball.ring === 0 ? state.fu!.lv.bossInto : null, state.fu!.unstable[state.wave - 1] ?? []).map((kid) => {
+    const at: [number, number][] = [];
+    for (let t = 1; t <= ticks; t++) {
+      fusionFly(state, kid);
+      if (t % every === 0) at.push([kid.x / FP, kid.y / FP]);
+    }
+    return { size: kid.size, at };
+  });
 }
 /** Whether two atoms fuse where they are: one of them unstable, the same size, not twins, touching. */
 export function fusionMeets(state: BurstState, a: BurstBall, b: BurstBall): boolean {
@@ -245,9 +322,10 @@ function fusionStep(state: BurstState, input: ArcadeInputEvent | null): BurstSta
   const was = state.fu!;
   const fu: BurstFusion = { ...was, done: [...was.done], landed: [...was.landed], missed: [...was.missed], took: [...was.took] };
   const s: BurstState = { ...state, tick, fu, balls: state.balls.map((b) => ({ ...b })), shots: state.shots.map((shot) => ({ ...shot })) };
-  if (input?.k === BURST_INPUT_MOVE) s.targetX = clampInt(input.a * FP, HALF * FP, (BURST_WORLD_W - HALF) * FP);
+  const body = fusionBody(state);
+  if (input?.k === BURST_INPUT_MOVE) s.targetX = clampInt(input.a * FP, body.half * FP, (BURST_WORLD_W - body.half) * FP);
   if (input?.k === BURST_INPUT_FIRE && s.shots.length === 0) s.shots.push({ x: s.x, top: FLOOR * FP, short: 0 });
-  s.x += clampInt(s.targetX - s.x, -WALK, WALK);
+  s.x += clampInt(s.targetX - s.x, -body.walk * FP, body.walk * FP);
   if (s.invuln > 0) s.invuln -= 1;
 
   // The next wave enters.
@@ -267,27 +345,7 @@ function fusionStep(state: BurstState, input: ArcadeInputEvent | null): BurstSta
   const w = s.wave - 1;
 
   // Atoms bounce; the walls and the ceiling are mirrors.
-  for (const ball of s.balls) {
-    const r = fusionRadius(s, ball) * FP;
-    ball.vy += GRAVITY;
-    ball.y += ball.vy;
-    ball.x += ball.vx;
-    if (ball.y + r >= FLOOR * FP) {
-      ball.y = FLOOR * FP - r;
-      ball.vy = -fusionBounceV(ball.bounce ?? BOUNCE_PLAIN, ball.size);
-    }
-    if (ball.y - r < ceil * FP) {
-      ball.y = ceil * FP + r;
-      if (ball.vy < 0) ball.vy = -ball.vy;
-    }
-    if (ball.x - r < 0) {
-      ball.x = r;
-      ball.vx = Math.abs(ball.vx);
-    } else if (ball.x + r > BURST_WORLD_W * FP) {
-      ball.x = BURST_WORLD_W * FP - r;
-      ball.vx = -Math.abs(ball.vx);
-    }
-  }
+  for (const ball of s.balls) fusionFly(s, ball, ceil);
 
   // The beam climbs; the first atom it meets loses a ring, splits or goes.
   const shot = s.shots[0];
@@ -295,7 +353,7 @@ function fusionStep(state: BurstState, input: ArcadeInputEvent | null): BurstSta
     shot.top -= BEAM;
     const hit = s.balls.findIndex((ball) => {
       const r = fusionRadius(s, ball) * FP;
-      return Math.abs(ball.x - shot.x) <= r && ball.y + r >= shot.top;
+      return Math.abs(ball.x - shot.x) <= r + body.beam * FP && ball.y + r >= shot.top;
     });
     if (hit >= 0) {
       const ball = s.balls[hit]!;
@@ -305,11 +363,11 @@ function fusionStep(state: BurstState, input: ArcadeInputEvent | null): BurstSta
       fu.landed[w]! += 1;
       fu.done[w]! += 1;
       Object.assign(s, { popX: ball.x, popY: ball.y, popTick: tick, popSize: ball.size });
-      fu.side = Math.abs(shot.x - ball.x) * 100 <= r * FP * T.centrePct ? 0 : shot.x < ball.x ? -1 : 1;
+      fu.side = sideOf(shot.x - ball.x, r);
       if (ball.ring) ball.ring -= 1;
       else {
         s.balls.splice(hit, 1);
-        if (ball.size < 3) s.balls.push(...children(ball, shot.x - ball.x, r, ball.ring === 0 ? fu.lv.bossInto : null, fu.unstable[w]!));
+        if (ball.size < 3) s.balls.push(...children(ball, fu.side, ball.ring === 0 ? fu.lv.bossInto : null, fu.unstable[w]!));
       }
     } else if (shot.top <= ceil * FP) {
       s.shots = [];
@@ -333,6 +391,8 @@ function fusionStep(state: BurstState, input: ArcadeInputEvent | null): BurstSta
     Object.assign(fu, { fuseAt: tick, fuseX: Math.trunc((a.x + b.x) / 2), fuseY: Math.trunc((a.y + b.y) / 2) });
     if (fu.shieldWave < s.wave && !s.shield) {
       s.shield = 1;
+      // The dome stands clear of whatever is already inside it.
+      if (body.dome) s.invuln = Math.max(s.invuln, T.protectTicks);
       fu.shieldWave = s.wave;
       fu.shields += 1;
     }
@@ -363,26 +423,26 @@ function fusionStep(state: BurstState, input: ArcadeInputEvent | null): BurstSta
 export function burstFusionSums(state: BurstState): number[] {
   const fu = state.fu!;
   return [
-    BURST_REV_FUSION, fu.fusions, fu.shieldWave, fu.shields, state.done ?? 0, state.whiffs ?? 0,
+    fu.rev ?? BURST_REV_FUSION, fu.fusions, fu.shieldWave, fu.shields, state.done ?? 0, state.whiffs ?? 0,
     ...fu.done, ...fu.landed, ...fu.missed, ...fu.took, ...fu.unstable.flat(),
     ...state.balls.flatMap((b) => [b.id ?? 0, b.bounce ?? 0, b.unstable ?? 0, b.ring ?? -1]),
   ];
 }
 
-const games = new Map<Level, ArcadeGame<BurstState, ArcadeInputEvent | null>>();
+const games = new Map<string, ArcadeGame<BurstState, ArcadeInputEvent | null>>();
 /** burstRev 18 at a level (its inputs are checked by burst.ts's directional wrapper, as burstRev 17's are). */
-export function burstFusionFor(base: ArcadeGame<BurstState, ArcadeInputEvent | null>, level: Level): ArcadeGame<BurstState, ArcadeInputEvent | null> {
-  let game = games.get(level);
+export function burstFusionFor(base: ArcadeGame<BurstState, ArcadeInputEvent | null>, level: Level, rev: number = BURST_REV_FUSION): ArcadeGame<BurstState, ArcadeInputEvent | null> {
+  let game = games.get(`${rev}:${level}`);
   if (!game) {
     game = {
       ...base,
       inputRanges: [inputRange(BURST_INPUT_MOVE, [0, BURST_WORLD_W]), inputRange(BURST_INPUT_FIRE, [0, 0], [0, 1])],
-      init: (seed) => fusionInit(seed, level),
+      init: (seed) => fusionInit(seed, level, rev),
       step: bandStep(fusionStep),
       isOver: (s) => s.ended !== 0,
       score: scoreOf,
     };
-    games.set(level, game);
+    games.set(`${rev}:${level}`, game);
   }
   return game;
 }

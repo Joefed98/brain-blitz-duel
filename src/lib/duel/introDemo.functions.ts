@@ -23,11 +23,11 @@ import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_PLATES } from "@/lib/arcade/tilt
 import { CROSS_REV_TIMETABLE } from "@/lib/arcade/crossCargo";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { HOVER_REV_SKIM } from "@/lib/arcade/hoverSkim";
-import { RALLY_REV_ATTACK } from "@/lib/arcade/rallyAttack";
-import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
-import { BURST_REV_FUSION } from "@/lib/arcade/burstFusion";
+import { WAV_REV_DEALT } from "@/lib/arcade/wavefrontFleet";
+import { RALLY_REV_ATTACK, RALLY_REV_BUILD } from "@/lib/arcade/rallyAttack";
+import { BURST_REV_DEALT } from "@/lib/arcade/burstFusion";
 import { BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
-import { BEAT_REV_SONG } from "@/lib/arcade/beatSong";
+import { BEAT_REV_DEALT } from "@/lib/arcade/beatSong";
 import { BLOCKFALL_REV_DEALT } from "@/lib/arcade/blockfall";
 import { SNAKE_REV_RUSH } from "@/lib/arcade/meteorRush";
 import { POOL_REV } from "@/lib/arcade/pool";
@@ -75,14 +75,16 @@ export const SAME_PLAY_DEMO_REVS = {
   // wavRev 17 (Overcharge, stage 12 O1) plays wavRev 16 with one seeded window of double core units: a demo on 16 or 17 plays.
   // wavRev 18 changes the formation and hulls. Only a recording on this stamp fits.
   // wavRev 19 (linked leaders) has its own rules, so only a demo recorded on it plays.
-  wavefront: [WAV_REV_FLEET],
+  // wavRev 20 (2 Jan 2027, the difficulty pass) has bigger ships and its own levels, so only a demo recorded on it plays.
+  wavefront: [WAV_REV_DEALT],
   // burstRev 13 (the Retro overhaul, 15 Nov 2026) has bigger atoms, so only a demo recorded on burstRev 13 plays (burstRev
   // 12 played burstRev 11 exactly; its demos and 11's are stopped now).
   // burstRev 14 (D5, 22 Nov 2026) has the middle atoms, so only a demo recorded on burstRev 14 plays (13's is stopped).
   // burstRev 15 (Overcharge, stage 12 O1) plays burstRev 14 with one seeded window of double atoms: a demo on 14 or 15 plays.
   // burstRev 16 changes the cannon bounds. Revision 17 shares them. Demos replay on their own stamp.
   // burstRev 18 (splits and fusions) has its own rules, so only a demo recorded on it plays.
-  burst: [BURST_REV_FUSION],
+  // burstRev 19 (2 Jan 2027, the difficulty pass) has the signed sizes and its own levels, so only a demo recorded on it plays.
+  burst: [BURST_REV_DEALT],
   // crossRev 13 (stage 3) has lighter traffic, so only a demo recorded on crossRev 13 plays.
   // crossRev 15 (Overcharge, stage 12 O2) plays crossRev 13 at Normal with one seeded window of double rows: a demo on 13 or
   // 15 plays.
@@ -97,7 +99,7 @@ export const SAME_PLAY_DEMO_REVS = {
   // 14 or 15 plays.
   // rallyRev 16 (the Retro redesign, 18 Dec 2026) has a bigger ball (radius 12), so only a demo recorded on 16 plays.
   // rallyRev 17 (setups and finishes) has its own rules, so only a demo recorded on it plays.
-  rally: [RALLY_REV_ATTACK],
+  rally: [RALLY_REV_ATTACK, RALLY_REV_BUILD],
   // beatRev 12 (the Retro overhaul) plays beatRev 11 exactly (a miss scores 0, not less), so a demo on either played.
   // beatRev 13 (D5's ladder, 23 Nov 2026) plays beatRev 12 exactly at Normal (only the golden-note and streak lines
   // moved), so a demo recorded on 12 or 13 plays (the dealt stamp and the one before it).
@@ -106,7 +108,7 @@ export const SAME_PLAY_DEMO_REVS = {
   // beatRev 15 (the Retro redesign, 18 Dec 2026) plays beatRev 14 exactly (only the streak part's maximum moved): a demo
   // on 13, 14 or 15 plays (the dealt stamp and the two before; 12's is stopped now).
   // beatRev 16 (the tracks and choices) has its own charts, so only a demo recorded on it plays.
-  beat: [BEAT_REV_SONG],
+  beat: [BEAT_REV_DEALT],
   // Blockzone blockfallRev 2: only a demo recorded on it plays (blockfallRev 1 had the hold and the pads).
   // blockfallRev 4 (Overcharge, stage 12 O1) plays blockfallRev 2 exactly at Normal with one seeded window of double lines,
   // so a demo recorded on 2 (replaying on its own stamp, with no window) or 4 plays.
@@ -265,7 +267,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // deal (poolRev 4, curlRev 4 with its bigger house view and buttons, racingRev 4's three circuits), so an older
   // recording never shows the old table, sheet or road under today's look.
   if (data.type === "pool" && demo?.puzzle.type === "pool" && demo.puzzle.poolRev !== POOL_REV) return null;
-  if (data.type === "curling" && demo?.puzzle.type === "curling" && demo.puzzle.curlRev !== CURLING_REV_V9) return null;
+  if (data.type === "curling" && demo?.puzzle.type === "curling" && (demo.puzzle.curlRev ?? 0) < CURLING_REV_V9) return null;
   if (data.type === "racing" && demo?.puzzle.type === "racing" && demo.puzzle.racingRev !== RACING_REV_DEALT) return null;
   // Ringer (alleyRollRev 5, 30 Dec 2026) has its own camera, marks and swipe: only a demo recorded on it plays; until then the
   // intro shows its still.

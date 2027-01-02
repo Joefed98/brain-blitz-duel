@@ -81,6 +81,10 @@
  * unless they are being swept. Sweeping is on or off (input kind 3, a = 1 on, 0 off) and works at once: in the frost it wipes
  * the frost away exactly, and on clean ice it carries the stone as curlRev 5's full meter does. A stone whose frost is swept
  * and nothing else runs exactly as the same throw does on curlRev 8. Rooms deal src/lib/duel/curlingDealV9.server.ts.
+ *
+ * curlRev 10 (2 Jan 2027, the difficulty pass, docs/arcade-standard/curling.md "Time to aim"): curlRev 9's sheets, reds, hands and
+ * physics. 100 s of aiming, and three seconds to read before each; the frost grows from stone to stone; Stones 140 (35 each, and a
+ * stone that misses the rings still scores by how near it came) and Final house 60 (three stones). The same proved seeds.
  */
 import { clampInt, inputRange, isqrt, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import { stdFinal, stdLine, stdPart, type StdPart, type StdSpec } from "./arcadeStandard";
@@ -96,6 +100,8 @@ import { collideEqual, idiv, ilen, sumInts, type SportsCheckpoint } from "./spor
 export const CURLING_REV = 8;
 /** curlRev 9 (30 Dec 2026, the sports feel pass): the stamp rooms deal; frost to sweep, and a clock that runs only while you aim. */
 export const CURLING_REV_V9 = 9;
+/** curlRev 10 (2 Jan 2027, the difficulty pass): the stamp rooms deal; more time on every stone, a place to put it, and every stone worth something. */
+export const CURLING_REV_V10 = 10;
 /** curlRev 7 (23 Dec 2026, natural controls): curlRev 6 thrown in one delivery. */
 export const CURLING_REV_V7 = 7;
 /** curlRev 6 (22 Dec 2026, the agreed gameplay): the best six deliveries and the final house, on the player's own clock. */
@@ -284,12 +290,33 @@ export const CURL9_FROST_LEVELS: Readonly<Record<"easy" | "normal" | "hard" | "e
   expert: { bands: 3, pct: 45 },
 };
 
+/* ---------------- curlRev 10's figures (2 Jan 2027), all here for tuning ---------------- */
+/** The clock stands still this long after a stone stops, and at the start: time to read what the next one is for. */
+export const CURL10_READ_TICKS = 180;
+/** The player's own clock: 25 s a stone (it still runs only while you aim). */
+export const CURL10_CLOCK_TICKS = 100 * 60;
+/** Each level's frost: the bands each of your four stones crosses in turn, and how much harder an unswept one slows it (%). */
+export const CURL10_FROST_LEVELS: Readonly<Record<"easy" | "normal" | "hard" | "expert", { bands: readonly number[]; pct: number }>> = {
+  easy: { bands: [1, 1, 1, 2], pct: 20 },
+  normal: { bands: [1, 2, 2, 3], pct: 28 },
+  hard: { bands: [2, 2, 3, 3], pct: 34 },
+  expert: { bands: [2, 3, 3, 4], pct: 40 },
+};
+/** A stone's points: all of them on the button, `near` at `nearCm`, and then a little less the further off it stops, to nothing at `edge` cm. */
+export const CURL10_STONE_PTS = 35;
+export const CURL10_STONE = { near: 12, nearCm: 100, edge: 640 };
+/** The final house: each of your stones nearer than every red, up to `best`. */
+export const CURL10_HOUSE_PTS = 20;
+export const CURL10_HOUSE_BEST = 3;
+const curl10Frost = (level: unknown) => CURL10_FROST_LEVELS[isCurlLevel(level) ? level : "normal"];
+
 /** Your stones in a round on a revision. */
 export function curlStonesFor(rev: number | null | undefined): number {
   return (rev ?? 1) >= 8 ? CURL8_STONES : CURLING_STONES;
 }
 /** The player's own clock on a revision (ticks). */
 export function curlClockTicksFor(rev: number | null | undefined): number {
+  if ((rev ?? 1) >= 10) return CURL10_CLOCK_TICKS;
   return (rev ?? 1) >= 8 ? CURL8_CLOCK_TICKS : CURLING_RUN_TICKS;
 }
 
@@ -327,6 +354,11 @@ export const CURL9_PAUSE_TICKS =
   CURL8_RED_AFTER.length * (CURL_OPP_SHOW_TICKS + CURL_TRAVEL_CAP / CURL_OPP_SPEED + CURL9_READ_TICKS) + CURL8_STONES * (CURL9_READ_TICKS + CURL9_SLIDE_TICKS + CURL9_TRAVEL_CAP);
 export const CURL9_RUN_TICKS = CURL8_CLOCK_TICKS + CURL9_PAUSE_TICKS;
 export const CURL9_PAUSE_MS = (CURL9_PAUSE_TICKS / 60) * 1000;
+/** curlRev 10: the same with its longer reads. */
+export const CURL10_PAUSE_TICKS = CURL9_PAUSE_TICKS + (CURL8_RED_AFTER.length + CURL8_STONES) * (CURL10_READ_TICKS - CURL9_READ_TICKS);
+export const CURL10_RUN_TICKS = CURL10_CLOCK_TICKS + CURL10_PAUSE_TICKS;
+export const CURL10_PAUSE_MS = (CURL10_PAUSE_TICKS / 60) * 1000;
+export const curlReadTicksFor = (rev: number): number => (rev >= 10 ? CURL10_READ_TICKS : CURL9_READ_TICKS);
 
 /**
  * curlRev 5's sweep taps: each tap adds TAP_ADD to the carry meter (the state's `sweep`, capped at TAP_MAX), which loses
@@ -453,8 +485,17 @@ export const CURLING_STD_SPEC_V8: StdSpec = {
 /** curlRev 9's spec: curlRev 8's parts. */
 export const CURLING_STD_SPEC_V9: StdSpec = { ...CURLING_STD_SPEC_V8, rev: CURLING_REV_V9 };
 
-/** The dealt stamp's spec (curlRev 9). */
-export const CURLING_STD_SPEC: StdSpec = CURLING_STD_SPEC_V9;
+/** curlRev 10's parts (2 Jan 2027): each of your four stones, worth something wherever it stops, then the three that hold the house. */
+export const CURLING_STD_SPEC_V10: StdSpec = {
+  field: "curlRev",
+  rev: CURLING_REV_V10,
+  parts: [
+    { key: "core", label: "Stones", max: CURL10_STONE_PTS * CURL8_STONES, of: CURL8_STONES, item: "stone", how: "up to 35 for each of your four, by how close to the button it comes to rest (12 a metre away, and still a little when it stops short of the rings)" },
+    { key: "house", label: "Final house", max: CURL10_HOUSE_PTS * CURL10_HOUSE_BEST, of: CURL10_HOUSE_BEST, item: "stone", how: "20 for each of your stones nearer the button than every red at the end, up to three" },
+  ],
+};
+/** The dealt stamp's spec (curlRev 10). */
+export const CURLING_STD_SPEC = CURLING_STD_SPEC_V10;
 
 /* ================================= State ================================= */
 
@@ -761,18 +802,18 @@ export function curlingRedsV5(seed: number, level?: CurlLevel | null, reds: Read
  * curlRev 9's frost for a seed and level: for each of your stones, its bands along the sheet, one in each equal stretch of
  * CURL9_FROST so there is always clean ice between them. The same for everyone.
  */
-export function curlFrost(seed: number, level?: CurlLevel | null): [number, number][][] {
-  const { bands } = CURL9_FROST_LEVELS[level ?? "normal"];
+export function curlFrost(seed: number, level?: CurlLevel | null, rev = CURLING_REV_V9): [number, number][][] {
   const { from, to, least, most, gap } = CURL9_FROST;
   const rnd = dealRng(seed ^ 0xf0057);
-  const span = idiv(from - to, bands);
-  return Array.from({ length: CURL8_STONES }, () =>
-    Array.from({ length: bands }, (_, k): [number, number] => {
+  return Array.from({ length: CURL8_STONES }, (_, stone) => {
+    const bands = rev >= 10 ? curl10Frost(level).bands[stone]! : CURL9_FROST_LEVELS[level ?? "normal"].bands;
+    const span = idiv(from - to, bands);
+    return Array.from({ length: bands }, (_, k): [number, number] => {
       const long = least + rnd(most - least + 1);
       const start = from - span * k - rnd(span - long - gap + 1);
       return [start, start - long];
-    }),
-  );
+    });
+  });
 }
 /** Whether your stone `k` (from 0) is on frost with its centre at `y` (units). */
 export function curlOnFrost(s: Pick<CurlingState, "frost">, k: number, y: number): boolean {
@@ -780,9 +821,9 @@ export function curlOnFrost(s: Pick<CurlingState, "frost">, k: number, y: number
   return way !== undefined && way.some(([a, b]) => y <= a * CU && y >= b * CU);
 }
 /** curlRev 9: what the ice does to your stone in travel this tick, swept or not (curlMotionTick's brush). */
-export function curlIceUnder(s: Pick<CurlingState, "frost" | "lvl" | "theirs">, i: number, y: number, swept: boolean): CurlBrush {
+export function curlIceUnder(s: Pick<CurlingState, "frost" | "lvl" | "theirs" | "rev">, i: number, y: number, swept: boolean): CurlBrush {
   const frosted = curlOnFrost(s, i - s.theirs, y);
-  return { i, carry: 0, bend: 0, tap: swept && !frosted ? TAP_FULL : 0, frost: frosted && !swept ? CURL9_FROST_LEVELS[s.lvl ?? "normal"].pct : 0 };
+  return { i, carry: 0, bend: 0, tap: swept && !frosted ? TAP_FULL : 0, frost: frosted && !swept ? (s.rev >= 10 ? curl10Frost(s.lvl) : CURL9_FROST_LEVELS[s.lvl ?? "normal"]).pct : 0 };
 }
 
 function initState(seed: number, rev: number, level?: CurlLevel | null): CurlingState {
@@ -859,7 +900,7 @@ function initStateV5(seed: number, lvl: CurlLevel | null, rev: number): CurlingS
     gainV: 0,
     ...(rev >= 6 ? { clock: 0, late: 0 } : {}),
     ...(rev >= 7 ? { push: 0, pushX: 0, pushV: 0, swing: 0, held: null, slide: 0, slideFrom: 0, out: 0 } : {}),
-    ...(rev >= 9 ? { frost: curlFrost(seed, lvl) } : {}),
+    ...(rev >= 9 ? { frost: curlFrost(seed, lvl, rev) } : {}),
   };
 }
 
@@ -906,6 +947,13 @@ export const CORE_EDGE_V3 = 320;
 /** Closeness points on a revision's line (curlRev 1 and 2: curlStonePoints; curlRev 3: the re-fitted line). */
 export function curlStonePointsFor(rev: number, x: number, y: number): number {
   if (rev < 3) return curlStonePoints(x, y);
+  if (rev >= 10) {
+    const far = curlDist(x, y);
+    const { near, nearCm, edge } = CURL10_STONE;
+    return far <= cm(nearCm)
+      ? near + stdLine(CURL10_STONE_PTS - near, Math.max(0, cm(nearCm) - far), cm(nearCm - CORE_FULL_V3))
+      : stdLine(near, Math.max(0, cm(edge) - far), cm(edge - nearCm));
+  }
   if (rev >= 6) return stdLine(curlStoneMax(rev), Math.max(0, cm(CURL6_EDGE) - curlDist(x, y)), cm(CURL6_EDGE - CORE_FULL_V3));
   const edge = rev >= 4 ? CORE_EDGE_V4 : CORE_EDGE_V3;
   const d = curlDist(x, y);
@@ -914,7 +962,7 @@ export function curlStonePointsFor(rev: number, x: number, y: number): number {
 
 /** A delivery's most points on a revision (a stone on the button). */
 export function curlStoneMax(rev: number): number {
-  return rev >= 8 ? CURL8_STONE_PTS : rev >= 6 ? CURL6_STONE_PTS : CURL_STONE_PTS;
+  return rev >= 10 ? CURL10_STONE_PTS : rev >= 8 ? CURL8_STONE_PTS : rev >= 6 ? CURL6_STONE_PTS : CURL_STONE_PTS;
 }
 
 /** curlRev 4's core line: full on the button, 0 at CORE_EDGE_V4 cm from it (1.2 m, about the 8-foot's edge: fitted on the skill bands). */
@@ -1201,7 +1249,7 @@ function stepState(prev: CurlingState, input: ArcadeInputEvent | null): CurlingS
   s.tick += 1;
   // curlRev 6: the player's own time runs while they aim and while their stone travels, never in the red team's turn.
   // curlRev 9: only while they aim, from a second after the last stone stopped.
-  if (s.rev >= 9 ? s.phase === CURL_AIM && s.tick - s.restTick > CURL9_READ_TICKS : s.rev >= 6 && (s.phase === CURL_AIM || s.phase === CURL_TRAVEL) && !s.late) s.clock = (s.clock ?? 0) + 1;
+  if (s.rev >= 9 ? s.phase === CURL_AIM && s.tick - s.restTick > curlReadTicksFor(s.rev) : s.rev >= 6 && (s.phase === CURL_AIM || s.phase === CURL_TRAVEL) && !s.late) s.clock = (s.clock ?? 0) + 1;
   if (s.phase === CURL_AIM) {
     if (s.rev >= 7) stepPush(s, s.rev >= 9 && input?.k !== CURL_INPUT_THROW ? null : input);
     else if (input && input.k === CURL_INPUT_THROW) release(s, input.a, input.b, input.c, input.d);
@@ -1378,7 +1426,7 @@ export function curlShotTeam(s: CurlingState): number {
 
 /** The standard's parts on curlRev 1, 2 and 3 (the same parts and maximums); null for any other revision. */
 export function curlingStdParts(s: CurlingState): StdPart[] | null {
-  if (s.rev !== CURLING_REV_V1 && s.rev !== CURLING_REV_V2 && s.rev !== CURLING_REV_V3 && s.rev !== CURLING_REV_V4 && s.rev !== CURLING_REV_V5 && s.rev !== CURLING_REV_V6 && s.rev !== CURLING_REV_V7 && s.rev !== CURLING_REV && s.rev !== CURLING_REV_V9) return null;
+  if (s.rev !== CURLING_REV_V1 && s.rev !== CURLING_REV_V2 && s.rev !== CURLING_REV_V3 && s.rev !== CURLING_REV_V4 && s.rev !== CURLING_REV_V5 && s.rev !== CURLING_REV_V6 && s.rev !== CURLING_REV_V7 && s.rev !== CURLING_REV && s.rev !== CURLING_REV_V9 && s.rev !== CURLING_REV_V10) return null;
   if (s.rev >= 6) return curlingPartsV6(s);
   const core = s.pts.reduce((a, p) => a + p, 0);
   const onButton = s.pts.filter((p) => p === CURL_STONE_PTS).length;
@@ -1408,7 +1456,7 @@ export function curlingStdParts(s: CurlingState): StdPart[] | null {
 }
 
 function curlingPartsV6(s: CurlingState): StdPart[] {
-  const spec = s.rev >= 9 ? CURLING_STD_SPEC_V9 : s.rev >= 8 ? CURLING_STD_SPEC_V8 : s.rev >= 7 ? CURLING_STD_SPEC_V7 : CURLING_STD_SPEC_V6;
+  const spec = s.rev >= 10 ? CURLING_STD_SPEC_V10 : s.rev >= 9 ? CURLING_STD_SPEC_V9 : s.rev >= 8 ? CURLING_STD_SPEC_V8 : s.rev >= 7 ? CURLING_STD_SPEC_V7 : CURLING_STD_SPEC_V6;
   // curlRev 8 throws four, and all of them count.
   const best = s.pts.slice().sort((a, b) => b - a).slice(0, CURL6_BEST);
   const onButton = s.pts.filter((p) => p === curlStoneMax(s.rev)).length;
@@ -1416,7 +1464,7 @@ function curlingPartsV6(s: CurlingState): StdPart[] {
   const house = curlHouseStones(s).filter((i) => i !== s.active).length;
   return [
     stdPart(spec, "core", best.reduce((a, p) => a + p, 0), `${s.pts.length} thrown, ${onButton} on the button`),
-    stdPart(spec, "house", CURL6_HOUSE_PTS * Math.min(CURL6_HOUSE_BEST, house), `${house} nearer than every red at the end`),
+    stdPart(spec, "house", s.rev >= 10 ? CURL10_HOUSE_PTS * Math.min(CURL10_HOUSE_BEST, house) : CURL6_HOUSE_PTS * Math.min(CURL6_HOUSE_BEST, house), `${house} nearer than every red at the end`),
   ];
 }
 
@@ -1438,16 +1486,16 @@ export function curlingCheckpoint(s: CurlingState): SportsCheckpoint & { thrown:
 const noDraw = (_ctx: CanvasRenderingContext2D, _s: CurlingState, _size: CanvasSize) => {};
 
 /**
- * The game for a stored curlRev (1–9; anything else plays curlRev 1; the default is curlRev 8, Live's game) and level (the
+ * The game for a stored curlRev (1–10; anything else plays curlRev 1; the default is curlRev 8, Live's game) and level (the
  * dealt puzzle's `level`, read with puzzleLevel; anything but Easy, Hard or Expert, and every stamp before curlRev 4,
  * plays Normal).
  */
 export function curlingGameFor(rev: number | null | undefined = CURLING_REV, level?: unknown): ArcadeGame<CurlingState, ArcadeInputEvent | null> {
-  const r = rev === CURLING_REV_V9 || rev === CURLING_REV || rev === CURLING_REV_V7 || rev === CURLING_REV_V6 || rev === CURLING_REV_V5 || rev === CURLING_REV_V4 || rev === CURLING_REV_V3 || rev === CURLING_REV_V2 ? rev : CURLING_REV_V1;
+  const r = rev === CURLING_REV_V10 || rev === CURLING_REV_V9 || rev === CURLING_REV || rev === CURLING_REV_V7 || rev === CURLING_REV_V6 || rev === CURLING_REV_V5 || rev === CURLING_REV_V4 || rev === CURLING_REV_V3 || rev === CURLING_REV_V2 ? rev : CURLING_REV_V1;
   const lvl = isCurlLevel(level) ? level : null;
   return {
     key: "curling",
-    runTicks: r >= 9 ? CURL9_RUN_TICKS : r >= 8 ? CURL8_RUN_TICKS : r >= 7 ? CURL7_RUN_TICKS : r >= 6 ? CURL6_RUN_TICKS : CURLING_RUN_TICKS,
+    runTicks: r >= 10 ? CURL10_RUN_TICKS : r >= 9 ? CURL9_RUN_TICKS : r >= 8 ? CURL8_RUN_TICKS : r >= 7 ? CURL7_RUN_TICKS : r >= 6 ? CURL6_RUN_TICKS : CURLING_RUN_TICKS,
     init: (seed: number) => initState(seed, r, lvl),
     step: stepState,
     isOver: (s) => s.over === 1,
@@ -1720,4 +1768,28 @@ export function curlGoal(s: Pick<CurlingState, "x" | "y" | "live" | "team" | "th
     }
   }
   return { kind: red >= 0 && best < cm(CURL9_CROWD_CM) ? "hit" : "draw", red };
+}
+
+/**
+ * curlRev 10: where the next stone is best put, in the sheet's own terms (cm): the free place nearest the button whose way in
+ * is clear of the stones in front of it. What the stage marks on the ice; the aim stays the player's.
+ */
+export function curlSpot(s: Pick<CurlingState, "x" | "y" | "live">): { x: number; y: number } {
+  const apart = STONE_R * 2 + 1;
+  const free = (x: number, y: number) =>
+    s.x.every((_, i) => {
+      if (!s.live[i]) return true;
+      const dx = s.x[i]! / CU - x;
+      const dy = s.y[i]! / CU - y;
+      return dx * dx + dy * dy > apart * apart && !(dy > 0 && dy < 190 && Math.abs(dx) < apart - 3);
+    });
+  if (free(0, 0)) return { x: 0, y: 0 };
+  for (let r = 12; r <= 96; r += 7)
+    for (let k = 0; k < 16; k++) {
+      // the middle first, then out to either side
+      const a = ((k % 2 ? -1 : 1) * Math.ceil(k / 2) * Math.PI) / 8;
+      const [x, y] = [Math.round(Math.sin(a) * r), Math.round(Math.cos(a) * r)];
+      if (free(x, y)) return { x, y };
+    }
+  return { x: 0, y: 0 };
 }

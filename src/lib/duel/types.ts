@@ -2852,7 +2852,7 @@ export interface PuckRushPuzzleData {
   type: "puckrush";
   /** The run's seed: every serve's spot, the keeper's pace and lag, the bar's period (each serve proved winnable). */
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard: Goals 120, Read beaten 40, Speed 25, Accuracy 15). */
+  /** Rules revision (1 = the first rules, on the arcade scoring standard: Goals 120, Read beaten 40, Speed 25, Accuracy 15; 2 = the agreed trial; 3 = the stick; 4 = the signed sizes, a gliding keeper and a run in quarters). */
   puckRev?: number;
   /** The level it was dealt at (none: Normal); the sim plays this level's table (src/lib/arcade/puckrush.ts PR_LEVELS). */
   level?: "easy" | "hard" | "expert";
@@ -3889,6 +3889,8 @@ export const POOL_TIME_MS = 123_000;
 export const CURLING_TIME_MS = 123_000;
 /** curlRev 8 (26 Dec 2026): four stones on the player's own 70 s, and the same slack. */
 export const CURLING8_TIME_MS = 73_000;
+/** curlRev 10 (2 Jan 2027): the same four stones on 100 s of aiming, and the same slack. */
+export const CURLING10_TIME_MS = 103_000;
 
 export interface MinigolfPuzzleData {
   type: "minigolf";
@@ -3938,6 +3940,8 @@ export interface CurlingPuzzleData {
    * curlRev 8 (26 Dec 2026, dealt from curlingDealV8.server.ts): four stones on the player's own 70 s, two reds and one
    * scheduled red throw; Stones 120 (30 each, all four) and Final house 80. curlRev 9 (30 Dec 2026, dealt from
    * curlingDealV9.server.ts): the same sheets and scoring; frost to sweep on each stone's way, and the 70 s run only while you aim.
+   * curlRev 10 (2 Jan 2027, the same proved seeds): 100 s of aiming and three to read before each stone, more frost stone by stone, Stones 140
+   * (35 each, a miss worth how near it came) and Final house 60.
    */
   curlRev?: number;
   /** curlRev 6: how long the player's clock can stand still while the red team throws (ms; the round lasts that much longer, puzzleDurationMs). */
@@ -4118,12 +4122,16 @@ export interface DownhillPuzzleData {
  */
 /** Slipstream's round clock: the 75 s run + 3 s, as the other arcade games. */
 export const SLIPSTREAM_TIME_MS = 78_000;
+/** slipstreamRev 4's: the 90 s run + 3 s. */
+export const SLIPSTREAM4_TIME_MS = 93_000;
 
 export interface SlipstreamPuzzleData {
   type: "slipstream";
   seed: number;
-  /** 2 since 22 Dec 2026 (ranked by finish time; Normal's energy on Hard and Expert). */
-  slipstreamRev: 1 | 2 | 3;
+  /** 2 since 22 Dec 2026 (ranked by finish time; Normal's energy on Hard and Expert), 3 since 2 Jan 2027 (the dive from the top), 4 since 2 Jan 2027 (the race rule: five laps, 90 s). */
+  slipstreamRev: 1 | 2 | 3 | 4;
+  /** slipstreamRev 4: the round's own clock; absent, SLIPSTREAM_TIME_MS. */
+  timeLimitMs?: number;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

@@ -15,7 +15,7 @@
  * Every word comes from the sim's state and its moments (pops), so a replay shows the same HUD.
  */
 import {
-  rivalAt, SLIPSTREAM_REV_2, slipstreamExitGap, slipstreamInBend, slipstreamPlace, slipstreamSprintNeed, SS_DIST, SS_E_MAX, SS_LAP, SS_LAPS, SS_M, SS_RIVALS,
+  rivalAt, slipstreamDiveReach, SLIPSTREAM_REV_2, slipstreamExitGap, slipstreamInBend, slipstreamLaps, slipstreamPlace, slipstreamSprintNeed, SS_E_MAX, SS_LAP, SS_M, SS_RIVALS,
   type SlipstreamState,
 } from "./slipstream";
 import { slipstreamRideE } from "./slipstreamView";
@@ -61,14 +61,14 @@ export function slipstreamLeaderAt(s: Readonly<SlipstreamState>, tick: number): 
   return best;
 }
 
-/** The tick the leader started the bell lap (crossed two laps), or −1 not yet. */
+/** The tick the leader started the bell lap (all but one ridden), or −1 not yet. */
 export function slipstreamBellTick(s: Readonly<SlipstreamState>): number {
-  if (slipstreamLeaderAt(s, s.tick) < 2 * SS_LAP) return -1;
+  if (slipstreamLeaderAt(s, s.tick) < (slipstreamLaps(s.lv) - 1) * SS_LAP) return -1;
   let lo = 0;
   let hi = s.tick;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (slipstreamLeaderAt(s, mid) >= 2 * SS_LAP) hi = mid;
+    if (slipstreamLeaderAt(s, mid) >= (slipstreamLaps(s.lv) - 1) * SS_LAP) hi = mid;
     else lo = mid + 1;
   }
   return lo;
@@ -85,7 +85,7 @@ export function slipstreamOpenAttack(s: Readonly<SlipstreamState>): { k: number;
     if (age >= s.lv.coverTicks || (s.cover === a.r && s.coverK === k)) continue;
     const o = rivalAt(s.rivals, a.r, s.tick);
     const gap = o.pos - s.pos;
-    if (o.pos >= SS_DIST || gap <= 0 || gap > s.lv.coverReach) continue;
+    if (o.pos >= s.rivals.dist || gap <= 0 || gap > s.lv.coverReach) continue;
     return { k, r: a.r, lane: a.lane, left: 1 - age / s.lv.coverTicks };
   }
   return null;
@@ -293,7 +293,7 @@ export function slipstreamHint(s: Readonly<SlipstreamState>): SlipstreamHint {
   if (s.swoops === 0 && s.up === 1) return { text: "LEAVING THE BEND: SWIPE DOWN", gesture: "dive" };
   if (s.swoops === 0 && s.up === 0 && s.height === 0 && popAge(s, 10) > 120 && slipstreamInBend(s.pos) && s.pos > SS_LAP / 2) return { text: "IN THE BEND: SWIPE UP TO CLIMB", gesture: "climb" };
   // The bell lap's first 40 m (the gallery's: the zone stays while the first press drains the bar).
-  const into = s.pos - 2 * SS_LAP;
+  const into = s.pos - (slipstreamLaps(s.lv) - 1) * SS_LAP;
   if (into >= 0 && into < 40 * SS_M) return { text: "HOLD BELOW TO SPRINT · ENERGY DRAINS", gesture: "sprint" };
   return null;
 }
@@ -431,10 +431,11 @@ export function drawSlipstreamHud(ctx: CanvasRenderingContext2D, s: Readonly<Sli
     [ordinal(place), 14, 800, place === 1 ? GOLD : TEXT, 0],
     [`/${SS_RIVALS + 1}`, SMALL, 700, DIM, 0.66],
   ]);
-  const lap = Math.min(SS_LAPS, Math.floor(s.pos / SS_LAP) + 1);
+  const laps = slipstreamLaps(s.lv);
+  const lap = Math.min(laps, Math.floor(s.pos / SS_LAP) + 1);
   stripPill(ctx, 10 + w0 + 8, 8, [
     ["LAP", SMALL, 700, DIM, 0.66],
-    [`${lap}/${SS_LAPS}`, 14, 800, TEXT, 0],
+    [`${lap}/${laps}`, 14, 800, TEXT, 0],
   ]);
   stripPill(ctx, SS_HUD_W - 10, 8, [
     [String(slipstreamKmh(s.v)), 14, 800, TEXT, 0],
@@ -502,7 +503,7 @@ export function drawSlipstreamHud(ctx: CanvasRenderingContext2D, s: Readonly<Sli
       if (hint.gesture === "climb") swipeDemo(ctx, s.tick, W * 0.72, H * 0.5, 0, -80, "SWIPE UP · CLIMB");
       else if (hint.gesture === "dive") {
         // Brightest as the exit comes: the finger dives once the perfect window opens.
-        const near = slipstreamExitGap(s.pos) <= s.lv.swoopGood;
+        const near = slipstreamExitGap(s.pos) <= slipstreamDiveReach(s);
         if (near) swipeDemo(ctx, s.tick, W * 0.72, H * 0.42, 0, 120, "SWIPE DOWN · DIVE");
         else finger(ctx, W * 0.72, H * 0.42, { press: 0.3 });
       } else if (hint.gesture === "cover" && open) swipeDemo(ctx, s.tick, W * (open.lane === 1 ? 0.38 : 0.62), H * 0.72, open.lane === 1 ? 110 : -110, 0, open.lane === 1 ? "SWIPE → SWING OUT" : "SWIPE ← TUCK IN");

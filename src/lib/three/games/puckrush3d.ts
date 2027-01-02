@@ -25,13 +25,13 @@ import type { CanvasSize } from "@/lib/arcade/engine";
 import { arcadeFx } from "@/lib/arcade/arcadeFx.renderer";
 import { drawingLive } from "@/lib/arcade/finishPlaque.renderer";
 import {
-  PR_KY, PR_LIVE, prMouth, PR_PILLAR_R, PR_PR, PR_READY, PR_SERVE, PR_U, prBarX, prDeal, prDealOf, prLevelAt, PUCKRUSH_REV_STICK, type PrState,
+  PR_KY, PR_LIVE, prMouth, PR_PILLAR_R, PR_PR, PR_READY, PR_SERVE, PR_U, prBarX, prDeal, prDealOf, prLevelAt, type PrState,
 } from "@/lib/arcade/puckrush";
 import {
   PR_TABLE, PUCKRUSH_FX, drawArena, drawPuckRushOverlay, prLiveView, prBarClock, prMalletAt, prPuckLift, prRailColour,
 } from "@/lib/arcade/puckrush.renderer";
 import { plSignedLook } from "@/lib/arcade/puckrushLook.renderer";
-import { prCamera } from "@/lib/arcade/puckrushView";
+import { prCamera, prPlayCam } from "@/lib/arcade/puckrushView";
 import { createHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
 import { loadProps, type PropSet } from "../loader";
@@ -42,7 +42,7 @@ import { puckHallOn } from "./puckhall3d";
 import { PUCKRUSH_3D_URL } from "./puckrush3d.data";
 
 const tu = (v: number) => v / PR_U;
-const camFor = (s: Readonly<PrState>) => (s.rev >= PUCKRUSH_REV_STICK ? "stick" : "play");
+const camFor = (s: Readonly<PrState>) => prPlayCam(s);
 
 const SURFACE_DEEP = "#0A2A5C"; // design-lint-ignore: 3D game art
 const SURFACE_MID = "#1A57A0"; // design-lint-ignore: 3D game art

@@ -468,7 +468,7 @@ function touch(s: Goldrush2State): void {
       s.grid[c] = free ? GR2_EMPTY : GR2_SOIL;
       if (free) {
         s.loose = s.loose.filter((l) => l.c !== c);
-        s.fell = s.fell?.filter((q) => q !== c);
+        if (s.fell) s.fell = s.fell.filter((q) => q !== c);
         s.dirty = 1;
       }
       collect(s, cell, c);

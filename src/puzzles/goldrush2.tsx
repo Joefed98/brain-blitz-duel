@@ -19,7 +19,7 @@ import { withArcadeFx, type ArcadeFxSpec } from "@/lib/arcade/arcadeFx.renderer"
 import { GOLDRUSH_BG, GOLDRUSH_FX, goldrushScene } from "@/lib/arcade/goldrush.renderer";
 import {
   goldrush2Checkpoint, GR2_CHECKPOINT_INTERVAL, GR2_DOWN, GR2_INPUT, GR2_LEFT, GR2_RECOVER, GR2_RECOVER_OFF, GR2_RELEASE, GR2_RIGHT, GR2_TNT, GR2_UP, goldrush2RulesFor, goldrushIsDeep, GOLDRUSH_REV_DEPOT,
-  type Goldrush2State,
+  type Goldrush2State, type GoldrushDepotRev,
 } from "@/lib/arcade/goldrush2";
 import { retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { retroFoot } from "@/lib/arcade/retroFoot.renderer";

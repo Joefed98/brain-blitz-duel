@@ -16,6 +16,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Keep
 
+**Changed** · 2 January 2027, `curlRev` 10 · 100 seconds to aim, which wait three seconds after each stone; a line before each throw says what the stone is for and a green ring shows where to put it; frost builds over the four stones; stones pay 35 each and the best three in the final house 20 each.
+
 **Agreed** · 26 December 2026, `curlRev` 8 · **Parallel.** Four player stones with 70 seconds of player time, about 80 seconds in all. (Was eight stones and 120 seconds.) Start position, aim, curl, power and brushing. Two initial red stones. After player throw 2 add one scheduled red throw. Preview its intended path before the pair. Pause player time during accelerated opponent throws. Seed releases, collisions reflect play. No ice wear.
 
 ## Cut

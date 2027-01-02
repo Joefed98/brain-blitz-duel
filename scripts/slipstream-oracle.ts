@@ -20,7 +20,7 @@
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  rivalAt, slipstreamCheckpoint, slipstreamGameFor, slipstreamInBend, slipstreamLapPos, SS_CHECKPOINT_INTERVAL, SS_DIST, SS_EXIT_1, SS_INPUT_RIDE,
+  rivalAt, slipstreamCheckpoint, slipstreamGameFor, slipstreamInBend, slipstreamLapPos, SS_CHECKPOINT_INTERVAL, SS_EXIT_1, SS_INPUT_RIDE,
   SS_INPUT_SWIPE, SS_LAP, SS_M, SS_RIVALS, SS_SWIPE_DOWN, SS_SWIPE_LEFT, SS_SWIPE_RIGHT, SS_SWIPE_UP, type SlipstreamState,
 } from "../src/lib/arcade/slipstream";
 import { slipstreamCam, slipstreamSees } from "../src/lib/arcade/slipstreamView";
@@ -91,10 +91,10 @@ export function metresToExit(pos: number): number {
 export function slipstreamRider(plan: RidePlan) {
   let jumpOn = -1;
   return (s: SlipstreamState, see: RiderView = cameraView(s)): Ride => {
-    const togo = SS_DIST - s.pos;
+    const togo = s.rivals.dist - s.pos;
     const lane = s.lat >= 128 ? 1 : 0;
     const others = Array.from({ length: SS_RIVALS }, (_, i) => ({ i, o: see(i) }))
-      .filter((x): x is { i: number; o: { pos: number; lat: number; v: number } } => x.o !== null && x.o.pos < SS_DIST)
+      .filter((x): x is { i: number; o: { pos: number; lat: number; v: number } } => x.o !== null && x.o.pos < s.rivals.dist)
       .map(({ i, o }) => ({ i, ...o }));
     const ahead = others.filter((o) => o.pos > s.pos).sort((a, b) => a.pos - b.pos);
     const laneOf = (o: { lat: number }) => (o.lat >= 128 ? 1 : 0);
@@ -114,7 +114,7 @@ export function slipstreamRider(plan: RidePlan) {
         if (a.t > s.tick) break;
         if (s.tick >= a.t + s.lv.coverTicks - 2) continue;
         const o = see(a.r);
-        if (!o || o.pos <= s.pos || o.pos - s.pos > s.lv.coverReach - SS_M || o.pos >= SS_DIST) continue;
+        if (!o || o.pos <= s.pos || o.pos - s.pos > s.lv.coverReach - SS_M || o.pos >= s.rivals.dist) continue;
         return { sprint: s.sprint, lane: a.lane, swipe: a.lane === 1 ? SS_SWIPE_RIGHT : SS_SWIPE_LEFT };
       }
     }
@@ -136,7 +136,7 @@ export function slipstreamRider(plan: RidePlan) {
         jumpOn = -1;
         return { sprint: 0, lane: laneOf(nextUp) };
       }
-      if (o.pos >= SS_DIST || s.pos > o.pos + 1.5 * SS_M || s.energy <= 20) jumpOn = -1;
+      if (o.pos >= s.rivals.dist || s.pos > o.pos + 1.5 * SS_M || s.energy <= 20) jumpOn = -1;
       else return { sprint: 1, lane: 1 - laneOf(o) };
     }
     const moving = s.pos >= plan.moveFromM * SS_M;

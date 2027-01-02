@@ -48,7 +48,7 @@ import {
   BURST_V14_GOLD_FULL,
   type BurstState,
 } from "../src/lib/arcade/burst";
-import { FUSION_LEVELS } from "../src/lib/arcade/burstFusionTuning";
+import { FUSION19_LEVELS } from "../src/lib/arcade/burstFusionTuning";
 import { BURST_LEVELS, BURST_LEVELS_SMALL } from "../src/lib/arcade/retroLevels";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
@@ -156,7 +156,7 @@ const total = (waves: readonly (readonly { size: number }[])[]) => waves.reduce(
       ok(JSON.stringify(s.waves) === JSON.stringify(burstLevelWaves(lv.waves, normal.waves)) && s.waves[0]![0]!.side === normal.waves[0]![0]!.side, `${level} seed ${seed}: the first atom enters from the side the seed gives Normal's`);
       ok(s.goldens!.length === 5 && s.gDue!.length === 5 && (s.carriers ?? []).length > 0, `${level} seed ${seed}: five golden atoms and their carriers scheduled from the seed`);
     }
-    if (level !== "normal") ok(JSON.stringify(GAME_LEVELS.burst?.levels[level]?.settings) === JSON.stringify(FUSION_LEVELS[level]), `${level}: the registry mirrors the dealt stamp's table (burstRev 18 since 22 Dec 2026)`);
+    if (level !== "normal") ok(JSON.stringify(GAME_LEVELS.burst?.levels[level]?.settings) === JSON.stringify(FUSION19_LEVELS[level]), `${level}: the registry mirrors the dealt stamp's table (burstRev 19 since 2 Jan 2027)`);
   }
   // The opening wave: every atom of it in play together within the first second of its arrival.
   for (const level of ["hard", "expert"] as const) {
@@ -235,14 +235,14 @@ const total = (waves: readonly (readonly { size: number }[])[]) => waves.reduce(
 /* 7. The lever picture. */
 {
   for (const level of LEVELS) {
-    const opening = FUSION_LEVELS[level].waves[0]!.length; // burstRev 18 (22 Dec 2026)
+    const opening = FUSION19_LEVELS[level].waves[0]!.length; // burstRev 19 (2 Jan 2027; 18 since 22 Dec 2026)
     for (const size of ["l", "s"] as const) {
       const html = renderToStaticMarkup(createElement(BurstPicture, { level, size }));
       const circles = (html.match(/<circle/g) ?? []).length;
-      const lives = FUSION_LEVELS[level].lives;
+      const lives = FUSION19_LEVELS[level].lives;
       ok(html.includes(`data-burst-picture="${level}"`) && !/#[0-9a-fA-F]{3,6}\b/.test(html) && circles === opening + lives, `${level} ${size}: the picture draws the opening wave's ${opening} atoms and ${lives} lives, token colours only (${circles} circles)`);
     }
-    ok(burstWords(level).includes(String(burstGameFor(18, level).init(3).fu!.worth.reduce((a, b) => a + b, 0))), `${level}: the words "${burstWords(level)}" state the run's atoms`);
+    ok(burstWords(level).includes(String(burstGameFor(19, level).init(3).fu!.worth.reduce((a, b) => a + b, 0))), `${level}: the words "${burstWords(level)}" state the run's atoms`);
   }
 }
 

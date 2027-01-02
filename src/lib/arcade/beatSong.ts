@@ -31,12 +31,21 @@ import {
   type BeatState,
 } from "./beat";
 import { BEAT_SONGS_DATA } from "./beatSongs.data";
-import { SONG_ADVANCED, SONG_CARDS_BEFORE, SONG_CHOICE_MISS, SONG_FEVER, SONG_LEAD, SONG_LEVELS, SONG_SHARED, SONG_STANDARD, SONG_WORTH, songTrackIndex } from "./beatSongTuning";
+import { BEAT_CHARTS_17 } from "./beatSongs17.data";
+import { SONG_ADVANCED, SONG_CARDS_BEFORE, SONG_CHOICE_MISS, SONG_FEVER, SONG_LEAD, SONG_LEVELS, SONG_SHARED, SONG_STANDARD, SONG_WORTH, SONG17_LEVELS, SONG17_WORTH, songTrackIndex } from "./beatSongTuning";
 import { inputRange, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { bandCurve, bandInit, bandStep, type BandParts } from "./scoreBands";
 import type { Level } from "@/lib/levels/levels";
 
 export const BEAT_REV_SONG = 16;
+/** 2 Jan 2027, the difficulty pass: the same tracks and choices on charts that open plainer and end busier, and tighter timing. */
+export const BEAT_REV_BUILD = 17;
+/** The stamp rooms deal, and whether a stamp plays the song (16 on). */
+export const BEAT_REV_DEALT = BEAT_REV_BUILD;
+export const beatSongRev = (rev: number | null | undefined): rev is number => rev === BEAT_REV_SONG || rev === BEAT_REV_BUILD;
+/** A stamp's windows and lanes at each level, and what each timing is worth. */
+export const songLevelsOf = (rev: number) => (rev === BEAT_REV_BUILD ? SONG17_LEVELS : SONG_LEVELS);
+export const songWorthOf = (rev: number): { perfect: number; good: number; ok: number; miss: number } => (rev === BEAT_REV_BUILD ? SONG17_WORTH : SONG_WORTH);
 export const SONG_RUN_TICKS = 4500;
 
 export const BEAT_SONG_STD: StdSpec = {
@@ -45,6 +54,15 @@ export const BEAT_SONG_STD: StdSpec = {
   parts: [
     { key: "core", label: "Shared notes", max: SONG_SHARED, how: "every note outside the choices scores by its timing (Perfect all of it, Good three quarters, OK a quarter, a miss nothing), every one Perfect for all of it" },
     { key: "choices", label: "Choices", max: 5 * SONG_ADVANCED, how: `five choices, each up to ${SONG_STANDARD} on Standard (blue) or ${SONG_ADVANCED} on Advanced (gold), by the timing of its notes` },
+  ],
+};
+
+export const BEAT_BUILD_STD: StdSpec = {
+  ...BEAT_SONG_STD,
+  rev: BEAT_REV_BUILD,
+  parts: [
+    { key: "core", label: "Shared notes", max: SONG_SHARED, how: "every note outside the choices scores by its timing (Perfect all of it, Good half, OK a tenth, a miss nothing), every one Perfect for all of it" },
+    BEAT_SONG_STD.parts[1]!,
   ],
 };
 
@@ -120,11 +138,11 @@ function parseNotes(text: string): SongNotes {
 }
 
 const charts = new Map<string, SongChart>();
-export function songChart(track: number, level: SongLevelName): SongChart {
-  const key = `${track}/${level}`;
+export function songChart(track: number, level: SongLevelName, rev: number = BEAT_REV_SONG): SongChart {
+  const key = `${rev}/${track}/${level}`;
   let chart = charts.get(key);
   if (!chart) {
-    const c = BEAT_SONGS_DATA[track]!.charts[level];
+    const c = (rev === BEAT_REV_BUILD ? BEAT_CHARTS_17 : BEAT_SONGS_DATA)[track]!.charts[level];
     chart = {
       lanes: c.lanes,
       switchAt: c.switchAt,
@@ -139,6 +157,8 @@ export function songChart(track: number, level: SongLevelName): SongChart {
 /* ------------------------------------------------------------------- the state */
 
 export interface BeatSongState {
+  /** beatRev 17 on: the stamp, for its charts and worths (16 carries none). */
+  rev?: number;
   track: number;
   level: SongLevelName;
   /** Each choice as made (SONG_OPEN … SONG_LET_GO). */
@@ -152,8 +172,8 @@ export interface BeatSongState {
   sharedOf: number;
 }
 
-export function songLanes(song: { track: number; level: SongLevelName }, tick: number): number {
-  const c = songChart(song.track, song.level);
+export function songLanes(song: { track: number; level: SongLevelName; rev?: number }, tick: number): number {
+  const c = songChart(song.track, song.level, song.rev);
   return c.switchAt && tick >= c.switchAt ? c.lanes[1] : c.lanes[0];
 }
 
@@ -174,10 +194,10 @@ export function songSide(lane: number, lanes: number): typeof SONG_BLUE | typeof
   return lane < half ? SONG_BLUE : lane >= lanes - half ? SONG_GOLD : 0;
 }
 
-function init(seed: number, level: SongLevelName): BeatState {
+function init(seed: number, level: SongLevelName, rev: number): BeatState {
   const track = songTrackIndex(seed);
-  const c = songChart(track, level);
-  const lv = SONG_LEVELS[level];
+  const c = songChart(track, level, rev);
+  const lv = songLevelsOf(rev)[level];
   const n = c.shared.ticks.length;
   const slots = Math.max(...c.lanes);
   return bandInit({
@@ -201,7 +221,7 @@ function init(seed: number, level: SongLevelName): BeatState {
     streak: 0,
     maxStreak: 0,
     doublesDone: 0,
-    song: { track, level, picks: [0, 0, 0, 0, 0], parts: c.shared.ticks.map(() => -1), got: [0, 0, 0, 0, 0], of: [0, 0, 0, 0, 0], sharedGot: 0, sharedOf: n },
+    song: { ...(rev === BEAT_REV_SONG ? {} : { rev }), track, level, picks: [0, 0, 0, 0, 0], parts: c.shared.ticks.map(() => -1), got: [0, 0, 0, 0, 0], of: [0, 0, 0, 0, 0], sharedGot: 0, sharedOf: n },
   } as BeatState);
 }
 
@@ -209,7 +229,7 @@ function init(seed: number, level: SongLevelName): BeatState {
 function takeBranch(state: BeatState, index: number, pick: number): BeatState {
   const song = state.song!;
   const fork = SONG_TRACKS[song.track]!.forks[index]!;
-  const branch = songChart(song.track, song.level).forks[index]![pick === SONG_GOLD ? "advanced" : "standard"];
+  const branch = songChart(song.track, song.level, song.rev).forks[index]![pick === SONG_GOLD ? "advanced" : "standard"];
   const { ticks } = state.chart;
   let at = ticks.length;
   while (at > 0 && ticks[at - 1]! >= fork.from) at -= 1;
@@ -237,7 +257,8 @@ function takeBranch(state: BeatState, index: number, pick: number): BeatState {
 }
 
 /** A judgement's worth, by its number (none, Perfect, Good, OK, a miss). */
-const WORTH: readonly number[] = [0, SONG_WORTH.perfect, SONG_WORTH.good, SONG_WORTH.ok, SONG_WORTH.miss];
+const worthList = (w: ReturnType<typeof songWorthOf>): readonly number[] => [0, w.perfect, w.good, w.ok, w.miss];
+const WORTH_16 = worthList(SONG_WORTH), WORTH_17 = worthList(SONG17_WORTH);
 
 function step(before: BeatState, input: ArcadeInputEvent | null): BeatState {
   let state = before;
@@ -274,6 +295,7 @@ function step(before: BeatState, input: ArcadeInputEvent | null): BeatState {
   }
   if (next.judged !== state.judged) {
     let { sharedGot } = song;
+    const WORTH = song.rev === BEAT_REV_BUILD ? WORTH_17 : WORTH_16;
     const got = song.got.slice();
     for (let i = 0; i < next.judged.length; i++) {
       const was = state.judged[i]!;
@@ -331,13 +353,14 @@ export function beatSongPoints(state: BeatState): { shared: number; choices: num
 
 export function beatSongParts(state: BeatState): StdPart[] {
   const s = state.song!;
+  const spec = s.rev === BEAT_REV_BUILD ? BEAT_BUILD_STD : BEAT_SONG_STD;
   const p = beatSongPoints(state);
   const advanced = s.picks.filter((x) => x === SONG_GOLD).length;
   const missed = s.picks.filter((x) => x === SONG_LET_GO).length;
   const standard = s.picks.filter((x) => x === SONG_BLUE).length;
   return [
-    stdPart(BEAT_SONG_STD, "core", p.shared, `${Math.floor(s.sharedGot / Math.max(1, s.sharedOf))} % of ${s.sharedOf} notes`),
-    stdPart(BEAT_SONG_STD, "choices", p.choices, [`${advanced} Advanced`, `${standard} Standard`, ...(missed ? [`${missed} missed`] : [])].join(", ")),
+    stdPart(spec, "core", p.shared, `${Math.floor(s.sharedGot / Math.max(1, s.sharedOf))} % of ${s.sharedOf} notes`),
+    stdPart(spec, "choices", p.choices, [`${advanced} Advanced`, `${standard} Standard`, ...(missed ? [`${missed} missed`] : [])].join(", ")),
   ];
 }
 
@@ -357,21 +380,22 @@ export function beatSongBandParts(state: BeatState): BandParts {
 
 /* ------------------------------------------------------------------- the games */
 
-const games = new Map<SongLevelName, ArcadeGame<BeatState, ArcadeInputEvent | null>>();
-export function beatSongGame(level?: Level | null): ArcadeGame<BeatState, ArcadeInputEvent | null> {
+const games = new Map<string, ArcadeGame<BeatState, ArcadeInputEvent | null>>();
+export function beatSongGame(level?: Level | null, rev: number = BEAT_REV_SONG): ArcadeGame<BeatState, ArcadeInputEvent | null> {
   const name = (level && level in SONG_LEVELS ? level : "normal") as SongLevelName;
-  let game = games.get(name);
+  const key = `${rev}:${name}`;
+  let game = games.get(key);
   if (!game) {
-    const lanes = Math.max(SONG_LEVELS[name].lanes, SONG_LEVELS[name].later);
+    const lanes = Math.max(songLevelsOf(rev)[name].lanes, songLevelsOf(rev)[name].later);
     game = {
       ...beatGame,
       runTicks: SONG_RUN_TICKS,
-      init: (seed) => init(seed, name),
+      init: (seed) => init(seed, name, rev),
       step: bandStep(step),
       score: (state) => stdScore(beatSongParts(state), Boolean(state.acted)),
       inputRanges: [inputRange(BEAT_INPUT_TAP, [0, lanes - 1]), inputRange(BEAT_INPUT_RELEASE, [0, lanes - 1]), inputRange(BEAT_INPUT_SWIPE, [0, lanes - 1], [0, 1])],
     };
-    games.set(name, game);
+    games.set(key, game);
   }
   return game;
 }
@@ -384,5 +408,5 @@ export function songLead(level: number, state: BeatState): number {
 
 /** The state's own numbers for its checkpoint, after every other. */
 export function beatSongFold(song: BeatSongState): number[] {
-  return [BEAT_REV_SONG, song.track, ...song.picks, song.sharedGot, ...song.got];
+  return [song.rev ?? BEAT_REV_SONG, song.track, ...song.picks, song.sharedGot, ...song.got];
 }
