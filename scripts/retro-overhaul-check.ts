@@ -39,7 +39,7 @@
  *   bun scripts/retro-overhaul-check.ts
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { WAV_REV_FLEET } from "../src/lib/arcade/wavefrontFleet"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+import { WAV_REV_BUILD } from "../src/lib/arcade/wavefrontFleet"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { SNAKE_REV_RUSH, SNAKE_V19_BAND_CURVE } from "../src/lib/arcade/meteorRush"; // snakeRev 19 (31 Dec 2026)
 import { BURST_REV_OVERCHARGE } from "../src/lib/arcade/burst"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
@@ -636,11 +636,11 @@ const LEVELS = ["weak", "average", "good", "great", "near", "elite", "perfect"] 
 {
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal wavRev 15 (wavRev 14 with larger hit cells) since stage 3; 14 stays proved here on its own stamp.
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's wavRev 16, the wider formation): rooms deal wavRev 16.
-  ok((generatePuzzle("wavefront") as any).wavRev === WAV_REV_FLEET /* Changed under Joe's rule of 24 Dec 2026 (wavRev 19 is dealt; was WAV_REV_OVERCHARGE) */ /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && WAV_REV_CHARGE === WAV_REV_KEEP + 1, "wavefront: rooms deal wavRev 19 (wavRev 14 one above wavRev 13)");
+  ok((generatePuzzle("wavefront") as any).wavRev === WAV_REV_BUILD /* Changed under Joe's rule of 24 Dec 2026 (wavRev 19 is dealt; was WAV_REV_OVERCHARGE) */ /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && WAV_REV_CHARGE === WAV_REV_KEEP + 1, "wavefront: rooms deal wavRev 20 (wavRev 14 one above wavRev 13)");
   pinPreRetro(true);
   ok((generatePuzzle("wavefront") as any).wavRev === WAV_REV_KEEP, "wavefront: preRetro deals wavRev 13");
   pinPreRetro(false);
-  ok(LIVE_BANDS.wavefront.rev === WAV_REV_FLEET, "wavefront: the help reads wavRev 19"); /* Changed under Joe's rule of 24 Dec 2026 (was WAV_REV_OVERCHARGE) */ /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16)
+  ok(LIVE_BANDS.wavefront.rev === WAV_REV_BUILD, "wavefront: the help reads wavRev 20"); /* Changed under Joe's rule of 24 Dec 2026 (was WAV_REV_OVERCHARGE) */ /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16)
   ok(/heavy blast/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.wavefront)), "wavefront: the intro and help teach the charged shot");
   const g13 = wavefrontGameFor(WAV_REV_KEEP);
   const g14 = wavefrontGameFor(WAV_REV_CHARGE);

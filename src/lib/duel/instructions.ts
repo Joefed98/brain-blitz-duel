@@ -220,8 +220,8 @@ import { LEVELS } from "@/lib/levels/levels";
 import { VOLLEY_LEVELS } from "@/lib/arcade/senderVolleyLevels";
 import { CROSS_TIMETABLE_STD } from "@/lib/arcade/crossCargo";
 import { CROSS_CARGO_LEVELS, CROSS_TIMETABLE_LEVELS } from "@/lib/arcade/crossCargoTuning";
-import { FLEET_STD } from "@/lib/arcade/wavefrontFleet";
-import { FLEET_LEVELS, FLEET_TUNING } from "@/lib/arcade/wavefrontFleetTuning";
+import { FLEET20_STD, FLEET_STD } from "@/lib/arcade/wavefrontFleet";
+import { FLEET_LEVELS, FLEET20_LEVELS, FLEET_TUNING } from "@/lib/arcade/wavefrontFleetTuning";
 import {
   BRK_V10_GOLD_HITS,
   BRK_RUN_SECONDS,
@@ -264,6 +264,12 @@ import { ROUNDABOUT_PLAY_INSTRUCTIONS } from "./wordPlay/roundabout";
 import { SLIDER_PLAY_INSTRUCTIONS } from "./wordPlay/slider";
 import { wordPlayDealt } from "./wordPlay/stamps";
 import type { PuzzleType } from "./types";
+
+/** Wavefront's lives by level, in words. */
+const fleetLives = (lv: typeof FLEET_LEVELS): string =>
+  lv.expert.lives === lv.normal.lives
+    ? `Easy gives ${lv.easy.lives} lives, every other level ${lv.normal.lives}.`
+    : `Easy gives ${lv.easy.lives} lives, Normal and Hard ${lv.normal.lives}, Expert ${lv.expert.lives}.`;
 
 /** A skill pay curve in words (E3): "Skill points pay on a rising scale: 15 pay 6, 30 pay 35, …, and the full 50 needs 85." Repeated values are skipped. */
 function skillPayLine(curve: BandCurve): string {
@@ -2801,9 +2807,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The gunship comes after wave 3.", detail: "Shoot off its two cannons, and hit the core while it is bright. The core alone brings it down.", helpOnly: true },
         { action: "The mothership comes after wave 5.", detail: "Clear its escorts and both green generators, then its weapons, then the core. A part you destroy stops attacking.", helpOnly: true },
         { action: "A hit costs a life, never points.", detail: "The run ends when the mothership falls, a formation reaches your line, your last life goes or the 90 seconds are up. You keep the points for everything you hit.", helpOnly: true },
-        { action: "Levels:", detail: `higher levels attack more often, warn you later and have tougher leaders and bosses. Easy gives ${FLEET_LEVELS.easy.lives} lives, Normal and Hard ${FLEET_LEVELS.normal.lives}, Expert ${FLEET_LEVELS.expert.lives}.`, helpOnly: true },
+        { action: "Levels:", detail: `${dealPinned("arcadePreDifficulty") ? "h" : "every run opens calm and builds to the mothership. H"}igher levels attack more often, warn you later and have tougher ${dealPinned("arcadePreDifficulty") ? "leaders and " : ""}bosses. ${fleetLives(dealPinned("arcadePreDifficulty") ? FLEET_LEVELS : FLEET20_LEVELS)}`, helpOnly: true },
       ],
-      score: stdHelp(FLEET_STD),
+      score: stdHelp(dealPinned("arcadePreDifficulty") ? FLEET_STD : FLEET20_STD),
     },
     // Iron Wall (id bastion; bastionRev 8, 22 Dec 2026; docs/arcade-standard/bastion.md): River Valley.
     bastion: {

@@ -25,10 +25,25 @@ import { stdBandParts, stdLine, stdSpeedInt, stdTotal, type StdBreakdown, type S
 import { ARCADE_INPUT_DRAG, clampInt, inputRange, rngValue, type ArcadeGame, type ArcadeInputEvent, type InputRange } from "./engine";
 import { bandCurve, type BandParts } from "./scoreBands";
 import { isin, TRIG_ONE } from "./trig";
-import { FLEET_FORMS, FLEET_LEVELS, FLEET_PITCH_X, FLEET_PITCH_Y, FLEET_TOP, FLEET_TUNING as T, type FleetLevel } from "./wavefrontFleetTuning";
+import { FLEET20_LEVELS, FLEET_BODY_19, FLEET_BODY_20, FLEET_BUILD, FLEET_LEVELS, FLEET_TUNING as T, type FleetBody, type FleetLevel } from "./wavefrontFleetTuning";
 import type { WavBolt, WavBoss, WavDiver, WavState } from "./wavefront";
 
 export const WAV_REV_FLEET = 19;
+/** 2 Jan 2027, the difficulty pass: wavRev 19's game on levels of its own that build through the run. */
+export const WAV_REV_BUILD = 20;
+/** The stamp rooms deal, and whether a stamp is the fleet's (19 on). */
+export const WAV_REV_DEALT = WAV_REV_BUILD;
+export const wavFleet = (rev: number | null | undefined): boolean => rev === WAV_REV_FLEET || rev === WAV_REV_BUILD;
+/** The boxes the sim hits and the formation's spacing, by stamp: wavRev 20's are the signed picture's. */
+export const fleetBody = (rev: number | null | undefined): FleetBody => (rev === WAV_REV_BUILD ? FLEET_BODY_20 : FLEET_BODY_19);
+/** A level's settings at a stage of the run: wavRev 19's never change; wavRev 20's move towards `late`. */
+export function fleetLevelAt(level: Level, stage: number, rev: number = WAV_REV_DEALT): FleetLevel {
+  if (rev < WAV_REV_BUILD) return FLEET_LEVELS[level];
+  const lv = FLEET20_LEVELS[level];
+  const out: FleetLevel = { ...lv };
+  for (const [k, to] of Object.entries(lv.late ?? {}) as [keyof NonNullable<FleetLevel["late"]>, number][]) out[k] = lv[k] + Math.trunc(((to - lv[k]) * FLEET_BUILD[stage]!) / 100);
+  return out;
+}
 export const FLEET_RUN_TICKS = T.runSeconds * 60;
 
 /** Points (agreed, 20–21 Dec 2026): the five waves, the gunship, the mothership, speed. */
@@ -48,6 +63,20 @@ export const FLEET_STD: StdSpec = {
     { key: "speed", label: "Completion speed", max: FLEET_SPEED_POINTS, how: "for defeating the mothership, less the longer you take" },
   ],
 };
+/** wavRev 20's points: less for the calm early waves, more for the mothership at the end. */
+export const FLEET20_POINTS = { waves: [15, 20, 25, 35, 35], gunship: 20, mothership: 40, speed: 10 } as const;
+const WAVE_TOTAL_20 = 130;
+export const FLEET20_STD: StdSpec = {
+  field: "wavRev",
+  rev: WAV_REV_BUILD,
+  parts: [
+    { key: "core", label: "Waves", max: WAVE_TOTAL_20, how: "15, 20, 25, 35 and 35 for the five waves, by the share of each you destroy" },
+    { key: "gunship", label: "Gunship", max: FLEET20_POINTS.gunship, how: "by the share of it you destroy" },
+    { key: "mothership", label: "Mothership", max: FLEET20_POINTS.mothership, how: "by the share of it you destroy" },
+    { key: "speed", label: "Completion speed", max: FLEET20_POINTS.speed, how: "for defeating the mothership, less the longer you take" },
+  ],
+};
+export const WAV_V20_BAND_CURVE = bandCurve([0, WAVE_TOTAL_20], [0, WAVE_TOTAL_20]);
 /** The core on its straight line: a wave point is a point. */
 export const WAV_V19_BAND_CURVE = bandCurve([0, WAVE_TOTAL], [0, WAVE_TOTAL]);
 
@@ -57,16 +86,9 @@ const FP = 256;
 const W = 390;
 export const FLEET_WORLD_H = 800;
 export const FLEET_SHIP_Y = 734;
-export const FLEET_SHIP_W = 52;
-export const FLEET_SHIP_H = 40;
-const SHIP_MIN = 27;
-const SHIP_MAX = W - 27;
 const CELL = 28;
-/** A ship's hit box reaches this far past its 28 px cell: 44 px, as drawn. */
-const PAD = 8;
 const BOLT_W = 4;
 const BOLT_H = 12;
-const EDGE = 16;
 const STEP_PX = 8;
 const HUD_H = 44;
 const BOSS_Y = 84;
@@ -75,9 +97,6 @@ const DROP_SPEED = 4;
 const DROP_R = 8;
 export const FLEET_GUNSHIP_W = 96;
 const GUNSHIP_H = 48;
-const MOTHER_W = 334;
-const MOTHER_H = 114;
-const ESCORT_Y = 224;
 /** Input: `c` on a drag, as wavRev 14: a hold begins, or ends. */
 const HOLD = 1;
 const LIFT = 2;
@@ -127,6 +146,8 @@ export interface FleetWarn {
 }
 export interface FleetFields {
   lv: FleetLevel;
+  /** wavRev 20: the level, whose settings each stage reads again. */
+  level?: Level;
   /** The stage of the run: 0–2 waves one to three, 3 the gunship, 4–5 waves four and five, 6 the mothership. */
   stage: number;
   /** Each slot's place in the formation (px), hits left and whether it is a reinforcement (no points). */
@@ -187,9 +208,10 @@ interface WavePlan {
   width: number;
 }
 /** A wave's formation, leaders, saucer and reinforcements. */
-export function fleetWave(seed: number, stage: number, lv: FleetLevel): WavePlan {
+export function fleetWave(seed: number, stage: number, lv: FleetLevel, body: FleetBody = FLEET_BODY_19): WavePlan {
+  const { pitch } = body;
   const wave = fleetWaveOf(stage);
-  const forms = FLEET_FORMS[wave]!;
+  const forms = body.forms[wave]!;
   const form = forms[roll(seed, stage, 0, 0, forms.length)]!;
   const flip = roll(seed, stage, 0, 1, 2) === 1;
   const cols = form[0]!.length;
@@ -201,7 +223,7 @@ export function fleetWave(seed: number, stage: number, lv: FleetLevel): WavePlan
     for (let x = 0; x < cols; x++) {
       const ch = row[flip ? cols - 1 - x : x];
       if (ch !== "F" && ch !== "L") continue;
-      const i = slots.push([x * FLEET_PITCH_X, y * FLEET_PITCH_Y]) - 1;
+      const i = slots.push([x * pitch, y * pitch]) - 1;
       if (ch === "L") leaders.push(i);
       codes.push(1 + (ch === "L" ? 1 : 0) * 3 + roll(seed, stage, 1, i, 3));
       hp.push(ch === "L" ? lv.leaderHp : 1);
@@ -224,7 +246,7 @@ export function fleetWave(seed: number, stage: number, lv: FleetLevel): WavePlan
   // The saucer's ships: the open cells under the leaders, nearest the front first. Empty until it brings them.
   let gift = 0, saucerAt = 0;
   if (wave > 0) {
-    const open = leaders.flatMap((l) => [1, 2, 3].map((d) => [slots[l]![0], slots[l]![1] + d * FLEET_PITCH_Y] as [number, number])).filter(([x, y]) => y < form.length * FLEET_PITCH_Y && !slots.some((s) => s[0] === x && s[1] === y));
+    const open = leaders.flatMap((l) => [1, 2, 3].map((d) => [slots[l]![0], slots[l]![1] + d * pitch] as [number, number])).filter(([x, y]) => y < form.length * pitch && !slots.some((s) => s[0] === x && s[1] === y));
     const n = open.length;
     for (let k = 0; k < Math.min(lv.reinforce, n); k++) {
       const i = slots.push(open[(k * 2 + Math.trunc((k * 2) / n)) % n]!) - 1;
@@ -235,20 +257,20 @@ export function fleetWave(seed: number, stage: number, lv: FleetLevel): WavePlan
     gift = (roll(seed, 9, 4, 0, 2) + wave) % 2 ? GIFT_SPREAD : GIFT_SHIELD;
     saucerAt = T.saucerFrom + roll(seed, stage, 4, 1, T.saucerSpread);
   }
-  return { slots, codes, hp, extra, groups, gift, saucerAt, width: (cols - 1) * FLEET_PITCH_X + CELL };
+  return { slots, codes, hp, extra, groups, gift, saucerAt, width: (cols - 1) * pitch + CELL };
 }
-const ESCORTS: readonly (readonly [number, number])[] = [[0, 0], [54, 0], [146, 0], [200, 0], [27, 54], [173, 54]];
-function bossParts(stage: number, lv: FleetLevel): FleetPart[] {
+function bossParts(stage: number, lv: FleetLevel, body: FleetBody): FleetPart[] {
   const part = (k: number, x: number, w: number, hp: number): FleetPart => ({ k, x, w, hp, max: hp });
   if (stage === 3) return [part(PART_CANNON, 14, 22, lv.cannonHp), part(PART_CANNON, FLEET_GUNSHIP_W - 14, 22, lv.cannonHp), part(PART_CORE, FLEET_GUNSHIP_W / 2, 28, lv.midCoreHp)];
+  const { motherW: w, motherParts: [gen, outer, inner], partWidths: [genW, gunW, coreW] } = body;
   return [
-    part(PART_GENERATOR, 96, 30, lv.generatorHp),
-    part(PART_GENERATOR, MOTHER_W - 96, 30, lv.generatorHp),
-    part(PART_WEAPON, 24, 26, lv.weaponHp),
-    part(PART_WEAPON, 134, 26, lv.weaponHp),
-    part(PART_WEAPON, MOTHER_W - 134, 26, lv.weaponHp),
-    part(PART_WEAPON, MOTHER_W - 24, 26, lv.weaponHp),
-    part(PART_CORE, MOTHER_W / 2, 34, lv.coreHp),
+    part(PART_GENERATOR, gen, genW, lv.generatorHp),
+    part(PART_GENERATOR, w - gen, genW, lv.generatorHp),
+    part(PART_WEAPON, outer, gunW, lv.weaponHp),
+    part(PART_WEAPON, inner, gunW, lv.weaponHp),
+    part(PART_WEAPON, w - inner, gunW, lv.weaponHp),
+    part(PART_WEAPON, w - outer, gunW, lv.weaponHp),
+    part(PART_CORE, w / 2, coreW, lv.coreHp),
   ];
 }
 const sum = (a: readonly number[]) => a.reduce((x, y) => x + y, 0);
@@ -271,14 +293,28 @@ export function fleetGift(s: WavState, slot: number): number {
   for (const g of s.fleet!.groups) if ((s.shapes[g.slot] ?? 0) !== 0 && g.members.includes(slot)) return g.kind;
   return -1;
 }
-export const fleetBossH = (stage: number): number => (stage === 3 ? GUNSHIP_H : MOTHER_H);
+export const fleetBossH = (stage: number, rev?: number | null): number => (stage === 3 ? GUNSHIP_H : fleetBody(rev).motherH);
+export const fleetBossW = (stage: number, rev?: number | null): number => (stage === 3 ? FLEET_GUNSHIP_W : fleetBody(rev).motherW);
+/** Half the width and height of a slot's box: a leader's, a plated ship's, a diver's or a plain one's. */
+export function fleetHalf(s: WavState, i: number, diving: boolean): readonly [number, number] {
+  const f = s.fleet!;
+  const body = fleetBody(s.rev);
+  return f.groups.some((g) => g.slot === i) ? body.lead : f.plate[i] ? body.plated : diving ? body.diver : body.plain;
+}
 export const fleetSaucerX = (s: WavState): number => Math.trunc(s.saucerX / FP);
 
 /* ------------------------------------------------ Play ------------------------------------------------ */
 
 function startStage(s: WavState, stage: number, tick: number): void {
   const f = s.fleet!;
+  if (f.level) {
+    // wavRev 20: the stage's own settings; bolts already falling keep their speed.
+    for (const r of s.reds) r.vy ??= f.lv.boltFp;
+    f.lv = fleetLevelAt(f.level, stage, s.rev);
+    s.redSpeed = f.lv.boltFp;
+  }
   const lv = f.lv;
+  const body = fleetBody(s.rev);
   const wave = fleetWaveOf(stage);
   f.stage = stage;
   f.from = tick + T.enterTicks;
@@ -294,7 +330,7 @@ function startStage(s: WavState, stage: number, tick: number): void {
   s.enter = T.enterTicks;
   s.dir = roll(s.seed ?? 0, stage, 5, 0, 2) ? 1 : -1;
   if (wave >= 0) {
-    const p = fleetWave(s.seed ?? 0, stage, lv);
+    const p = fleetWave(s.seed ?? 0, stage, lv, body);
     s.wave = wave + 1;
     s.boss = null;
     s.shapes = p.codes;
@@ -307,15 +343,15 @@ function startStage(s: WavState, stage: number, tick: number): void {
     f.saucerAt = p.saucerAt ? f.from + p.saucerAt : 0;
     f.parts = [];
     s.fx = Math.trunc((W - p.width) / 2);
-    s.fyTarget = FLEET_TOP;
+    s.fyTarget = body.top;
   } else {
     const mid = stage === 3;
-    f.parts = bossParts(stage, lv);
-    const w = mid ? FLEET_GUNSHIP_W : MOTHER_W;
+    f.parts = bossParts(stage, lv, body);
+    const w = fleetBossW(stage, s.rev);
     const boss: WavBoss = { x: Math.trunc((W - w) / 2), dir: s.dir, hp: 1, maxHp: 1, fireIn: 0, mid: mid ? 1 : 0, guns: [], at: f.from };
     if (!mid) boss.flagship = 1;
     s.boss = boss;
-    const escorts = mid ? [] : ESCORTS;
+    const escorts = mid ? [] : body.escorts;
     f.slots = escorts;
     s.shapes = escorts.map((_, i) => 1 + roll(s.seed ?? 0, stage, 1, i, 3));
     f.hp = escorts.map(() => 1);
@@ -323,8 +359,8 @@ function startStage(s: WavState, stage: number, tick: number): void {
     f.plate = escorts.map(() => 0);
     f.groups = [];
     boss.maxHp = boss.hp = sum(f.parts.map((x) => x.hp)) + escorts.length;
-    s.fx = boss.x + 53;
-    s.fyTarget = ESCORT_Y;
+    s.fx = boss.x + body.escortX;
+    s.fyTarget = body.escortY;
     if (!mid) s.bossAt = tick;
   }
   s.fy = s.fyTarget - entryDrop(T.enterTicks);
@@ -339,22 +375,23 @@ function attackGap(s: WavState): number {
   return Math.trunc((f.lv.attackEvery * pct) / 100);
 }
 
-function init(seed: number, level: Level): WavState {
-  const lv = FLEET_LEVELS[level];
+function init(seed: number, level: Level, rev: number): WavState {
+  const lv = fleetLevelAt(level, 0, rev);
+  const body = fleetBody(rev);
   const tot = [0, 1, 2, 3, 4, 5, 6].map((stage) =>
     fleetWaveOf(stage) < 0
-      ? sum(bossParts(stage, lv).map((p) => p.hp)) + (stage === 6 ? ESCORTS.length : 0)
-      : (() => { const p = fleetWave(seed, stage, lv); return sum(p.hp.filter((_, i) => !p.extra[i])); })(),
+      ? sum(bossParts(stage, lv, body).map((p) => p.hp)) + (stage === 6 ? body.escorts.length : 0)
+      : (() => { const p = fleetWave(seed, stage, lv, body); return sum(p.hp.filter((_, i) => !p.extra[i])); })(),
   );
   const s: WavState = {
-    rev: WAV_REV_FLEET, band: 1, acted: 0, tick: 0, rng: 0, seed: seed | 0, worldH: FLEET_WORLD_H, x10: 1, r11: 1, std: 1, retro: 1, charge: 1,
+    rev, band: 1, acted: 0, tick: 0, rng: 0, seed: seed | 0, worldH: FLEET_WORLD_H, x10: 1, r11: 1, std: 1, retro: 1, charge: 1,
     aimX: W / 2, shipX: W / 2, shapes: [], fx: 0, fy: 0, fyTarget: 0, dir: 1, waveBase: 0, stepIn: 0, wave: 1, waveKills: 0, shapesDown: 0,
     saucers: 0, wavesCleared: 0, lives: lv.lives, invuln: 0, fireIn: T.fireEvery, redIn: 0, redBase: 0, redSpeed: lv.boltFp, bolts: [], reds: [],
     saucerX: 0, saucerDir: 0, ended: 0, endedTick: 0, armour: null, armourHits: 0, drop: null, pierce: 0, bursts: [], divers: [], boss: null,
     enter: 0, bossHits: 0, bossKilled: 0, midKilled: 0, chargeAt: 0, heavies: 0, spread: 0, shield: 0, pickups: [], powerups: 0, shieldBlocks: 0,
     lv: { lives: lv.lives } as NonNullable<WavState["lv"]>,
     fleet: {
-      lv, stage: 0, slots: [], hp: [], extra: [], plate: [], groups: [], dmg: tot.map(() => 0), tot, from: 0, shots: 0, shotAt: 0, attacks: 0, attackAt: 0,
+      lv, ...(rev >= WAV_REV_BUILD ? { level } : {}), stage: 0, slots: [], hp: [], extra: [], plate: [], groups: [], dmg: tot.map(() => 0), tot, from: 0, shots: 0, shotAt: 0, attacks: 0, attackAt: 0,
       warn: null, pulse: 0, turned: 0, hitTick: -1000, saucerAt: 0, gift: 0, flown: 0, parts: [], breached: 0,
     },
   };
@@ -420,17 +457,20 @@ function step(state: WavState, input: ArcadeInputEvent | null): WavState {
   };
   const lv = f.lv;
   const seed = s.seed ?? 0;
-  const shipTop = FLEET_SHIP_Y - FLEET_SHIP_H / 2;
+  const body = fleetBody(s.rev);
+  const { shipW, shipH, motherEdge } = body;
+  const shipMin = shipW / 2 + 1;
+  const shipTop = FLEET_SHIP_Y - shipH / 2;
 
   // The ship, the hold and the blast.
   if (input && input.k === ARCADE_INPUT_DRAG) {
     s.aimX = clampInt(input.a, 0, W);
     if (input.c === HOLD) s.chargeAt = tick;
   }
-  s.shipX = clampInt(s.aimX, SHIP_MIN, SHIP_MAX);
+  s.shipX = clampInt(s.aimX, shipMin, W - shipMin);
   if (s.invuln > 0) s.invuln -= 1;
   if (f.pulse > 0) f.pulse -= 1;
-  const muzzle = (FLEET_SHIP_Y - 14 - BOLT_H) * FP;
+  const muzzle = (FLEET_SHIP_Y - shipH / 2 + 6 - BOLT_H) * FP;
   if (input && input.k === ARCADE_INPUT_DRAG && input.c === LIFT) {
     if (s.chargeAt! > 0 && tick - s.chargeAt! >= T.chargeTicks) {
       s.bolts.push({ x: s.shipX * FP, y: muzzle, p: T.heavyPierce, hv: T.heavyDamage });
@@ -458,19 +498,21 @@ function step(state: WavState, input: ArcadeInputEvent | null): WavState {
   const away = new Set(s.divers!.map((d) => d.cell));
   if (!entering && s.boss) {
     if (f.stage === 3 || tick % T.mothershipStep === 0) s.boss.x += s.boss.dir;
-    if (s.boss.x <= 12 || s.boss.x >= W - 12 - (f.stage === 3 ? FLEET_GUNSHIP_W : MOTHER_W)) s.boss.dir = -s.boss.dir;
-    s.fx = s.boss.x + 53;
+    const edge = f.stage === 3 ? 12 : motherEdge;
+    if (s.boss.x <= edge || s.boss.x >= W - edge - fleetBossW(f.stage, s.rev)) s.boss.dir = -s.boss.dir;
+    s.fx = s.boss.x + body.escortX;
   } else if (!entering && --s.stepIn <= 0) {
     // The formation turns at its outermost ships, those a saucer may still bring among them (they need their room).
     const due = f.saucerAt > 0 || (s.saucerDir !== 0 && f.flown < T.saucerDeployPx);
     let lo = W, hi = 0;
     s.shapes.forEach((code, i) => {
       if (!code && !(due && f.extra[i])) return;
-      lo = Math.min(lo, f.slots[i]![0]);
-      hi = Math.max(hi, f.slots[i]![0]);
+      const [hw] = fleetHalf(s, i, false);
+      lo = Math.min(lo, f.slots[i]![0] + CELL / 2 - hw);
+      hi = Math.max(hi, f.slots[i]![0] + CELL / 2 + hw);
     });
     const x = s.fx + s.dir * STEP_PX;
-    if (x + lo - PAD < EDGE || x + hi + CELL + PAD > W - EDGE) {
+    if (x + lo < body.edge || x + hi > W - body.edge) {
       s.fy += lv.dropPx;
       s.dir = -s.dir;
     } else s.fx = x;
@@ -562,7 +604,7 @@ function step(state: WavState, input: ArcadeInputEvent | null): WavState {
     f.warn = null;
     const from = [
       ...w.cells.filter(firing).map((i) => ({ x: f0(s, i).x, y: f0(s, i).y + CELL / 2 })),
-      ...(s.boss ? w.parts.filter((i) => f.parts[i]!.hp > 0).map((i) => ({ x: partX(i), y: BOSS_Y + fleetBossH(f.stage) })) : []),
+      ...(s.boss ? w.parts.filter((i) => f.parts[i]!.hp > 0).map((i) => ({ x: partX(i), y: BOSS_Y + fleetBossH(f.stage, s.rev) })) : []),
     ];
     if (w.k === ATK_VOLLEY) for (const p of from) for (const v of [-T.volleyFanFp, 0, T.volleyFanFp]) red(p.x, p.y, v);
     if (w.k === ATK_BARRICADE && from.length) {
@@ -611,16 +653,17 @@ function step(state: WavState, input: ArcadeInputEvent | null): WavState {
         continue;
       }
     }
-    if (Math.abs(d.x - s.shipX * FP) < ((FLEET_SHIP_W + CELL + 2 * PAD) / 2) * FP && Math.abs(d.y - FLEET_SHIP_Y * FP) < ((FLEET_SHIP_H + CELL + 2 * PAD) / 2) * FP) shipHit(s);
+    const [hw, hh] = fleetHalf(s, d.cell, true);
+    if (Math.abs(d.x - s.shipX * FP) < (shipW / 2 + hw) * FP && Math.abs(d.y - FLEET_SHIP_Y * FP) < (shipH / 2 + hh) * FP) shipHit(s);
     flying.push(d);
   }
   s.divers = flying;
 
   // The pulse turns enemy bolts back before they can land.
   if (f.pulse > 0) {
-    const reach = (FLEET_SHIP_W / 2 + T.deflectPx) * FP;
+    const reach = (shipW / 2 + T.deflectPx) * FP;
     s.reds = s.reds.filter((r) => {
-      if (Math.abs(r.x - s.shipX * FP) > reach || r.y + BOLT_H * FP < (shipTop - T.deflectPx) * FP || r.y > (FLEET_SHIP_Y + FLEET_SHIP_H / 2 + T.deflectPx) * FP) return true;
+      if (Math.abs(r.x - s.shipX * FP) > reach || r.y + BOLT_H * FP < (shipTop - T.deflectPx) * FP || r.y > (FLEET_SHIP_Y + shipH / 2 + T.deflectPx) * FP) return true;
       s.bolts.push({ x: r.x, y: r.y, df: T.deflectDamage });
       f.turned += 1;
       return false;
@@ -635,24 +678,24 @@ function step(state: WavState, input: ArcadeInputEvent | null): WavState {
     if (b.y + BOLT_H * FP < HUD_H * FP || b.x < 0 || b.x > W * FP) continue;
     const strong = !!(b.hv || b.df);
     const damage = b.hv ?? b.df ?? 1;
-    const over = (cx: number, cy: number) =>
-      Math.abs(b.x - cx) < (CELL / 2 + PAD + BOLT_W / 2) * FP && b.y < cy + (CELL / 2 + PAD) * FP && b.y + BOLT_H * FP > cy - (CELL / 2 + PAD) * FP;
+    const over = (cx: number, cy: number, [hw, hh]: readonly [number, number]) =>
+      Math.abs(b.x - cx) < (hw + BOLT_W / 2) * FP && b.y < cy + hh * FP && b.y + BOLT_H * FP > cy - hh * FP;
     let gone = false;
     for (let i = 0; i < s.shapes.length && !gone; i++) {
       if (!s.shapes[i] || b.a === i + 1) continue;
       const d = away.has(i) ? s.divers.find((q) => q.cell === i) : undefined;
       if (away.has(i) && !d) continue;
       const at = d ? { x: Math.trunc(d.x / FP), y: Math.trunc(d.y / FP) } : f0(s, i);
-      if (!over(at.x * FP, at.y * FP)) continue;
+      if (!over(at.x * FP, at.y * FP, fleetHalf(s, i, !!d))) continue;
       hitSlot(s, i, damage, strong, at.x, at.y);
       b.a = i + 1;
       if (b.p) b.p -= 1;
       gone = !b.p;
     }
-    const h = fleetBossH(f.stage);
+    const h = fleetBossH(f.stage, s.rev);
     if (!gone && s.boss && !entering && b.y < (BOSS_Y + h) * FP && b.y + BOLT_H * FP > BOSS_Y * FP) {
       const bx = Math.trunc(b.x / FP) - s.boss.x;
-      if (bx > -BOLT_W / 2 && bx < (f.stage === 3 ? FLEET_GUNSHIP_W : MOTHER_W) + BOLT_W / 2) {
+      if (bx > -BOLT_W / 2 && bx < fleetBossW(f.stage, s.rev) + BOLT_W / 2) {
         gone = true;
         const i = f.parts.findIndex((p, k) => Math.abs(bx - p.x) <= p.w / 2 + BOLT_W / 2 && fleetPartOpen(s, k));
         if (i >= 0) {
@@ -679,7 +722,7 @@ function step(state: WavState, input: ArcadeInputEvent | null): WavState {
 
   s.pickups = s.pickups!.filter((p) => {
     p.y += DROP_SPEED * FP;
-    if (Math.abs(p.x - s.shipX * FP) < (FLEET_SHIP_W / 2 + DROP_R) * FP && Math.abs(p.y - FLEET_SHIP_Y * FP) < (FLEET_SHIP_H / 2 + DROP_R) * FP) {
+    if (Math.abs(p.x - s.shipX * FP) < (shipW / 2 + DROP_R) * FP && Math.abs(p.y - FLEET_SHIP_Y * FP) < (shipH / 2 + DROP_R) * FP) {
       if (p.k === GIFT_SPREAD) s.spread = T.spreadVolleys;
       else s.shield = 1;
       s.powerups = s.powerups! + 1;
@@ -692,7 +735,7 @@ function step(state: WavState, input: ArcadeInputEvent | null): WavState {
     r.y += r.vy ?? lv.boltFp;
     if (r.v) r.x += r.v;
     if (r.y > FLEET_WORLD_H * FP) return false;
-    if (Math.abs(r.x - s.shipX * FP) < (FLEET_SHIP_W / 2 + BOLT_W / 2) * FP && r.y + BOLT_H * FP >= shipTop * FP && r.y <= (FLEET_SHIP_Y + FLEET_SHIP_H / 2) * FP) {
+    if (Math.abs(r.x - s.shipX * FP) < (shipW / 2 + BOLT_W / 2) * FP && r.y + BOLT_H * FP >= shipTop * FP && r.y <= (FLEET_SHIP_Y + shipH / 2) * FP) {
       shipHit(s);
       return false;
     }
@@ -704,7 +747,7 @@ function step(state: WavState, input: ArcadeInputEvent | null): WavState {
     if (f.parts.at(-1)!.hp <= 0) f.dmg[f.stage] = f.tot[f.stage]!;
     s.boss.hp = f.tot[f.stage]! - f.dmg[f.stage]!;
     if (s.boss.hp <= 0) {
-      s.bursts.push({ x: s.boss.x + (f.stage === 3 ? FLEET_GUNSHIP_W : MOTHER_W) / 2, y: BOSS_Y + fleetBossH(f.stage) / 2, t: tick, c: 4 });
+      s.bursts.push({ x: s.boss.x + fleetBossW(f.stage, s.rev) / 2, y: BOSS_Y + fleetBossH(f.stage, s.rev) / 2, t: tick, c: 4 });
       if (f.stage === 3) {
         s.midKilled = 1;
         startStage(s, 4, tick);
@@ -716,7 +759,7 @@ function step(state: WavState, input: ArcadeInputEvent | null): WavState {
   }
   // The line: any ship still in the formation reaching it.
   if (!s.boss) s.shapes.forEach((c, i) => {
-    if (c && !away.has(i) && s.fy + f.slots[i]![1] + CELL + PAD >= shipTop) f.breached = 1;
+    if (c && !away.has(i) && s.fy + f.slots[i]![1] + CELL / 2 + fleetHalf(s, i, false)[1] >= shipTop) f.breached = 1;
   });
   if (s.lives <= 0 || f.breached) s.ended = 2;
   else if (s.bossKilled || tick >= FLEET_RUN_TICKS) s.ended = 1;
@@ -728,29 +771,30 @@ function step(state: WavState, input: ArcadeInputEvent | null): WavState {
 
 export function fleetScore(s: WavState): StdBreakdown {
   const f = s.fleet!;
+  const pts = s.rev === WAV_REV_BUILD ? FLEET20_POINTS : { waves: FLEET_WAVE_POINTS, gunship: FLEET_GUNSHIP_POINTS, mothership: FLEET_MOTHERSHIP_POINTS, speed: FLEET_SPEED_POINTS };
   const at = (stage: number, max: number) => stdLine(max, f.dmg[stage]!, f.tot[stage]!);
   return {
-    core: at(0, 20) + at(1, 25) + at(2, 30) + at(4, 35) + at(5, 40),
+    core: [0, 1, 2, 4, 5].reduce((n, stage, i) => n + at(stage, pts.waves[i]!), 0),
     features: {
-      gunship: at(3, FLEET_GUNSHIP_POINTS),
-      mothership: at(6, FLEET_MOTHERSHIP_POINTS),
-      speed: s.bossKilled ? stdSpeedInt(FLEET_SPEED_POINTS, s.endedTick, f.lv.parSeconds * 60, FLEET_RUN_TICKS) : 0,
+      gunship: at(3, pts.gunship),
+      mothership: at(6, pts.mothership),
+      speed: s.bossKilled ? stdSpeedInt(pts.speed, s.endedTick, f.lv.parSeconds * 60, FLEET_RUN_TICKS) : 0,
     },
     penalty: 0,
   };
 }
 export function fleetBandParts(s: WavState): BandParts {
   const score = fleetScore(s);
-  return stdBandParts(FLEET_STD, score, score.core, `${s.wavesCleared} of 5 waves cleared`, !!s.bossKilled);
+  return stdBandParts(s.rev === WAV_REV_BUILD ? FLEET20_STD : FLEET_STD, score, score.core, `${s.wavesCleared} of 5 waves cleared`, !!s.bossKilled);
 }
 
-const games = new Map<Level, ArcadeGame<WavState, ArcadeInputEvent | null>>();
+const games = new Map<string, ArcadeGame<WavState, ArcadeInputEvent | null>>();
 /** The run on a level; `base` gives the drawing and the canvas (the caller's, so this file needs nothing from it). */
-export function fleetGameFor(base: ArcadeGame<WavState, ArcadeInputEvent | null>, level: Level): ArcadeGame<WavState, ArcadeInputEvent | null> {
-  let g = games.get(level);
+export function fleetGameFor(base: ArcadeGame<WavState, ArcadeInputEvent | null>, level: Level, rev: number = WAV_REV_FLEET): ArcadeGame<WavState, ArcadeInputEvent | null> {
+  let g = games.get(`${rev}:${level}`);
   if (!g) {
-    g = { ...base, runTicks: FLEET_RUN_TICKS, inputRanges: FLEET_INPUT_RANGES, init: (seed) => init(seed, level), step, isOver: (s) => s.ended !== 0, score: (s) => stdTotal(fleetScore(s), !!s.acted) };
-    games.set(level, g);
+    g = { ...base, runTicks: FLEET_RUN_TICKS, inputRanges: FLEET_INPUT_RANGES, init: (seed) => init(seed, level, rev), step, isOver: (s) => s.ended !== 0, score: (s) => stdTotal(fleetScore(s), !!s.acted) };
+    games.set(`${rev}:${level}`, g);
   }
   return g;
 }

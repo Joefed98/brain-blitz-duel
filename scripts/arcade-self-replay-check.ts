@@ -2005,6 +2005,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `bullseye/build-${level}`, game: flightGame(level, BULLSEYE_REV_BUILD), checkpoint: fpCheckpoint, mode: "events" as const, rate: 15, encode: encodeFlight10Run, replay: (seed: number, raw: string) => replayFlight10Run(seed, raw, level, BULLSEYE_REV_BUILD) })),
   // Tempo beatRev 17.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `beat/v17/${lv}`, game: beatGameFor(17, lv), checkpoint: beatCheckpoint, mode: "events" as const, rate: 200, encode: encodeBeatRun, replay: (seed: number, raw: string) => replayBeatRun(seed, raw, 17, lv) })),
+  // Wavefront wavRev 20.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `wavefront/v20/${lv}`, game: wavefrontGameFor(20, lv), checkpoint: wavCheckpoint, mode: "events" as const, rate: 300, encode: encodeWavefrontRun, replay: (seed: number, raw: string) => replayWavefrontRun(seed, raw, 20, lv) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

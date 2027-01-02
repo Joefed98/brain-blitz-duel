@@ -8,7 +8,7 @@
  */
 import { ARCADE_INPUT_DRAG, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { wavCheckpoint, wavefrontGameFor, WAV_CHECKPOINT_INTERVAL, type WavState } from "../src/lib/arcade/wavefront";
-import { fleetGift, fleetPartOpen, fleetSaucerX, FLEET_SHIP_Y, LEAD_SHIELD, PART_CORE, WAV_REV_FLEET } from "../src/lib/arcade/wavefrontFleet";
+import { fleetBody, fleetGift, fleetHalf, fleetPartOpen, fleetSaucerX, FLEET_SHIP_Y, LEAD_SHIELD, PART_CORE, WAV_REV_FLEET } from "../src/lib/arcade/wavefrontFleet";
 import { FLEET_TUNING as T } from "../src/lib/arcade/wavefrontFleetTuning";
 import { encodeWavefrontRun, replayWavefrontRun } from "../src/lib/duel/wavefront";
 import type { Level } from "../src/lib/levels/levels";
@@ -41,19 +41,32 @@ export interface FleetHands {
   slide: number;
   off: () => number;
   heavy: boolean;
+  /** 2 Jan 2027: a person watches a few bolts at a time, judges each one's line roughly, and sees a dive only by the way it moves. */
+  watch?: number;
+  read?: () => number;
 }
 
-export function playFleet(seed: number, level: Level, style: FleetStyle, hands?: FleetHands): FleetRun {
+export function playFleet(seed: number, level: Level, style: FleetStyle, hands?: FleetHands, rev: number = WAV_REV_FLEET): FleetRun {
   const look = hands?.look ?? LOOK, slide = hands?.slide ?? SLIDE;
   let think = hands?.think() ?? THINK;
-  const game = wavefrontGameFor(WAV_REV_FLEET, level);
+  const game = wavefrontGameFor(rev, level);
   let s = game.init(seed);
   const events: ArcadeInputEvent[] = [];
   const checkpoints = [];
   /** When each enemy bolt was first seen: bolts are matched by their own line down the screen. */
   let seen = new Map<string, number>();
+  const reads = new Map<string, number>();
+  const misread = (key: string): number => {
+    if (!hands?.read) return 0;
+    if (!reads.has(key)) reads.set(key, hands.read());
+    return reads.get(key)!;
+  };
+  let before = new Map<number, { x: number; y: number }>();
   let hold = 0, lifted = -99, target = 195, thought = -99;
-  const shipHalf = 28 + style.berth;
+  const body = fleetBody(rev);
+  /** Half the ship, and a diver's reach past it. */
+  const half = body.shipW / 2, tall = body.shipH / 2, wing = body.diver[0], long = body.diver[1];
+  const shipHalf = half + 2 + style.berth;
   while (!game.isOver(s)) {
     const f = s.fleet!;
     const now = s.tick;
@@ -64,27 +77,31 @@ export function playFleet(seed: number, level: Level, style: FleetStyle, hands?:
       const key = `${(r.x - Math.round(((r.v ?? 0) * r.y) / vy)) >> 9}:${(r.y - vy * now) >> 8}:${r.v ?? 0}`;
       const at = seen.get(key) ?? now;
       next.set(key, at);
-      if (now - at >= look) known.push({ x: r.x / FP, y: r.y / FP, v: (r.v ?? 0) / FP, vy: vy / FP });
+      if (now - at >= look) known.push({ x: r.x / FP + misread(key), y: r.y / FP, v: (r.v ?? 0) / FP, vy: vy / FP });
     });
     seen = next;
+    if (hands?.watch !== undefined) known.sort((a, b) => b.y - a.y).splice(hands.watch);
     const dives = s.divers!.filter((d) => d.t >= look && d.t < T.diveTicks).map((d) => ({ d, x1: d.tx / FP }));
+    /** Where a diver seems to be heading, from its last few ticks (the hands see no more than that). */
+    const drift = new Map(dives.map(({ d }) => [d.cell, d.t > 6 && before.has(d.cell) ? (d.x / FP - before.get(d.cell)!.x) / (now % 6 || 6) : 0]));
+    if (now % 6 === 0) before = new Map(s.divers!.map((d) => [d.cell, { x: d.x / FP, y: d.y / FP }]));
     /** The danger of standing at x, k ticks from now. */
     const threat = (x: number, k: number): number => {
       let bad = 0;
       for (const r of known) {
         const y = r.y + r.vy * k;
-        if (y + 12 < FLEET_SHIP_Y - 26 || y > FLEET_SHIP_Y + 26) continue;
+        if (y + 12 < FLEET_SHIP_Y - tall - 6 || y > FLEET_SHIP_Y + tall + 6) continue;
         const off = Math.abs(r.x + r.v * k - x);
-        if (off < shipHalf) bad += off < 30 ? 40 : 6;
+        if (off < shipHalf) bad += off < half + 4 ? 40 : 6;
       }
       for (const { d } of dives) {
         const t = d.t + k;
         if (t > T.diveTicks) continue;
         const y = (d.y0 + ((828 * FP - d.y0) * t) / T.diveTicks) / FP;
-        if (Math.abs(y - FLEET_SHIP_Y) > 46) continue;
-        const dx = (d.x0 + ((d.tx - d.x0) * t) / T.diveTicks) / FP + d.sway * Math.sin((Math.PI * t) / T.diveTicks);
+        if (Math.abs(y - FLEET_SHIP_Y) > tall + long + 4) continue;
+        const dx = hands?.watch !== undefined ? d.x / FP + drift.get(d.cell)! * k + misread(`d${d.cell}:${now - d.t}`) : (d.x0 + ((d.tx - d.x0) * t) / T.diveTicks) / FP + d.sway * Math.sin((Math.PI * t) / T.diveTicks);
         const off = Math.abs(dx - x);
-        if (off < 48 + style.berth) bad += off < 50 ? 40 : 6;
+        if (off < half + wing + style.berth) bad += off < half + wing + 2 ? 40 : 6;
       }
       // A shown barricade: be near its gap when it comes.
       return s.invuln > k ? 0 : bad;
@@ -101,10 +118,11 @@ export function playFleet(seed: number, level: Level, style: FleetStyle, hands?:
     /** A boss's left edge k ticks from now (it slides from wall to wall). */
     const bossAt = (k: number): number => {
       let x = s.boss!.x, dir = s.boss!.dir;
-      const far = 378 - (f.stage === 3 ? 96 : 334);
+      const near = f.stage === 3 ? 12 : body.motherEdge;
+      const far = 390 - near - (f.stage === 3 ? 96 : body.motherW);
       for (let t = 1; t <= k; t++) {
         if (f.stage === 3 || (now + t) % T.mothershipStep === 0) x += dir;
-        if (x <= 12 || x >= far) dir = -dir;
+        if (x <= near || x >= far) dir = -dir;
       }
       return x;
     };
@@ -113,7 +131,7 @@ export function playFleet(seed: number, level: Level, style: FleetStyle, hands?:
       think = hands?.think() ?? THINK;
       // Where to shoot from: each target's place when a bolt fired now would meet it.
       const wants: { x: number; w: number }[] = [];
-      const flight = (y: number) => Math.max(0, (FLEET_SHIP_Y - 26 - y) / (T.boltSpeedFp / FP));
+      const flight = (y: number) => Math.max(0, (FLEET_SHIP_Y - tall - 6 - y) / (T.boltSpeedFp / FP));
       if (s.boss) {
         f.parts.forEach((p, i) => {
           const eta = flight(180);
@@ -146,13 +164,13 @@ export function playFleet(seed: number, level: Level, style: FleetStyle, hands?:
         const y = s.fy + f.slots[i]![1];
         const steps = Math.trunc(flight(y) / Math.max(6, f.lv.stepTicks));
         const shut = !lead && fleetGift(s, i) === LEAD_SHIELD;
-        wants.push({ x: (s.boss ? bossAt(Math.round(flight(y))) + 53 : s.fx + s.dir * 8 * steps) + f.slots[i]![0] + 14, w: lead ? style.leader : shut ? 1 : 20 + (style.low * f.slots[i]![1]) / 54 });
+        wants.push({ x: (s.boss ? bossAt(Math.round(flight(y))) + body.escortX : s.fx + s.dir * 8 * steps) + f.slots[i]![0] + 14, w: lead ? style.leader : shut ? 1 : 20 + (style.low * f.slots[i]![1]) / body.pitch });
       });
       if (s.saucerDir && f.flown < T.saucerDeployPx) wants.push({ x: fleetSaucerX(s) + s.saucerDir * T.saucerSpeedPx * flight(62), w: style.saucer });
       for (const p of s.pickups!) if (p.y / FP > 450) wants.push({ x: p.x / FP, w: 14 });
       let best = target, least = Infinity;
       const w = f.warn && now - f.warn.from >= look ? f.warn : null;
-      for (let x = 27; x <= 363; x += 7) {
+      for (let x = half + 1; x <= 389 - half; x += 7) {
         let gain = 0;
         for (const q of wants) {
           const off = Math.abs(q.x - x);
@@ -164,7 +182,7 @@ export function playFleet(seed: number, level: Level, style: FleetStyle, hands?:
           best = x;
         }
       }
-      target = hands ? Math.max(27, Math.min(363, Math.round(best + hands.off()))) : best;
+      target = hands ? Math.max(half + 1, Math.min(389 - half, Math.round(best + hands.off()))) : best;
     }
     const x = Math.round(s.shipX + Math.max(-slide, Math.min(slide, target - s.shipX)));
     let c = 0;
@@ -173,8 +191,8 @@ export function playFleet(seed: number, level: Level, style: FleetStyle, hands?:
       c = 1;
     } else if (hold && now + 1 - hold >= T.chargeTicks && Math.abs(target - x) < 4) {
       // Let go when a blast will meet something, or a seen bolt is about to land in the pulse.
-      const near = known.some((r) => Math.abs(r.x - x) < 38 && r.y > 640 && r.y < 712);
-      const meets = s.enter === 0 && (s.boss ? true : s.shapes.some((q, i) => q && Math.abs(s.fx + f.slots[i]![0] + 14 - x) < 22));
+      const near = known.some((r) => Math.abs(r.x - x) < half + 12 && r.y > 640 && r.y < 712);
+      const meets = s.enter === 0 && (s.boss ? true : s.shapes.some((q, i) => q && Math.abs(s.fx + f.slots[i]![0] + 14 - x) < fleetHalf(s, i, false)[0]));
       if (near || (meets && now + 1 - hold >= style.heavy)) {
         c = 2;
         hold = 0;
@@ -189,7 +207,7 @@ export function playFleet(seed: number, level: Level, style: FleetStyle, hands?:
   const score = game.score(s);
   return { score, state: s, events, raw: encodeWavefrontRun({ seed, claimedScore: score, events, endTick: s.tick, checkpoints } as never) };
 }
-export function serverFleet(seed: number, level: Level, raw: string) {
-  return replayWavefrontRun(seed, raw, WAV_REV_FLEET, level);
+export function serverFleet(seed: number, level: Level, raw: string, rev: number = WAV_REV_FLEET) {
+  return replayWavefrontRun(seed, raw, rev, level);
 }
 export const STYLES: readonly FleetStyle[] = [0, 6, 12].flatMap((berth) => [28, 46].flatMap((leader) => [0, 26].flatMap((saucer) => [0, 5].flatMap((low) => [62, 90].map((heavy) => ({ berth, leader, saucer, low, heavy }))))));

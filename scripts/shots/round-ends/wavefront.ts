@@ -1,17 +1,17 @@
 /** Wavefront's pictures by real play: the 200 proof's run, then the ship left under fire, or flown clear of the fleet and hardly shooting. */
 import { ARCADE_INPUT_DRAG, type ArcadeInputEvent } from "../../../src/lib/arcade/engine";
 import { wavefrontGameFor, type WavState } from "../../../src/lib/arcade/wavefront";
-import { WAV_REV_FLEET } from "../../../src/lib/arcade/wavefrontFleet";
+import { WAV_REV_BUILD } from "../../../src/lib/arcade/wavefrontFleet";
 import { decodeWavefrontRun } from "../../../src/lib/duel/wavefront";
 import type { Level } from "../../../src/lib/levels/levels";
-import { readWins } from "../../wavefront19-deal";
+import { readWins } from "../../wavefront20-deal";
 import { played, rawOf } from "./liveDeal";
 import { kept, playedOut, press } from "./play";
 import type { Recipes } from "./recipe";
 
 const wins = readWins();
 const run = (seed: number, level: Level = "normal") => [...decodeWavefrontRun(rawOf(wins, level, seed))!.events];
-const game = wavefrontGameFor(WAV_REV_FLEET, "normal");
+const game = wavefrontGameFor(WAV_REV_BUILD, "normal");
 /** Three looks a second, 80 ticks ahead: the place that keeps every life and scores least. */
 const careful = () => {
   let x = 195;
@@ -38,7 +38,7 @@ const ends = (cause: "line" | "clock") => (seed: number) => {
 };
 const wave4 = (seed: number, level: Level) => {
   const events = run(seed, level);
-  const g = wavefrontGameFor(WAV_REV_FLEET, level);
+  const g = wavefrontGameFor(WAV_REV_BUILD, level);
   const log = new Map(events.map((e) => [e.t, e]));
   let s = g.init(seed);
   while (!g.isOver(s) && !(s.fleet!.stage === 4 && s.tick > s.fleet!.from + 110)) s = g.step(s, log.get(s.tick + 1) ?? null);

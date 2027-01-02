@@ -31,11 +31,11 @@ import {
 import {
   ATK_BARRICADE,
   ATK_VOLLEY,
+  fleetBody,
   fleetBossH,
+  fleetHalf,
   fleetGift,
   fleetPartOpen,
-  FLEET_SHIP_H,
-  FLEET_SHIP_W,
   FLEET_SHIP_Y,
   FLEET_WORLD_H,
   LEAD_ARMOUR,
@@ -450,9 +450,12 @@ function boss(ctx: C, x: number, y: number, W: number, t: number, hp: number, co
 // recenter the remaining fleet. Keep the contact strip at the foot 1:1.
 export function fleetCamera(s: WavState, h: number) {
   const spans: [number, number][] = [[52, 72]];
-  if (s.boss) spans.push([WAV_BOSS_Y, WAV_BOSS_Y + (s.boss.flagship ? 114 : 48)]);
+  if (s.boss) spans.push([WAV_BOSS_Y, WAV_BOSS_Y + (s.fleet ? fleetBossH(s.fleet.stage, s.rev) : s.boss.flagship ? 114 : 48)]);
   if (s.fleet) {
-    for (const top of new Set(s.fleet.slots.map((at) => s.fy + at[1] - 8))) spans.push([top, top + 44]);
+    // A row with a leader in it needs the leader's height.
+    const tall = new Map<number, number>();
+    s.fleet.slots.forEach((at, i) => tall.set(at[1], Math.max(tall.get(at[1]) ?? 0, fleetHalf(s, i, false)[1])));
+    for (const [row, hh] of tall) spans.push([s.fy + row + 14 - hh, s.fy + row + 14 + hh]);
   } else if (!s.boss)
     for (let row = 0; row < 6; row++) {
       const top = s.fy + row * 56 - 8;
@@ -460,7 +463,8 @@ export function fleetCamera(s: WavState, h: number) {
     }
   for (const d of s.divers ?? []) {
     const cy = wavDiverCentre(d).y;
-    spans.push([cy - 22, cy + 22]);
+    const hh = s.fleet ? fleetHalf(s, d.cell, true)[1] : 22;
+    spans.push([cy - hh, cy + hh]);
   }
   return verticalCamera(40, 680, 40, h - 120, spans);
 }
@@ -503,7 +507,7 @@ function drawOrders(ctx: C, s: WavState, y: (v: number) => number) {
   const w = f.warn;
   if (!w) return;
   const lit = Math.trunc((s.tick - w.from) / 6) % 2 === 0;
-  const low = s.boss ? WAV_BOSS_Y + fleetBossH(f.stage) : Math.max(...w.cells.map((i) => at(i).y + 14), 0);
+  const low = s.boss ? WAV_BOSS_Y + fleetBossH(f.stage, s.rev) : Math.max(...w.cells.map((i) => at(i).y + 14), 0);
   if (w.k === ATK_BARRICADE) {
     const gap = f.lv.gapPx / 2;
     ctx.fillStyle = lit ? "rgba(255,79,110,0.8)" : "rgba(255,79,110,0.4)";
@@ -616,11 +620,12 @@ export function drawFleet(ctx: C, s: WavState, size: { width: number; height: nu
   }
   if (s.fleet && s.fleet.pulse > 0 && !ended) {
     const n = FLEET_TUNING.deflectPx;
-    const top = y(FLEET_SHIP_Y - FLEET_SHIP_H / 2 - n);
+    const { shipW, shipH } = fleetBody(s.rev);
+    const top = y(FLEET_SHIP_Y - shipH / 2 - n);
     ctx.strokeStyle = "#ffd45a";
     ctx.lineWidth = 3;
     ctx.globalAlpha = 0.4 + (0.6 * s.fleet.pulse) / FLEET_TUNING.deflectTicks;
-    ctx.strokeRect(s.shipX - FLEET_SHIP_W / 2 - n, top, FLEET_SHIP_W + 2 * n, Math.min(FLEET_SHIP_H + 2 * n, FLEET_WORLD_H - top));
+    ctx.strokeRect(s.shipX - shipW / 2 - n, top, shipW + 2 * n, Math.min(shipH + 2 * n, FLEET_WORLD_H - top));
     ctx.globalAlpha = 1;
   }
   if (!ended || win) player(ctx, s.shipX, shipY + 5, 49, t, !!s.shield);
