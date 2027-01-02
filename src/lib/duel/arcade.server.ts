@@ -2,10 +2,11 @@ import { retroDeal } from "./retroDeals.server";
 import { checkOverride } from "@/lib/checkOverride";
 import { dealPinned, setDealPin, type DealPin } from "./dealEra";
 import { moonDeal, moonLevelOf, MOON_GESTURE_REV, MOON_BIG_REV, MOON_MID_REV, MOON_OC_REV, MOON_REV } from "@/lib/arcade/ricochetNinja";
-import { MOON_REV_FLIP, MOON_REV_HERO, MOON_REV_RACE, moonRaceLevelOf } from "@/lib/arcade/moonRace";
+import { MOON_REV_FLIP, MOON_REV_HERO, MOON_REV_RACE, MOON_REV_TALL, moonRaceLevelOf } from "@/lib/arcade/moonRace";
 import { moonDealSeedV9 } from "./moonDealV9.server";
 import { moonDealSeedV10 } from "./moonDealV10.server";
 import { moon11DealSeed } from "./moonDeal11.server";
+import { moon12DealSeed } from "./moonDeal12.server";
 import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC, BASTION_REV_BIG } from "@/lib/arcade/bastionTank";
 import { bastionDealSeedV5 } from "./bastionDealV5.server";
 import { bastionDealSeedV8 } from "./bastionDealV8.server";
@@ -37,7 +38,7 @@ import { wavDealSeedV16 } from "./wavefrontDealV16.server";
 import { BURST_REV_FUSION, BURST_REV_STEPS } from "@/lib/arcade/burstFusion";
 import { burstFusionDealSeed } from "./burstFusionDeals.server";
 import { burstFusion19DealSeed } from "./burstFusion19Deals.server";
-import { PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL } from "@/lib/arcade/pinball";
+import { PIN_REV_BUILD, PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL } from "@/lib/arcade/pinball";
 import { pinballCallDealSeed } from "./pinballCallDeals.server";
 import { pinballTallDealSeed } from "./pinballTallDeals.server";
 import { pinballPlungerDealSeed } from "./pinballPlungerDeals.server";
@@ -64,7 +65,7 @@ import { SNAKE_REV_LOOPS } from "@/lib/arcade/snakeLoops";
 import { SNAKE_REV_RUSH } from "@/lib/arcade/meteorRush";
 import { strategySeed, visualDeals } from "./strategyDeals.server";
 import { BUB_REV_LAGOON, BUB_REV_ROOTS, BUB_REV_ARC, BUB_REV_FAST, BUB_REV_OC, BUB_REV_STD, bubV16LevelName } from "@/lib/arcade/bubble";
-import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_REFILL, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
+import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_LEVELS, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_REFILL, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
 import { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL, MINES_REV_STD, MINES_RUN_TICKS } from "@/lib/arcade/minesweeper";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
 import { MAHJONG_BRIDGE_RULES, mahjongBridgeLevel, MAHJONG_CLOCKS, MAHJONG_REV_BRIDGES, MAHJONG_REV_CLOCKS, MAHJONG_REV_TWO, mahjongBuildClears, MAHJONG_LEVEL_RULES_V3, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS, MAHJONG_REV_OC, MAHJONG_REV_TURTLE, MAHJONG_TURTLE_DEALS } from "@/lib/arcade/mahjong";
@@ -74,6 +75,7 @@ import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_LEAN, TILT_REV_PLATES, isTiltLev
 import { TILT_DEAL_PLATES } from "./tiltDealPlates.server";
 import { TILT_DEAL_LEAN } from "./tiltDealLean.server";
 import { MATCHUP_DEAL_V16 } from "./matchupDealV16.server";
+import { MATCHUP_DEAL_V17 } from "./matchupDealV17.server";
 import { BUBBLE_DEAL_V16 } from "./bubbleDealV16.server";
 import { TILT_DEAL_V12 } from "./tiltDealV12.server";
 import { TILT_DEAL_V13 } from "./tiltDealV13.server";
@@ -86,7 +88,7 @@ import { swishDealRow } from "./swishDealV11.server";
 import { swish12DealRow } from "./swishDealV12.server";
 import { swishDealSeedV10 } from "./swishDealV10.server";
 import { SWING_REV_TALL, SWING_REV_TARGET, SWING_REV_STRICT, SWING_REV_EXPAND, SWING_REV_ASSAULT, SWING_REV_REWORK, SWING_REV_DARK, SWING_REV_SLIDE, SWING_REV_BIG, SWING_REV_LADDER, swingLadderLevel } from "@/lib/arcade/swing";
-import { BRK_REV_CHARGE, BRK_REV_LAUNCH, BRK_REV_SMOOTH, BRK_REV_TARGET, BRK_REV_STRICT, BRK_REV_DEEP, BRK_REV_PHONE, BRK_REV_STD, BRK_REV_CLEAR, BRK_REV_LADDER, BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker";
+import { BRK_REV_CHARGE, BRK_REV_DRILL, BRK_REV_LAUNCH, BRK_REV_SMOOTH, BRK_REV_TARGET, BRK_REV_STRICT, BRK_REV_DEEP, BRK_REV_PHONE, BRK_REV_STD, BRK_REV_CLEAR, BRK_REV_LADDER, BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker";
 import { BURST_REV_TARGET, BURST_REV_STRICT, BURST_REV_AIM, BURST_REV_BIG, BURST_REV_SMALL, BURST_REV_OVERCHARGE, BURST_REV_RETRO, BURST_REV_DIRECTIONAL } from "@/lib/arcade/burst";
 import { breakerLevelDealSeed } from "./breakerLevelDeals.server";
 import { PIN_REV_TARGET, PIN_REV_STRICT, PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_SAVE, PIN_REV_LADDER, PIN_REV_OVERCHARGE } from "@/lib/arcade/pinball";
@@ -156,8 +158,9 @@ import { blockfallDealSeedV2 } from "./blockfallDealV2.server";
 import { blockfall6DealSeed } from "./blockfallDealV6.server";
 import { breaker16DealSeed } from "./breakerDealV16.server";
 import { breaker17DealSeed } from "./breakerDealV17.server";
+import { breaker18DealSeed } from "./breakerDealV18.server";
 import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
-import { INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, VERTIGO4_TIME_MS } from "./types";
+import { INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, PINBALL14_TIME_MS, VERTIGO4_TIME_MS } from "./types";
 import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, ReactorPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
 import { bullseyeWinds, BULLSEYE_REV_TARGET, BULLSEYE_REV_STRICT, BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
 import { BULLSEYE_REV_BUILD, BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, BULLSEYE_REV_TRUE, FP_RUN_TICKS } from "@/lib/arcade/flight10";
@@ -184,6 +187,7 @@ import { frLevelOf } from "@/lib/arcade/flipRaceLevels";
 import { swerveDealV6 } from "./swerveDealV6.server";
 import { SWERVE_REV_RACE } from "@/lib/arcade/swerveRace";
 import { SWERVE_REV_AUTO, SWERVE_REV_FIELD, SWERVE_REV_LANCE } from "@/lib/arcade/swerve2";
+import { MOON_TALL_TIME_MS } from "./types";
 import type {
   BinTossPuzzleData,
   BullseyePuzzleData,
@@ -538,7 +542,10 @@ export function generateMatchup(level?: Level): MatchupPuzzleData {
   if (dealPinned("matchupPreRefill")) return { type: "matchup", seed: arcadeSeed(), matchupRev: MATCHUP_REV_OVERCHARGE };
   // matchupRev 16 (planned refills, Stage 1, 22 Dec 2026; docs/gameplay/games/matchup.md): every level deals from its own
   // proved seeds (scripts/gemstone-queue-deal.ts).
-  return { type: "matchup", seed: bankedSeed(MATCHUP_DEAL_V16[isLevel ? level : "normal"], arcadeSeed()), matchupRev: MATCHUP_REV_REFILL };
+  if (dealPinned("arcadePreDifficulty")) return { type: "matchup", seed: bankedSeed(MATCHUP_DEAL_V16[isLevel ? level : "normal"], arcadeSeed()), matchupRev: MATCHUP_REV_REFILL };
+  // matchupRev 17 (the difficulty pass, 2 Jan 2027; docs/arcade-standard/matchup.md "matchupRev 17"): the same game on levels
+  // of its own, every level from its own proved seeds.
+  return { type: "matchup", seed: bankedSeed(MATCHUP_DEAL_V17[isLevel ? level : "normal"], arcadeSeed()), matchupRev: MATCHUP_REV_LEVELS };
 }
 
 /** Checks written for Gemstone matchupRev 12: deal it as rooms did before two-hit ice (returns the previous setting). */
@@ -604,7 +611,9 @@ export function generateRicochet(level?: Level): RicoPuzzleData {
       ? { type: "ricochet", seed: moonDealSeedV9(moonRaceLevelOf(level), arcadeSeed()), ricoRev: MOON_REV_RACE }
       : dealPinned("actionPreFeel")
         ? { type: "ricochet", seed: moonDealSeedV10(moonRaceLevelOf(level), arcadeSeed()), ricoRev: MOON_REV_HERO }
-        : { type: "ricochet", seed: moon11DealSeed(arcadeSeed(), moonRaceLevelOf(level)), ricoRev: MOON_REV_FLIP }; // 30 Dec 2026: the second jump that flips
+        : dealPinned("arcadePreDifficulty")
+          ? { type: "ricochet", seed: moon11DealSeed(arcadeSeed(), moonRaceLevelOf(level)), ricoRev: MOON_REV_FLIP } // 30 Dec 2026: the second jump that flips
+          : { type: "ricochet", seed: moon12DealSeed(arcadeSeed(), moonRaceLevelOf(level)), ricoRev: MOON_REV_TALL, timeLimitMs: MOON_TALL_TIME_MS }; // 2 Jan 2027: the 90 second climb at the signed sizes
   const seed = arcadeSeed();
   const ricoRev = dealPinned("ricoPreBig") ? MOON_REV : dealPinned("ricoPreMid") ? MOON_BIG_REV : dealPinned("ricoPreOvercharge") ? MOON_MID_REV : dealPinned("ricoPreVines") ? MOON_OC_REV : dealPinned("ricoPreGestures") ? 7 : MOON_GESTURE_REV;
   // Verify the resolved difficulty before the room receives its seed. Only
@@ -649,7 +658,9 @@ export function generateBreaker(level?: Level): BreakerPuzzleData {
   // powers, each level its own wall from its own proved seeds (breakerPreCharge: brkRev 15 as before).
   // brkRev 17 (26 Dec 2026, "brkRev 17"): a longer stand for a stronger charge, which is paid, and a held ball to aim at the
   // last three bricks, from its own proved seeds (breakerPreLaunch: brkRev 16 as before).
+  // brkRev 18 (2 Jan 2027, "brkRev 18"): levels of their own and the last launch sooner (arcadePreDifficulty: brkRev 17 as before).
   const older = dealPinned("breakerPreCharge") || dealPinned("breakerPreOvercharge") || dealPinned("breakerPreSmooth");
+  if (!older && !dealPinned("breakerPreLaunch") && !dealPinned("arcadePreDifficulty")) return { type: "breaker", seed: breaker18DealSeed(arcadeSeed(), level ?? "normal"), brkRev: BRK_REV_DRILL };
   if (!older && !dealPinned("breakerPreLaunch")) return { type: "breaker", seed: breaker17DealSeed(arcadeSeed(), level ?? "normal"), brkRev: BRK_REV_LAUNCH };
   if (!older) return { type: "breaker", seed: breaker16DealSeed(arcadeSeed(), level ?? "normal"), brkRev: BRK_REV_CHARGE };
   if (!dealPinned("breakerPreOvercharge") && !dealPinned("breakerPreSmooth")) return { type: "breaker", seed: retroDeal("breaker", level, arcadeSeed()), brkRev: BRK_REV_SMOOTH };
@@ -665,12 +676,15 @@ export function generatePinball(level?: Level): PinballPuzzleData {
   // pinRev 11 (the gameplay build, 22 Dec 2026): the launch calls a ramp and eight objectives score, from its proved deal.
   // pinRev 12 (22 Dec 2026): pinRev 11's rules on the taller table, from its own proved deal (pinballPreTall: pinRev 11).
   // pinRev 13 (23 Dec 2026): pinRev 12 launched by a plunger, from its own proved deal (pinballPrePlunger: pinRev 12).
+  // pinRev 14 (2 Jan 2027, the difficulty pass): pinRev 13's table on its own levels, points and 115 s, from pinRev 13's proved seeds.
   if (!(["preRetro", "pinballPreLadder", "pinballPreOvercharge", "pinballPreCalls"] as const).some((pin) => dealPinned(pin)))
     return dealPinned("pinballPreTall")
       ? { type: "pinball", seed: pinballCallDealSeed(level, arcadeSeed()), pinRev: PIN_REV_CALLS }
       : dealPinned("pinballPrePlunger")
         ? { type: "pinball", seed: pinballTallDealSeed(level, arcadeSeed()), pinRev: PIN_REV_TALL }
-        : { type: "pinball", seed: pinballPlungerDealSeed(level, arcadeSeed()), pinRev: PIN_REV_PLUNGER };
+        : dealPinned("arcadePreDifficulty")
+          ? { type: "pinball", seed: pinballPlungerDealSeed(level, arcadeSeed()), pinRev: PIN_REV_PLUNGER }
+          : { type: "pinball", seed: pinballPlungerDealSeed(level, arcadeSeed()), pinRev: PIN_REV_BUILD, timeLimitMs: PINBALL14_TIME_MS };
   if (dealPinned("preRetro")) return { type: "pinball", seed: arcadeSeed(), pinRev: PIN_REV_STD };
   if (dealPinned("pinballPreLadder")) return { type: "pinball", seed: arcadeSeed(), pinRev: PIN_REV_SAVE };
   // pinRev 9 (D5's ladder, 23 Nov 2026; docs/arcade-standard/pinball.md "pinRev 9"): Normal pinRev 8's play on the refitted

@@ -25,6 +25,7 @@ import { chargebank4DealSeed } from "@/lib/duel/chargebank4Deal.server";
 import { cb4Checkpoint } from "@/lib/arcade/chargebank4";
 import { flip18DealSeed } from "@/lib/duel/flipDeal18.server";
 import { moon11DealSeed } from "@/lib/duel/moonDeal11.server";
+import { moon12DealSeed } from "@/lib/duel/moonDeal12.server";
 import { onebolt2DealSeed } from "@/lib/duel/oneboltDeal2.server";
 import { onebolt3DealSeed } from "@/lib/duel/oneboltDeal3.server";
 import { swallow2DealSeed } from "@/lib/duel/swallowDeal2.server";
@@ -61,7 +62,7 @@ import { encodeFreekickRun, replayFreekickRun } from "../src/lib/duel/freekick";
 import { FREEKICK_DEAL } from "../src/lib/duel/freekickDeal.server";
 import { FREEKICK_DEAL_V2 } from "../src/lib/duel/freekickDealV2.server";
 import { FREEKICK_DEAL_V3 } from "../src/lib/duel/freekickDealV3.server";
-import { racingCheckpoint, racingGameFor, RACING_CHECKPOINT_INTERVAL, RACING_REV_2, RACING_REV_3, RACING_REV_4, RACING_REV_STD, racingV6Level, type RacingLevelSettings } from "../src/lib/arcade/racing";
+import { racingCheckpoint, racingGameFor, RACING_CHECKPOINT_INTERVAL, RACING_REV_2, RACING_REV_3, RACING_REV_4, RACING_REV_STD, racingV6Level, racingV7Level, type RacingLevelSettings } from "../src/lib/arcade/racing";
 import { FREEKICK_DEAL_V4 } from "../src/lib/duel/freekickDealV4.server";
 import { encodeRacingRun, replayRacingRun } from "../src/lib/duel/racing";
 import { RACING_DEAL } from "../src/lib/duel/racingDeal.server";
@@ -126,7 +127,7 @@ import { crossCheckpoint, crossGame, crossGameFor, CROSS_REV, CROSS_REV2 } from 
 import { dualCheckpoint, dualGame } from "@/lib/arcade/dual";
 import { hoverCheckpoint, hoverGame, hoverGameFor, HOVER_REV } from "@/lib/arcade/hover";
 import { matchupCheckpoint, matchupD6GameFor, matchupGame, matchupGameFor, MATCHUP_REV, MATCHUP_REV2, MATCHUP_REV_D6 } from "@/lib/arcade/matchup";
-import { MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
+import { MATCHUP_REV_LEVELS, MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
 import { INK_REV_ANCHORS, INK_REV_FLEX } from "@/lib/arcade/inkBridge";
 import { INK_ANCHOR_DEALS } from "@/lib/arcade/inkAnchors";
 import { inkPluckDealSeed } from "@/lib/duel/inkPluckDeal.server";
@@ -135,6 +136,7 @@ import { TILT_DEAL_PLATES } from "@/lib/duel/tiltDealPlates.server";
 import { BUB_REV_ROOTS } from "@/lib/arcade/bubble";
 import { BUBBLE_DEAL_V16 } from "@/lib/duel/bubbleDealV16.server";
 import { MATCHUP_DEAL_V16 } from "@/lib/duel/matchupDealV16.server";
+import { MATCHUP_DEAL_V17 } from "@/lib/duel/matchupDealV17.server";
 import { MATCHUP_REV_OVERCHARGE } from "@/lib/arcade/matchup"; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
 import { rallyCheckpoint, rallyGame, rallyGameFor, RALLY_REV } from "@/lib/arcade/rally";
 import { ricoCheckpoint, ricoGame } from "@/lib/arcade/ricochet";
@@ -291,6 +293,7 @@ import { BLOCKFALL_DEAL } from "@/lib/duel/blockfallDeal.server";
 import { BLOCKFALL6_DEALS } from "@/lib/duel/blockfallDealV6.server";
 import { BREAKER16_DEALS } from "../src/lib/duel/breakerDealV16.server";
 import { BREAKER17_DEALS } from "../src/lib/duel/breakerDealV17.server";
+import { BREAKER18_DEALS } from "../src/lib/duel/breakerDealV18.server";
 import { BLOCKFALL_DEAL_V2 } from "@/lib/duel/blockfallDealV2.server";
 import { encodeFiveHandsRun, encodeFreecellRun, encodePokerSquaresRun, encodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun } from "@/lib/duel/cards";
 import { minigolfCheckpoint, minigolfGameFor } from "@/lib/arcade/minigolf";
@@ -378,7 +381,7 @@ import { breakerLevelDealSeed } from "@/lib/duel/breakerLevelDeals.server"; // C
 import { PIN_REV_LADDER } from "@/lib/arcade/pinball"; // Changed with Joe's approval, 27 Nov 2026
 import { pinball11For, pinball9For, pinball10For } from "@/lib/arcade/pinball4"; // Changed with Joe's approval, 27 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): pinball10For
 import { pinball12For } from "@/lib/arcade/pinball4";
-import { pinball13For } from "@/lib/arcade/pinball4";
+import { pinball13For, pinball14For } from "@/lib/arcade/pinball4";
 import { pinballLevelDealSeed } from "@/lib/duel/pinballLevelDeals.server"; // Changed with Joe's approval, 27 Nov 2026
 import { SKYLINE_V12_DEAL } from "@/lib/duel/skylineDealV12.server"; // Changed with Joe's approval, 27 Nov 2026
 import { FLIP_LADDER_DEALS } from "@/lib/duel/flipLadderDeals.server"; // Changed with Joe's approval, 27 Nov 2026
@@ -479,6 +482,8 @@ const orbitCourse = (seed: number) => decodeRev3Planets(ORBIT_REV3_BANK.find((e)
 
 /** racingRev 6's Expert settings, as a deal stamps them. */
 const RACING_V6_EXPERT = racingV6Level(gameLevelSettings<RacingLevelSettings>("racing", "expert")!, "expert");
+/** racingRev 7's. */
+const RACING_V7_EXPERT = racingV7Level(gameLevelSettings<RacingLevelSettings>("racing", "expert")!, "expert");
 
 const GAMES: Game[] = [
   {
@@ -2031,6 +2036,17 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `tripeaks/plan-${level}`, game: summitParkGame(level, 9), checkpoint: tpCheckpoint, mode: "events" as const, rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 9, level) })),
   // Free Cell freecellRev 9 (2 Jan 2027, the difficulty pass: deals a level apart, its own weights), each level, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `freecell/reach-${level}`, game: freecellV8Game(level, 9), checkpoint: fcCheckpoint, mode: "events" as const, rate: 120, encode: encodeFreecellRun, replay: (seed: number, raw: string) => replayFreecellRun(seed, raw, 9, level) })),
+  // Gemstone matchupRev 17.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `matchup/v17/${lv}`, game: matchupGameFor(MATCHUP_REV_LEVELS, lv), checkpoint: matchupCheckpoint, mode: "events" as const, rate: 60, encode: encodeMatchupRun, replay: (seed: number, raw: string) => replayMatchupRun(seed, raw, MATCHUP_REV_LEVELS, lv), seedFor: (n: number) => MATCHUP_DEAL_V17[lv][n % MATCHUP_DEAL_V17[lv].length]! })),
+  // Pinball pinRev 14.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `pinball/build-${lv}`, game: pinball14For(lv), checkpoint: pin4Checkpoint, mode: "events" as const, rate: 120, encode: encodePinballRun, replay: (seed: number, raw: string) => replayPinballRun(seed, raw, 14, lv) })),
+  // Moon Climb ricoRev 12.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `ricochet/tall-${level}`, interval: NINJA_CHECKPOINT_INTERVAL, game: moonRaceGameFor(level, 12), checkpoint: moonCheckpoint, mode: "events" as const, rate: 20, encode: encodeMoonRun, replay: (seed: number, raw: string) => replayMoonRun(seed, raw, 12, level), seedFor: (n: number) => moon12DealSeed(n, level) })),
+  // Breaker brkRev 18.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `breaker/v18/${lv}`, game: breakerGameFor(18, lv), checkpoint: brkCheckpoint, mode: "events" as const, rate: 240, encode: encodeBreakerRun, replay: (seed: number, raw: string) => replayBreakerRun(seed, raw, 18, lv), seedFor: (n: number) => BREAKER18_DEALS[lv][n % BREAKER18_DEALS[lv].length]! })),
+  // Apex racingRev 7.
+  { key: "racing/v7", interval: RACING_CHECKPOINT_INTERVAL, game: racingGameFor(7), checkpoint: racingCheckpoint, mode: "events", rate: 120, encode: encodeRacingRun, replay: (seed: number, raw: string) => replayRacingRun(seed, raw, 7), seedFor: (n: number) => RACING_DEAL_V4[n % RACING_DEAL_V4.length]! },
+  { key: "racing/v7-expert", interval: RACING_CHECKPOINT_INTERVAL, game: racingGameFor(7, RACING_V7_EXPERT), checkpoint: racingCheckpoint, mode: "events", rate: 120, encode: encodeRacingRun, replay: (seed: number, raw: string) => replayRacingRun(seed, raw, 7, RACING_V7_EXPERT), seedFor: (n: number) => RACING_DEAL_V5_EXPERT[n % RACING_DEAL_V5_EXPERT.length]! },
   // The Storm stormRev 4.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `storm/kinder-${level}`, game: stormGameFor(level, 4), checkpoint: stormCheckpoint, mode: "events" as const, rate: 60, encode: encodeStormRun, replay: (seed: number, raw: string) => replayStormRun(seed, raw, level, undefined, 4), seedFor: (n: number) => STORM_V4_DEALS[level][n % STORM_V4_DEALS[level].length]! })),
   // Night Shift shiftRev 3.

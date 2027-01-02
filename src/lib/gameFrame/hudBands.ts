@@ -44,7 +44,7 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   // Gemstone: the foot only, where its goals panel moves to the side panel; the PAR SMASHED! banner comes down to 91.7
   // from the foot. Its top is reached by the success flash and particles.
   // The December 2026 look (24 Dec 2026) draws its gold frame down to 73.8 from the foot, its corner pieces 3 lower: 69.
-  matchup: { top: 0, bottom: 69, stamp: ["matchupRev", 16] },
+  matchup: { top: 0, bottom: 69, stamp: ["matchupRev", 17] },
   // Tilt: the bench above the table (the December 2026 look, 24 Dec 2026). The table's far edge, tipped right up, is
   // drawn to 15.6 from the top (hud-bands-check), less 3 units; the pad's shadow runs to 14 from the foot, so nothing is
   // cut there. Cut with the panels hidden too. (tiltRev 13's band was 118 and 175, the bare oak round its disc.)

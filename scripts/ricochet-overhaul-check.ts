@@ -30,7 +30,7 @@
  *   bun scripts/ricochet-overhaul-check.ts [--record]
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { MOON_FLIP_STD_SPEC } from "../src/lib/arcade/moonRace";
+import { MOON_TALL_STD_SPEC } from "../src/lib/arcade/moonRace";
 import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 
 // The HUD's widths are measured in the app's own font (self-hosted, public/fonts), as swing-overhaul-check does, so the
@@ -388,7 +388,7 @@ if (process.argv.includes("--record")) {
 
   // b. The deal.
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5, the 30 × 60 ninja, plan row C3.5): rooms deal ricoRev 5; ricoRev 4 is dealt under the ricoPreMid pin, and the live bands, spec and stamps are rev 5's.
-  ok(MOON_BIG_REV === 4 && MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === 11, "ricoRev 4 b: rooms deal ricoRev 11 (the race, the double jump that flips)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  ok(MOON_BIG_REV === 4 && MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === 12, "ricoRev 4 b: rooms deal ricoRev 12 (the race up the taller tower)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   const wasMid = pinRicoPreMid(true);
   ok(generateRicochet().ricoRev === MOON_BIG_REV, "ricoRev 4 b: the ricoPreMid pin deals ricoRev 4");
   pinRicoPreMid(wasMid);
@@ -397,9 +397,9 @@ if (process.argv.includes("--record")) {
   pinRicoPreBig(was);
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5): the next three lines read ricoRev 5's bands, spec and stamps.
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): the live stamp is ricoRev 6, ricoRev 5's play and parts with Overcharge.
-  ok(LIVE_BANDS.ricochet!.rev === 11 && LIVE_BANDS.ricochet!.std === MOON_FLIP_STD_SPEC && MOON_GESTURE_STD_SPEC.parts === MOON_OC_STD_SPEC.parts && JSON.stringify(MOON_OC_STD_SPEC.parts) === JSON.stringify(MOON_MID_STD_SPEC.parts), "ricoRev 4 b: the live bands carry ricoRev 11's spec (ricoRev 8's keeps ricoRev 5's parts)");
-  ok(ARCADE_STANDARD.ricochet!.spec === MOON_FLIP_STD_SPEC && MOON_GESTURE_STD_SPEC.parts === MOON_OC_STD_SPEC.parts, "ricoRev 4 b: the standard's spec is ricoRev 11's");
-  ok(/ricochet": "[^"]*ricoRev=11/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "ricoRev 4 b: the practice stamps carry ricoRev=11");
+  ok(LIVE_BANDS.ricochet!.rev === 12 && LIVE_BANDS.ricochet!.std === MOON_TALL_STD_SPEC && MOON_GESTURE_STD_SPEC.parts === MOON_OC_STD_SPEC.parts && JSON.stringify(MOON_OC_STD_SPEC.parts) === JSON.stringify(MOON_MID_STD_SPEC.parts), "ricoRev 4 b: the live bands carry ricoRev 12's spec (ricoRev 8's keeps ricoRev 5's parts)");
+  ok(ARCADE_STANDARD.ricochet!.spec === MOON_TALL_STD_SPEC && MOON_GESTURE_STD_SPEC.parts === MOON_OC_STD_SPEC.parts, "ricoRev 4 b: the standard's spec is ricoRev 12's");
+  ok(/ricochet": "[^"]*ricoRev=12/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "ricoRev 4 b: the practice stamps carry ricoRev=12");
   ok(DEAL_PIN_NAMES.includes("ricoPreBig") && POST_RECORDING_PINS.includes("ricoPreBig"), "ricoRev 4 b: ricoPreBig is an era switch, pinned by deal-identity's recording");
   ok(DEAL_PIN_NAMES.includes("ricoPreMid") && POST_RECORDING_PINS.includes("ricoPreMid"), "ricoRev 5 b: ricoPreMid is an era switch, pinned by deal-identity's recording"); // Changed with Joe's approval, 23 Nov 2026 (D5's ricoRev 5)
 

@@ -1,5 +1,6 @@
 /**
- * arcade-standard-check's entry for `racing` (Apex, racingRev 6 since 22 Dec 2026, the agreed gameplay decisions: the race
+ * arcade-standard-check's entry for `racing` (Apex, racingRev 7 since 2 Jan 2027, the difficulty pass: the same parts, each circuit's
+ * own target time; racingRev 6 since 22 Dec 2026, the agreed gameplay decisions: the race
  * 150 and its finish time 50; the perfect runs are the oracle's on the same proved deal, the core's straight line is course
  * progress; racingRev 4 and 5's own lines are kept in `extra`). Before it: racingRev 4, the dealt revision since 15 Nov 2026: racingRev 3's
  * pace and clean sectors on three named circuits, the pace against each circuit's own par, RACING_V4_PACE; racingRev 1 and 2 were born on the standard too, so there is no older revision without parts; see ./entry.ts
@@ -24,6 +25,9 @@ import {
   RACING_V5_STD_SPEC,
   RACING_REV_6,
   RACING_V6_STD_SPEC,
+  RACING_REV_7,
+  RACING_V7_STD_SPEC,
+  RACING_V7_LEVELS,
   RACING_V6_TRIAL,
   racingCircuitOf,
   RACING_RUN_TICKS,
@@ -41,8 +45,8 @@ import { racingSubmission } from "../racing-deal";
 import type { StdEntry, StdRun } from "./entry";
 
 // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamp: racingRev 5, rev 4's play with pace full at the realistic elite's par and clean sectors full at 4).
-// 22 Dec 2026 (the agreed gameplay decisions): racingRev 6.
-const REV = RACING_REV_6;
+// 22 Dec 2026 (the agreed gameplay decisions): racingRev 6. 2 Jan 2027 (the difficulty pass): racingRev 7.
+const REV = RACING_REV_7;
 const RACING_DEAL_V3 = RACING_DEAL_V4;
 /** A Sunset Park seed (its pace range is racingRev 3's: zero RACING_V3_PACE_ZERO, full RACING_V3_PACE_FULL). */
 const SUNSET = RACING_DEAL_V4.find((s) => racingCircuitOf(s) === 0)!;
@@ -92,12 +96,12 @@ export const entry: StdEntry = {
   type: "racing",
   field: "racingRev",
   rev: REV,
-  parts: RACING_V6_STD_SPEC.parts,
+  parts: RACING_V7_STD_SPEC.parts,
   spec: ARCADE_STANDARD.racing.spec!,
   liveSpec: true,
   perfect: () =>
     seeds.map((seed) =>
-      replayed(seed, oracleRun(seed, REV), `the oracle on rev-4 deal seed ${seed} replayed on racingRev 6 (circuit ${racingCircuitOf(seed) + 1})`),
+      replayed(seed, oracleRun(seed, REV), `the oracle on rev-4 deal seed ${seed} replayed on racingRev 7 (circuit ${racingCircuitOf(seed) + 1})`),
     ),
   played: () => {
     const events: ArcadeInputEvent[] = [];
@@ -126,10 +130,15 @@ export const entry: StdEntry = {
   core: {
     // racingRev 6: course progress in whole units of 1/149 of the race; the last step is the finish itself.
     fullAt: 150,
-    at: (v) => (v >= 150 ? { ...base({ tick: END, s: RACING_TOTAL, finishTick: END }), rev: RACING_REV_6 } : { ...base({ tick: END, s: Math.ceil((v * RACING_TOTAL) / 149) }), rev: RACING_REV_6 }),
+    at: (v) => (v >= 150 ? { ...base({ tick: END, s: RACING_TOTAL, finishTick: END }), rev: REV } : { ...base({ tick: END, s: Math.ceil((v * RACING_TOTAL) / 149) }), rev: REV }),
     parts: racingStdParts,
   },
   extra(ok) {
+    // racingRev 7: racingRev 6's parts, full at each circuit's own new target; clean exits score nothing by themselves.
+    const at7 = (t: number, over: Partial<RacingState> = {}): RacingState => ({ ...base({ tick: RACING_V2_GO + t, s: RACING_TOTAL, finishTick: RACING_V2_GO + t }), ...over, rev: RACING_REV_7 });
+    ok(p6(at7(RACING_V7_LEVELS.normal.time[0] * 6), "time") === 50 && p6(at7(RACING_RUN_TICKS), "time") === 0 && p6(at7(RACING_RUN_TICKS), "core") === 150, "racingRev 7: the time part full at the target, none at 90 s, the race 150 at any finish");
+    ok(p6({ ...base({ tick: END, s: RACING_TOTAL - 1 }), rev: RACING_REV_7 }, "core") === 148 && p6({ ...base({ tick: END, s: RACING_TOTAL - 1 }), rev: RACING_REV_7 }, "time") === 0, "racingRev 7: short of the flag stays under 150 and earns no time");
+    ok(p6(at7(5200, { exits: 12, shorts: 3, clean: 8 }), "time") === p6(at7(5200), "time"), "racingRev 7: clean exits and clean sectors score nothing by themselves");
     // racingRev 6: the finish time, full at each circuit's target, none at the buzzer.
     ok(RACING_V6_STD_SPEC.parts.map((x) => x.key).join(",") === "core,time", "racingRev 6's parts are the race and the finish time");
     const at6 = (t: number): RacingState => ({ ...base({ tick: RACING_V2_GO + t, s: RACING_TOTAL, finishTick: RACING_V2_GO + t }), rev: RACING_REV_6 });

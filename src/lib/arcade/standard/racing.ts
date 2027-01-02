@@ -4,4 +4,4 @@
  * circuit's oracle par and all eight) and the parts, re-exported from the sim. `parts` scores racingRev 1 and 2 states
  * (distance, clean sectors, finish, speed), racingRev 3 to 5's (pace, clean sectors) and racingRev 6's, and returns null for any other.
  */
-export { RACING_V6_STD_SPEC as spec, racingStdParts as parts } from "../racing";
+export { RACING_V7_STD_SPEC as spec, racingStdParts as parts } from "../racing";

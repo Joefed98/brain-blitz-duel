@@ -8,7 +8,7 @@ import { attentionDemoPlays } from "./attentionDemoRules";
 import { cardsDemoTeaches } from "./cardsDemoRules";
 import { sportsDemoPlays } from "./sportsDemoRules";
 import { BASTION_REV_PARTS } from "@/lib/arcade/bastionValley";
-import { MOON_REV_FLIP } from "@/lib/arcade/moonRace";
+import { MOON_REV_TALL } from "@/lib/arcade/moonRace";
 import { SWING_REV_FLOW } from "@/lib/arcade/swingRace";
 import { FLIP_REV_RACE } from "@/lib/arcade/flipRace";
 import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
@@ -18,7 +18,7 @@ import { CLAY_REV_BODY } from "@/lib/arcade/clayShoot";
 import { WHACK_REV_AGREED } from "@/lib/arcade/whack";
 import { fillominoEverySizeGiven } from "./regionsSizes";
 import { WORDFALL_REV } from "@/lib/arcade/wordfall";
-import { BRK_REV_LAUNCH } from "@/lib/arcade/breaker";
+import { BRK_REV_DRILL } from "@/lib/arcade/breaker";
 import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_PLATES } from "@/lib/arcade/tilt";
 import { CROSS_REV_TIMETABLE } from "@/lib/arcade/crossCargo";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
@@ -40,10 +40,10 @@ import { RACING_REV_DEALT } from "@/lib/arcade/racing";
 import { SLICE_REV_BIG, SLICE_REV_FOOD, SLICE_REV_STANDARD, SLICE_REV_TALL } from "@/lib/arcade/slice";
 import { BINTOSS_REV_STD } from "@/lib/arcade/binToss";
 import { BUB_REV_ROOTS } from "@/lib/arcade/bubble";
-import { MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
+import { MATCHUP_REV_LEVELS, MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
 import { TEN_DROP_STREAM_REV } from "@/lib/arcade/tenDrop";
 import { pinIsExpanded } from "@/lib/arcade/pinball";
-import { PIN_REV_PLUNGER } from "@/lib/arcade/pinball";
+import { PIN_REV_BUILD, PIN_REV_PLUNGER } from "@/lib/arcade/pinball";
 import { ASCEND_LAYOUT_REV, TAP_REV_FLASH_GALLERY } from "./speedRedesign";
 import { ASCEND_REV_ROWS } from "./ascendRows";
 import { chainDemoCompatible } from "./chain";
@@ -139,7 +139,7 @@ export const ACTION_DEMO_REVS = {
   // 22 Dec 2026: the December gameplay batch's stamps, with the demos re-recorded on them.
   flip: FLIP_REV_RACE,
   swing: SWING_REV_FLOW,
-  ricochet: MOON_REV_FLIP,
+  ricochet: MOON_REV_TALL,
   bastion: BASTION_REV_PARTS,
   skyline: 15,
   orbit: ORBIT_REV_CRAFT,
@@ -395,7 +395,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // brkRev 12 (the Retro overhaul): a 9-row wall, so a demo stays stopped until recorded on brkRev 12.
   // brkRev 13 (D5's ladder) plays brkRev 12 exactly at Normal (only its lines moved): a demo recorded on either plays.
   // Only the current presentation is eligible. Keep archived replays intact. brkRev 17 (26 Dec 2026) is the live one.
-  if (data.type === "breaker" && demo?.puzzle.type === "breaker" && demo.puzzle.brkRev !== BRK_REV_LAUNCH) return null;
+  if (data.type === "breaker" && demo?.puzzle.type === "breaker" && demo.puzzle.brkRev !== BRK_REV_DRILL) return null;
   // Bastion bastionRev 2 (1 Nov 2026) is a new game (the tank-defence shooter): a demo of the original turret stays
   // stopped (the intro shows its still) until one is recorded on bastionRev 2.
   // bastionRev 5 (D5's ladder, 23 Nov 2026) plays bastionRev 4's Normal exactly at Normal (only Weak spots' full line
@@ -411,7 +411,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // ricoRev 6 (Overcharge, stage 12 O3) plays ricoRev 5 with one seeded window of double metres: a demo on 5 or 6 plays.
   // ricoRev 9 (22 Dec 2026) is a new game on new towers (the race to the summit): only a demo recorded on it plays.
   // ricoRev 10 (24 Dec 2026, the wider Captain on his own towers): only a demo recorded on 10 plays.
-  if (data.type === "ricochet" && demo?.puzzle.type === "ricochet" && demo.puzzle.ricoRev !== MOON_REV_FLIP) return null;
+  if (data.type === "ricochet" && demo?.puzzle.type === "ricochet" && demo.puzzle.ricoRev !== MOON_REV_TALL) return null;
   // Tilt's expansion (tiltRev 8, 26 Oct 2026): three bigger mazes under a camera, keys, ice and quick stars. An older
   // demo would show the small disc, so the intro shows its still until a demo is recorded on tiltRev 8.
   // tiltRev 9 (27 Oct 2026) keeps tiltRev 8's play on lifted curves, under a fixed camera: only a demo recorded on 9 plays.
@@ -540,7 +540,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // six treasures) again, and matchupRev 13 (two-hit ice, levels) again: only a demo recorded on matchupRev 13 plays.
   // matchupRev 14 (D6, 23 Nov 2026): Normal's parts moved, so only a demo recorded on 14 plays.
   // matchupRev 16 (22 Dec 2026, planned refills): another board and rules, so only a demo recorded on 16 plays.
-  if (data.type === "matchup" && demo?.puzzle.type === "matchup" && demo.puzzle.matchupRev !== MATCHUP_REV_REFILL) return null;
+  // matchupRev 17 (2 Jan 2027) plays by the same rules, so a demo recorded on 16 still shows the game.
+  if (data.type === "matchup" && demo?.puzzle.type === "matchup" && demo.puzzle.matchupRev !== MATCHUP_REV_LEVELS && demo.puzzle.matchupRev !== MATCHUP_REV_REFILL) return null;
   // The 200-point expansion (26 Oct 2026, docs/expansions/x200-snip.md): Scrumper's snipRev 11 tall courses with several
   // fruits and a vertical camera. An older demo shows the old one-apple levels, so the intro shows its still until a demo
   // is recorded on snipRev 11.
@@ -584,8 +585,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // pinRev 10 (Overcharge, stage 12 O2) plays pinRev 9 with one seeded window of double table points: a demo on it plays too.
   // pinRev 11 (the calls) has its own goals and scoring, so only a demo recorded on it plays.
   // pinRev 12 (the taller table) moves everything the ball meets, so again only a demo recorded on it plays;
-  // pinRev 13 launches it with a plunger, so only a demo that pulls one does.
-  if (data.type === "pinball" && demo?.puzzle.type === "pinball" && demo.puzzle.pinRev !== PIN_REV_PLUNGER) return null;
+  // pinRev 13 launches it with a plunger, so only a demo that pulls one does; pinRev 14 is played the same way.
+  if (data.type === "pinball" && demo?.puzzle.type === "pinball" && demo.puzzle.pinRev !== PIN_REV_PLUNGER && demo.puzzle.pinRev !== PIN_REV_BUILD) return null;
   // World expansion E5 (25 Oct 2026, docs/expansions/e5.md): Swish binRev 7 and Slice sliceRev 9
   // play in larger worlds with new features; an older demo would show the old world (and its touches would land
   // elsewhere), so each shows its still until a demo is recorded on its new revision.

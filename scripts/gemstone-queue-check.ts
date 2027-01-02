@@ -43,10 +43,11 @@ for (const level of BANK_LEVELS) {
   const bank = new Set(MATCHUP_DEAL_V16[level]);
   ok(bank.size === GEM_BANK.want, `${level}: ${GEM_BANK.want} different proved seeds (${bank.size})`);
   for (let n = 0; n < 8; n++) {
-    const deal = () => generatePuzzle("matchup", opts as never) as unknown as { seed: number; matchupRev: number; level?: string };
+    // Changed 2 Jan 2027: rooms deal matchupRev 17 (gemstone17-check), so arcadePreDifficulty pins the deal this check proves.
+    const deal = () => withDealOptions({ pins: ["arcadePreDifficulty"] }, () => generatePuzzle("matchup", opts as never)) as unknown as { seed: number; matchupRev: number; level?: string };
     const now = withSeededRandom(1600 + n, deal);
     const again = withSeededRandom(1600 + n, deal);
-    const old = withSeededRandom(1600 + n, () => withDealOptions({ pins: ["matchupPreRefill"] }, deal));
+    const old = withSeededRandom(1600 + n, () => withDealOptions({ pins: ["matchupPreRefill"] }, () => generatePuzzle("matchup", opts as never) as unknown as { seed: number; matchupRev: number; level?: string }));
     ok(now.matchupRev === 16 && bank.has(now.seed), `${level} ${n}: rooms deal matchupRev 16 on a proved seed`);
     ok(now.seed === again.seed, `${level} ${n}: the room seed alone decides the deal`);
     ok(old.matchupRev === 15, `${level} ${n}: matchupPreRefill deals matchupRev 15`);
@@ -247,7 +248,7 @@ for (const rev of [undefined, 8, 9, 10, 11, 12, 13, 14, 15]) {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.matchup);
   ok(!/Overcharge/i.test(help), "the help no longer names Overcharge");
   for (const word of ["fall", "chest", "Stones", "refill"]) ok(new RegExp(word, "i").test(help), `the help explains ${word}`);
-  ok(LIVE_BANDS.matchup!.rev === 16 && /matchupRev=16\b/.test(PRACTICE_STAMPS.matchup ?? ""), "the live band and the practice stamps read matchupRev 16");
+  ok(LIVE_BANDS.matchup!.rev === 17 && /matchupRev=17\b/.test(PRACTICE_STAMPS.matchup ?? ""), "the live band and the practice stamps read matchupRev 17"); // Changed 2 Jan 2027 (matchupRev 17, the difficulty pass)
 }
 
 if (failures.length) {

@@ -242,7 +242,7 @@ export class Racing6View implements ThreeView<RacingState> {
     }
     roll = ease(this.mem, "roll", roll, dt, 90);
     pitch = ease(this.mem, "pitch", pitch, dt, 80);
-    const kick = ease(this.mem, "kick", !over && state.push ? 1 : 0, dt, !over && state.push ? 110 : 380);
+    const kick = ease(this.mem, "kick", over ? 0 : state.push ? 1 : state.surge ? 0.5 : 0, dt, !over && (state.push || state.surge) ? 110 : 380);
     this.ensure(s);
 
     // The car, on the sim's own edges while anything can be hit.

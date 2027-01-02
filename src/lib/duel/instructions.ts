@@ -149,11 +149,11 @@ import { BUB_V8_CHESTS, BUB_V16_LEVELS } from "@/lib/arcade/bubble";
 import {
   MATCHUP_V3_PAR_RAW,
   MATCHUP_V9_FEATURE_MAX,
-  MATCHUP_V16_CORE_MAX,
-  MATCHUP_V16_GOALS_MAX,
-  MATCHUP_V16_LEVELS,
-  MATCHUP_V16_REFILL_MAX,
-  MATCHUP_V16_TREASURE_MAX,
+  MATCHUP_V17_CORE_MAX,
+  MATCHUP_V17_GOALS_MAX,
+  MATCHUP_V17_LEVELS,
+  MATCHUP_V17_REFILL_MAX,
+  MATCHUP_V17_TREASURE_MAX,
   MATCHUP_V12_TREASURES,
 } from "@/lib/arcade/matchup";
 import { BT_STD, BT_V7_BALLS, BT_V7_BOOST_STEPS, BT_V7_FEATURE_MAX, BT_V7_LAST_LAND_MIN } from "@/lib/arcade/ballTrack";
@@ -198,7 +198,7 @@ import {
   SLICE_V11_TICKET_CAP,
 } from "@/lib/arcade/slice";
 import { BINTOSS_FAR_THROWS, BINTOSS_V9_FAR, BINTOSS_V9_FAR_MAX, BINTOSS_V9_HOOP, BINTOSS_FAR_CAP, BINTOSS_FAR_POINTS, BINTOSS_V7_BAND_CURVE } from "@/lib/arcade/binToss";
-import { PIN_CALL_LEVELS, PIN_CALL_TUNING } from "@/lib/arcade/pinballCallTuning";
+import { PIN_BUILD_LEVELS, PIN_BUILD_TUNING } from "@/lib/arcade/pinballCallTuning";
 import {
   BULLSEYE_INNER_BULL_POINTS,
   BULLSEYE_RING_VALUES,
@@ -216,7 +216,7 @@ import { FUSION19_LEVELS, FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import { SLIPSTREAM_V3_STD_SPEC } from "@/lib/arcade/slipstream";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
-import { BREAKER17_LEVELS } from "@/lib/arcade/retroLevels";
+import { BREAKER18_LEVELS } from "@/lib/arcade/retroLevels";
 import { LEVELS } from "@/lib/levels/levels";
 import { VOLLEY_LEVELS } from "@/lib/arcade/senderVolleyLevels";
 import { CROSS_TIMETABLE_STD } from "@/lib/arcade/crossCargo";
@@ -230,7 +230,6 @@ import {
   BRK16_LASER_BRICKS,
   BRK16_MAX_BALLS,
   BRK17_PIERCE,
-  BRK17_WAIT_TICKS,
 } from "@/lib/arcade/breaker";
 import {
   FLIP_V8_COMBO_CAP,
@@ -1320,14 +1319,14 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Specials", detail: "come only from the shape your own swap makes, never from a cascade. They go off when you swap them or match them, and set each other off.", helpOnly: true },
         { action: "Drag one gem onto its neighbour", detail: "to swap them. Your next swap waits until the board has settled.", helpOnly: true },
         { action: "Ninety seconds", detail: "on the same board for everyone; new gems drop from the same fixed queues. A swap made before time runs out keeps its whole cascade, and a full 200 ends the run.", helpOnly: true },
-        { action: "Levels:", detail: `Easy has five colours, 3 preview gems a column, 5 frozen cells and a hint after 3 s; Normal six colours, 3 previews, 10 frozen cells and a hint after 5 s; Hard seven colours (the cyan heart is the seventh), 2 previews, 18 frozen cells, stones and no hint; Expert eight colours (a white pearl too), 2 previews, 18 frozen cells, more stones and no hint.`, helpOnly: true },
+        { action: "Levels:", detail: `Easy has five colours, 3 preview gems a column, 5 frozen cells and a hint after 3 s; Normal six colours, 3 previews, 10 frozen cells and a hint after 5 s; Hard seven colours (the cyan heart is the seventh), 2 previews, 18 frozen cells, stones and no hint; Expert eight colours (a white pearl too), 2 previews, 14 frozen cells, more stones and no hint.`, helpOnly: true },
       ],
-      // matchupRev 16: Normal's figures (MATCHUP_V16_LEVELS.normal.full), each part a straight line, rounded once.
+      // matchupRev 17: Normal's figures (MATCHUP_V17_LEVELS.normal.full), each part a straight line, rounded once.
       score: scoreList([
-        { label: "Gems", how: `every gem cleared counts the same, all of it at ${MATCHUP_V16_LEVELS.easy.full.gems} gems on Easy, ${MATCHUP_V16_LEVELS.normal.full.gems} Normal, ${MATCHUP_V16_LEVELS.hard.full.gems} Hard, ${MATCHUP_V16_LEVELS.expert.full.gems} Expert`, max: MATCHUP_V16_CORE_MAX },
-        { label: "Goals", how: `an equal share for each colour goal met, all of it at ${MATCHUP_V16_LEVELS.normal.full.goals} goals, or ${MATCHUP_V16_LEVELS.hard.full.goals} on Hard and Expert`, max: MATCHUP_V16_GOALS_MAX },
-        { label: "Treasure", how: `an equal share for each chest brought down, all of it at ${MATCHUP_V16_LEVELS.normal.full.treasure} chests`, max: MATCHUP_V16_TREASURE_MAX },
-        { label: "Refills", how: `every preview gem that falls in and makes a line, all of it at ${MATCHUP_V16_LEVELS.easy.full.refills} gems on Easy, ${MATCHUP_V16_LEVELS.normal.full.refills} Normal, ${MATCHUP_V16_LEVELS.hard.full.refills} Hard, ${MATCHUP_V16_LEVELS.expert.full.refills} Expert`, max: MATCHUP_V16_REFILL_MAX },
+        { label: "Gems", how: `every gem cleared counts the same, all of it at ${MATCHUP_V17_LEVELS.easy.full.gems} gems on Easy, ${MATCHUP_V17_LEVELS.normal.full.gems} Normal, ${MATCHUP_V17_LEVELS.hard.full.gems} Hard, ${MATCHUP_V17_LEVELS.expert.full.gems} Expert`, max: MATCHUP_V17_CORE_MAX },
+        { label: "Goals", how: `an equal share for each colour goal met, all of it at ${MATCHUP_V17_LEVELS.normal.full.goals} goals, or ${MATCHUP_V17_LEVELS.hard.full.goals} on Hard and Expert`, max: MATCHUP_V17_GOALS_MAX },
+        { label: "Treasure", how: `an equal share for each chest brought down, all of it at ${MATCHUP_V17_LEVELS.normal.full.treasure} chests`, max: MATCHUP_V17_TREASURE_MAX },
+        { label: "Refills", how: `every preview gem that falls in and makes a line, all of it at ${MATCHUP_V17_LEVELS.easy.full.refills} gems on Easy, ${MATCHUP_V17_LEVELS.normal.full.refills} Normal, ${MATCHUP_V17_LEVELS.hard.full.refills} Hard, ${MATCHUP_V17_LEVELS.expert.full.refills} Expert`, max: MATCHUP_V17_REFILL_MAX },
       ], { total: 200 }),
     },
     // snakeRev 19 (31 Dec 2026, the rush; docs/arcade-standard/snake.md "snakeRev 19").
@@ -1381,22 +1380,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: "The longer both survive, the more you score: all 60 seconds = 150, 45 s ≈ 84, 30 s ≈ 37.",
     },
-// Breaker (brkRev 17, 26 Dec 2026; docs/arcade-standard/breaker.md "brkRev 17"): charged returns, stored powers and the last launch.
+// Breaker (brkRev 18, 2 Jan 2027; docs/arcade-standard/breaker.md "brkRev 18"): charged returns, stored powers and the last launch.
     breaker: {
       goal: "Clear the wall before time runs out.",
       how: [
         { action: "Drag the paddle;", detail: "tap to launch or use a power." },
-        { action: "Stand still early:", detail: "the ball leaves charged." },
-        { action: "Last three:", detail: "catch still, drag to aim, let go." },
-        { action: "A charged ball:", detail: `keep the paddle still for about half a second before the ball lands. It then passes through up to ${BRK17_PIERCE} glass bricks, or breaks the first tougher one outright. Moving the paddle starts the charge again, and each ball carries its own.`, helpOnly: true },
+        { action: "Stand still to charge:", detail: "the ball drills through." },
+        { action: "Last few bricks:", detail: "catch still, drag to aim, let go." },
+        { action: "A charged ball:", detail: `keep the paddle still for about half a second before the ball lands and it fills with gold. The ball then passes through up to ${BRK17_PIERCE} glass bricks, or breaks the first tougher one outright. Moving the paddle starts the charge again, and each ball carries its own.`, helpOnly: true },
         { action: "Aim:", detail: "where the ball lands on the paddle sets its angle: the middle sends it straight up, the ends out to the sides.", helpOnly: true },
         { action: "Bricks:", detail: `glass takes 1 hit, steel 2, chrome 3 and gold ${BRK_V10_GOLD_HITS}. A brick cracks more with each hit.`, helpOnly: true },
         { action: "Powers:", detail: `two Double Balls (one more ball each), a Triple Ball (up to ${BRK16_MAX_BALLS} balls) and a Laser (one hit on up to ${BRK16_LASER_BRICKS} bricks straight above the paddle). A caught power is stored until you tap; with ${BRK16_MAX_BALLS} balls in play the multi-balls wait in store and the tap uses the Laser.`, helpOnly: true },
-        { action: "The last three bricks:", detail: `when none has broken for ${BRK17_WAIT_TICKS / TICKS_PER_SECOND} seconds, two lights stand on the paddle and the next ball you catch standing still stays there. Drag to aim along the beads and let go to fire it charged; it goes by itself after two and a half seconds. Hit a brick and the next still catch gives you another shot; miss and the wait starts again.`, helpOnly: true },
+        { action: "The last few bricks:", detail: `with ${BREAKER18_LEVELS.easy.last} left on Easy, ${BREAKER18_LEVELS.normal.last} on Normal, ${BREAKER18_LEVELS.hard.last} on Hard or ${BREAKER18_LEVELS.expert.last} on Expert, and none broken for a second or two, two lights stand on the paddle and the next ball you catch standing still stays there. Drag to aim along the beads and let go to fire it charged; it goes by itself after two and a half seconds. Hit a brick and the next still catch gives you another shot; miss and the wait starts again.`, helpOnly: true },
         { action: "Your powers", detail: "sit on the paddle as small orbs. The gold one is used next.", helpOnly: true },
         { action: "Losing your last ball", detail: `costs a life and every stored power, and the clock keeps running. Tap to launch the next one; it goes by itself after ${BRK16_AUTO_TICKS / TICKS_PER_SECOND} seconds.`, helpOnly: true },
         { action: "The run", detail: `lasts ${BRK_RUN_SECONDS} seconds. The ball speeds up with every hit and with time.`, helpOnly: true },
-        { action: "Levels:", detail: LEVELS.map((level) => { const lv = BREAKER17_LEVELS[level]; return `${level[0]!.toUpperCase()}${level.slice(1)} ${lv.rows} rows, ${lv.lives} lives, ${lv.slideRows === 0 ? "nothing" : lv.slideRows === 1 ? "one row" : `${lv.slideRows} rows`} sliding`; }).join("; ") + ". The paddle narrows, the ball speeds up and more bricks are tough as the level rises, and the quicker ball charges sooner.", helpOnly: true },
+        { action: "Levels:", detail: LEVELS.map((level) => { const lv = BREAKER18_LEVELS[level]; return `${level[0]!.toUpperCase()}${level.slice(1)} ${lv.rows} rows, ${lv.lives} lives, ${lv.slideRows === 0 ? "nothing" : lv.slideRows === 1 ? "one row" : `${lv.slideRows} rows`} sliding`; }).join("; ") + ". The paddle narrows, the ball speeds up and more bricks are tough as the level rises, and the quicker ball charges sooner.", helpOnly: true },
       ],
       score: liveStdHelp("breaker"),
     },
@@ -1623,6 +1622,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Five red lights:", detail: "go when they go out." },
         { action: "Press low on the screen:", detail: "a stick appears under your thumb. Left and right steer, push up to go, pull down to brake." },
+        ...(dealPinned("arcadePreDifficulty") ? [] : [{ action: "Keep your speed through a sharp corner,", detail: "without touching the gravel, and the car surges out of it. The gold mark on the speed dial is the speed to keep." }]),
         { action: "The push button:", detail: "one two-second burst of extra speed a race. It pulses along the pit straight, when you can use it; braking ends it early." },
         { action: "The lane:", detail: "each circuit has a shorter way round one bend. Miss its opening and you lose more than it saves." },
         { action: "Stay on the tarmac:", detail: "grass and walls cost time." },
@@ -1636,7 +1636,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The ring", detail: "at the top right shows your lap and how much of it is done, a quarter at a time. The dial at the bottom left is your speed.", helpOnly: true },
         { action: "Ghost cars", detail: "show the other players in the room. They can’t touch you and passing them scores nothing.", helpOnly: true },
         { action: "Everyone", detail: "races the same track. The faster finish wins; anyone still out at 90 s is placed by how far they got.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has a wider road, braking points painted before each sharp corner and gravel that keeps 80 % of your speed; Hard a narrower road and lane and gravel that keeps half your speed; Expert the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), gravel that keeps about a third of your speed and only the corner speed signs to help.", helpOnly: true },
+        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? "Easy has a wider road, braking points painted before each sharp corner and gravel that keeps 80 % of your speed; Hard a narrower road and lane and gravel that keeps half your speed; Expert the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), gravel that keeps about a third of your speed and only the corner speed signs to help." : "Easy has a wider road, a slower gold mark, braking points painted before each sharp corner and gravel that keeps 80 % of your speed; Hard a longer race, a narrower road and lane, a higher gold mark and gravel that keeps half your speed; Expert the longest race, the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), the highest gold mark, gravel that keeps about a third of your speed, and no braking boards or racing line.", helpOnly: true },
       ],
       score: liveStdHelp("racing"),
     } : {
@@ -1832,14 +1832,14 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Hold the left or right half", detail: "of the screen to raise that flipper; two thumbs raise both.", helpOnly: true },
         { action: "Skill shot:", detail: "while a ball waits, put a thumb anywhere on the table, pull down and let go: how far you pull is the power, and the ball waits until you do. A short pull drops it into Z, a full one into J. Let go on the flashing letter for a skill shot. Slide back up before letting go to cancel. On a keyboard, down and up move the pull a letter at a time, then a flipper key launches.", helpOnly: true },
         { action: "Calls:", detail: "pull on the left half of the table to light the left ramp, on the right half to light the right one. A second thumb on the other half launches without a call. The lit ramp has a green lamp by it: make that ramp for a called ramp, and then the other one lights.", helpOnly: true },
-        { action: "Combinations:", detail: `follow one ramp with the other while the bar under the lamp lasts (${PIN_CALL_LEVELS.easy.comboS} seconds on Easy, ${PIN_CALL_LEVELS.normal.comboS} on Normal, ${PIN_CALL_LEVELS.hard.comboS} on Hard, ${PIN_CALL_LEVELS.expert.comboS} on Expert). Left then right pays once, right then left pays once. Locking a ball keeps your call and its time; losing the ball ends them.`, helpOnly: true },
-        { action: "Multiball:", detail: `a ramp lights the lock; with it lit, each ramp sinks the ball in the lock hole and a new one comes up. The third releases all three for ${PIN_CALL_LEVELS.normal.multiS} seconds. Calls rest until it ends. A ball lost while another is in play costs nothing.`, helpOnly: true },
-        { action: "Jackpots:", detail: "in multiball, hit the target behind the drop targets from below.", helpOnly: true },
+        { action: "Combinations:", detail: `follow one ramp with the other while the bar under the lamp lasts (${PIN_BUILD_LEVELS.easy.comboS} seconds on Easy, ${PIN_BUILD_LEVELS.normal.comboS} on Normal, ${PIN_BUILD_LEVELS.hard.comboS} on Hard, ${PIN_BUILD_LEVELS.expert.comboS} on Expert). The first one you make pays the most, and the other way round pays once more. Locking a ball keeps your call and its time; losing the ball ends them.`, helpOnly: true },
+        { action: "Multiball:", detail: `a ramp lights the lock; with it lit, each ramp sinks the ball in the lock hole and a new one comes up. The third releases all three for ${PIN_BUILD_LEVELS.normal.multiS} seconds. Calls rest until it ends. A ball lost while another is in play costs nothing.`, helpOnly: true },
+        { action: "Jackpots:", detail: "in multiball, hit the target behind the drop targets from below. The first is worth the most of anything on the table.", helpOnly: true },
         { action: "J-O-U-L-Z lanes:", detail: "a ball through a lane lights its letter, and letters stay lit from ball to ball. Each flipper press shifts them, so line a dark one up under the ball.", helpOnly: true },
-        { action: "The rest of the table", detail: `counts too: pink bumpers, yellow slingshots, the spinner in the left lane and locked balls, up to ${PIN_CALL_TUNING.tableEach} points from any one of them. The orange drop targets each pay once.`, helpOnly: true },
+        { action: "The rest of the table", detail: `counts too: pink bumpers, yellow slingshots, the spinner in the left lane and locked balls, up to ${PIN_BUILD_TUNING.tableEach} points from any one of them. The orange drop targets each pay once.`, helpOnly: true },
         { action: "A ball between the flippers drains.", detail: "Hold a flipper up to catch the ball on it, then let go and flip again to aim.", helpOnly: true },
-        { action: "The run ends", detail: "when every goal is lit, your last ball drains or 90 seconds are up. The eight lights in the middle of the table show how far each goal has got.", helpOnly: true },
-        { action: "Levels:", detail: `Easy has longer flippers, ${PIN_CALL_LEVELS.easy.balls} balls and a ${PIN_CALL_LEVELS.easy.saveS}-second ball save; Normal ${PIN_CALL_LEVELS.normal.balls} balls and a ${PIN_CALL_LEVELS.normal.saveS}-second one; Hard shorter flippers, stronger gravity and no ball save; Expert the shortest flippers, the strongest gravity and ${PIN_CALL_LEVELS.expert.balls} balls.`, helpOnly: true },
+        { action: "The run ends", detail: "when every goal is lit, your last ball drains or 115 seconds are up. The eight lights in the middle of the table show how far each goal has got.", helpOnly: true },
+        { action: "Levels:", detail: `Easy has the longest flippers and the most time for a combination; Hard shorter flippers and a steeper table; Expert shorter still, steeper again and the least time. Every level has ${PIN_BUILD_LEVELS.normal.balls} balls, and a ball lost in its first ${PIN_BUILD_LEVELS.expert.saveS} seconds comes back.`, helpOnly: true },
       ],
       score: liveStdHelp("pinball"),
     },
@@ -2667,10 +2667,11 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Ledges", detail: "in the middle of the shaft hold you still while you plan. The clock keeps running.", helpOnly: true },
         { action: "Sky lanterns", detail: "carry you up safely. A kick from one has the power of a full crouch. A lantern comes back a few seconds after its ride.", helpOnly: true },
         { action: "Blades and shurikens", detail: "knock you down and stun you for a second, then you are safe for a moment. You are never out, and your highest point is kept.", helpOnly: true },
+        { action: "The clock:", detail: "90 seconds. The sooner you reach the summit, the more points.", helpOnly: true },
         { action: "The summit", detail: "is the red bridge at the top. You reach it when the middle of your body gets there, even if a blade touches you at that moment or the clock is about to run out.", helpOnly: true },
         { action: "If nobody gets there,", detail: "the highest point reached wins.", helpOnly: true },
         { action: "On a computer:", detail: "Space, Up or W jumps, and holds on a vine. Left or A and Right or D pick a side from a lantern.", helpOnly: true },
-        { action: "Levels:", detail: "Easy is 150 m with few blades; Normal 190 m; Hard 200 m with more ice, more blades and pairs of lanterns; Expert 210 m, the most blades and the fastest shurikens.", helpOnly: true },
+        { action: "Levels:", detail: "every tower fills up with blades and shurikens as you climb. Easy is 550 m with few blades; Normal 525 m; Hard 490 m with more ice and more blades; Expert 480 m, the most blades, the fastest shurikens and pairs of lanterns.", helpOnly: true },
       ],
       score: liveStdHelp("ricochet"),
     },

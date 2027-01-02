@@ -43,6 +43,9 @@ by the planner held to human limits, no life lost, the slowest in 53 s.
 **The player that measures the strengths** took atoms and the cannon at burstRev 17's sizes and every bounce as an ordinary one. It
 now reads the stamp's own sizes, light and heavy bounces and the dome (`scripts/arcade-skill-bands/bots/burst.ts`).
 
+**Still open on Normal.** Over 60 dealt rounds a beginner, a good player and a master measure 58, 172 and 199. The master beats the good
+player on 39 and ties 13, and the good player takes 15 rounds to 200: short of the pass's aim of 17 in 20 and at most 2 in 20.
+
 ## burstRev 18 (splits and fusions, 22 Dec 2026)
 
 Every level deals **`burstRev 18`** (`BURST_REV_FUSION`, `src/lib/arcade/burstFusion.ts`), built from

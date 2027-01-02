@@ -42,7 +42,7 @@ export const BEAT_REV_SONG = 16;
 export const BEAT_REV_BUILD = 17;
 /** The stamp rooms deal, and whether a stamp plays the song (16 on). */
 export const BEAT_REV_DEALT = BEAT_REV_BUILD;
-export const beatSongRev = (rev: number | null | undefined): rev is number => rev === BEAT_REV_SONG || rev === BEAT_REV_BUILD;
+export const beatSongRev = (rev: number | null | undefined): boolean => rev === BEAT_REV_SONG || rev === BEAT_REV_BUILD;
 /** A stamp's windows and lanes at each level, and what each timing is worth. */
 export const songLevelsOf = (rev: number) => (rev === BEAT_REV_BUILD ? SONG17_LEVELS : SONG_LEVELS);
 export const songWorthOf = (rev: number): { perfect: number; good: number; ok: number; miss: number } => (rev === BEAT_REV_BUILD ? SONG17_WORTH : SONG_WORTH);

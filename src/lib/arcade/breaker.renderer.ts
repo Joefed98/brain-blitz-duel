@@ -48,7 +48,7 @@ import {
   BRK_REV_CLEAR,
   BRK_REV_LADDER,
   BRK_REV_OVERCHARGE,
-  BRK_REV_CHARGE, BRK_REV_LAUNCH, BRK_REV_SMOOTH, BRK16_MAX_BALLS, BRK16_SETTLE_TICKS, brk16Bricks, brk16Next,
+  BRK_REV_CHARGE, BRK_REV_DRILL, BRK_REV_LAUNCH, BRK_REV_SMOOTH, BRK16_MAX_BALLS, BRK16_SETTLE_TICKS, brk16Bricks, brk16Next,
   brkAim,
   brkAllDestroyed,
   brkGoldDealt,
@@ -709,6 +709,7 @@ const breakerArtGameLadder: ArcadeGame<BrkState, ArcadeInputEvent | null> = { ..
 /** brkRev 14 (Overcharge): brkRev 13's art; the window is drawn by the shared feel layer, not the world. */
 const breakerArtGameOvercharge: ArcadeGame<BrkState, ArcadeInputEvent | null> = { ...breakerGameFor(BRK_REV_OVERCHARGE), draw };
 export function breakerArtGameFor(rev?: number | null): ArcadeGame<BrkState, ArcadeInputEvent | null> {
+  if (rev === BRK_REV_DRILL) return breakerArtDrill;
   if (rev === BRK_REV_LAUNCH) return breakerArtLaunch;
   if (rev === BRK_REV_CHARGE) return breakerArtCharge;
   if (rev === BRK_REV_SMOOTH) return breakerArtSmooth;
@@ -784,6 +785,7 @@ function drawBreakerEffects(ctx: CanvasRenderingContext2D, fx: RetroFx, state: B
 const breakerArtSmooth = { ...breakerGameFor(BRK_REV_SMOOTH), draw };
 /** brkRev 16: the signed December 2026 look, its own renderer. */
 const breakerArtCharge = { ...breakerGameFor(BRK_REV_CHARGE), draw: drawBreakerArc };
+const breakerArtDrill = { ...breakerGameFor(BRK_REV_DRILL), draw: drawBreakerArc };
 const breakerArtLaunch = { ...breakerGameFor(BRK_REV_LAUNCH), draw: drawBreakerArc };
 
 function drawSmoothPad(

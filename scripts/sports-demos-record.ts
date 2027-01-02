@@ -7,9 +7,9 @@
  * the live database from here: a manual "Save intro demos" workflow does that after the final merge.
  * sports-demos-check proves every row.
  *
- *   bun scripts/sports-demos-record.ts
+ *   bun scripts/sports-demos-record.ts [racing]   every game, or one alone, its row replaced in place
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { DEMO_LENGTH_TICKS, DEMO_START_TICK, runSeed } from "../src/lib/arcade/introDemo";
@@ -19,7 +19,10 @@ import { exampleFor } from "./shots/examples";
 import { SPORTS_OVERHAUL_GAMES, sportsRunFor } from "./screens/sports-fixture";
 
 const rows = [];
+const only = process.argv[2];
+const FIXTURE = "scripts/fixtures/sports-demos.json";
 for (const type of SPORTS_OVERHAUL_GAMES) {
+  if (only && type !== only) continue;
   const full = exampleFor(type);
   const { pub } = splitPuzzle(full);
   // Curl Champ's and Apex's December 2026 stamps: the game's proof player's run; Cue Ball: the near-perfect bot's.
@@ -36,4 +39,8 @@ for (const type of SPORTS_OVERHAUL_GAMES) {
   });
   console.log(`  ${type}: seed ${runSeed(answer)}, sim score ${score}, ${answer.length} chars`);
 }
-writeFileSync("scripts/fixtures/sports-demos.json", JSON.stringify({ recorded: "15 Nov 2026, the Sports overhaul (stage 3's start); all three re-recorded 22 Dec 2026 on the December gameplay stamps (poolRev 8, curlRev 6, racingRev 6); Curl Champ again 26 Dec 2026 on curlRev 8", demos: rows }, null, 1) + "\n");
+const kept = only ? (JSON.parse(readFileSync(FIXTURE, "utf8")) as { recorded: string; demos: typeof rows }) : null;
+if (kept) {
+  const recorded = kept.recorded.split(`; ${only} again`)[0]!;
+  writeFileSync(FIXTURE, JSON.stringify({ recorded: `${recorded}; ${only} again ${process.env["DEMO_DATE"] ?? "2 Jan 2027"}`, demos: kept.demos.map((d) => rows.find((r) => r.game_type === d.game_type) ?? d) }, null, 1) + "\n");
+} else writeFileSync(FIXTURE, JSON.stringify({ recorded: "15 Nov 2026, the Sports overhaul (stage 3's start); all three re-recorded 22 Dec 2026 on the December gameplay stamps (poolRev 8, curlRev 6, racingRev 6); Curl Champ again 26 Dec 2026 on curlRev 8", demos: rows }, null, 1) + "\n");
