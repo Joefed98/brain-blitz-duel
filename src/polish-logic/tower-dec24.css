@@ -435,8 +435,9 @@
   display: none;
 }
 @keyframes tw-pass {
-  0% { opacity: 0; }
-  35% { opacity: 1; }
+  0% { opacity: 0; scale: 0.42; }
+  35% { opacity: 1; scale: 1.12; }
+  65% { scale: 0.92; }
   100% { opacity: 0; }
 }
 .tw-flare,
@@ -506,6 +507,7 @@
   border-radius: calc(3.5 * var(--u));
   background: linear-gradient(90deg, #56708a, #94a6b8 24%, #ffffff 50%, #b2bcc8 72%, #55677a); /* design-lint-ignore: game art */
 }
+.tw[data-last-ring] .tw-cap { animation-duration: 3000ms; }
 @keyframes tw-cap {
   0% { opacity: 0; transform: translateY(-26px); }
   18% { opacity: 1; transform: translateY(0); }

@@ -323,7 +323,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
         items={[
           { label: "Moves", value: mine.moves, tone: myCorrect && mine.moves <= puzzle.minMoves ? "gold" : undefined },
           { label: "Fewest possible", value: puzzle.minMoves },
-          { label: `On gold of ${puzzle.discs}`, value: onGold, tone: myCorrect ? "good" : undefined },
+          { label: "On gold", value: `${onGold}/${puzzle.discs}`, tone: myCorrect ? "good" : undefined },
         ]}
       />
       <MoveStrip testId="tower" title="Shortest route" moves={route} />

@@ -446,8 +446,8 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
         solution={board(solution, false)}
         tally={hasSolution ? { right, wrong: placed - right, missed: toPlace - placed, unit: "squares" } : null}
         facts={[
-          ...(myCorrect || !hasSolution ? [] : [{ label: "Path right up to", value: String(Math.max(1, prefix)) }]),
-          ...(taken !== null ? [{ label: usesPuzzlesB(puzzle, "trail") ? "Times turned back" : "Squares taken back", value: String(taken) }] : []),
+          ...(myCorrect || !hasSolution ? [] : [{ label: "Correct through", value: String(Math.max(1, prefix)) }]),
+          ...(taken !== null ? [{ label: usesPuzzlesB(puzzle, "trail") ? "Turns back" : "Squares taken back", value: String(taken) }] : []),
           ...(undos !== null ? [{ label: "Undos", value: String(undos) }] : []),
         ]}
       />

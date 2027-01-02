@@ -51,3 +51,6 @@ The Practice harness uses each game's round-end driver on seed 41. The loss and 
 | [Lamplighter](lightup/) | The lamp that starts the wave rises further. A single dark square holds its pool of blue light. | Strengthen the missing lamps and dashed outlines. |
 | [Tents and Trees](tents/) | Add a squash and rebound to the lantern wave. Hold the cool light longer over a final free pitch. | Thicken the missing tents' dashed silhouettes. |
 | [Shikaku](shikaku/) | Let each tile settle after its turn. Dim the board less when just one clue has no box. | Raise the correct outlines over misplaced tiles and deepen their ink. |
+| [Trail](trail/) | The last stone bounces back into its socket. Keep the route brighter one step short. | Brighten and enlarge missed numbers and shorten the path facts. |
+| [Hanoi](tower/) | The glow expands as the final ring lands. A cap stays on the single stray ring longer. | Pair the rings on gold with their total. Keep the move comparison and shortest route together. |
+| [Polypotions](tubes/) | Corks compress and lift as they reseat. The last unsorted colour holds its glint. | Put used and allowed pours on the same line above the illustrated route. |

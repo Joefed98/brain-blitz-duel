@@ -462,7 +462,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       </div>
       <RevealFacts
         items={[
-          { label: pourLimit !== null ? `Pours used of ${pourLimit}` : "Pours", value: mine.moves, tone: mine.solved && par && mine.moves <= par ? "gold" : undefined },
+          { label: "Pours used", value: pourLimit !== null ? `${mine.moves}/${pourLimit}` : mine.moves, tone: mine.solved && par && mine.moves <= par ? "gold" : undefined },
           par > 0 && { label: "Par", value: par },
           { label: `Sorted of ${tubesColourCount(puzzle.tubes)}`, value: mine.sorted, tone: mine.solved ? "good" : undefined },
         ]}

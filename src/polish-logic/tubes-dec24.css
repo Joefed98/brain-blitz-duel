@@ -496,7 +496,8 @@
   2% { opacity: 1; }
   24% { opacity: 1; transform: translateY(calc(-20px * var(--b, 1) * var(--pop, 1))) rotate(calc(8deg * var(--tilt, 1))); }
   62% { opacity: 1; transform: translateY(calc(-17px * var(--b, 1) * var(--pop, 1))) rotate(calc(6deg * var(--tilt, 1))); }
-  92% { opacity: 1; transform: translateY(6px); }
+  86% { opacity: 1; transform: translateY(7px) scale(1.12, 0.85); }
+  94% { opacity: 1; transform: translateY(4px) scale(0.96, 1.05); }
   100% { opacity: 0; transform: translateY(8px); }
 }
 .ptn[data-tubes-finish="win"] .ptn-cork {
@@ -590,6 +591,7 @@
   box-shadow: 0 0 5px 1.5px rgb(255 255 255 / 0.55); /* design-lint-ignore: game art */
   animation: ptn-glint 1900ms ease-out 200ms 1 backwards;
 }
+.ptn[data-last-flask] .ptn-glint { animation-duration: 2700ms; }
 @keyframes ptn-glint {
   0% { opacity: 0; transform: scaleX(0.2); }
   18%, 60% { opacity: 1; transform: none; }
