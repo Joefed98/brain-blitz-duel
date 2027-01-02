@@ -17,5 +17,5 @@ export const pad: PadOf<SkyState> = (s, seat) => {
   const bar = p.lock / SKY.lockTicks;
   if (locked) return { status, head: flying && !alone ? "Hold it there" : "Fire!", sub: alone ? "Lift your thumb" : flying ? "They’re in your beam" : "Now", bar, ...thumb, ...felt };
   if (p.sees >= 0) return { status, head: "Nearly in your beam", bar, ...thumb, ...felt };
-  return { status, head: flying ? "Get behind somebody" : "You’re on the guns", sub: alone ? undefined : flying ? "Your partner fires" : "Your partner flies", bar, ...thumb, ...felt };
+  return { status, head: flying ? "Get behind somebody" : "You’re on the guns", ...(alone ? {} : { sub: flying ? "Your partner fires" : "Your partner flies" }), bar, ...thumb, ...felt };
 };

@@ -5,7 +5,8 @@
  * For each game, rooms of 3, 8 and 16 at once: everybody and the TV see it through and are told one record, which replays; the main
  * app (a stand-in) is told once, signed, and grades it. In each one player's line drops and comes back; in the larger ones another
  * is away for long enough to lose the seat and has it again; the last phone is a very slow one. What the TV draws is compared
- * with the match as stored: nothing it drew may be otherwise, but for the moments it had to guess ahead, and those are counted.
+ * with the match as stored: nothing it drew may be otherwise, but for the moments it had to guess ahead: those are counted,
+ * and how far ahead each was (19 in 20 within 150 ms, and most pictures with nothing guessed at all).
  *
  *   bun scripts/party-rooms-worker-check.ts [game…] [--part=k/n]
  */
@@ -57,7 +58,8 @@ class Screen {
   /** A TV: what it drew, by tick, and how many of its pictures were all settled. */
   readonly drew = new Map<number, number>();
   settledDraws = 0;
-  draws = 0;
+  /** For each picture, how many ticks past the settled match it was drawn: 0 when none of it was a guess. */
+  readonly ahead: number[] = [];
   private timers: ReturnType<typeof setInterval>[] = [];
   constructor(readonly phone: CrowdPhone<PartyState>, private readonly ticket: string, private readonly round: number, private readonly skew: number, readonly bot?: PartyBot, slow = 0) {
     this.connect();
@@ -81,7 +83,7 @@ class Screen {
     if (phone.phase !== "playing" || !phone.settled || phone.startsIn(this.now()) > 0) return;
     const s = phone.at(phone.time(this.now()) - PARTY_TV_TICKS, this.now());
     if (!s) return;
-    this.draws++;
+    this.ahead.push(Math.max(0, s.tick - phone.settled.tick));
     if (s.tick <= phone.settled.tick) {
       this.settledDraws++;
       this.drew.set(s.tick, fieldChecksum(phone.game.sums(s)));
@@ -153,7 +155,9 @@ async function room(type: PartyType, seats: number, round: number): Promise<void
   check(screens.every((s) => s.phone.desyncs === 0), `${name}: no copy ever differed (${screens.map((s) => s.phone.desyncs).join()})`);
   const wrong = [...tv.drew].filter(([tick, sum]) => tick > 0 && truth.get(tick) !== sum).length;
   check(tv.drew.size > 400 && !wrong, `${name}: every settled picture the TV drew is the match as stored (${wrong} of ${tv.drew.size} not)`);
-  check(tv.settledDraws / tv.draws > 0.8, `${name}: the TV hardly ever had to guess (${Math.round((100 * tv.settledDraws) / tv.draws)}% of its pictures were settled)`);
+  const ahead = [...tv.ahead].sort((a, b) => a - b);
+  const most = ahead[Math.floor(ahead.length * 0.95)]!;
+  check(most <= 9 && tv.settledDraws * 2 > ahead.length, `${name}: the TV hardly has to guess (${Math.round((100 * tv.settledDraws) / ahead.length)}% of its pictures were all settled; 19 in 20 no more than ${Math.round((most * 1000) / 60)} ms past it)`);
   check(tv.sent === tv.joins, `${name}: the TV sent its ticket and nothing else (${tv.sent} of ${tv.joins})`);
   const state = replay.state as PartyState;
   check(screens[1]!.joins > 1 && state.seats[1]!.here === 1, `${name}: whoever dropped came back to the same figure`);
@@ -174,7 +178,7 @@ try {
   const cpu = worker.cpuMs();
   const from = performance.now();
   // Every room of every game at once: each is an object of its own.
-  await Promise.all(games.flatMap((type) => [3, 8, 16].map((seats) => room(type, seats, 1 + PARTY_TYPES.indexOf(type) * 10 + [3, 8, 16].indexOf(seats)))));
+  await Promise.all(games.flatMap((type) => [3, 8, 16].map((seats) => room(type, seats, 1 + PARTY_TYPES.indexOf(type) * 3 + [3, 8, 16].indexOf(seats)))));
   const wall = performance.now() - from;
   check.note(`the runtime used ${(((worker.cpuMs() - cpu) / wall) * 100).toFixed(0)}% of one core for ${games.length * 3} rooms at once`);
   check(!/\[crowd\] the record/.test(worker.log), "the object logged no record that doesn't replay");

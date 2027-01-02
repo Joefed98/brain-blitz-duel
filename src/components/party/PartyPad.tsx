@@ -285,7 +285,7 @@ export default function PartyPad({ seat, state, puzzle, mySlot, people, final, o
   const ready = act?.ready ?? 1;
   const { mode } = shown;
   return (
-    <div className="party-pad" style={style} data-party-pad={mode} data-line={state} data-rest={shown.rest ? "" : undefined} data-alarm={shown.alarm ? "" : undefined} onPointerDown={down} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onContextMenu={(event) => event.preventDefault()}>
+    <div className="party-pad" style={style} data-party-pad={mode} data-game-stage={mode === "play" ? "" : undefined} data-line={state} data-rest={shown.rest ? "" : undefined} data-alarm={shown.alarm ? "" : undefined} onPointerDown={down} onPointerMove={slide} onPointerUp={up} onPointerCancel={up} onContextMenu={(event) => event.preventDefault()}>
       <header className="party-top" data-party-top="">
         <button type="button" className="party-me" onClick={onHelp} aria-label="How to play">
           <PartyPortrait colour={colour} mark={markOf(colour)} />

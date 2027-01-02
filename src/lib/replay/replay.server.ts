@@ -5,6 +5,7 @@
  * replay any other way. The database client is passed in, so
  * scripts/replay-access-check.ts can drive this exact code with a stub.
  */
+import { isPartyType } from "@/lib/party/catalogue";
 import { dbError, isUuid, orThrow } from "@/lib/duel/dbError";
 import { mergePuzzle } from "@/lib/duel/secrets";
 import { isRemovedType } from "@/lib/duel/removedGames";
@@ -69,6 +70,8 @@ async function buildRounds(client: Db, room: DuelRow, rounds: number[]): Promise
     if (!pub) continue;
     // Rounds of deleted games (removedGames.ts) keep only their name and stored score: no replay.
     if (isRemovedType((pub as { type?: unknown }).type)) continue;
+    // A party round was the whole room's, watched on the TV: there is no one player's round of it to show again.
+    if (isPartyType((pub as { type?: unknown }).type)) continue;
     const puzzle = mergePuzzle(pub, secrets[round - 1]);
     const slot = roundWinnerSlot(players, results, round);
     const row =

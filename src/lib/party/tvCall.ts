@@ -20,7 +20,7 @@ export interface PartyTv<S extends PartyState = PartyState> {
 export const PARTY_TV: Readonly<Record<PartyType, () => Promise<{ tv: PartyTv }>>> = {
   offbalance: () => import("./tv/offBalance") as unknown as Promise<{ tv: PartyTv }>,
   ringout: () => import("./tv/ringOut") as unknown as Promise<{ tv: PartyTv }>,
-  storm: () => import("./tv/storm") as unknown as Promise<{ tv: PartyTv }>,
+  joinstorm: () => import("./tv/storm") as unknown as Promise<{ tv: PartyTv }>,
   jumpstart: () => import("./tv/jumpStart") as unknown as Promise<{ tv: PartyTv }>,
   lastfloor: () => import("./tv/lastFloor") as unknown as Promise<{ tv: PartyTv }>,
   hotpotato: () => import("./tv/hotPotato") as unknown as Promise<{ tv: PartyTv }>,

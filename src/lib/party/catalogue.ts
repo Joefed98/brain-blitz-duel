@@ -24,7 +24,7 @@ const ALL: readonly [number, number] = [3, 16];
 export const PARTY_GAMES = {
   offbalance: { name: "Off Balance", line: "The plate tips to wherever people stand. Stay on.", live: { id: "offbalance", rev: 1 }, seconds: 116, seats: ALL, on: PARTY_OFF_BALANCE_ENABLED },
   ringout: { name: "Ring Out", line: "Hold, let go, and shove them off the edge.", live: { id: "ringout", rev: 1 }, seconds: 98, seats: ALL, on: PARTY_RING_OUT_ENABLED },
-  storm: { name: "Join the Storm", line: "Get off the red before the bolt lands on it.", live: { id: "storm", rev: 1 }, seconds: 76, seats: ALL, on: PARTY_STORM_ENABLED },
+  joinstorm: { name: "Join the Storm", line: "Get off the red before the bolt lands on it.", live: { id: "joinstorm", rev: 1 }, seconds: 76, seats: ALL, on: PARTY_STORM_ENABLED },
   jumpstart: { name: "Jump Start", line: "Tap to jump the red arm. Hold to duck the amber one.", live: { id: "jumpstart", rev: 1 }, seconds: 81, seats: ALL, on: PARTY_JUMP_START_ENABLED },
   lastfloor: { name: "Last Floor", line: "Every stone you step off sinks. Be the last one dry.", live: { id: "lastfloor", rev: 1 }, seconds: 88, seats: ALL, on: PARTY_LAST_FLOOR_ENABLED },
   hotpotato: { name: "Hot Potato", line: "Throw the core to somebody else before it goes off.", live: { id: "hotpotato", rev: 1 }, seconds: 81, seats: ALL, on: PARTY_HOT_POTATO_ENABLED },
@@ -37,7 +37,7 @@ export const PARTY_GAMES = {
   goingup: { name: "Going Up", line: "Four lifts. The emptiest climbs highest.", live: { id: "goingup", rev: 1 }, seconds: 94, seats: ALL, on: PARTY_GOING_UP_ENABLED },
 } as const satisfies Record<string, PartyGameInfo>;
 
-/** A party game's id, which is also its rounds' type. Stored: never rename one. */
+/** A party game's id, which is also its rounds' type. Stored: never rename one, and never one an ordinary game has or had (party-round-check). */
 export type PartyType = keyof typeof PARTY_GAMES;
 export const PARTY_TYPES = Object.keys(PARTY_GAMES) as PartyType[];
 

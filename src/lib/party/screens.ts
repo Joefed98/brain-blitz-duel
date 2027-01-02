@@ -8,7 +8,7 @@ import type { PadOf } from "./pad";
 export const PARTY_PADS: Readonly<Record<PartyType, () => Promise<{ pad: PadOf }>>> = {
   offbalance: () => import("./pads/offBalance") as unknown as Promise<{ pad: PadOf }>,
   ringout: () => import("./pads/ringOut") as unknown as Promise<{ pad: PadOf }>,
-  storm: () => import("./pads/storm") as unknown as Promise<{ pad: PadOf }>,
+  joinstorm: () => import("./pads/storm") as unknown as Promise<{ pad: PadOf }>,
   jumpstart: () => import("./pads/jumpStart") as unknown as Promise<{ pad: PadOf }>,
   lastfloor: () => import("./pads/lastFloor") as unknown as Promise<{ pad: PadOf }>,
   hotpotato: () => import("./pads/hotPotato") as unknown as Promise<{ pad: PadOf }>,

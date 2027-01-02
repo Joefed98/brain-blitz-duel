@@ -195,7 +195,7 @@ function roofTick(s: StormState, pressed: readonly boolean[]): void {
 
 const LENGTH = STORM.readyTicks + STORM.runTicks + STORM.lastTicks + STORM.cheerTicks;
 export const storm = partySim<StormState>({
-  id: "storm",
+  id: "joinstorm",
   rev: 1,
   runTicks: LENGTH,
   enterTicks: STORM.readyTicks + STORM.runTicks,

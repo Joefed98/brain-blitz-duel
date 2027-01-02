@@ -21,7 +21,7 @@ const HOW: Readonly<Record<PartyType, Pick<LiveWords, "how" | "score">>> = {
     ],
     score: "6 for everyone you push off, double for whoever wears the gold ring, more for staying on, and most for lasting longest at the end.",
   },
-  storm: {
+  joinstorm: {
     how: [
       { action: "Get off the red.", detail: "The bolt lands where it glows." },
       { action: "Struck?", detail: "You go up on a cloud. Aim, and tap to strike." },
