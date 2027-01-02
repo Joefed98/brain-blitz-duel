@@ -95,14 +95,19 @@ export class RaceBoard {
     const first = lane(lead).home;
     const homes = order.map((s) => lane(s).home).filter(Boolean);
     const close = new Set(homes.map((ms) => raceTime(ms))).size < homes.length;
+    // The order waits for a pass to hold and the gaps don't, so they go by place: how far back second is, and third, whoever is there.
+    const racing = (seat: number) => !lane(seat).home && lane(seat).here !== 0;
+    const front = [...order].sort((a, b) => places[a]! - places[b]! || order.indexOf(a) - order.indexOf(b))[0]!;
+    const gaps = order.filter(racing).map((seat) => (seat === front ? 0 : (gap(front, seat) ?? 0))).sort((a, b) => a - b);
+    const back = new Map(order.filter(racing).map((seat, i) => [seat, gaps[i]!]));
     let place = 0;
     view.rows = order.map((seat, i) => {
       if (!i || places[seat] !== places[order[i - 1]!]) place = i + 1;
       const { home, here } = lane(seat);
-      const g = i ? gap(lead, seat) : null;
+      const g = back.get(seat) ?? 0;
       const at = Math.round(drive.share(seat) * 1000) / 1000;
       const away = here === 0 && !home;
-      const tail = home ? (home === first ? raceTime(home, close) : `+${raceTime(home - first, close)}`) : over ? `${Math.floor(at * 100)}%` : away ? "Away" : since <= ORDER_AFTER ? "" : !i ? "Leads" : g === null || g < 0.05 ? "Level" : `+${g.toFixed(1)}`;
+      const tail = home ? (home === first ? raceTime(home, close) : `+${raceTime(home - first, close)}`) : over ? `${Math.floor(at * 100)}%` : away ? "Away" : since <= ORDER_AFTER ? "" : !i ? "Leads" : g < 0.05 ? "Level" : `+${g.toFixed(1)}`;
       return { ...rowOf(this.who(seat)), place: since > ORDER_AFTER || over ? place : 0, at, home, tail, away };
     });
     view.last = drive.share(lead) >= RACE_LAST / 8 && !first;

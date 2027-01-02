@@ -17,7 +17,7 @@ import { vrBody, vrFrame, vrHead, vrNewView, vrPathOf, vrPt, vrRound, vrShown, v
 import { vgGlow, vgGround } from "./vertigoArt.renderer";
 import { drawVertigoFinish } from "./vertigoFinish.renderer";
 import {
-  fogged, gateOf, type Isle, ISLE_R, ground, islesOf, overClear, paintBack, paintBall, paintDeck, paintGate, paintIsle, paintMound, paintPiers, paintWorld, sceneOf, see, shape, vignette, type GateAt, type Pt, type Scene,
+  fogged, gateOf, type Isle, ISLE_R, ground, islesOf, overClear, paintBack, paintBall, paintDeck, paintGate, paintIsle, paintMound, paintPiers, paintWorld, sceneOf, see, shape, solidElsewhere, vignette, type GateAt, type Pt, type Scene,
 } from "./vertigoStone.renderer";
 import { vgHeading, vgPt } from "./vertigoView";
 import type { VgPiece } from "./vertigo";
@@ -464,7 +464,8 @@ function paintRace(ctx: Ctx, s: VrState, size: CanvasSize, m: VrView, f: VrFrame
   paintHold(v, f);
   if (s.phase === 1 || s.phase === 0) paintShade(v, f);
   const gain = s.phase === 1 && (s.ev === VR_EV.shot || s.ev === VR_EV.run || s.ev === VR_EV.strip) ? clamp(1 - (s.tick - s.evT) / 26) : 0;
-  for (const g of liveRivalsNow<VrState>()) {
+  // In the 3D scene they stand in it, names and all (three/games/rivals3d.ts).
+  for (const g of solidElsewhere() ? [] : liveRivalsNow<VrState>()) {
     const b = vrBody(f.w, g.run), p = see(v, b.p);
     if (!p || p.d <= 2.5 || p.d >= 90) continue;
     const r = (VR_R * v.f) / p.d, pose = { ...f.pose, centre: b.p, squash: 1, lean: 0, height: b.high };

@@ -122,7 +122,7 @@ export class Rivals3D<R> {
   private tags: { g: CourseGhostView; at: At }[] = [];
   private drew = false;
 
-  constructor(private readonly root: Object3D, private readonly canvas: HTMLCanvasElement | null, private readonly build: () => RivalFigure<R>) {
+  constructor(private readonly root: Object3D, private readonly canvas: HTMLCanvasElement | null, private readonly build: () => RivalFigure<R>, /** What the game itself keeps at the picture's top, CSS px: no name goes there. */ private readonly top = 0) {
     const most = courseGhostsMost();
     if (!most) return;
     // All of them before the race, so that nothing is built (or compiled) while it runs.
@@ -178,7 +178,7 @@ export class Rivals3D<R> {
       layer.style.cssText = canvas.style.cssText;
       layer.style.pointerEvents = "none";
     }
-    const { width: W, height: H } = cam, w = Math.round(W * ratio), h = Math.round(H * ratio);
+    const { width: W, height: H } = cam, top = this.top + EDGE, w = Math.round(W * ratio), h = Math.round(H * ratio);
     if (layer.width !== w || layer.height !== h) [layer.width, layer.height] = [w, h];
     const ctx = layer.getContext("2d");
     if (!ctx) return;
@@ -188,13 +188,16 @@ export class Rivals3D<R> {
       const q = project(cam, at);
       // Behind the eye is behind: the header says who and how far.
       if (!(q.depth > -1 && q.depth < 1)) continue;
-      if (q.x > EDGE && q.x < W - EDGE && q.y > EDGE && q.y < H - EDGE) drawGhostTag(ctx, g, { x: q.x, y: q.y, w: 0, h: 0 }, W);
+      if (q.x > EDGE && q.x < W - EDGE && q.y > top && q.y < H - EDGE) drawGhostTag(ctx, g, { x: q.x, y: Math.max(q.y, this.top + 20), w: 0, h: 0 }, W);
       else {
-        const x = Math.max(0, Math.min(W, q.x)), y = Math.max(0, Math.min(H, q.y));
+        // Which side they are past, and how far: inside the margin is past it too.
+        const x = Math.max(EDGE, Math.min(W - EDGE, q.x)), y = Math.max(top, Math.min(H - EDGE, q.y));
         const over = Math.abs(q.x - x), high = Math.abs(q.y - y);
         // Under the picture is at your back too.
         if (q.y > H && high > over) continue;
-        drawGhostEdge(ctx, g, { x, y: over >= high ? Math.max(EDGE, Math.min(H - EDGE, y)) : y }, over >= high ? q.x - W / 2 : 0, over >= high ? 0 : q.y - H / 2);
+        const out = Math.sign(q.x - W / 2);
+        if (over >= high) drawGhostEdge(ctx, g, { x: out < 0 ? 0 : W, y }, out, 0, 1, W);
+        else drawGhostEdge(ctx, g, { x, y: q.y < H / 2 ? this.top : H }, 0, Math.sign(q.y - H / 2), 1, W);
       }
     }
   }

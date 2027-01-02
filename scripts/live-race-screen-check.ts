@@ -73,6 +73,24 @@ const spills = (page: Page, where: string, least: number): Promise<string[]> =>
   );
 const PHONE_WORDS = ".rcl-head *, [data-live-race] *, [data-race-result] *, .rll-replay *";
 const until = (page: Page, cond: string, ms = 60_000) => page.waitForFunction(cond, null, { timeout: ms, polling: 50 }).then(() => true, () => false);
+/** Watches the rivals' names on the game's own pictures: each in one place a frame (a picture may be painted again for its foot: retroFoot.renderer.ts), whole, and clear of the other. */
+const NAMES_WATCHED = `(() => {
+  const was = CanvasRenderingContext2D.prototype.fillText, out = (window.__names = { seen: 0, bad: [] });
+  let frame = -1, drawn = [];
+  CanvasRenderingContext2D.prototype.fillText = function (text, x, y, ...more) {
+    was.call(this, text, x, y, ...more);
+    if (!/^(Marlowe|Ines)/.test(text) || !this.canvas.isConnected) return;
+    const at = document.timeline.currentTime, box = this.canvas.getBoundingClientRect(), m = this.getTransform(), k = box.width / this.canvas.width, t = this.measureText(text);
+    if (at !== frame) [frame, drawn] = [at, []];
+    const half = (t.width * m.a * k) / 2, cx = box.left + (m.a * x + m.e) * k, cy = box.top + (m.d * y + m.f) * k, tall = (11 / 2);
+    const one = { text, x0: cx - half, x1: cx + half, y0: cy - tall, y1: cy + tall };
+    out.seen++;
+    const say = (why) => out.bad.length < 20 && out.bad.push(why + ": " + [text, ...[cx, cy, half * 2].map(Math.round)].join(" "));
+    if (one.x0 < -1 || one.x1 > innerWidth + 1 || one.y0 < box.top - 1 || one.y1 > innerHeight + 1) say("cut");
+    for (const d of drawn) if (d.text === text) { if (Math.abs(d.x0 - one.x0) > 2 || Math.abs(d.y0 - one.y0) > 2) say("twice"); } else if (d.x0 < one.x1 && one.x0 < d.x1 && d.y0 < one.y1 && one.y0 < d.y1) say("over " + d.text);
+    drawn.push(one);
+  };
+})()`;
 const LIVE = "document.querySelector('[data-live-race]')?.dataset.liveRace";
 
 const browsing = async (run: (open: (shot: RaceShot, size?: typeof PHONE, slow?: number) => ReturnType<typeof openRace>) => Promise<void>): Promise<void> => {
@@ -114,6 +132,7 @@ const stage = (type: string) => () =>
     const solo = RACES.find((r) => r.type === type)!;
     const { page, errors } = await open({ type, who: [1, 0, 3] });
     check(await until(page, `["count","race"].includes(${LIVE})`), `${type}: the grid fills and the count starts`);
+    await page.evaluate(NAMES_WATCHED);
     const grid = await read(page);
     check(grid.mode !== "count" || ["You", "Marlowe", "Ines"].every((n) => grid.text.includes(n)), `${type}: everybody is on the grid (${grid.text.slice(0, 120)})`);
     await paceTo(page, "__race", solo.go + 200, SLOW, SLOW, 100_000);
@@ -124,6 +143,8 @@ const stage = (type: string) => () =>
     check(at.desyncs === 0 && !errors.length, `${type}: no copy differs, no page error (${at.desyncs}; ${errors.slice(0, 2).join(" / ")})`);
     const bad = await spills(page, PHONE_WORDS, 10);
     check(!bad.length, `${type}: nothing is cut (${bad.slice(0, 4).join("; ")})`);
+    const names = await page.evaluate(() => (window as unknown as { __names: { seen: number; bad: string[] } }).__names);
+    check(names.seen > 0 && !names.bad.length, `${type}: the rivals' names are in one place each, whole, and clear of one another (${names.seen} drawn; ${names.bad.slice(0, 4).join("; ")})`);
   });
 
 const ITEMS: Record<string, () => void | Promise<void>> = {
@@ -158,13 +179,17 @@ const ITEMS: Record<string, () => void | Promise<void>> = {
     browsing(async (open) => {
       // The quickest run on this phone: it is home first, and looks on.
       const { page, errors } = await open({ type: "ricochet", who: [0, 5, 7] }, PHONE, 1);
-      const words = `(window.__said ??= (() => { const s = []; setInterval(() => { const t = [...document.querySelectorAll('.rcl-word, .rcl-finish, .rcl-watch')].map((n) => n.innerText.replace(/\\s+/g, ' ')).join(' | '); if (t && t !== s.at(-1)) s.push(t); }, 50); return s; })())`;
+      const words = `(window.__said ??= (() => { const s = []; setInterval(() => { const t = [...document.querySelectorAll('.rcl-word, .rcl-finish, .rcl-watch')].concat([...document.querySelectorAll('[data-live-race]')].length && /You.re done|Locked/.test(document.body.innerText) ? [{ innerText: 'THE WAITING PAGE' }] : []).map((n) => n.innerText.replace(/\\s+/g, ' ')).join(' | '); if (t && t !== s.at(-1)) s.push(t); }, 50); return s; })())`;
       await page.evaluate(words);
       check(await until(page, `${LIVE} === "home"`, 80_000), "over the line");
       check(await until(page, `/Watching/.test(document.querySelector('.rcl-watch')?.textContent ?? '')`, 20_000), "then it looks on at somebody still out");
       check(await until(page, `!!document.querySelector('[data-race-result="played"]')`, 80_000), "the round's result");
       const said = ((await page.evaluate(words)) as string[]).join(" ~ ");
       check(["Last stretch", "¼|Quarter|quarter", "1st", "You win the race!"].every((w) => new RegExp(w).test(said)), `the quarters, the last stretch and the win were told (${said.slice(0, 400)})`);
+      check(!said.includes("THE WAITING PAGE"), "and the ordinary waiting page never covered the race");
+      const marks = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".rcl-splits dl > div")].map((n) => n.innerText.split(/\s+/)));
+      const told = ["A quarter", "Halfway", "Three quarters"].map((name) => new RegExp(`${name}, ([\\d.]+) (First through|[\\d.]+ behind|Level)`).exec(said));
+      check(told.every((t, k) => t && t[1] === marks[k]![1] && (t[2] === "First through") === (marks[k]![2] === "First")), `each quarter was told as the result has it (${told.map((t) => t?.[0]).join("; ")} / ${marks.map((m) => m.join(" ")).join("; ")})`);
       const out = await page.evaluate(() => ({ title: document.querySelector(".rll-title")?.textContent, rows: [...document.querySelectorAll<HTMLElement>(".rcl-table li")].map((n) => n.innerText.replace(/\s+/g, " ")), points: [...document.querySelectorAll("[data-round-points]")].map((n) => Number(n.textContent)) }));
       check(out.title === "You win!" && out.rows.length === 3 && /^1 .*You/.test(out.rows[0]!) && out.points.every((p, i, a) => p > 0 && p <= 200 && (!i || a[i - 1]! >= p)), `first, with everybody's time and points, nobody above one they finished behind (${JSON.stringify(out)})`);
       const now = await read(page);
@@ -184,6 +209,8 @@ const ITEMS: Record<string, () => void | Promise<void>> = {
       const rows = raceRowsOf(puzzle, raceRecordOf("downhill", who, puzzle)) as { player_slot: number; score: number; extra: { crowd: { place: number }; race: RaceExtra } }[];
       const first = await open({ type: "downhill", who, straight: true }, SMALL, 1);
       check(await until(first.page, `!!document.querySelector('[data-race-result="played"]')`, 40_000), "a phone opened at the result gets the race from the app");
+      // The others' points come with the reveal, which is another answer from the app than the race is.
+      await until(first.page, `[...document.querySelectorAll('[data-round-points]')].every((n) => n.textContent)`, 20_000);
       const shown = await first.page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".rcl-table li")].map((n) => [Number(n.querySelector("b")!.textContent), Number(n.querySelector("em")!.dataset["roundPoints"]), Number(n.querySelector("em")!.textContent)]));
       const stored = rows.map((r) => [r.extra.crowd.place, r.player_slot, r.score]).sort((a, b) => a[0]! - b[0]! || a[1]! - b[1]!);
       check(same(shown, stored), `everybody's place and points are the stored ones (${JSON.stringify(shown)} / ${JSON.stringify(stored)})`);
@@ -206,8 +233,13 @@ const ITEMS: Record<string, () => void | Promise<void>> = {
     try {
       const race = await openRaceTv(browser, bench.origin, { type: "ricochet", who: SIXTEEN, drops: [{ who: "tv", tick: 200, forMs: 1_200 }] }, undefined, slowClock(SLOW));
       check(await until(race.page, `document.querySelectorAll('[data-tv-racer]').length === 16`, 50_000), "sixteen on the TV's board");
+      const tails = `(window.__tails ??= (() => { const s = []; setInterval(() => { const t = [...document.querySelectorAll('[data-tv-racer]')].map((n) => [parseFloat(n.style.transform.slice(11)), n.querySelector('em').textContent]).sort((a, b) => a[0] - b[0]).map((x) => x[1]).join(' '); if (t && t !== s.at(-1)) s.push(t); }, 50); return s; })())`;
+      await race.page.evaluate(tails);
       await paceTo(race.page, "__raceTv", 420, SLOW, SLOW, 90_000);
+      const gaps = ((await race.page.evaluate(tails)) as string[]).filter((t) => t.includes("Leads"));
+      const odd = gaps.filter((t) => [...t.matchAll(/Leads|Level|\+([\d.]+)/g)].map((m) => Number(m[1] ?? 0)).some((g, i, a) => i > 0 && g < a[i - 1]!));
       const now = await board(race.page);
+      check(gaps.length >= 20 && !odd.length, `no row is ever further behind than the one under it (${gaps.length} boards; ${odd.slice(0, 3).join(" / ")})`);
       check(now.rows.length === 16 && now.rows.every((r) => r.y >= 0 && r.bottom <= 1080), "all of them on the screen, after its own line dropped and came back");
       check(now.sent.length >= 2 && now.sent.every((m) => m === "hello"), `the TV has only ever said hello (${now.sent.join()})`);
       const bad = await spills(race.page, TV_WORDS, 28);

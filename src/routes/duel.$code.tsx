@@ -2408,7 +2408,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // (game-fx.css; the rooms audit's F5); an arcade's sits in the header's left column, two lines.
   // Not once the live standings are up: they tick each finisher themselves, and the strip lay over their first line (the
   // room playthrough, 24 Dec 2026).
-  const standingsUp = !!myResult && !boardHeld && finishedWatching && !roundEnd.holding;
+  const standingsUp = !!myResult && !boardHeld && finishedWatching && !roundEnd.holding && !crowdFieldOf(puzzle);
   const pingStrip = finishedPings.length && !standingsUp && !tickerOn ? (
     <FinishedPingStrip pings={finishedPings} looks={looks} lines={isArcadeScreenType(puzzle?.type) ? 2 : 1} />
   ) : null;
@@ -2503,7 +2503,8 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
               <PuzzleHelp type={puzzle.type} open={helpOpen} onClose={() => setHelpOpen(false)} level={levelOfPuzzle(puzzle)} words={liveWordsOf(puzzle)} />
             )}
             {roundEnd.holding ? null : <>
-            {myResult && !boardHeld && (finishedWatching ? (
+            {/* A live field ends for everybody at once, on its own screen: nobody is waited for between its record and the reveal. */}
+            {myResult && !boardHeld && !crowdFieldOf(puzzle) && (finishedWatching ? (
               // Stage 3 PR 5: the live standings over the locked, dimmed board (the board keeps its size and its stamp).
               // Over the phone's status panel too (z-index 2, game-fx.css), so one screen shows.
               <div className="absolute inset-0 z-10">

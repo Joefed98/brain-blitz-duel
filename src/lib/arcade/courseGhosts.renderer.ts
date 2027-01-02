@@ -44,6 +44,7 @@ const NONE: readonly CourseGhostView[] = [];
 
 /** The ghosts to draw this frame; empty without a source. */
 export function courseGhostsNow(): readonly CourseGhostView[] {
+  tagged = null;
   if (!source) return NONE;
   try {
     return source();
@@ -161,7 +162,16 @@ export function drawGhostFigure(ctx: Ctx, ghost: CourseGhostView, box: GhostBox,
   drawGhostTag(ctx, ghost, box, worldW, scale);
 }
 
-/** The ghost's name above its box (under it for `under`), on a dark pill, GHOST_TAG_PX tall on screen. */
+/** Where the last name of a live race went in this picture: the other keeps clear of it. Asking for the ghosts begins a new one. */
+let tagged: GhostBox | null = null;
+/** Where a name `w` by `h` centred on (x, y) goes so that it doesn't lie over the one drawn before it: under it, or over it from above. */
+function clearOf(x: number, y: number, w: number, h: number, gap: number): number {
+  const taken = tagged;
+  if (!taken || Math.abs(x - taken.x - taken.w / 2) >= (w + taken.w) / 2 || Math.abs(y - taken.y - taken.h / 2) >= (h + taken.h) / 2 + gap) return y;
+  return y < taken.y + taken.h / 2 && taken.y - h - gap >= 0 ? taken.y - gap - h / 2 : taken.y + taken.h + gap + h / 2;
+}
+
+/** The ghost's name above its box (under it for `under`), on a dark pill, GHOST_TAG_PX tall on screen; two rivals' in a live race never over each other. */
 export function drawGhostTag(ctx: Ctx, ghost: CourseGhostView, box: GhostBox, worldW = Infinity, scale = 1): void {
   const name = ghost.name.trim().slice(0, 16);
   if (!name) return;
@@ -173,8 +183,10 @@ export function drawGhostTag(ctx: Ctx, ghost: CourseGhostView, box: GhostBox, wo
   const w = ctx.measureText(name).width + 10 / scale;
   const h = px + 6 / scale;
   const x = box.x + box.w / 2;
-  const ty = ghost.under && box.h ? box.y + box.h + h / 2 + 3 / scale : box.y - h / 2 - 3 / scale;
   const tx = Number.isFinite(worldW) ? Math.min(worldW - w / 2, Math.max(w / 2, x)) : x;
+  const own = ghost.under && box.h ? box.y + box.h + h / 2 + 3 / scale : box.y - h / 2 - 3 / scale;
+  const ty = ghost.run ? clearOf(tx, own, w, h, 2 / scale) : own;
+  if (ghost.run) tagged = { x: tx - w / 2, y: ty - h / 2, w, h };
   ctx.globalAlpha = 0.85;
   ctx.fillStyle = TAG_BACK;
   ctx.beginPath();
@@ -207,8 +219,8 @@ export function drawGhostPath(ctx: Ctx, ghost: CourseGhostView, points: readonly
   ctx.restore();
 }
 
-/** A named rival who is off the screen: an arrowhead in their colour at its edge, pointing to them, and their name beside it. `at` is on the edge; (dx, dy) points out. */
-export function drawGhostEdge(ctx: Ctx, ghost: CourseGhostView, at: { x: number; y: number }, dx: number, dy: number, scale = 1): void {
+/** A named rival who is off the screen: an arrowhead in their colour at its edge, pointing to them, and their name beside it. `at` is on the edge; (dx, dy) points out; the name stays between 0 and `worldW`, clear of the other's. */
+export function drawGhostEdge(ctx: Ctx, ghost: CourseGhostView, at: { x: number; y: number }, dx: number, dy: number, scale = 1, worldW = Infinity): void {
   const name = ghost.name.trim().slice(0, 16);
   if (!name) return;
   const u = 1 / scale;
@@ -220,20 +232,25 @@ export function drawGhostEdge(ctx: Ctx, ghost: CourseGhostView, at: { x: number;
   const h = (GHOST_TAG_PX + 7) * u;
   // The name sits inside the arrowhead: beside it at a side, under or over it at the top and the foot.
   const side = Math.abs(dx) > Math.abs(dy);
-  const cx = at.x - Math.sign(dx) * (side ? 13 * u + w / 2 : 0);
-  const cy = at.y - (side ? 0 : Math.sign(dy) * (13 * u + h / 2));
+  const beside = at.x - Math.sign(dx) * (side ? 13 * u + w / 2 : 0);
+  const cx = Number.isFinite(worldW) ? Math.min(worldW - w / 2 - 2 * u, Math.max(w / 2 + 2 * u, beside)) : beside;
+  const cy = clearOf(cx, at.y - (side ? 0 : Math.sign(dy) * (13 * u + h / 2)), w, h, 2 * u);
+  tagged = { x: cx - w / 2, y: cy - h / 2, w, h };
+  // At a side the arrowhead goes with its name; at the top and the foot it stays whole in a corner.
+  const ax = side || !Number.isFinite(worldW) ? at.x : Math.min(worldW - 9 * u, Math.max(9 * u, at.x));
+  const ay = side ? cy : at.y;
   ctx.fillStyle = ghost.colour;
   ctx.beginPath();
   if (side) {
     const s = Math.sign(dx);
-    ctx.moveTo(at.x - s * 2 * u, at.y);
-    ctx.lineTo(at.x - s * 11 * u, at.y - 7 * u);
-    ctx.lineTo(at.x - s * 11 * u, at.y + 7 * u);
+    ctx.moveTo(ax - s * 2 * u, ay);
+    ctx.lineTo(ax - s * 11 * u, ay - 7 * u);
+    ctx.lineTo(ax - s * 11 * u, ay + 7 * u);
   } else {
     const s = Math.sign(dy);
-    ctx.moveTo(at.x, at.y - s * 2 * u);
-    ctx.lineTo(at.x - 7 * u, at.y - s * 11 * u);
-    ctx.lineTo(at.x + 7 * u, at.y - s * 11 * u);
+    ctx.moveTo(ax, ay - s * 2 * u);
+    ctx.lineTo(ax - 7 * u, ay - s * 11 * u);
+    ctx.lineTo(ax + 7 * u, ay - s * 11 * u);
   }
   ctx.closePath();
   ctx.fill();

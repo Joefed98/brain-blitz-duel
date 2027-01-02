@@ -72,6 +72,7 @@ const ORDER_AFTER = 2 * TICKS_PER_SECOND;
 const PASS_HOLDS_MS = 450;
 const WORD_MS = 1_700;
 const WAIT_SAYS_MS = 3_000;
+const MARK_WAIT_MS = 900;
 /** Two this close at the line, ms, and it is a photo finish. */
 export const PHOTO_MS = 100;
 const MARK_NAMES = ["A quarter", "Halfway", "Three quarters"];
@@ -99,6 +100,8 @@ export class RaceTeller {
   private next = { place: 0, since: 0 };
   private order: number[] = [];
   private marks = -1;
+  /** A mark just passed, until the server's clock has passed it too. */
+  private mark: { k: number; at: number; since: number } | null = null;
   private wasLast = false;
   private winner = false;
   private words: { word: Omit<RaceWord, "key">; from: number }[] = [];
@@ -208,20 +211,14 @@ export class RaceTeller {
 
   private events(hud: RaceHud, me: number, now: number): void {
     const { drive } = this;
-    const lanes = drive.field!.lanes;
-    const mine = lanes[me]!;
+    const mine = drive.field!.lanes[me]!;
     if (this.marks < 0) this.marks = mine.splits.length;
     if (mine.splits.length > this.marks) {
       const k = mine.splits.length - 1;
       this.marks = mine.splits.length;
-      if (k < RACE_MARKS.length) {
-        const at = mine.splits[k]!;
-        const others = lanes.flatMap((lane, seat) => (lane && seat !== me && lane.splits[k] !== undefined ? [{ seat, at: lane.splits[k]! }] : [])).sort((a, b) => a.at - b.at);
-        const first = others[0];
-        const small = !first || first.at > at ? "First through" : first.at === at ? `Level with ${this.who(first.seat).name}` : `${raceGap(at - first.at)} behind ${this.who(first.seat).name}`;
-        this.say({ tone: "plain", text: `${MARK_NAMES[k]}, ${raceTime(at)}`, small, cue: null }, now);
-      }
+      if (k < RACE_MARKS.length) this.mark = { k, at: mine.splits[k]!, since: now };
     }
+    if (this.mark) this.markOf(this.mark, me, now);
     if (drive.share(me) >= RACE_LAST / 8 && !this.wasLast) {
       // So close that they may swap while the card is up: it says so, and the header says who is in front.
       this.wasLast = true;
@@ -234,6 +231,18 @@ export class RaceTeller {
       this.winner = true;
       this.say({ tone: "plain", text: `${this.who(home.seat).name} is home`, small: `${raceTime(home.at)} s`, cue: null }, now);
     }
+  }
+
+  /** Who was first through is known when nobody can still come under this time; a line too slow to say so gets the time alone. */
+  private markOf({ k, at: saw, since }: { k: number; at: number; since: number }, me: number, now: number): void {
+    const settled = this.phone.settled!;
+    const sure = ((settled.tick - this.drive.track.solo.go) * 1000) / TICKS_PER_SECOND >= saw && settled.lanes[me]?.splits[k] !== undefined;
+    if (!sure && now - since < MARK_WAIT_MS) return;
+    this.mark = null;
+    const at = sure ? settled.lanes[me]!.splits[k]! : saw;
+    const first = settled.lanes.flatMap((lane, seat) => (lane && seat !== me && lane.splits[k] !== undefined ? [{ seat, at: lane.splits[k]! }] : [])).sort((a, b) => a.at - b.at)[0];
+    const small = !first || first.at > at ? (sure ? "First through" : "") : first.at === at ? `Level with ${this.who(first.seat).name}` : `${raceGap(at - first.at)} behind ${this.who(first.seat).name}`;
+    this.say({ tone: "plain", text: `${MARK_NAMES[k]}, ${raceTime(at)}`, ...(small ? { small } : {}), cue: null }, now);
   }
 
   private finishOf(hud: RaceHud, me: number): void {

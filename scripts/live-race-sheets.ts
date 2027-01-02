@@ -61,57 +61,55 @@ function moments(type: string, run: number): { start: number; mid: number; last:
 }
 
 async function sheets(type: string, origin: string): Promise<void> {
-  const slow = SOLID.has(type) ? 3 : 2;
+  // One page at a time, and slow enough that a thumb's press is never late: late, and a recorded run comes off its line.
+  const slow = SOLID.has(type) ? 7 : 2;
   const open = (shotOf: RaceShot, by = slow) => openRace(browser, origin, { arrive: arrive(shotOf.who.length), ...shotOf }, { w: 390, h: 844, scale: 2 }, slowClock(by));
   const at = moments(type, 1);
   const cells: Record<string, Cell> = {};
-  const jobs: Promise<void>[] = [];
-  jobs.push((async () => {
+  {
     const { page, context, errors } = await open({ type, who: [...WHO[4]] });
-    await until(page, `document.querySelector('[data-live-race]')?.dataset.liveRace === "count"`, 60_000);
+    await until(page, `document.querySelector('[data-live-race]')?.dataset.liveRace === "count"`, 200_000);
     await page.waitForTimeout(500 * slow);
     cells["grid"] = { title: "4 players: the grid", png: await shot(page) };
     for (const [name, tick, title] of [["start", at.start, "racing"], ["mid", at.mid + 12, "halfway"], ["last", at.last + 24, "the last stretch"]] as const) {
-      await paceTo(page, "__race", tick, slow, slow, 600_000);
+      await paceTo(page, "__race", tick, slow, slow, 1_500_000);
       cells[name] = { title: `4 players: ${title}`, png: await shot(page) };
     }
-    await until(page, `!!document.querySelector('.rcl-finish')`, 200_000);
+    await until(page, `!!document.querySelector('.rcl-finish')`, 500_000);
     await page.waitForTimeout(900 * slow);
     cells["home"] = { title: "4 players: over the line", png: await shot(page) };
-    await until(page, `!!document.querySelector('[data-race-result="played"]')`, 400_000);
+    await until(page, `!!document.querySelector('[data-race-result="played"]')`, 900_000);
     await page.waitForTimeout(700 * slow);
     cells["result"] = { title: "4 players: the result", png: await shot(page) };
     if (errors.length) console.log(type, "page errors", errors.slice(0, 3));
     await context.close();
-  })());
-  for (const n of [2, 8] as const)
-    jobs.push((async () => {
-      const { page, context } = await open({ type, who: [...WHO[n]] });
-      await until(page, `document.querySelector('[data-live-race]')?.dataset.liveRace === "count"`, 60_000);
-      await page.waitForTimeout(500 * slow);
-      if (n === 8) cells[`grid${n}`] = { title: `${n} players: the grid`, png: await shot(page) };
-      for (const [k, tick] of [at.start, at.start + 240].entries()) {
-        await paceTo(page, "__race", tick, slow, slow, 300_000);
-        cells[`race${n}${k}`] = { title: `${n} players: ${k ? "a little later" : "racing"}`, png: await shot(page) };
-      }
-      await context.close();
-      const end = await open({ type, who: [...WHO[n]], straight: true }, 1);
-      await until(end.page, `!!document.querySelector('[data-race-result="played"]')`, 60_000);
-      await end.page.waitForTimeout(700);
-      cells[`result${n}`] = { title: `${n} players: the result`, png: await shot(end.page) };
-      await end.context.close();
-    })());
-  await Promise.all(jobs);
+  }
+  for (const n of [2, 8] as const) {
+    const { page, context } = await open({ type, who: [...WHO[n]] });
+    await until(page, `document.querySelector('[data-live-race]')?.dataset.liveRace === "count"`, 200_000);
+    await page.waitForTimeout(500 * slow);
+    if (n === 8) cells[`grid${n}`] = { title: `${n} players: the grid`, png: await shot(page) };
+    for (const [k, tick] of [at.start, at.start + 240].entries()) {
+      await paceTo(page, "__race", tick, slow, slow, 600_000);
+      cells[`race${n}${k}`] = { title: `${n} players: ${k ? "a little later" : "racing"}`, png: await shot(page) };
+    }
+    await context.close();
+    const end = await open({ type, who: [...WHO[n]], straight: true }, 1);
+    await until(end.page, `!!document.querySelector('[data-race-result="played"]')`, 60_000);
+    await end.page.waitForTimeout(700);
+    cells[`result${n}`] = { title: `${n} players: the result`, png: await shot(end.page) };
+    await end.context.close();
+  }
   const row = (...names: string[]) => names.flatMap((n) => cells[n] ?? []);
   await sheet(`${type}.jpg`, `${NAMES[type]}, raced live`, [row("grid", "start", "mid", "last", "home", "result"), row("race20", "result2", "grid8", "race80", "race81", "result8")], 390);
 }
 
 /** The first seconds after GO, every moment of them drawn: frames as they come, each at its own time on the page's clock. */
 async function clip(type: string, origin: string): Promise<void> {
-  const by = SOLID.has(type) ? 12 : 6;
+  const by = SOLID.has(type) ? 20 : 6;
   const { solo } = raceFixture(type);
   const { page, context } = await openRace(browser, origin, { type, who: [...WHO[4]], arrive: arrive(4) }, { w: 390, h: 844, scale: 1 }, slowClock(2));
-  await until(page, `document.querySelector('[data-live-race]')?.dataset.liveRace === "count"`, 60_000);
+  await until(page, `document.querySelector('[data-live-race]')?.dataset.liveRace === "count"`, 200_000);
   await paceTo(page, "__race", Math.max(1, solo.go - 40), 2, 2, 120_000);
   await pace(page, by);
   const dir = mkdtempSync(join(tmpdir(), "race-clip-"));

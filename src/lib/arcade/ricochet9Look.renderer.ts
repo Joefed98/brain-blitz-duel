@@ -452,7 +452,7 @@ export function mcPlay(c: Ctx, s: MoonRaceState, size: CanvasSize): void {
           if (e.run) {
             const top = y < 30;
             if (e.past) drawGhostPath(q, e, (e.past as MoonRaceState[]).map((r) => ({ x: mcX(r.x), y: sy(r.y / 256) })), 4);
-            if (top || y > f.H - 12) drawGhostEdge(q, e, { x, y: top ? 4 : f.H - 4 }, 0, top ? -1 : 1, f.k);
+            if (top || y > f.H - 12) drawGhostEdge(q, e, { x, y: top ? 4 : f.H - 4 }, 0, top ? -1 : 1, f.k, MC_W);
             else drawGhostFigure(q, e, { x: x - 40, y: y - 40, w: 80, h: 80 }, (g2) => mcDraw(g2 as Ctx, sy, moon, mcPose(e.run as MoonRaceState), { plain: true }), MC_W, f.k);
             continue;
           }

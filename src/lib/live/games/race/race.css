@@ -298,10 +298,15 @@
   align-content: center;
   justify-items: center;
 }
-.rcl-line-up {
+/* A floor of its own: the game's dials stand at the foot too, and showed through the names. */
+.rcl .rcl-line-up {
   display: flex;
   flex-wrap: wrap;
+  align-self: stretch;
   justify-content: center;
+  padding: 16px 16px 22px;
+  margin: 0 -16px -22px;
+  background: color-mix(in srgb, var(--jz-live-dark) 94%, transparent);
   gap: 12px 10px;
 }
 .rcl-line-up > li {
