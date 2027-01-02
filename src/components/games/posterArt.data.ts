@@ -38,7 +38,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   downhill: "de53c20705",
   equation: "ead9c7b755",
   fences: "10fa53aba2",
-  fillomino: "92ffc7b902",
+  fillomino: "2a58d25c51",
   fivehands: "94d9f7b243",
   flail: "567b934e9f",
   flip: "81ced7432a",
