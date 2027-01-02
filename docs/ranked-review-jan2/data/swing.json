@@ -1363,5 +1363,16 @@
    "hard": "103 of 300",
    "expert": "103 of 300"
   }
- }
+ },
+ "hands": [
+  "press and hold on the left platform, let go after 0.5 s: 2 recorded (wanted 2), first 12 ticks after the finger; k12 a1 b0 | k12 a0 b0",
+  "a very quick tap (40 ms): 2 recorded (wanted 2), first 4 ticks after the finger; k12 a1 b0 | k12 a0 b0",
+  "two quick taps, 90 ms apart: 4 recorded (wanted 4), first 4 ticks after the finger; k12 a1 b0 | k12 a0 b0 | k12 a1 b0",
+  "hold with the thumb drifting 15 px while it waits: 2 recorded (wanted 2), first 3 ticks after the finger; k12 a1 b0 | k12 a0 b0",
+  "hold with the thumb drifting 30 px down while it waits: 3 recorded (wanted 2, DIFFERENT), first 2 ticks after the finger; k12 a1 b0 | k4 a1 b0 | k12 a0 b0",
+  "hold and swipe up 60 px to shorten the vine: 4 recorded (wanted 3, DIFFERENT), first 4 ticks after the finger; k12 a1 b0 | k4 a0 b0 | k4 a0 b0",
+  "a slightly crooked swipe up (20 px sideways): 4 recorded (wanted 3, DIFFERENT), first 4 ticks after the finger; k12 a1 b0 | k4 a0 b0 | k4 a0 b0",
+  "press at the very edge of the screen: 2 recorded (wanted 2), first 4 ticks after the finger; k12 a1 b0 | k12 a0 b0",
+  "second finger down while the first holds: 2 recorded, first 5 ticks after the finger; k12 a1 b0 | k12 a0 b0"
+ ]
 }

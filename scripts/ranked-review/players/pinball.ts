@@ -69,6 +69,8 @@ const auto = (flip: (t: number, s: any) => number): Who => arcade(() => {
     return want === s.held ? null : key(t, want);
   };
 });
+/** Both flippers as a ball comes near, each press a person's few ticks out. */
+const drum = (out: number): Who => (p, rng, level) => { let up = 0, due = -1; return auto((t, s) => { const near = balls(s).some((b) => !b.ride && b.y > (floor(s) - 30) * 256 && b.vy > 0); if (near && due < 0) due = t + Math.max(0, Math.round(out + gauss(rng) * out)); if (due >= 0 && t >= due) { up = t + 12; due = -1; } return t < up ? 3 : 0; })(p, rng, level); };
 /** One master run on some other deal, learned and repeated here, each press up to `out` ticks out (one sd). */
 const learned = new Map<string, any[]>();
 const byHeart = (out: number): Who => async (p, rng, level) => {
@@ -88,6 +90,7 @@ export default {
     "one learned run, hands 1 tick out": byHeart(1),
     "both flippers, drumming all the time": auto((t) => (t % 24 < 10 ? 3 : 0)),
     "hold both flippers up": auto(() => 3),
-    "flip both whenever a ball is near": auto((_t, s) => (balls(s).some((b) => !b.ride && b.y > (floor(s) - 30) * 256 && b.vy > 0) ? 3 : 0)),
+    "flip both as a ball comes near, 3 ticks out": drum(3),
+    "flip both the instant a ball is near": auto((_t, s) => (balls(s).some((b) => !b.ride && b.y > (floor(s) - 30) * 256 && b.vy > 0) ? 3 : 0)),
   },
 } satisfies Players;

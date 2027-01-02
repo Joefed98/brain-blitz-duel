@@ -164,6 +164,7 @@ export default {
   good: fly(near, goodK),
   master: fly(near, { look: 10, think: 8, slide: 12, miss: 3, blind: 0.01, ahead: 78, heavy: true }),
   rules: {
+    "an average player: 0.3 s, one bolt in eight late, 12 px out, no blast, no leaders": fly({ ...near, leader: 20, berth: 0 }, { look: 18, think: 14, slide: 8, miss: 12, blind: 0.12, ahead: 48, heavy: false }),
     "sit still in the middle": drag(() => 195),
     "sweep side to side without looking": drag((t) => 195 + 150 * Math.sin(t / 50)),
     "good hands, never uses the heavy blast": fly(near, { ...goodK, heavy: false }),
