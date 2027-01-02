@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#04060C">
+<title>Live screens: three games</title>
+<meta name="claude:search" content="Drawn phone screens for live two-player matches of Puck Rush, Cue Ball and Curl Champ. Swipe through each game's states, from waiting to the result, switch between two phone sizes, and tap a picture to see it large. Dark game interface with coloured tables. A mockup gallery; nothing on it can be played.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#04060C;--band:#0C111D;--ink:#F4F6FB;--dim:#AEB7C9;--line:#26304A;--a:#37D6FF}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header,section>div,footer{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+header{padding-block:22px 14px}h1{font-size:34px;line-height:1.05;margin:0 0 8px;font-weight:800}header p{margin:0;color:var(--dim);max-width:62ch}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);display:flex;flex-wrap:nowrap;gap:2px;padding:4px max(8px,calc((100vw - 1240px)/2 + 4vw - 8px))}
+nav a{flex:1 1 auto;display:grid;place-items:center;min-height:44px;color:var(--ink);text-decoration:none;font-weight:700;font-size:15px;border-radius:10px;white-space:nowrap}
+button{font:inherit;color:inherit;cursor:pointer}a:focus-visible,button:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.size{display:flex;gap:8px;margin-top:14px}.size button{flex:1;max-width:200px;min-height:44px;background:none;border:1px solid var(--line);border-radius:12px;font-weight:700;font-size:15px}
+.size button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+section{padding-block:26px 30px;border-bottom:1px solid var(--line)}section:nth-of-type(even){background:var(--band)}
+h2{font-size:30px;line-height:1.1;margin:0 0 6px;font-weight:800}h3{font-size:17px;margin:22px 0 8px;font-weight:700}
+section p{margin:0 0 8px;max-width:66ch;color:var(--dim)}section p b{color:var(--ink)}
+.row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1*max(16px,4vw));padding:0 max(16px,4vw) 8px;scroll-padding-inline:max(16px,4vw)}
+.row button{flex:none;width:min(62vw,250px);scroll-snap-align:start;background:none;border:0;padding:0;text-align:left;font-size:14px;line-height:1.3;font-weight:700}
+.row img{display:block;width:100%;height:auto;border-radius:14px;margin-bottom:8px;background:var(--line)}
+ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px 36px}ol b{display:block}ol span{color:var(--dim)}
+footer{padding-block:28px 40px}footer h2{margin-bottom:16px}footer p{color:var(--dim);max-width:66ch;margin:22px 0 0}
+dialog{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--bg);color:var(--ink)}dialog[open]{display:flex;flex-direction:column}
+#v{flex:1;min-height:0;display:flex;overflow-x:auto;scroll-snap-type:x mandatory}#v img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:start;scroll-snap-stop:always}
+.bar{display:flex;gap:6px;align-items:center;padding:6px 8px}.bar p{flex:1;margin:0;text-align:center;font-weight:700;font-size:14px;line-height:1.25}.bar button{min-height:44px;padding:0 12px;background:var(--band);border:1px solid var(--line);border-radius:12px;font-weight:700;font-size:14px}
+</style></head><body>
+<header><h1>Live screens: three games</h1><p>Pictures only, nothing is built. Swipe a row, and tap a picture to see it large.</p>
+<div class="size" role="group" aria-label="Phone size"><button id="s390" aria-pressed="true">390 × 844</button><button id="s375" aria-pressed="false">375 × 667</button></div></header>
+<nav><a href="#puck-rush">Puck Rush</a><a href="#cue-ball">Cue Ball</a><a href="#curl-champ">Curl Champ</a><a href="#decide">Decide</a></nav>
+<main id="m"></main>
+<footer id="decide"><h2>What I need from you</h2><ol id="q"></ol><p>The matches drawn were played by scripted players, so how it feels, how long a real match takes and how often it is level are for your two phones once one is built.</p></footer>
+<dialog id="d" aria-label="Large picture"><div id="v" tabindex="0"></div><div class="bar"><button id="prev">Back</button><p id="cap" aria-live="polite"></p><button id="next">Next</button><button id="x">Close</button></div></dialog>
+<script>{
+const L=/*LABELS*/{},$=i=>document.getElementById(i);
+const G=[
+["puck-rush","Puck Rush","p","<b>You both move at once.</b> Your stick, and the puck in your half, answer at once. Their half is drawn a moment late, and the puck slides between the two instead of jumping.","<b>Scoring:</b> first to five, or ahead after a minute. 40 a goal, 200 for five.",
+ [["Before",[1,2,3,20]],["Playing",[4,5,6,7,11]],["The end",[8,9,10,15]],["Connection",[12,13,14]],["After",[16,17,18,19]]]],
+["cue-ball","Cue Ball","c","<b>You take turns.</b> While they play you see their cue move, how far they pull back and where they place the white. 12 seconds a shot.","<b>Scoring:</b> any four of yours, then the black, in three minutes. 140 for the balls, 30 for the black, up to 30 for a good next position, 10 off for a foul.",
+ [["Before",[1,2,3,4,5,26]],["Your go",[6,7,8,9,14]],["Their go",[10,11,12,13]],["The end",[15,16,20,21]],["Connection",[17,18,19]],["After",[22,23,24,25]]]],
+["curl-champ","Curl Champ","k","<b>You take turns, and the last stone can change everything.</b> While they play you see a red ring where they are aiming, then their stone coming down the ice. 10 seconds to throw.","<b>Scoring:</b> two ends of three stones each, 40 for each stone that counts, 200 at most. Level goes to one extra stone each.",
+ [["Before",[1,2,3,4,5,24]],["Your go",[6,7,8,11]],["Their go",[9,10]],["The end",[12,13,14,15,19]],["Connection",[16,17,18]],["After",[20,21,22,23]]]]];
+const Q=[["Do these pass as a first test, like Rally’s?","My pick: yes, and build Puck Rush first. It is the closest to Rally."],
+["Should live Curl Champ use the reworked Curl Champ?","My pick: yes, and before anybody is dealt a live one. It is what’s drawn here. It waits for that work to be merged."],
+["Curl Champ’s frost: the same for both players?","My pick: yes. Otherwise one of you gets slower ice."],
+["Curl Champ: do you see where your rival is aiming?","My pick: yes, a red ring. They see yours too."],
+["Puck Rush on a small phone: full width, or a black strip down each side as Practice has it?","My pick: full width, in live matches only. Everything is bigger under your thumb."],
+["A level match that isn’t the last round?","My pick: it stays a draw. Only a last round with the room level on points goes to extra time."],
+["Cue Ball and Curl Champ take two to three and a half minutes. Is that fine in a friendly room?","My pick: yes, until you have played them."]];
+let size="390",game=null,order=[];
+const P={},src=i=>P[size+i[0]]?.[i]??"",id=(k,n)=>`${k}-${String(n).padStart(2,"0")}`,H=()=>size==="390"?844:667;
+$("m").innerHTML=G.map(([a,name,k,p1,p2,rows])=>`<section id="${a}"><div><h2>${name}</h2><p>${p1}</p><p>${p2}</p>${rows.map(([h,ns])=>`<h3>${h}</h3><div class="row">${ns.map(n=>`<button data-i="${id(k,n)}"><img loading="lazy" alt="" width="390" height="844"><span>${L[id(k,n)]}</span></button>`).join("")}</div>`).join("")}</div></section>`).join("");
+$("q").innerHTML=Q.map(([q,p])=>`<li><b>${q}</b><span>${p}</span></li>`).join("");
+const paint=()=>{for(const b of document.querySelectorAll("[data-i]")){const g=b.firstChild;g.width=+size;g.height=H();const u=src(b.dataset.i);if(u)g.src=u;else g.removeAttribute("src")}for(const s of["390","375"])$("s"+s).setAttribute("aria-pressed",s===size)};
+for(const s of["390","375"])$("s"+s).onclick=()=>{size=s;paint();load()};
+const load=async()=>{const z=size;for(const k of["p","c","k"]){if(P[z+k])continue;const n=$(G.find(g=>g[2]===k)[0]).querySelector("h3"),w=n.dataset.t??=n.textContent;n.textContent=w+" (pictures loading)";try{const a=await fetch(`${z}-${k}.json`);if(!a.ok)throw 0;P[z+k]=await a.json();n.textContent=w}catch{n.textContent=w+" (pictures didn't load: reload the page)"}paint()}};paint();load();
+const v=$("v"),at=()=>Math.round(v.scrollLeft/v.clientWidth),cap=()=>{const n=Math.min(Math.max(at(),0),order.length-1);$("cap").textContent=`${L[order[n]]} (${n+1} of ${order.length})`;$("prev").disabled=!n;$("next").disabled=n===order.length-1};
+const go=n=>v.scrollTo({left:n*v.clientWidth,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});
+$("m").onclick=e=>{const b=e.target.closest("[data-i]");if(!b)return;const i=b.dataset.i;order=G.find(g=>g[2]===i[0])[5].flatMap(r=>r[1]).map(n=>id(i[0],n));v.innerHTML=order.map(o=>`<img loading="lazy" src="${src(o)}" alt="${L[o]}">`).join("");$("d").showModal();v.scrollTo({left:order.indexOf(i)*v.clientWidth,behavior:"instant"});cap()};
+v.onscroll=cap;$("prev").onclick=()=>go(at()-1);$("next").onclick=()=>go(at()+1);$("x").onclick=()=>$("d").close();
+$("d").onkeydown=e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();go(at()+(e.key==="ArrowRight"?1:-1))}};
+}</script></body></html>
