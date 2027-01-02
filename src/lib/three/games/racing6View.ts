@@ -12,7 +12,7 @@ import { racingSetback } from "@/lib/roundEnd/setbacks";
 import { drawRacing6Hud, type Racing6Hud } from "@/lib/arcade/racing6Hud.renderer";
 import type { HudBox } from "@/lib/arcade/racing3dHud.renderer";
 import type { GameLook } from "@/lib/arcade/skins/look";
-import { RACING_LAP, RACING_LAPS, RACING_LAP_SEGS, RACING_SEG, RACING_V6_TRIAL, RACING_WORLD_W, racingAltMouth, racingAltOf, racingAltZone, racingIsOver, racingKmh, racingLightsOn, racingTrackOf, type RacingState } from "@/lib/arcade/racing";
+import { RACING_LAP, RACING_LAPS, RACING_LAP_SEGS, RACING_SEG, RACING_V6_TRIAL, RACING_WORLD_W, racingAltMouth, racingAltOf, racingAltZone, racingDusty, racingIsOver, racingKmh, racingLightsOn, racingTrackOf, type RacingState } from "@/lib/arcade/racing";
 import { nearestRacingGhosts, racingGhostsNow, type RacingGhostView } from "@/lib/arcade/racing.renderer";
 import { setRacingSteerLive } from "@/lib/arcade/racingSteer";
 import type { ThreeHost } from "../host";
@@ -295,6 +295,7 @@ export class Racing6View implements ThreeView<RacingState> {
     const puff = bite * smooth(0.04, 0.16, c.slide);
     if (puff > 0) for (const w of W) this.smoke.emit(w, back, 42 * puff, dt, now, { big: 0.82 + puff * 0.78 });
     if (!c.over && state.off && c.speed > 4) for (const w of W) this.dust.emit(w, back, 30, dt, now, { big: 1.3, life: 0.9 });
+    else if (!c.over && racingDusty(state) && c.speed > 4) for (const w of W) this.dust.emit(w, back, 12, dt, now, { big: 0.8, life: 0.6 });
     this.smoke.update(now, dt);
     this.dust.update(now, dt);
     // The ribbons are the way the wing tips have just come: straight on a straight, curling out of a corner.

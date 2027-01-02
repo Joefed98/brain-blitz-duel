@@ -18,7 +18,11 @@ are curlRev 9's. The figures are the `CURL10_*` constants in `src/lib/arcade/cur
 - **What this stone is for, in one line, before each throw** (`curlingGuide.ts` `brief`): "Stop this one on the button", "Stop this one
   beside the button" or "Knock the lit red away", with "Stone 2 of 4 · your clock waits" above it and "Drag your gold stone to the green
   ring" below. The **green ring** on the ice, marked Here, is the best free place near the button (`curlSpot`); once the gold stone is on
-  it the line says "Now push up to the white mark". On Easy the gold stone starts there.
+  it the line says "Now push up to the white mark".
+- **Every stone has to be aimed.** The gold stone waits out to one side and a little short (1.3 m and 0.6 m; 1.1 and 0.5 on Easy; the
+  side is seeded, `curlGhostStart`), where it waited on the button itself. The ranked review's player who never aims, only pushes to the
+  mark and sweeps, scored 145 on curlRev 9 and 143 to 166 on the first curlRev 10; it now scores 43, and 43 to 45 at every level
+  (`arcade-difficulty-check curling` holds it). The way is drawn from the waiting stone (it began about 50 px beside it).
 - **The frost builds.** Each of the four stones has its own number of bands: Easy 1, 1, 1, 2; Normal 1, 2, 2, 3; Hard 2, 2, 3, 3; Expert
   2, 3, 3, 4 (it was the same for every stone), slowing an unswept stone 20, 28, 34 and 40 % harder (was 25, 30, 35, 45).
 - **The 200.** Stones 140: up to 35 for each of the four, on a straight line to 12 at a metre from the button and on down to nothing

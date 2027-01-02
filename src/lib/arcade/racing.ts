@@ -779,16 +779,17 @@ export function racingV3OffFloor(offFrom: number, keep = RACING_V3_OFF_KEEP): nu
  */
 function racingV3Speed(s0: RacingState, v0: number, offBefore: boolean, vmax = RACING_VMAX, accel = RACING_ACCEL): number {
   let v = v0;
+  const own = s0.rev >= RACING_REV_7 ? racingV7Of(s0) : null;
   // (A state already off with no speed noted, never reached in play, keeps its own speed as the floor.)
-  const floor = offBefore ? racingV3OffFloor(s0.offFrom || v0, s0.lv ? s0.lv.keep : RACING_V3_OFF_KEEP) : RACING_VMAX;
+  const floor = offBefore ? (own ? Math.min(s0.offFrom || v0, own.gravel) : racingV3OffFloor(s0.offFrom || v0, s0.lv ? s0.lv.keep : RACING_V3_OFF_KEEP)) : RACING_VMAX;
   const gain = (mul: number) => Math.floor((mul * accel * s0.pedal * (vmax - v)) / (RACING_STICK_MAX * vmax));
   if (s0.pedal > 0) {
-    if (!offBefore) v += gain((s0.rec ?? 0) > v ? RACING_V3_RECOVER_MUL : 1);
+    if (!offBefore) v += (s0.rec ?? 0) > v ? (own ? Math.max(1, gain(own.recover) >> 4) : gain(RACING_V3_RECOVER_MUL)) : gain(1);
     else if (v < floor) v = Math.min(floor, v + gain(1));
   } else if (s0.pedal < 0) v -= Math.floor((RACING_BRAKE * -s0.pedal) / RACING_STICK_MAX);
   else v -= RACING_COAST;
   if (offBefore) {
-    if (v > floor) v = Math.max(floor, v - Math.max(RACING_OFF_MIN, Math.floor(v / RACING_OFF_DIV)));
+    if (v > floor) v = Math.max(floor, v - Math.max(RACING_OFF_MIN, Math.floor(v / (own ? own.drag : RACING_OFF_DIV))));
     else if (s0.pedal <= 0) v -= v >> 7;
   }
   return v;
@@ -816,6 +817,9 @@ function cleanExit(s: RacingState, seg: number, v: number): void {
   }
   s.carry = 0;
 }
+
+/** racingRev 7 (display): the tyres are dusty from the gravel, so the car pulls away slowly. */
+export const racingDusty = (s: RacingState): boolean => s.rev >= RACING_REV_7 && (s.off === 1 || (s.rec ?? 0) > s.v);
 
 /** racingRev 7 (display): the slowest speed (units) that still gives the next sharp corner's full surge, while it is in reach. */
 export function racingExitMark(s: RacingState): number | null {
@@ -886,7 +890,7 @@ export function racingStep(prev: RacingState, input: ArcadeInputEvent | null): R
       else v -= v >> 7;
     }
   }
-  v = clampInt(v, 0, v6 ? RACING_V6_TRIAL.pushVmax : RACING_VMAX);
+  v = clampInt(v, 0, v7 ? Math.max(RACING_V6_TRIAL.pushVmax, racingV7Of(s0).top) : v6 ? RACING_V6_TRIAL.pushVmax : RACING_VMAX);
 
   // Sideways: the steer, and the curve pushing outwards (a right-hander pushes left).
   let x = s0.x + racingSteerMove(v2 ? s0.wheel : s0.steer, v) - racingPush(c, v);
@@ -918,7 +922,7 @@ export function racingStep(prev: RacingState, input: ArcadeInputEvent | null): R
   if (outer || barrier) {
     wall = 1;
     if (!s0.wall) {
-      v = brushed ? v - Math.floor(v / RACING_V6_TRIAL.scrape) : Math.floor((v * 3) / 4);
+      v = brushed ? v - Math.floor(v / RACING_V6_TRIAL.scrape) : Math.floor((v * (v7 && !barrier ? racingV7Of(s0).wall : 12)) / 16);
       s0.wallHits += 1;
     } else v -= v >> 5;
   }
@@ -928,7 +932,7 @@ export function racingStep(prev: RacingState, input: ArcadeInputEvent | null): R
     // The speed the car leaves the tarmac at (its gravel floor and its recovery target), kept while it is off.
     if (off && !s0.off) s0.offFrom = v;
     else if (!off && s0.off) {
-      s0.rec = s0.offFrom ?? 0;
+      s0.rec = v7 ? Math.min(racingV7Of(s0).clear, Math.max(s0.rec ?? 0, s0.offFrom ?? 0)) : (s0.offFrom ?? 0);
       s0.offFrom = 0;
     }
     if (!off && (s0.rec ?? 0) > 0 && v >= s0.rec!) s0.rec = 0;
@@ -1135,14 +1139,24 @@ export interface RacingV7Level {
   surgeShort: number;
   pull: number;
   top: number;
+  /**
+   * What running wide costs (re-tuned 2 Jan 2027, so that never braking cannot win): `gravel` is the speed the stones drag a car down
+   * to, taking 1/`drag` of its speed a tick; its dusty tyres then pull at `recover` sixteenths until it is back at the speed it left
+   * the road at, or at `clear`; the first touch of the tyre wall leaves `wall` sixteenths of the speed.
+   */
+  gravel: number;
+  drag: number;
+  recover: number;
+  clear: number;
+  wall: number;
   road: readonly [number, number, number];
   time: readonly [number, number, number];
 }
 export const RACING_V7_LEVELS: Readonly<Record<"easy" | "normal" | "hard" | "expert", RacingV7Level>> = {
-  easy: { near: 62, close: 48, surge: 120, surgeShort: 35, pull: 46, top: 3200, road: [264, 258, 287], time: [723, 693, 720] },
-  normal: { near: 70, close: 58, surge: 120, surgeShort: 35, pull: 46, top: 3200, road: [259, 253, 282], time: [735, 706, 731] },
-  hard: { near: 72, close: 60, surge: 150, surgeShort: 25, pull: 50, top: 3456, road: [249, 243, 268], time: [748, 719, 758] },
-  expert: { near: 74, close: 64, surge: 200, surgeShort: 20, pull: 64, top: 3456, road: [247, 241, 264], time: [768, 730, 761] },
+  easy: { near: 62, close: 48, surge: 120, surgeShort: 35, pull: 46, top: 3200, gravel: 500, drag: 40, recover: 8, clear: 1600, wall: 8, road: [264, 258, 287], time: [723, 693, 720] },
+  normal: { near: 70, close: 58, surge: 200, surgeShort: 60, pull: 70, top: 3600, gravel: 200, drag: 50, recover: 4, clear: 1700, wall: 6, road: [247, 242, 269], time: [735, 706, 731] },
+  hard: { near: 72, close: 60, surge: 220, surgeShort: 50, pull: 75, top: 3600, gravel: 200, drag: 50, recover: 4, clear: 1900, wall: 6, road: [240, 234, 259], time: [748, 719, 758] },
+  expert: { near: 74, close: 66, surge: 300, surgeShort: 40, pull: 80, top: 3600, gravel: 200, drag: 50, recover: 4, clear: 2100, wall: 4, road: [235, 229, 251], time: [768, 745, 761] },
 };
 export const racingV7Of = (state: { lv?: RacingLevelSettings }): RacingV7Level => RACING_V7_LEVELS[state.lv?.name ?? "normal"];
 

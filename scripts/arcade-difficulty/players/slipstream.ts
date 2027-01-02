@@ -11,14 +11,16 @@
  */
 import { recordInput, type ArcadeInputEvent } from "../../../src/lib/arcade/engine";
 import {
-  slipstreamGameFor, slipstreamInBend, slipstreamSprintNeed, SS_INPUT_RIDE, SS_INPUT_SWIPE, SS_LAP_M, SS_LAPS, SS_M, SS_RIVALS, SS_SWIPE_DOWN, SS_SWIPE_LEFT, SS_SWIPE_RIGHT, SS_SWIPE_UP,
+  slipstreamGameFor, slipstreamInBend, slipstreamSprintNeed, SS_E_MAX, SS_INPUT_RIDE, SS_INPUT_SWIPE, SS_LAP_M, SS_LAPS, SS_M, SS_RIVALS, SS_SWIPE_DOWN, SS_SWIPE_LEFT, SS_SWIPE_RIGHT, SS_SWIPE_UP,
   type SlipstreamState,
 } from "../../../src/lib/arcade/slipstream";
 import type { Level } from "../../../src/lib/levels/levels";
 import type { Human } from "../../arcade-skill-bands/human";
 import { slipstreamBotEvents } from "../../slipstream-bots";
 import { cameraView, metresToExit, type Ride, type RiderView } from "../../slipstream-oracle";
+import review, { hold } from "../../ranked-review/players/slipstream";
 import { gameOf, play, stampOf } from "../bands";
+import type { NoSkill } from "../noSkill";
 import { personFor, SKILL_OF, type Player, type Strength } from "../lib";
 
 interface Racer {
@@ -121,3 +123,16 @@ export function slipstreamRaceEvents(seed: number, level: Level, strength: Stren
 /** The spare is the clock left at the line. */
 export const player: Player = (p, strength, level) =>
   play(p, { events: slipstreamRaceEvents(p.seed, level, strength, stampOf(p)!) }, (s) => (s.ended === 1 ? (gameOf(p).runTicks - s.endTick) / 60 : null));
+
+/** The ranked review's riders with one rule (one touch, then the phone down), and their near relatives: drumming and set sprints. */
+const drum = (a: number) => hold((_s, t) => t % Math.round(60 / a) < Math.round(30 / a));
+export const noSkill: NoSkill = {
+  ...review.rules,
+  "sit in the line, then hold Sprint for the last two laps": hold((s) => s.pos >= 3 * SS_LAP_M * SS_M),
+  "sit in the line, then hold Sprint for the last of the five laps": hold((s) => s.pos >= 4 * SS_LAP_M * SS_M),
+  "sit in the line, then hold Sprint for the last half lap": hold((s) => s.pos >= 4.5 * SS_LAP_M * SS_M),
+  "hold Sprint whenever the bar is over half": hold((s) => s.energy * 2 > SS_E_MAX),
+  "drum on Sprint three times a second": drum(3),
+  "drum on Sprint four times a second": drum(4),
+  "drum on Sprint six times a second": drum(6),
+};

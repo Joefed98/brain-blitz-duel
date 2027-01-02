@@ -657,7 +657,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("slipstream", "Off the front", "Finish ahead of all five rivals.", "C", "finish", false, all(f("finished", "eq", 1), f("beaten", "gte", "@rivals"))),
   ch("slipstream", "Catapult", "Make three slingshots.", "C", "target", false, all(f("slingshots", "gte", 3))),
   ch("slipstream", "Gold medal", "Finish ahead of every rival on Hard.", "H", "finish", false, all(f("finished", "eq", 1), f("beaten", "gte", "@rivals"))),
-  // Puck Rush (24 Dec 2026): goals 150, accuracy 30, speed 20.
+  // Puck Rush (24 Dec 2026; puckRev 4): goals 130, first shots 40, speed 30.
   ch("puckrush", "Double hat-trick", "Score six goals.", "C", "target", false, all(f("goals", "gte", 6))),
   ch("puckrush", "Clinical", "Reach the target and score with every shot.", "C", "clean", false, all(f("finished", "eq", 1), f("goals", "gte", "@shots"))),
   ch("puckrush", "Power play", "Reach the target within 30 s.", "C", "speed", false, all(f("finished", "eq", 1), f("endedSeconds", "lte", 30))),

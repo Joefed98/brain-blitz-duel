@@ -13,7 +13,7 @@ const at = (v: number) => Math.round((v / PR_U) * 10000) / 10000;
 /** A level's settings as gameLevels.ts keeps them. */
 const plain = (level: PrLevel) => ({
   target: PR4_LEVELS[level].target,
-  quarters: PR4_LEVELS[level].stages.map((q) => [q.course, at(q.sway), at(q.glide), at(q.keeperSpeed), q.delay, at(q.reach), Math.round((q.open * 360) / 6553.6) / 10]),
+  quarters: PR4_LEVELS[level].stages.map((q) => [q.course, at(q.sway), at(q.stay), at(q.glide), at(q.keeperSpeed), q.delay, at(q.reach), Math.round((q.open * 360) / 6553.6) / 10]),
 });
 
 export const proof: Proof = {

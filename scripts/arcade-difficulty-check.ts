@@ -5,11 +5,13 @@
  *  2. rounds on the stamps before (scripts/fixtures/arcade-difficulty-legacy.json.gz, recorded before any change) grade to
  *     exactly the same result, whole;
  *  3. 200 on the dealt deals through the server's own grade: four a level here, every deal of every level with --full.
+ *  4. where players/<game>.ts exports `noSkill` (rules anybody could follow without playing well), the best of them stays at or
+ *     under NO_SKILL_MOST on Normal (the median of six fixed deals): only the game's own skill may score.
  *
  *   bun scripts/arcade-difficulty-check.ts [games…] [--full] [--level=hard] [--part=k/n]   (every n-th game from the k-th)
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { setDealPin } from "../src/lib/duel/dealEra";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
@@ -17,6 +19,7 @@ import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { gradeHash, type LegacyRun } from "./arcade-difficulty/legacy";
 import { dealAt } from "./arcade-difficulty/lib";
+import { median, noSkillScores, NO_SKILL_MOST, type NoSkill } from "./arcade-difficulty/noSkill";
 import type { Proof } from "./arcade-difficulty/proof";
 
 const FULL = process.argv.includes("--full") || process.env["CHECKS_FULL"] === "1";
@@ -68,6 +71,14 @@ for (const game of games.filter((g, i) => (asked.length ? asked.includes(g) : i 
       if (score !== 200) low.push(`${n}:${score}`);
     }
     console.log(`  ${game} ${level}: ${which.length - low.length} of ${which.length} deals at 200 through the server${low.length ? ` (${low.join(" ")})` : ""}`);
+  }
+  const own = new URL(`./arcade-difficulty/players/${game}.ts`, import.meta.url);
+  const rules = existsSync(own) ? ((await import(own.href)).noSkill as NoSkill | undefined) : undefined;
+  if (rules && levels.includes("normal")) {
+    const all = Object.entries(await noSkillScores(proof.type, rules, "normal", 6)).map(([name, xs]) => [name, median(xs)] as const);
+    const best = all.reduce((a, b) => (b[1] > a[1] ? b : a));
+    ok(best[1] <= NO_SKILL_MOST, `${game} normal: the best player with no skill scores at most ${NO_SKILL_MOST} (${best[1]}: ${best[0]})`);
+    console.log(`  ${game} normal: the best of ${all.length} players with no skill scores ${best[1]} (${best[0]})`);
   }
 }
 

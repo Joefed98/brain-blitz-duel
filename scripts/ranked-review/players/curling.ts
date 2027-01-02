@@ -1,5 +1,5 @@
 /** Curl Champ (curlRev 9): where the ghost is put, how near the mark the push stops, and how the broom is held through the frost. */
-import { curlCall, curlGoal, curlOnFrost, curlRunOutlook, curlThrowOutlook, curlDist, CU, CURL_AIM, CURL_INPUT_TAP, CURL_INPUT_THROW, CURL_TRAVEL, cm, curlStonePointsFor, type CurlingState } from "../../../src/lib/arcade/curling";
+import { curlCall, curlGhostStart, curlGoal, curlSpot, curlOnFrost, curlRunOutlook, curlThrowOutlook, curlDist, CU, CURL_AIM, CURL_INPUT_TAP, CURL_INPUT_THROW, CURL_TRAVEL, cm, curlStonePointsFor, type CurlingState } from "../../../src/lib/arcade/curling";
 import { push9Weight } from "../../../src/lib/arcade/curlingGuide";
 import { gauss, live } from "../sports-kit";
 import type { Players, Rng } from "../lib";
@@ -17,6 +17,10 @@ function worth(s: CurlingState, x: number, y: number, turn: number): number {
   return (o.live ? curlStonePointsFor(9, cm(o.x), cm(o.y)) : 0) + 20 * mine;
 }
 const button = (): Shot => ({ x: 0, y: 0, turn: 0 });
+/** Where the ghost waits before it is touched: the button up to curlRev 9, out to one side on curlRev 10. */
+const untouched = (s: CurlingState): Shot => ({ ...curlGhostStart(s), turn: 0 });
+/** curlRev 10's green ring, thrown at whatever else is on the ice. */
+const ring = (s: CurlingState): Shot => ({ ...curlSpot(s), turn: 0 });
 /** The red the game rings when it sits on the button, else the button: what the line at the top asks for. */
 const asTold = (s: CurlingState): Shot => { const g = curlGoal(s); return g.kind === "hit" && g.red >= 0 ? { x: s.x[g.red]! / CU, y: s.y[g.red]! / CU, turn: 0, push: 215 } : button(); };
 function best(s: CurlingState): Shot {
@@ -67,10 +71,13 @@ export default {
   good: player((s) => (s.thrown < 2 ? asTold(s) : best(s)), GOODHAND),
   master: player(best, { aim: 2, push: 2, react: 10, miss: 0, think: 8, sweep: "frost", edge: 2 }),
   rules: {
-    "never aim: push to the mark, hold in the frost (a good hand)": player(button, GOODHAND),
-    "never aim: push, then hold until the ring reaches the button (a good hand)": player(button, { ...GOODHAND, sweep: "ring" }),
-    "never aim, and never sweep": player(button, { ...GOODHAND, sweep: "none" }),
-    "never aim, hold the broom down the whole way": player(button, { ...GOODHAND, sweep: "all" }),
+    "never aim: push to the mark, hold in the frost (a good hand)": player(untouched, GOODHAND),
+    "never aim: push, then hold until the ring reaches the button (a good hand)": player(untouched, { ...GOODHAND, sweep: "ring" }),
+    "never aim, and never sweep": player(untouched, { ...GOODHAND, sweep: "none" }),
+    "never aim, hold the broom down the whole way": player(untouched, { ...GOODHAND, sweep: "all" }),
+    "always aim at the button, hold until the ring reaches it (a good hand)": player(button, { ...GOODHAND, sweep: "ring" }),
+    "always aim at the green ring (a good hand)": player(ring, GOODHAND),
+    "the good player, sweeping by the ring instead of the frost (not a rule: for comparison)": player((s) => (s.thrown < 2 ? asTold(s) : best(s)), { ...GOODHAND, sweep: "ring" }),
     "a perfect hand that only ever aims at the button": player(button, PERFECT),
     "do what the line at the top says (a good hand)": player(asTold, GOODHAND),
   },

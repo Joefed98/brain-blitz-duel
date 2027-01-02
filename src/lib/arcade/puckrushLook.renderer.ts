@@ -93,11 +93,15 @@ function flat(ctx: Ctx, img: CanvasImageSource, cam: CameraMatrices, name: strin
   const to = lay(cam, x, y, h + lift);
   // the picture's across is `from.r` and its up is `from.u`, both upright at x = 0
   const [a, b] = [(to.r.x / from.r.x) * k, (to.r.y / from.r.x) * k];
-  const [c, d] = [(to.u.x / from.u.y) * k, (to.u.y / from.u.y) * k * (foot?.tall ?? 1)];
   const base = prAt(CUT, 0, y0, 0);
+  const rim = foot?.rim;
+  // a big puck's top and near edge are where its own rim is, whichever picture it is drawn with (puckRev 4)
+  const d = foot && rim ? span(cam, x, y, foot.r, rim * k) / span(CUT, 0, y0, foot.took, rim) : (to.u.y / from.u.y) * k;
+  const c = (to.u.x / from.u.y) * k;
+  const down = foot && rim ? prAt(cam, x, y, 0).y - to.at.y - d * (base.y - from.at.y) : 0;
   ctx.save();
   ctx.globalAlpha *= alpha;
-  ctx.transform(a, b, c, d, to.at.x + (foot ? middle(cam, x, y, foot.r) : 0), to.at.y + (foot ? front(cam, x, y, foot.r) - front(CUT, 0, y0, foot.took) * d : 0));
+  ctx.transform(a, b, c, d, to.at.x + (foot ? middle(cam, x, y, foot.r) : 0), to.at.y + (foot ? front(cam, x, y, foot.r) - front(CUT, 0, y0, foot.took) * d + down : 0));
   kitDraw(ctx, img, KIT[name]!, base.x - from.at.x, base.y - from.at.y, 1);
   ctx.restore();
 }
@@ -109,10 +113,13 @@ const footDrop = (sc: PlScene, x: number, y: number, r: number, y0: number) => (
 interface Foot {
   r: number;
   took: number;
-  /** A little taller than its picture: a big puck shows more of its top than a small one. */
-  tall?: number;
+  /** How high its rim stood in its picture: its top edge is matched as well as its foot. */
+  rim?: number;
 }
 const front = (cam: CameraMatrices, x: number, y: number, r: number) => Math.max(...[-0.5, -0.25, 0, 0.25, 0.5].map((a) => prAt(cam, x + r * Math.sin(a), y - r * Math.cos(a)).y)) - prAt(cam, x, y).y;
+/** From the top of a round piece's rim, `h` up, down to its near edge on the glass. */
+const span = (cam: CameraMatrices, x: number, y: number, r: number, h: number) =>
+  prAt(cam, x, y).y + front(cam, x, y, r) - Math.min(...[-0.5, -0.25, 0, 0.25, 0.5].map((a) => prAt(cam, x + r * Math.sin(a), y + r * Math.cos(a), h).y));
 /** And off to the side its outline's middle sits a little inside its centre. */
 const middle = (cam: CameraMatrices, x: number, y: number, r: number) => {
   const xs = [-0.5, -0.25, 0, 0.25, 0.5].flatMap((a) => [prAt(cam, x + r * Math.cos(a), y + r * Math.sin(a)).x, prAt(cam, x - r * Math.cos(a), y + r * Math.sin(a)).x]);
@@ -361,7 +368,7 @@ function drawPuck(ctx: Ctx, img: Img, sc: PlScene, x: number, y: number, lift: n
   const v = views("puck", sc.spec, y);
   const i = v.t < 0.5 ? v.a : v.b;
   const k = R.puck / TOOK.puck;
-  const foot = k > 1 ? { r: R.puck, took: TOOK.puck * 0.92, tall: 1.08 } : null;
+  const foot = k > 1 ? { r: R.puck, took: TOOK.puck * 0.95, rim: 0.0275 } : null;
   flat(ctx, img, sc.cam, `puck${i}`, TAKEN["puck"]![i]!, x, y, 0.0145, lift + 0.0145 * (k - 1), 1, k, foot);
   flat(ctx, img, sc.cam, `hot${i}`, TAKEN["puck"]![i]!, x, y, 0.0145, lift + 0.0145 * (k - 1), hot, k, foot);
 }

@@ -4,7 +4,7 @@
  * input mapping only: it never writes to a state, and neither the sim nor the server replay imports it.
  */
 import {
-  CURL9_READ_TICKS, CURL_AIM, CURL_OPP_SHOW, CURL_OPP_TRAVEL, CURL_SLIDE, CURL_TRAVEL, CURL_WEIGHT_MAX, CU, curlCall, curlDist, curlGoal, curlInHouse, curlOnFrost, curlReadTicksFor, curlRunOutlook, curlSpot, curlStonesFor, curlThrowOutlook,
+  CURL9_READ_TICKS, CURL_AIM, CURL_OPP_SHOW, CURL_OPP_TRAVEL, CURL_SLIDE, CURL_TRAVEL, CURL_WEIGHT_MAX, CU, curlCall, curlDist, curlGhostStart, curlGoal, curlInHouse, curlOnFrost, curlReadTicksFor, curlRunOutlook, curlSpot, curlStonesFor, curlThrowOutlook,
   isCurlLevel, ON_BUTTON, type CurlingState, type CurlLevel, type CurlOutlook,
 } from "./curling";
 
@@ -196,7 +196,8 @@ export class CurlGuideMaker {
       }
       // Keep the verdict until the player moves the new aim. A deliberate
       // adjustment should show its line even during the free reading time.
-      const adjusted = hold.ghost.x !== 0 || hold.ghost.y !== 0 || hold.nudge !== 0;
+      const from = curlGhostStart(s);
+      const adjusted = hold.ghost.x !== from.x || hold.ghost.y !== from.y || hold.nudge !== 0;
       const read = !adjusted && s.thrown > 0 && s.tick - s.restTick < CURL9_READ_TICKS ? verdict(s) : null;
       if (read) return { ...base, look: null, ...read };
       if (s.rev >= 10) return { ...base, look: this.look, ...this.brief(s, hold, goal.kind === "hit", this.look!.hit >= 0) };
