@@ -543,8 +543,8 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("swerve", "Over and through", "Finish with five flips that paid.", "C", "fullset", false, all(swerveRace(f("flips", "gte", 5), f("lanceBreaks", "gte", 20)), swerveRace(f("finished", "eq", 1), f("lanceBreaks", "gte", 20))), "swerve.lance-through"),
   ch("swerve", "Clean through", "Finish the course on Hard without a hit.", "H", "clean", true, all(swerveRace(f("crashes", "eq", 0), full("Untouched", 20)), swerveRace(f("finished", "eq", 1), full("Untouched", 20)))),
   // Pinball (pinball, pinRev 11 and 12): general table 40 + letters 25 + drop targets 20 + skill shots 15 + called ramps 30 + combinations 30 + multiball 15 + jackpots 25.
-  ch("pinball", "Multiball madness", "Start multiball.", "C", "target", false, part("Multiball", 15), "pinball.multiball"),
-  ch("pinball", "Spell it out", "Spell J-O-U-L-Z in one game.", "C", "maxout", false, part("Letters", 25), "pinball.joulz"),
+  ch("pinball", "Multiball madness", "Start multiball.", "C", "target", false, part("Multiball", 30), "pinball.multiball"),
+  ch("pinball", "Spell it out", "Spell J-O-U-L-Z in one game.", "C", "maxout", false, part("Letters", 20), "pinball.joulz"),
   ch("pinball", "Jackpot", "Hit three jackpots.", "C", "fullset", true, all(f("jackpots", "gte", 3))), // Changed with Joe's approval, 27 Nov 2026 (question B2: counts the jackpots themselves on pinRev 9)
   // Rally (rally, rallyRev 18): finishes 130 + gold returns 30 + setups 20 + blue returns 20.
   ch("rally", "Pink pong", "Strike pink pads five times.", "C", "target", false, all(f("targetHits", "gte", 5))), // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
@@ -624,7 +624,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Curl Champ (curling; curlRev 10, 2 Jan 2027): stones 140 + final house 60 (curlRev 8, 26 Dec 2026: four stones, not eight). The three kept ids carry the live stamp's
   // challenges in their places, so a player's stored completions stay on the same three slots.
   ch("curling", "Shot stone", "Finish holding shot.", "C", "target", false, all(f("holding", "eq", 1)), "curling.shot-stone"),
-  ch("curling", "House party", "Finish with three stones nearer than every red.", "C", "maxout", false, all({ c: "since", path: "curlRev", from: 10, then: full("Final house", 60), before: full("Final house", 80) }), "curling.house-clearance"),
+  ch("curling", "House party", "Finish with three stones nearer than every red.", "C", "maxout", false, part("Final house", 60), "curling.house-clearance"),
   ch("curling", "Red ring circus", "Stop all four stones in the red ring.", "C", "fullset", true, all({ c: "since", path: "curlRev", from: 8, then: f("inFourFoot", "eq", 4), before: f("inFourFoot", "eq", 8) }), "curling.red-ring-circus"),
   // Home Run (homerun, homerunRev 7 since 18 Dec 2026, comebacks build 2): runs 100 + home runs 30 + gap hits 30 + good
   // eye 20 + perfect contact 20. "Perfect ten" (rev 5's perfect streak, gone on rev 7) became "Gap finder".

@@ -198,7 +198,7 @@ import {
   SLICE_V11_TICKET_CAP,
 } from "@/lib/arcade/slice";
 import { BINTOSS_FAR_THROWS, BINTOSS_V9_FAR, BINTOSS_V9_FAR_MAX, BINTOSS_V9_HOOP, BINTOSS_FAR_CAP, BINTOSS_FAR_POINTS, BINTOSS_V7_BAND_CURVE } from "@/lib/arcade/binToss";
-import { PIN_CALL_LEVELS, PIN_CALL_TUNING } from "@/lib/arcade/pinballCallTuning";
+import { PIN_BUILD_LEVELS, PIN_BUILD_TUNING } from "@/lib/arcade/pinballCallTuning";
 import {
   BULLSEYE_INNER_BULL_POINTS,
   BULLSEYE_RING_VALUES,
@@ -1825,14 +1825,14 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Hold the left or right half", detail: "of the screen to raise that flipper; two thumbs raise both.", helpOnly: true },
         { action: "Skill shot:", detail: "while a ball waits, put a thumb anywhere on the table, pull down and let go: how far you pull is the power, and the ball waits until you do. A short pull drops it into Z, a full one into J. Let go on the flashing letter for a skill shot. Slide back up before letting go to cancel. On a keyboard, down and up move the pull a letter at a time, then a flipper key launches.", helpOnly: true },
         { action: "Calls:", detail: "pull on the left half of the table to light the left ramp, on the right half to light the right one. A second thumb on the other half launches without a call. The lit ramp has a green lamp by it: make that ramp for a called ramp, and then the other one lights.", helpOnly: true },
-        { action: "Combinations:", detail: `follow one ramp with the other while the bar under the lamp lasts (${PIN_CALL_LEVELS.easy.comboS} seconds on Easy, ${PIN_CALL_LEVELS.normal.comboS} on Normal, ${PIN_CALL_LEVELS.hard.comboS} on Hard, ${PIN_CALL_LEVELS.expert.comboS} on Expert). Left then right pays once, right then left pays once. Locking a ball keeps your call and its time; losing the ball ends them.`, helpOnly: true },
-        { action: "Multiball:", detail: `a ramp lights the lock; with it lit, each ramp sinks the ball in the lock hole and a new one comes up. The third releases all three for ${PIN_CALL_LEVELS.normal.multiS} seconds. Calls rest until it ends. A ball lost while another is in play costs nothing.`, helpOnly: true },
-        { action: "Jackpots:", detail: "in multiball, hit the target behind the drop targets from below.", helpOnly: true },
+        { action: "Combinations:", detail: `follow one ramp with the other while the bar under the lamp lasts (${PIN_BUILD_LEVELS.easy.comboS} seconds on Easy, ${PIN_BUILD_LEVELS.normal.comboS} on Normal, ${PIN_BUILD_LEVELS.hard.comboS} on Hard, ${PIN_BUILD_LEVELS.expert.comboS} on Expert). The first one you make pays the most, and the other way round pays once more. Locking a ball keeps your call and its time; losing the ball ends them.`, helpOnly: true },
+        { action: "Multiball:", detail: `a ramp lights the lock; with it lit, each ramp sinks the ball in the lock hole and a new one comes up. The third releases all three for ${PIN_BUILD_LEVELS.normal.multiS} seconds. Calls rest until it ends. A ball lost while another is in play costs nothing.`, helpOnly: true },
+        { action: "Jackpots:", detail: "in multiball, hit the target behind the drop targets from below. The first is worth the most of anything on the table.", helpOnly: true },
         { action: "J-O-U-L-Z lanes:", detail: "a ball through a lane lights its letter, and letters stay lit from ball to ball. Each flipper press shifts them, so line a dark one up under the ball.", helpOnly: true },
-        { action: "The rest of the table", detail: `counts too: pink bumpers, yellow slingshots, the spinner in the left lane and locked balls, up to ${PIN_CALL_TUNING.tableEach} points from any one of them. The orange drop targets each pay once.`, helpOnly: true },
+        { action: "The rest of the table", detail: `counts too: pink bumpers, yellow slingshots, the spinner in the left lane and locked balls, up to ${PIN_BUILD_TUNING.tableEach} points from any one of them. The orange drop targets each pay once.`, helpOnly: true },
         { action: "A ball between the flippers drains.", detail: "Hold a flipper up to catch the ball on it, then let go and flip again to aim.", helpOnly: true },
-        { action: "The run ends", detail: "when every goal is lit, your last ball drains or 90 seconds are up. The eight lights in the middle of the table show how far each goal has got.", helpOnly: true },
-        { action: "Levels:", detail: `Easy has longer flippers, ${PIN_CALL_LEVELS.easy.balls} balls and a ${PIN_CALL_LEVELS.easy.saveS}-second ball save; Normal ${PIN_CALL_LEVELS.normal.balls} balls and a ${PIN_CALL_LEVELS.normal.saveS}-second one; Hard shorter flippers, stronger gravity and no ball save; Expert the shortest flippers, the strongest gravity and ${PIN_CALL_LEVELS.expert.balls} balls.`, helpOnly: true },
+        { action: "The run ends", detail: "when every goal is lit, your last ball drains or 115 seconds are up. The eight lights in the middle of the table show how far each goal has got.", helpOnly: true },
+        { action: "Levels:", detail: `Easy has the longest flippers and the most time for a combination; Hard shorter flippers and a steeper table; Expert shorter still, steeper again and the least time. Every level has ${PIN_BUILD_LEVELS.normal.balls} balls, and a ball lost in its first ${PIN_BUILD_LEVELS.expert.saveS} seconds comes back.`, helpOnly: true },
       ],
       score: liveStdHelp("pinball"),
     },

@@ -35,7 +35,7 @@ import { wavDealSeed } from "./wavefrontDeal.server";
 import { wavDealSeedV16 } from "./wavefrontDealV16.server";
 import { BURST_REV_FUSION } from "@/lib/arcade/burstFusion";
 import { burstFusionDealSeed } from "./burstFusionDeals.server";
-import { PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL } from "@/lib/arcade/pinball";
+import { PIN_REV_BUILD, PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL } from "@/lib/arcade/pinball";
 import { pinballCallDealSeed } from "./pinballCallDeals.server";
 import { pinballTallDealSeed } from "./pinballTallDeals.server";
 import { pinballPlungerDealSeed } from "./pinballPlungerDeals.server";
@@ -154,7 +154,7 @@ import { blockfall6DealSeed } from "./blockfallDealV6.server";
 import { breaker16DealSeed } from "./breakerDealV16.server";
 import { breaker17DealSeed } from "./breakerDealV17.server";
 import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
-import { INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, VERTIGO4_TIME_MS } from "./types";
+import { INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, PINBALL14_TIME_MS, VERTIGO4_TIME_MS } from "./types";
 import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, ReactorPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
 import { bullseyeWinds, BULLSEYE_REV_TARGET, BULLSEYE_REV_STRICT, BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
 import { BULLSEYE_REV_BUILD, BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, BULLSEYE_REV_TRUE, FP_RUN_TICKS } from "@/lib/arcade/flight10";
@@ -654,12 +654,15 @@ export function generatePinball(level?: Level): PinballPuzzleData {
   // pinRev 11 (the gameplay build, 22 Dec 2026): the launch calls a ramp and eight objectives score, from its proved deal.
   // pinRev 12 (22 Dec 2026): pinRev 11's rules on the taller table, from its own proved deal (pinballPreTall: pinRev 11).
   // pinRev 13 (23 Dec 2026): pinRev 12 launched by a plunger, from its own proved deal (pinballPrePlunger: pinRev 12).
+  // pinRev 14 (2 Jan 2027, the difficulty pass): pinRev 13's table on its own levels, points and 115 s, from pinRev 13's proved seeds.
   if (!(["preRetro", "pinballPreLadder", "pinballPreOvercharge", "pinballPreCalls"] as const).some((pin) => dealPinned(pin)))
     return dealPinned("pinballPreTall")
       ? { type: "pinball", seed: pinballCallDealSeed(level, arcadeSeed()), pinRev: PIN_REV_CALLS }
       : dealPinned("pinballPrePlunger")
         ? { type: "pinball", seed: pinballTallDealSeed(level, arcadeSeed()), pinRev: PIN_REV_TALL }
-        : { type: "pinball", seed: pinballPlungerDealSeed(level, arcadeSeed()), pinRev: PIN_REV_PLUNGER };
+        : dealPinned("arcadePreDifficulty")
+          ? { type: "pinball", seed: pinballPlungerDealSeed(level, arcadeSeed()), pinRev: PIN_REV_PLUNGER }
+          : { type: "pinball", seed: pinballPlungerDealSeed(level, arcadeSeed()), pinRev: PIN_REV_BUILD, timeLimitMs: PINBALL14_TIME_MS };
   if (dealPinned("preRetro")) return { type: "pinball", seed: arcadeSeed(), pinRev: PIN_REV_STD };
   if (dealPinned("pinballPreLadder")) return { type: "pinball", seed: arcadeSeed(), pinRev: PIN_REV_SAVE };
   // pinRev 9 (D5's ladder, 23 Nov 2026; docs/arcade-standard/pinball.md "pinRev 9"): Normal pinRev 8's play on the refitted

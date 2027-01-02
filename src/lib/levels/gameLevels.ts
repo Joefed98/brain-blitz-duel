@@ -25,7 +25,7 @@
 import { FR_LEVELS } from "@/lib/arcade/flipRaceLevels";
 import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
 import { RALLY_BUILD_LEVELS } from "@/lib/arcade/rallyAttackTuning";
-import { PIN_CALL_LEVELS } from "@/lib/arcade/pinballCallTuning";
+import { PIN_BUILD_LEVELS } from "@/lib/arcade/pinballCallTuning";
 import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { FLEET_LEVELS } from "@/lib/arcade/wavefrontFleetTuning";
 import { checkOverride } from "@/lib/checkOverride";
@@ -776,8 +776,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   breaker: retroGameLevels(BREAKER17_LEVELS),
   // hoverRev 17 (31 Dec 2026): the pace and the length, the gates, the tunnels and what stands in them, from the race's own table.
   hover: retroGameLevels(HOVER_SKIM_LEVELS),
-  // pinRev 11 (22 Dec 2026): the calls' levels (pinballCallTuning.ts).
-  pinball: retroGameLevels(PIN_CALL_LEVELS),
+  // pinRev 14 (2 Jan 2027): its own levels (pinballCallTuning.ts).
+  pinball: retroGameLevels(PIN_BUILD_LEVELS),
   // wavRev 19 (22 Dec 2026): the linked leaders' levels (wavefrontFleetTuning.ts).
   wavefront: retroGameLevels(FLEET_LEVELS),
   // crossRev 18 (22 Dec 2026): the cargo run's levels (crossCargoTuning.ts).

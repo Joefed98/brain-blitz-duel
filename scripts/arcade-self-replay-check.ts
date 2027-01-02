@@ -373,7 +373,7 @@ import { breakerLevelDealSeed } from "@/lib/duel/breakerLevelDeals.server"; // C
 import { PIN_REV_LADDER } from "@/lib/arcade/pinball"; // Changed with Joe's approval, 27 Nov 2026
 import { pinball11For, pinball9For, pinball10For } from "@/lib/arcade/pinball4"; // Changed with Joe's approval, 27 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): pinball10For
 import { pinball12For } from "@/lib/arcade/pinball4";
-import { pinball13For } from "@/lib/arcade/pinball4";
+import { pinball13For, pinball14For } from "@/lib/arcade/pinball4";
 import { pinballLevelDealSeed } from "@/lib/duel/pinballLevelDeals.server"; // Changed with Joe's approval, 27 Nov 2026
 import { SKYLINE_V12_DEAL } from "@/lib/duel/skylineDealV12.server"; // Changed with Joe's approval, 27 Nov 2026
 import { FLIP_LADDER_DEALS } from "@/lib/duel/flipLadderDeals.server"; // Changed with Joe's approval, 27 Nov 2026
@@ -2011,6 +2011,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `curling/aim-${level}`, game: curlingGameFor(10, level), checkpoint: curlingCheckpoint, mode: "events" as const, rate: 40, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, 10, level), seedFor: (n: number) => CURLING9_DEAL[level][n % CURLING9_DEAL[level].length]! })),
   // Rally rallyRev 18.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `rally/build-${lv}`, game: rallyGameFor(18, lv), checkpoint: rallyCheckpoint, mode: "events" as const, rate: 120, encode: encodeRallyRun, replay: (seed: number, raw: string) => replayRallyRun(seed, raw, 18, lv) })),
+  // Pinball pinRev 14.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `pinball/build-${lv}`, game: pinball14For(lv), checkpoint: pin4Checkpoint, mode: "events" as const, rate: 120, encode: encodePinballRun, replay: (seed: number, raw: string) => replayPinballRun(seed, raw, 14, lv) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

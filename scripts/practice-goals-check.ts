@@ -293,11 +293,11 @@ function arcadeExtra(type: string, points: Record<string, number>): Record<strin
 const finishExtra = (speed: number, bonus: number) => ({ ...standardFinish({ speed, bonus, measure: "par" }), extra: { parts: standardFinish({ speed, bonus, measure: "par" }).parts, standard: 1 } });
 
 wipe();
-// Pinball: J-O-U-L-Z (25) in one run.
+// Pinball: J-O-U-L-Z (20 since pinRev 14, 2 Jan 2027; was 25) in one run.
 const joulz = PRACTICE_CHALLENGES.find((c) => c.id === "pinball.joulz")!;
 recordPracticeGoals("pinball", 90, arcadeExtra("pinball", { core: 80, joulz: 8 }), 90);
 let st = challengeState(joulz);
-check(st.value === 8 && st.status === "progress" && Math.abs(st.progress - 8 / 25) < 1e-9, `J-O-U-L-Z 8 of 25 in progress (got ${st.value}, ${st.status})`);
+check(st.value === 8 && st.status === "progress" && Math.abs(st.progress - 8 / 20) < 1e-9, `J-O-U-L-Z 8 of 20 in progress (got ${st.value}, ${st.status})`);
 recordPracticeGoals("pinball", 60, arcadeExtra("pinball", { core: 50, joulz: 4 }), 90);
 check(challengeState(joulz).value === 8, "a weaker run never lowers a part's best");
 const done1 = recordPracticeGoals("pinball", 150, arcadeExtra("pinball", { core: 120, joulz: 25 }), 150);

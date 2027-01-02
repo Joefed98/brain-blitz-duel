@@ -43,7 +43,7 @@ import { BUB_REV_ROOTS } from "@/lib/arcade/bubble";
 import { MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
 import { TEN_DROP_STREAM_REV } from "@/lib/arcade/tenDrop";
 import { pinIsExpanded } from "@/lib/arcade/pinball";
-import { PIN_REV_PLUNGER } from "@/lib/arcade/pinball";
+import { PIN_REV_BUILD, PIN_REV_PLUNGER } from "@/lib/arcade/pinball";
 import { ASCEND_LAYOUT_REV, TAP_REV_FLASH_GALLERY } from "./speedRedesign";
 import { ASCEND_REV_ROWS } from "./ascendRows";
 import { chainDemoCompatible } from "./chain";
@@ -582,8 +582,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // pinRev 10 (Overcharge, stage 12 O2) plays pinRev 9 with one seeded window of double table points: a demo on it plays too.
   // pinRev 11 (the calls) has its own goals and scoring, so only a demo recorded on it plays.
   // pinRev 12 (the taller table) moves everything the ball meets, so again only a demo recorded on it plays;
-  // pinRev 13 launches it with a plunger, so only a demo that pulls one does.
-  if (data.type === "pinball" && demo?.puzzle.type === "pinball" && demo.puzzle.pinRev !== PIN_REV_PLUNGER) return null;
+  // pinRev 13 launches it with a plunger, so only a demo that pulls one does; pinRev 14 is played the same way.
+  if (data.type === "pinball" && demo?.puzzle.type === "pinball" && demo.puzzle.pinRev !== PIN_REV_PLUNGER && demo.puzzle.pinRev !== PIN_REV_BUILD) return null;
   // World expansion E5 (25 Oct 2026, docs/expansions/e5.md): Swish binRev 7 and Slice sliceRev 9
   // play in larger worlds with new features; an older demo would show the old world (and its touches would land
   // elsewhere), so each shows its still until a demo is recorded on its new revision.

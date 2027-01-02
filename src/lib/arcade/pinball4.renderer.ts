@@ -2,8 +2,8 @@ import { cutSince } from "./demoFeed";
 import * as G from "./galleryTable.renderer";
 import {light,unlight,portrait,pool as halo} from "./gallery.renderer";
 import { chips, finishProgress, bank } from "./retroRound.renderer";
-import { pinCallDone, pinCallLetters, pinCallPoints } from "./pinballCalls";
-import { PIN_CALL_MAX } from "./pinballCallTuning";
+import { pinCallDone, pinCallLetters, pinCallMaxOf, pinCallPoints } from "./pinballCalls";
+import type { PIN_CALL_MAX } from "./pinballCallTuning";
 import { noteHud } from "./hudPlacement";
 import { P12_INSERTS } from "./pinballTallTuning";
 import { drawSignedPinball, type SignedCabinet } from "./pinballSigned.renderer";
@@ -127,8 +127,10 @@ import {
   pinball11For,
   PIN_REV_TALL,
   PIN_REV_PLUNGER,
+  PIN_REV_BUILD,
   pinball12For,
   pinball13For,
+  pinball14For,
   p4Multiball,
   pinBallsOf,
   pinball7Game,
@@ -909,7 +911,8 @@ interface Goal { label: string; value: string; key: keyof typeof PIN_CALL_MAX; d
 function goals(s: Pin4State): Goal[] {
   const c = s.call!;
   const p = pinCallPoints(s);
-  const goal = (label: string, value: string, key: keyof typeof PIN_CALL_MAX): Goal => ({ label, value, key, done: p[key] >= PIN_CALL_MAX[key] });
+  const max = pinCallMaxOf(s);
+  const goal = (label: string, value: string, key: keyof typeof PIN_CALL_MAX): Goal => ({ label, value, key, done: p[key] >= max[key] });
   const letters = [..."JOULZ"].map((ch, i) => (s.laneSets || s.joulz & (1 << i) ? ch : "·")).join("");
   let drops = 0;
   for (let i = 0; i < 4; i++) drops += (c.drops >> i) & 1;
@@ -921,7 +924,7 @@ function goals(s: Pin4State): Goal[] {
     goal("CALL", `${Math.min(3, c.called)}/3`, "called"),
     goal("SKILL", `${Math.min(3, s.skills)}/3`, "skills"),
     goal("MULTI", s.multiballs ? "1" : "0", "multiball"),
-    goal("JACK", `${Math.min(3, s.jackpots)}/3`, "jackpots"),
+    goal("JACK", c.build ? (s.jackpots ? "1" : "0") : `${Math.min(3, s.jackpots)}/3`, "jackpots"),
   ];
 }
 
@@ -949,7 +952,7 @@ function drawInserts(c: Ctx, s: Pin4State, y: (v: number) => number, front: (v: 
     const cx = x + (i % 4) * pitch;
     const cy = y(rows[i >> 2]!);
     const gold = g.done || front(rows[i >> 2]!);
-    const full = Math.min(1, p[g.key] / PIN_CALL_MAX[g.key]);
+    const full = Math.min(1, p[g.key] / pinCallMaxOf(s)[g.key]);
     const box = () => {
       c.beginPath();
       if (typeof c.roundRect === "function") c.roundRect(cx - w / 2, cy - h / 2, w, h, 8);
@@ -1239,11 +1242,11 @@ const pinball9ArtGames = new Map<string, ArcadeGame<Pin4State, ArcadeInputEvent 
 export function pinballArtGameForAny(rev?: number | null, level?: Level | null): ArcadeGame<PinState, ArcadeInputEvent | null> {
   // pinRev 12 (the taller table, 22 Dec 2026): pinRev 11's cabinet drawn on P12_TABLE, the objectives set into it.
   // pinRev 13 (the plunger, 23 Dec 2026) is the same table with a plunger to pull.
-  if (rev === PIN_REV_TALL || rev === PIN_REV_PLUNGER) {
-    const key = `${rev === PIN_REV_PLUNGER ? "plunger" : "tall"}:${level ?? "normal"}`;
+  if (rev === PIN_REV_TALL || rev === PIN_REV_PLUNGER || rev === PIN_REV_BUILD) {
+    const key = `${rev === PIN_REV_BUILD ? "build" : rev === PIN_REV_PLUNGER ? "plunger" : "tall"}:${level ?? "normal"}`;
     let game = pinball9ArtGames.get(key);
     if (!game) {
-      game = { ...(rev === PIN_REV_PLUNGER ? pinball13For(level) : pinball12For(level)), draw: (ctx, state, size) => draw(ctx, state, size) };
+      game = { ...(rev === PIN_REV_BUILD ? pinball14For(level) : rev === PIN_REV_PLUNGER ? pinball13For(level) : pinball12For(level)), draw: (ctx, state, size) => draw(ctx, state, size) };
       pinball9ArtGames.set(key, game);
     }
     return game as unknown as ArcadeGame<PinState, ArcadeInputEvent | null>;
@@ -1300,7 +1303,7 @@ export function drawPinballAny(ctx: Ctx, state: PinState, size: CanvasSize): voi
 
 /** The world size a stored pinRev draws in. */
 export function pinballWorldHFor(rev?: number | null): number {
-  return rev === PIN_REV_TALL || rev === PIN_REV_PLUNGER ? P12_TABLE.h : pinIsExpanded(rev) ? P4_WORLD_H : 700;
+  return rev === PIN_REV_TALL || rev === PIN_REV_PLUNGER || rev === PIN_REV_BUILD ? P12_TABLE.h : pinIsExpanded(rev) ? P4_WORLD_H : 700;
 }
 
 /**
