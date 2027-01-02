@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState, type ComponentType } from "react";
 
 import { PuzzleFrameHost } from "@/components/frame/PuzzleFrame";
 import { ThumbRowContext, ThumbRowHost } from "@/components/frame/ThumbRow";
-import { GoalLine, useBoardTray } from "@/components/duel/GameFrame";
+import { BOARD_FILL, GoalLine, useBoardTray } from "@/components/duel/GameFrame";
 import { ArrowModeOverride } from "@/components/puzzles/GridDrag";
 import { GameColumnLayout } from "@/components/puzzles/gameColumn";
 import { usePuzzleSurfaces } from "@/components/puzzles/usePuzzleSurfaces";
@@ -44,9 +44,18 @@ export const MirrorBoard = memo(function MirrorBoard({ puzzle, boardKey, startMs
   usePuzzleSurfaces(screen, puzzle.type, !!Stage);
   const thumbRow = hasThumbRow(puzzle.type);
   return (
-    <div ref={screen} className="game-screen lk-board" {...(name ? { role: "img", "aria-label": `${name}’s board` } : {})}>
-      <div inert={!play} data-shell-column="game" data-game-column="" className="lk-board-in">
-        <div data-round-layout data-frame="puzzle" className="lk-board-in">
+    <div ref={screen} className="game-screen wm-board"
+      data-category={definition?.theme?.accent}
+      data-puzzle-surface={puzzle.type}
+      data-puzzle-screen=""
+      data-puzzle-play=""
+      data-board-fill={BOARD_FILL.has(puzzle.type) ? "" : undefined}
+      {...(name ? { role: "img", "aria-label": `${name}’s board` } : {})}>
+      <div aria-hidden="true" className="screen-background">
+        <div className="screen-drift" />
+      </div>
+      <div inert={!play} data-shell-column="game" data-game-column="" className="wm-board-in">
+        <div data-round-layout data-frame="puzzle" className="wm-board-in">
           <GoalLine type={puzzle.type}>
             <div ref={region} data-game-region className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
               <div ref={tray} data-game-tray aria-hidden="true" className="game-tray" />

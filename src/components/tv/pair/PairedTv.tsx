@@ -5,7 +5,6 @@
 import { useEffect, useState } from "react";
 
 import { partyGames } from "@/lib/party/games";
-import type { PuzzleType } from "@/lib/duel/types";
 import type { TvPair } from "@/lib/tv/pair/useTvPair";
 import type { TvCards, TvView } from "@/lib/tv/tv";
 
@@ -47,5 +46,5 @@ export function usePairPage(pair: TvPair, view: TvView | null, failing: boolean,
 export function PairedTv({ page, pair, view, cards, soundOn, onSoundOn, onType }: { page: Exclude<PairPage, null>; pair: TvPair; view: TvView | null; cards: TvCards; soundOn: boolean; onSoundOn: () => void; onType: () => void }) {
   if (page === "waiting" || !view || !pair.room) return <TvWaiting code={pair.code} onType={onType} />;
   if (page === "welcome") return <TvConnected view={view} cards={cards} host={pair.room.host} soundOn={soundOn} onSoundOn={onSoundOn} />;
-  return <TvLost host={pair.room.host} code={pair.code} kind={pair.room.kind} onTv={!!view.game && partyGames().includes(view.game.type as PuzzleType)} round={view.round} />;
+  return <TvLost host={pair.room.host} code={pair.code} kind={pair.room.kind} onTv={!!view.game && partyGames().includes(view.game.type)} round={view.round} />;
 }

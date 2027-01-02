@@ -105,8 +105,7 @@ import { dbError, isMissingRelation, isUuid, orThrow } from "./dbError";
 import { DEAL_CLAIM_MS, DEALING_MESSAGE, dealClaimFresh } from "./dealClaim";
 import { checkOverride } from "@/lib/checkOverride";
 import { partyRoomsOn } from "@/lib/live/lastRound";
-import { dealRoomByKind } from "@/lib/party/deal";
-import { ROOM_KINDS, type RoomKind } from "@/lib/party/kind";
+import { drawnFrom, ROOM_KINDS, type RoomKind } from "@/lib/party/kind";
 import { bool, compact, listOf, maybe, numIn, oneOf, optional, record, sizedRecord, text, uuid, whole } from "@/lib/validate";
 import { adminDb, asJson, UNIQUE_VIOLATION, type Db } from "@/lib/data/db.server";
 import { playedMs, recordEvents } from "@/lib/data/events.server";
@@ -712,12 +711,11 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
           slots: players.map((p) => p.player_slot),
           recent,
         });
-    // A Party or Mixed room, where its host is let in (src/lib/party/deal.ts); nobody else's room reads this.
-    const byKind =
-      !formatStart && !stored.legacy && stored.settings.party && (await kindsOpenFor(client, room.host_user_id))
-        ? dealRoomByKind(stored.settings, { seed: roomSeed, recent })
-        : undefined;
-    const dealt = formatStart ? formatStart.build : (byKind ?? (stored.legacy ? undefined : dealRoomRounds(stored.settings, { seed: roomSeed, recent }).types));
+    const dealt = formatStart
+      ? formatStart.build
+      : stored.legacy
+        ? undefined
+        : dealRoomRounds(drawnFrom(stored.settings), { seed: roomSeed, recent }).types;
     ({ roundOrder, puzzles } = buildRoomPuzzles({
       seed: roomSeed,
       recent,

@@ -1,5 +1,6 @@
 /** What a friend looking on is told of the room (src/lib/live/look): only what its own players' screens say anyway. */
 import type { PuzzleData } from "@/lib/duel/types";
+import type { RoomCards } from "@/lib/identity/roomCards";
 import type { GameLook } from "@/lib/arcade/skins/look";
 import type { LookAnswer } from "./feed";
 
@@ -28,6 +29,8 @@ export interface LookRoom {
   players: LookPlayer[];
   /** The players' own looks for this game, by seat. */
   looks: Record<string, GameLook>;
+  /** The players' cards, by seat number: only when asked for (`cards`). */
+  cards?: RoomCards;
 }
 
 export type LookRoomAnswer = { ok: true; room: LookRoom } | { ok: false; reason: LookAnswer };

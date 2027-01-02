@@ -23,6 +23,7 @@ export class LookSeat {
   /** Goes up with each change to a puzzle's board. */
   rev = 0;
   private boardRev = -1;
+  private steppedAt = -Infinity;
 
   constructor(
     readonly seat: number,
@@ -60,12 +61,13 @@ export class LookSeat {
   /** Brings an arcade game's picture up to now. Whether it leapt (a new look starts from the beginning). */
   step(nowMs: number): boolean {
     if (!this.sim || !this.heard) return false;
+    this.steppedAt = nowMs;
     return this.sim.advanceTo(this.clock.at(nowMs)) > 30;
   }
 
-  /** The number on the tab: what the picture shows, so the two never disagree. */
-  get score(): number | null {
+  /** The number on the tab: for the player on the screen what the picture shows, so the two never disagree; else what their phone last said. */
+  score(nowMs: number): number | null {
     if (!this.arcade) return null;
-    return this.sim && this.heard ? Math.max(0, Math.round(this.sim.score())) : this.said;
+    return this.sim && nowMs - this.steppedAt < 500 ? Math.max(0, Math.round(this.sim.score())) : this.said;
   }
 }

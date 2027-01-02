@@ -425,7 +425,7 @@
   --jz-pad-dim: #26324E;
   /* Watching a match (signed on PR 959, design D; src/components/live/look/watch.css): a game's screen, the same in either theme. */
   --jz-z-look: 60;
-  --jz-look-a: var(--jz-cyan);
+  --jz-look-a: #76F4F4;
   --jz-look-b: #D45389;
   --jz-look-live: #FF6B86;
   --jz-look-bar: #141E40;

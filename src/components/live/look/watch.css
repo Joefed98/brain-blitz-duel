@@ -1,5 +1,5 @@
 /* Watching a match (WatchView.tsx), to the signed design D's own sizes. A game's screen: dark in both themes. */
-.lk {
+.wm-page {
   position: fixed;
   inset: 0;
   z-index: var(--jz-z-look);
@@ -15,12 +15,12 @@
   user-select: none;
   touch-action: pan-y;
 }
-.lk strong,
-.lk-chip b,
-.lk-line {
+.wm-page strong,
+.wm-chip b,
+.wm-line {
   font-variant-numeric: tabular-nums;
 }
-.lk-back {
+.wm-back {
   display: grid;
   place-items: center;
   width: 32px;
@@ -29,13 +29,13 @@
   position: relative;
 }
 /* Its touch area, 44 px wide, over the page's own edge and the gap beside it. */
-.lk-back::after {
+.wm-back::after {
   content: "";
   position: absolute;
   inset: -4px -8px -4px -8px;
 }
 /* Two players. */
-.lk-tabs {
+.wm-tabs {
   flex: none;
   display: grid;
   grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr);
@@ -44,8 +44,8 @@
   padding: 7px 8px 0 0;
   background: var(--jz-look-bar);
 }
-.lk-tab {
-  --lk-c: var(--jz-look-a);
+.wm-tab {
+  --wm-c: var(--jz-look-a);
   display: grid;
   align-content: center;
   min-width: 0;
@@ -54,45 +54,45 @@
   text-align: left;
   color: inherit;
   background: linear-gradient(180deg, var(--jz-look-tab-1), var(--jz-look-tab-2));
-  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--lk-c) 45%, var(--jz-look-tab-1));
+  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--wm-c) 45%, var(--jz-look-tab-1));
 }
-.lk-tab[data-side="b"] {
-  --lk-c: var(--jz-look-b);
+.wm-tab[data-side="b"] {
+  --wm-c: var(--jz-look-b);
 }
-.lk-tab[aria-pressed="true"] {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--lk-c) 46%, var(--jz-look-lit)), color-mix(in srgb, var(--lk-c) 24%, var(--jz-look-lit)));
-  box-shadow: inset 0 -3px 0 var(--lk-c);
+.wm-tab[aria-pressed="true"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--wm-c) 46%, var(--jz-look-lit)), color-mix(in srgb, var(--wm-c) 24%, var(--jz-look-lit)));
+  box-shadow: inset 0 -3px 0 var(--wm-c);
 }
-.lk-tab .lk-name {
+.wm-tab .wm-name {
   font-size: 16px;
   line-height: 21px;
   font-weight: var(--jz-weight-bold);
 }
-.lk-tab-row {
+.wm-tab-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
 }
-.lk-tab-row strong {
+.wm-tab-row strong {
   font-size: 30px;
   line-height: 35px;
   font-weight: var(--jz-weight-black);
   font-stretch: 114%;
 }
-.lk-tab-row strong[data-word] {
+.wm-tab-row strong[data-word] {
   font-size: 18px;
   font-stretch: 100%;
 }
-.lk-tab-row > span {
+.wm-tab-row > span {
   font-size: 14px;
   font-weight: var(--jz-weight-medium);
   color: var(--jz-look-soft);
 }
-.lk-tab[aria-pressed="true"] .lk-tab-row > span {
+.wm-tab[aria-pressed="true"] .wm-tab-row > span {
   color: inherit;
 }
-.lk-line {
+.wm-line {
   flex: none;
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr) 52px;
@@ -102,124 +102,137 @@
   font-size: 14px;
   font-weight: var(--jz-weight-bold);
 }
-.lk-line > b {
+.wm-line > b {
   font-weight: var(--jz-weight-bold);
   color: var(--jz-look-live);
 }
-.lk-line > .lk-game {
+.wm-line > .wm-game {
+  font-weight: var(--jz-weight-medium);
   text-align: center;
 }
-.lk-line > :last-child {
+.wm-line > :last-child {
   text-align: right;
 }
-.lk-tug {
+.wm-tug {
   flex: none;
   position: relative;
   height: 3px;
   background: var(--jz-look-b);
   overflow: hidden;
 }
-.lk-tug i {
+.wm-tug i {
   position: absolute;
   inset: 0;
   background: var(--jz-look-a);
-  transform: translateX(calc(var(--lk-at) - 100%));
+  transform: translateX(calc(var(--wm-at) - 100%));
   transition: transform 400ms var(--jz-ease-out);
 }
 /* A fuller room. */
-.lk-head {
+.wm-head {
   flex: none;
   position: relative;
   display: grid;
   align-content: center;
   height: 52px;
   padding: 0 14px 0 40px;
-  background: linear-gradient(100deg, color-mix(in srgb, var(--lk-c) 46%, var(--jz-look-lit)), var(--jz-look-tab-2) 80%);
-  box-shadow: inset 0 -3px 0 var(--lk-c);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--wm-c) 46%, var(--jz-look-lit)), var(--jz-look-tab-2) 80%);
+  box-shadow: inset 0 -3px 0 var(--wm-c);
 }
-.lk-head .lk-back {
+.wm-head .wm-back {
   position: absolute;
   left: 2px;
   top: 3px;
   width: 36px;
   height: 44px;
 }
-.lk-head > div {
+.wm-head > div {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   min-width: 0;
 }
-.lk-head .lk-name {
+.wm-head .wm-name {
   flex: 1;
   font-size: 18px;
   line-height: 24px;
   font-weight: var(--jz-weight-bold);
 }
-.lk-head strong {
+.wm-head strong {
   font-size: 26px;
   line-height: 26px;
   font-weight: var(--jz-weight-black);
   font-stretch: 114%;
 }
-.lk-head > div > span:not(.lk-name),
-.lk-head small {
+.wm-head > div > span:not(.wm-name),
+.wm-head small {
   font-size: 13px;
   line-height: 17px;
   font-weight: var(--jz-weight-medium);
 }
-.lk-head small {
+.wm-head small {
   flex: 1;
   text-align: right;
 }
 /* The picture. */
-.lk-stage {
+.wm-stage {
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
   background: var(--jz-look-foot);
 }
-.lk-pane {
+.wm-pane {
   position: absolute;
   inset: 0;
 }
-.lk-pane[data-slide] {
-  animation: lk-slide 340ms var(--jz-ease-out) both;
+.wm-pane[data-slide] {
+  animation: wm-slide 340ms var(--jz-ease-out) both;
 }
-.lk-pane[data-slide="on-right"] {
-  --lk-from: 100%;
+.wm-pane[data-slide="on-right"] {
+  --wm-from: 100%;
 }
-.lk-pane[data-slide="on-left"] {
-  --lk-from: -100%;
+.wm-pane[data-slide="on-left"] {
+  --wm-from: -100%;
 }
-.lk-pane[data-slide="off-left"] {
-  --lk-to: -100%;
+.wm-pane[data-slide="off-left"] {
+  --wm-to: -100%;
 }
-.lk-pane[data-slide="off-right"] {
-  --lk-to: 100%;
+.wm-pane[data-slide="off-right"] {
+  --wm-to: 100%;
 }
-@keyframes lk-slide {
+@keyframes wm-slide {
   from {
-    transform: translateX(var(--lk-from, 0%));
+    transform: translateX(var(--wm-from, 0%));
   }
   to {
-    transform: translateX(var(--lk-to, 0%));
+    transform: translateX(var(--wm-to, 0%));
   }
 }
-.lk-canvas {
+.wm-canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
-.lk-board {
+.wm-board {
   position: absolute;
   inset: 0;
   display: flex;
   background: var(--jz-bg);
 }
-.lk-board-in {
+/* The play screen's own background, its dark strip for a phone's notch out of sight above the picture. */
+.wm-board .screen-background {
+  position: absolute;
+  top: -80px;
+}
+/* Theirs to press, so not shown, as signed; their room stays. */
+.wm-board[role="img"] button:is([aria-label^="Undo"], [aria-label^="Reset"], [aria-label^="Restart"]) {
+  visibility: hidden;
+}
+.wm-board > .wm-board-in {
+  padding: 8px 4px 16px;
+}
+.wm-board-in {
   position: relative;
   display: flex;
   flex: 1;
@@ -228,7 +241,7 @@
   min-height: 0;
   overflow: hidden;
 }
-.lk-say {
+.wm-say {
   position: absolute;
   inset: 42% 16px auto;
   margin: 0;
@@ -237,12 +250,12 @@
   line-height: 24px;
   font-weight: var(--jz-weight-bold);
 }
-.lk-over {
+.wm-over {
   position: absolute;
   inset: 0;
   background: var(--jz-look-veil);
 }
-.lk-dots {
+.wm-dots {
   flex: none;
   display: flex;
   justify-content: center;
@@ -251,21 +264,21 @@
   height: 16px;
   background: var(--jz-look-foot);
 }
-.lk-dots i {
+.wm-dots i {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--jz-look-dot);
 }
-.lk-dots i[data-on] {
+.wm-dots i[data-on] {
   width: 20px;
   border-radius: 4px;
   background: var(--jz-look-ink);
 }
-.lk-chips {
+.wm-chips {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(var(--lk-n), minmax(0, 60px));
+  grid-template-columns: repeat(var(--wm-n), minmax(0, 60px));
   justify-content: center;
   gap: 4px;
   height: 76px;
@@ -274,10 +287,10 @@
   padding-bottom: 6px;
   height: 64px;
 }
-.lk-chips[data-rows] {
+.wm-chips[data-rows] {
   height: 132px;
 }
-.lk-chip {
+.wm-chip {
   position: relative;
   display: grid;
   justify-items: center;
@@ -286,90 +299,90 @@
   min-width: 0;
   border-radius: 11px;
   color: inherit;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--lk-c) 30%, var(--jz-look-chip-1)), var(--jz-look-chip-2));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--wm-c) 30%, var(--jz-look-chip-1)), var(--jz-look-chip-2));
 }
-.lk-chip[aria-pressed="true"] {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--lk-c) 74%, var(--jz-look-deep)), color-mix(in srgb, var(--lk-c) 40%, var(--jz-look-chip-2)));
+.wm-chip[aria-pressed="true"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--wm-c) 74%, var(--jz-look-deep)), color-mix(in srgb, var(--wm-c) 40%, var(--jz-look-chip-2)));
   box-shadow: 0 0 0 2px var(--jz-look-ink);
 }
-.lk-chip i {
+.wm-chip i {
   min-height: 12px;
   font-style: normal;
   font-size: 12px;
   line-height: 12px;
   font-weight: var(--jz-weight-bold);
 }
-.lk-chip b {
+.wm-chip b {
   font-size: 14px;
   line-height: 15px;
   font-weight: var(--jz-weight-bold);
 }
-.lk-chip b[data-word] {
+.wm-chip b[data-word] {
   font-size: 11px;
 }
 @media (max-height: 700px) {
-  .lk-tabs {
+  .wm-tabs {
     height: 62px;
     padding-top: 4px;
   }
-  .lk-tabs .lk-back {
+  .wm-tabs .wm-back {
     height: 54px;
   }
-  .lk-tab .lk-name {
+  .wm-tab .wm-name {
     font-size: 15px;
     line-height: 19px;
   }
-  .lk-tab-row strong {
+  .wm-tab-row strong {
     font-size: 25px;
     line-height: 28px;
   }
-  .lk-tab-row > span {
+  .wm-tab-row > span {
     font-size: 13px;
   }
-  .lk-line {
+  .wm-line {
     height: 21px;
     font-size: 13px;
   }
-  .lk-head {
+  .wm-head {
     height: 46px;
   }
-  .lk-head .lk-back {
+  .wm-head .wm-back {
     top: 0;
   }
-  .lk-head .lk-name {
+  .wm-head .wm-name {
     line-height: 21px;
   }
-  .lk-head strong {
+  .wm-head strong {
     line-height: 22px;
   }
-  .lk-chips {
+  .wm-chips {
     height: 48px;
     padding: 4px 8px 6px;
   }
-  .lk-chips[data-rows] {
+  .wm-chips[data-rows] {
     height: 100px;
   }
-  .lk-chip i {
+  .wm-chip i {
     display: none;
   }
-  .lk-chip .player-disc {
+  .wm-chip .player-disc {
     zoom: 0.84;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lk-pane[data-slide] {
+  .wm-pane[data-slide] {
     animation-duration: 1ms;
   }
-  .lk-tug i {
+  .wm-tug i {
     transition: none;
   }
 }
 /* A wide screen: the picture keeps a phone's shape in the middle of it. */
 @media (min-width: 700px) {
-  .lk {
+  .wm-page {
     align-items: center;
   }
-  .lk > * {
+  .wm-page > * {
     width: min(100%, 560px);
   }
 }

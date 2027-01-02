@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { FitText } from "@/components/app/FitText";
+import { RoomCardsHost, usePublishRoomCards } from "@/components/duel/RoomPlayer";
 import { Icon } from "@/design/components";
 import { puzzleName } from "@/lib/duel/catalogue";
 import { PLAYER_COLOURS, resolvePlayerLooks } from "@/lib/duel/playerLook";
 import { ensureSession } from "@/lib/duel/session";
+import { NO_ROOM_CARDS, type RoomCards } from "@/lib/identity/roomCards";
 import { watchedAs } from "@/lib/live/look/boards";
 import { noteFor, seatsToLookAt } from "@/lib/live/look/page";
 import { useLook } from "@/lib/live/look/useLook";
@@ -15,27 +17,44 @@ import { WatchView } from "./WatchView";
 /** How often a friend's page asks how the room stands; the pictures come on their own line. */
 const ASK_MS = 2_500;
 
-const ask = async (code: string): Promise<LookRoomAnswer> => {
+const ask = async (code: string, cards: boolean): Promise<LookRoomAnswer> => {
   const { lookRoomFn } = await import("@/lib/live/look/look.functions");
   await ensureSession();
-  return lookRoomFn({ data: { code } });
+  return lookRoomFn({ data: { code, cards } });
 };
 
 /** A friend's page on a room somebody they know is playing in (/friends?watch=CODE). Between games, and in a game kept hidden, it waits. */
-export function FriendWatch({ code, who, onBack }: { code: string; who: string | null; onBack: () => void }) {
+export function FriendWatch(props: { code: string; who: string | null; onBack: () => void }) {
+  return (
+    <RoomCardsHost>
+      <Watched {...props} />
+    </RoomCardsHost>
+  );
+}
+
+function Watched({ code, who, onBack }: { code: string; who: string | null; onBack: () => void }) {
   const [room, setRoom] = useState<LookRoom | null>(null);
   const [no, setNo] = useState<string | null>(null);
   const [misses, setMisses] = useState(0);
+  const [cards, setCards] = useState<RoomCards>(NO_ROOM_CARDS.cards);
   useEffect(() => {
     let gone = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    /** The round the cards were last read for: once a round, not with every ask. */
+    let carded = -1;
+    let round = 0;
     const look = async () => {
       try {
-        const answer = await ask(code);
+        const answer = await ask(code, carded !== round);
         if (gone) return;
         setMisses(0);
         if (answer.ok) {
           setRoom(answer.room);
+          round = answer.room.round;
+          if (answer.room.cards) {
+            carded = round;
+            setCards(answer.room.cards);
+          }
           setNo(null);
           if (answer.room.status === "finished") return;
         } else if (answer.reason !== "busy") {
@@ -54,6 +73,9 @@ export function FriendWatch({ code, who, onBack }: { code: string; who: string |
       clearTimeout(timer);
     };
   }, [code]);
+
+  const answer = useMemo(() => ({ cards, hiddenOutside: [] }), [cards]);
+  usePublishRoomCards(answer, (room?.players ?? []).map((p) => ({ id: String(p.slot), player_slot: p.slot })));
 
   const puzzle = room?.play?.puzzle;
   const shown = watchedAs(puzzle) !== null;
@@ -78,13 +100,13 @@ export function FriendWatch({ code, who, onBack }: { code: string; who: string |
                   ? "Everyone’s finished. The next game is close"
                   : "Between games";
   return (
-    <div className="lk" data-look-between="" role="region" aria-label="Watching a match">
-      <header className="lk-head" style={{ ["--lk-c" as string]: PLAYER_COLOURS[6]!.hex }}>
-        <button type="button" className="lk-back" aria-label="Stop watching" data-look-back="" onClick={onBack}>
+    <div className="wm-page" data-look-between="" role="region" aria-label="Watching a match">
+      <header className="wm-head" style={{ ["--wm-c" as string]: PLAYER_COLOURS[6]!.hex }}>
+        <button type="button" className="wm-back" aria-label="Stop watching" data-look-back="" onClick={onBack}>
           <Icon name="back" size={22} />
         </button>
         <div>
-          <FitText className="lk-name">{room ? `${room.host}’s room` : "Watching"}</FitText>
+          <FitText className="wm-name">{room ? `${room.host}’s room` : "Watching"}</FitText>
         </div>
         {room?.status === "playing" ? (
           <div>
@@ -92,8 +114,8 @@ export function FriendWatch({ code, who, onBack }: { code: string; who: string |
           </div>
         ) : null}
       </header>
-      <div className="lk-stage">
-        <p className="lk-say" role="status">
+      <div className="wm-stage">
+        <p className="wm-say" role="status">
           {say}
         </p>
       </div>

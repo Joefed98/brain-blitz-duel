@@ -30,15 +30,15 @@ export const lookOnFn = createServerFn({ method: "POST" })
     return look.askToLook(client, context.userId, data.roomId, data.seats, data.fresh);
   });
 
-/** A friend's page: the room as it is now. */
+/** A friend's page: the room as it is now, with its players' cards when it has none yet. */
 export const lookRoomFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { code: string }) => ({ code: text(record(input)["code"], 8, "code").toUpperCase() }))
+  .inputValidator((input: { code: string; cards?: boolean }) => ({ code: text(record(input)["code"], 8, "code").toUpperCase(), cards: record(input)["cards"] === true }))
   .handler(async ({ data, context }): Promise<LookRoomAnswer> => {
     if (!featureBuilt("watch") || !CODE.test(data.code)) return { ok: false, reason: "off" };
     const { client, limits, look } = await doors();
     if (!(await limits.withinRateLimit(client, context.userId, limits.LOOK_ASK_LIMIT))) return { ok: false, reason: "busy" };
-    return look.lookRoom(client, context.userId, data.code);
+    return look.lookRoom(client, context.userId, data.code, data.cards);
   });
 
 /** Which of the rooms friends are playing in may be watched. */

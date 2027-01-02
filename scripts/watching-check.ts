@@ -319,7 +319,7 @@ await withRoomHarness(t, "watching-check", [JOE, BO, CY, PAL, FOE, STRANGER, ELS
   const { q, call, token, duel } = h;
   const fns = await import("../src/lib/live/look/look.functions");
   const look = async (by: string, roomId: string, seats: number[], fresh = true) => (await call(fns.lookOnFn, { roomId, seats, fresh }, token(by))) as LookAnswer;
-  const page = async (by: string, code: string) => (await call(fns.lookRoomFn, { code }, token(by))) as LookRoomAnswer;
+  const page = async (by: string, code: string, cards = false) => (await call(fns.lookRoomFn, { code, cards }, token(by))) as LookRoomAnswer;
   const open = async (by: string, codes: string[]) => (await call(fns.watchableRoomsFn, { codes }, token(by))) as string[];
   const told = () => q(`SELECT coalesce(string_agg(topic || ' ' || (payload ->> 'n') || ' ' || (payload ->> 'fresh'), ',' ORDER BY id), '') FROM realtime.messages WHERE event = 'look'`).replaceAll("room-look-", "");
   const hush = () => q(`DELETE FROM realtime.messages`);
@@ -375,6 +375,17 @@ await withRoomHarness(t, "watching-check", [JOE, BO, CY, PAL, FOE, STRANGER, ELS
     check((await open(PAL, [roomCode, "ZZZZ"])).join() === roomCode && (await open(STRANGER, [roomCode])).length === 0, "a friend's row offers it, a stranger's doesn't");
     const seen = await page(PAL, roomCode);
     check(seen.ok && seen.room.play !== null && seen.room.players.length === 3 && seen.room.round === 1, "a friend of one player sees the round and who is in it");
+    const names = async (by: string) => {
+      const a = await page(by, roomCode, true);
+      return a.ok ? `${a.room.players.map((p) => p.name).join()} ${Object.keys(a.room.cards ?? {}).join()} ${a.room.host}` : a.reason;
+    };
+    const open3 = await names(PAL);
+    check(/ 1,2,3 /.test(open3) && !/Hidden/.test(open3) && seen.ok && seen.room.cards === undefined, `with their cards when asked for (${open3})`);
+    q(`INSERT INTO public.leaderboard_settings (user_id, show_on_boards) VALUES ('${JOE}', false), ('${BO}', false) ON CONFLICT (user_id) DO UPDATE SET show_on_boards = false`);
+    const shut3 = await names(PAL);
+    const who = (slot: number) => q(`SELECT display_name FROM public.duel_players WHERE duel_id = '${roomId}' AND player_slot = ${slot}`);
+    check(shut3 === `Hidden player,${who(2)},${who(3)} 2,3 Hidden player`, `a player who is hidden outside their room (an under-18 by default) is "Hidden player" to somebody looking on, and named to their own friend (${shut3})`);
+    q(`DELETE FROM public.leaderboard_settings WHERE user_id IN ('${JOE}', '${BO}')`);
     if (seen.ok) {
       const text = JSON.stringify(seen);
       check(![JOE, BO, CY, PAL].some((id) => text.includes(id)) && !/"(score|answer|solution|user_id|puzzles_private|puzzles_public)"/.test(text), "never an account's id, a result or a score");

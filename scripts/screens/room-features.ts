@@ -9,6 +9,7 @@ import type { Page } from "playwright";
 
 import { ALL_SIZES, room, type ThemeScreen } from "../theme-screens";
 import { ROOM_CARDS } from "./rooms-lobby";
+import { watchScreens } from "./watch-fixture";
 
 type Room = ReturnType<ReturnType<typeof room>>;
 
@@ -123,6 +124,7 @@ const tv = (name: string, status: unknown, go: ThemeScreen["go"]): ThemeScreen =
 });
 const NONE = { tv: "none", mine: false };
 
+const WATCH_SCREENS = watchScreens(FEATURES_ON);
 export const ROOM_FEATURES_SCREENS: ThemeScreen[] = [
   { name: "room-features: choose", mode: "rooms", globals: FEATURES_ON, go: choose, sizes: ALL_SIZES, waitMs: 900 },
   { name: "room-features: choose, no party game built", mode: "rooms", globals: { ...FEATURES_ON, __DUELZ_PARTY_GAMES__: [] }, go: choose, sizes: ALL_SIZES, waitMs: 900 },
@@ -147,6 +149,7 @@ export const ROOM_FEATURES_SCREENS: ThemeScreen[] = [
     await page.locator("[data-connect-tv='code'] svg path").first().waitFor({ state: "attached", timeout: 5_000 });
   }),
   tv("tv, connected", { tv: "on", mine: true }, connect()),
+  ...WATCH_SCREENS,
 ];
 
 export default (): ThemeScreen[] => ROOM_FEATURES_SCREENS;

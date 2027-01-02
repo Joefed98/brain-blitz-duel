@@ -3,7 +3,7 @@
  * phone; Party, live games on the TV; Mixed, some of each. Read here and nowhere else. A room made without the three pictures has no
  * kind, and its lobby and its deal are exactly what they were.
  */
-import { picksLine, presetOf, withKind, type RoomSettings } from "@/lib/duel/roomSettings";
+import { DEFAULT_SETTINGS, picksLine, presetOf, roundCap, withKind, type RoomSettings } from "@/lib/duel/roomSettings";
 
 export const ROOM_KINDS = ["classic", "party", "mixed"] as const;
 export type RoomKind = (typeof ROOM_KINDS)[number];
@@ -74,3 +74,10 @@ export function kindSettingsLine(settings: RoomSettings, kind: RoomKind): string
   // "Mixed" is a kind of room here, so the preset of that name says what it is.
   return `${presetOf(settings.picks) === "mixed" ? "All categories" : picksLine(settings.picks)}, ${rounds}`;
 }
+
+/**
+ * What a room's ordinary rounds are drawn from. Party rounds are laid over them as the room starts (docs/live/party-games.md), so there
+ * must be one under each: where a Party or Mixed room's picks hold fewer games than it has rounds, every category is drawn from.
+ */
+export const drawnFrom = (settings: RoomSettings): RoomSettings =>
+  settings.party && roundCap(settings.picks, settings.joulz) < settings.rounds ? { ...settings, picks: [...DEFAULT_SETTINGS.picks] } : settings;

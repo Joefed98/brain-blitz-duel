@@ -86,7 +86,7 @@ export function WatchView({
   const rows = players.map((p): LookRow => {
     const watched = feed?.seats.get(p.slot);
     const mine = p.slot === mySlot;
-    const live = watched ? (watched.arcade ? watched.score : watched.far === null ? null : Math.round(watched.far * 100)) : null;
+    const live = watched ? (watched.arcade ? watched.score(Date.now()) : watched.far === null ? null : Math.round(watched.far * 100)) : null;
     return { slot: p.slot, name: p.name, finished: p.finished, me: mine, value: mine ? (unit ? null : myScore) : p.finished ? null : (live ?? scores.get(p.slot) ?? null) };
   });
   const two = players.length === 2;
@@ -137,7 +137,7 @@ export function WatchView({
     const watched = feed?.seats.get(slot);
     const player = players.find((p) => p.slot === slot);
     const name = player?.name ?? "Player";
-    if (!watched?.heard) return <p className="lk-say" data-look-waiting="">Getting {name}’s screen</p>;
+    if (!watched?.heard) return <p className="wm-say" data-look-waiting="">Getting {name}’s screen</p>;
     return watched.arcade ? (
       <ArcadePicture watched={watched} puzzle={puzzle} look={gameLooks?.[String(slot)]} character={player?.character ?? null} name={name} />
     ) : (
@@ -146,12 +146,12 @@ export function WatchView({
   };
   const clock = clockText(endMs - serverNow());
   const back = (
-    <button type="button" className="lk-back" aria-label="Stop watching" data-look-back="" onClick={onBack}>
+    <button type="button" className="wm-back" aria-label="Stop watching" data-look-back="" onClick={onBack}>
       <Icon name="back" size={22} />
     </button>
   );
   const pane = (slot: number, how: string | undefined) => (
-    <div key={slot} className="lk-pane" data-slide={how}>
+    <div key={slot} className="wm-pane" data-slide={how}>
       {picture(slot)}
     </div>
   );
@@ -160,7 +160,7 @@ export function WatchView({
     <div
       ref={view}
       tabIndex={-1}
-      className="lk"
+      className="wm-page"
       data-look-view=""
       data-look-seat={seat}
       role="dialog"
@@ -177,7 +177,7 @@ export function WatchView({
     >
       {two ? (
         <>
-          <header className="lk-tabs">
+          <header className="wm-tabs">
             {back}
             {order.map((r, i) => {
               const may = open.includes(r.slot);
@@ -186,15 +186,15 @@ export function WatchView({
                 <button
                   key={r.slot}
                   type="button"
-                  className="lk-tab"
+                  className="wm-tab"
                   data-look-tab={r.slot}
                   data-side={i ? "b" : "a"}
                   aria-pressed={here}
                   disabled={!may && !here}
                   onClick={() => may && !here && onSeat(r.slot)}
                 >
-                  <FitText className="lk-name">{r.name}</FitText>
-                  <span className="lk-tab-row">
+                  <FitText className="wm-name">{r.name}</FitText>
+                  <span className="wm-tab-row">
                     <strong data-word={r.value === null ? "" : undefined}>{text(r)}</strong>
                     <span>{here ? "Watching" : r.me ? "You" : may ? "Switch" : "Finished"}</span>
                   </span>
@@ -202,20 +202,20 @@ export function WatchView({
               );
             })}
           </header>
-          <div className="lk-line">
+          <div className="wm-line">
             <b>LIVE</b>
-            <FitText className="lk-game">{`${game}, game ${round} of ${rounds}`}</FitText>
+            <FitText className="wm-game">{`${game}, game ${round} of ${rounds}`}</FitText>
             <span data-look-clock="">{clock}</span>
           </div>
-          <div className="lk-tug" aria-hidden="true" data-look-tug="" style={colours({ "--lk-at": `${tugAt(order[0]!.value, order[1]!.value, unit)}%` })}>
+          <div className="wm-tug" aria-hidden="true" data-look-tug="" style={colours({ "--wm-at": `${tugAt(order[0]!.value, order[1]!.value, unit)}%` })}>
             <i />
           </div>
         </>
       ) : (
-        <header className="lk-head" style={colours({ "--lk-c": colourOf(seat) })}>
+        <header className="wm-head" style={colours({ "--wm-c": colourOf(seat) })}>
           {back}
           <div>
-            <FitText className="lk-name">{on?.name ?? "Player"}</FitText>
+            <FitText className="wm-name">{on?.name ?? "Player"}</FitText>
             {on?.value !== null && on !== undefined ? <strong>{text(on)}</strong> : null}
           </div>
           <div>
@@ -225,7 +225,7 @@ export function WatchView({
         </header>
       )}
       <div
-        className="lk-stage"
+        className="wm-stage"
         onPointerDown={(e) => (swipe.current = { x: e.clientX, y: e.clientY })}
         onPointerUp={(e) => {
           const from = swipe.current;
@@ -239,29 +239,29 @@ export function WatchView({
         {was ? pane(was.seat, was.back ? "off-right" : "off-left") : null}
         {pane(seat, was ? (was.back ? "on-left" : "on-right") : undefined)}
         {finished || note ? (
-          <div className="lk-over" role="status" data-look-note="">
-            <p className="lk-say">{finished ? `${on?.name ?? "They"} finished` : note}</p>
+          <div className="wm-over" role="status" data-look-note="">
+            <p className="wm-say">{finished ? `${on?.name ?? "They"} finished` : note}</p>
           </div>
         ) : null}
       </div>
       {two ? (
-        <div className="lk-dots" aria-hidden="true">
+        <div className="wm-dots" aria-hidden="true">
           {order.map((r) => (
             <i key={r.slot} data-on={r.slot === seat ? "" : undefined} />
           ))}
         </div>
       ) : (
-        <nav className="lk-chips" aria-label="Watch another player" style={colours({ "--lk-n": String(Math.min(8, order.length)) })} data-rows={order.length > 8 ? "2" : undefined}>
+        <nav className="wm-chips" aria-label="Watch another player" style={colours({ "--wm-n": String(Math.min(8, order.length)) })} data-rows={order.length > 8 ? "2" : undefined}>
           {order.map((r, i) => (
             <button
               key={r.slot}
               type="button"
-              className="lk-chip"
+              className="wm-chip"
               data-look-chip={r.slot}
               aria-pressed={r.slot === seat}
               aria-label={`${r.name}, ${r.finished ? "finished" : text(r)}${r.me ? ", you" : ""}`}
               disabled={!open.includes(r.slot) && r.slot !== seat}
-              style={colours({ "--lk-c": colourOf(r.slot) })}
+              style={colours({ "--wm-c": colourOf(r.slot) })}
               onClick={() => r.slot !== seat && onSeat(r.slot)}
             >
               <i>{r.value === null ? "" : i + 1}</i>

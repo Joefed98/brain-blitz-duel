@@ -4,6 +4,7 @@ import { NO_LOOK, type GameLook } from "@/lib/arcade/skins/look";
 import { arenaFrame, canvasRatio, cancelArenaFrame } from "@/lib/battery";
 import type { PuzzleData } from "@/lib/duel/types";
 import { makePlaybackDrawer } from "@/lib/replay/playback.renderer";
+import { fitOf } from "@/lib/live/look/fit";
 import type { LookSeat } from "@/lib/live/look/seat";
 
 /** Another player's arcade game as they see it, played again on this phone from what their phone sent (src/lib/live/look/seat.ts). */
@@ -30,13 +31,19 @@ export function ArcadePicture({ watched, puzzle, look = NO_LOOK, character, name
       if (!watched.sim || !watched.heard) return;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      const scale = Math.min(w / drawer.worldW, h / drawer.worldH);
-      ctx.setTransform(scale, 0, 0, scale, (w - drawer.worldW * scale) / 2, (h - drawer.worldH * scale) / 2);
-      drawer.draw(ctx, watched.sim.state, jumped);
+      const fit = drawer.drawIn ? fitOf(puzzle, drawer.worldW, w / ratio, h / ratio) : null;
+      if (fit) {
+        ctx.setTransform(fit.sx * ratio, 0, 0, fit.sy * ratio, 0, 0);
+        drawer.drawIn!(ctx, watched.sim.state, fit);
+      } else {
+        const scale = Math.min(w / drawer.worldW, h / drawer.worldH);
+        ctx.setTransform(scale, 0, 0, scale, (w - drawer.worldW * scale) / 2, (h - drawer.worldH * scale) / 2);
+        drawer.draw(ctx, watched.sim.state, jumped);
+      }
       jumped = false;
     };
     frame = arenaFrame(loop);
     return () => cancelArenaFrame(loop, frame);
-  }, [drawer, watched]);
-  return <canvas ref={canvas} className="lk-canvas" role="img" aria-label={`${name}’s screen`} />;
+  }, [drawer, puzzle, watched]);
+  return <canvas ref={canvas} className="wm-canvas" role="img" aria-label={`${name}’s screen`} />;
 }

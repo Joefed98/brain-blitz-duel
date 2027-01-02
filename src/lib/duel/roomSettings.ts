@@ -344,7 +344,7 @@ export function readRoomSettings(stored: unknown): StoredSettings {
 
 /**
  * The highest round count a room of this kind allows: a Party room's rounds aren't from the picks at all, and only half of a Mixed
- * room's are (src/lib/party/deal.ts). Every other room: roundCap.
+ * room's are (docs/rooms-tv-jan2.md). Every other room: roundCap.
  */
 export function kindRoundCap(picks: readonly RoomPick[], joulz: boolean | undefined, party: PartySettings | null | undefined): number {
   if (!party) return roundCap(picks, joulz);
