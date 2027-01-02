@@ -22,7 +22,11 @@ export interface PartyFigure {
 export interface PartyCast3D {
   load(): Promise<void>;
   /** Player `seat` of the room, in colour `ink`. */
-  figure(seat: number, ink: string, o: { lite: boolean; shadow: boolean }): PartyFigure;
+  figure(
+    seat: number,
+    ink: string,
+    o: { lite: boolean; shadow: boolean; vivid?: boolean },
+  ): PartyFigure;
 }
 
 const P = CAPTAIN_POSES as unknown as Record<string, CaptainPose>;
@@ -32,7 +36,8 @@ const stride = (phase: number): CaptainPose => {
   const i = Math.floor(at);
   return mixPose(CYCLE[i % 8]!, CYCLE[(i + 1) % 8]!, at - i);
 };
-const sway = (a: CaptainPose, b: CaptainPose, time: number, ms: number): CaptainPose => mixPose(a, b, 0.5 - 0.5 * Math.cos((time / ms) * Math.PI * 2));
+const sway = (a: CaptainPose, b: CaptainPose, time: number, ms: number): CaptainPose =>
+  mixPose(a, b, 0.5 - 0.5 * Math.cos((time / ms) * Math.PI * 2));
 const POSES: Readonly<Record<PartyPoseName, (phase: number, time: number) => CaptainPose>> = {
   stand: (_, t) => sway(P["inhale"]!, P["exhale"]!, t, 2_400),
   ready: (_, t) => sway(P["ready"]!, P["set"]!, t, 1_300),
@@ -56,23 +61,35 @@ const POSES: Readonly<Record<PartyPoseName, (phase: number, time: number) => Cap
   still: () => P["set"]!,
 };
 /** What of him takes the player's colour, and how much of it. */
-const WORN: Readonly<Record<string, number>> = { cape: 1, capein: 1, collar: 1, armour: 0.82, heavy: 0.7, boot: 0.35, glove: 0.55, cloth: 0.16 };
+const WORN: Readonly<Record<string, number>> = {
+  cape: 1,
+  capein: 1,
+  collar: 1,
+  armour: 0.82,
+  heavy: 0.7,
+  boot: 0.35,
+  glove: 0.55,
+  cloth: 0.16,
+};
 
 let props: PropSet | null = null;
 export const PARTY_CAST_3D: PartyCast3D = {
   async load() {
     props ??= await loadProps(CAPTAIN_3D_URL);
   },
-  figure(seat, ink, { lite, shadow }) {
+  figure(seat, ink, { lite, shadow, vivid }) {
     const him = captain3D(props!, { lite, shadow, glow: 1.1, air: 0 });
     const colour = new Color(ink);
     const done = new Set<unknown>();
     him.root.traverse((o) => {
-      const share = WORN[o.name.replace(/_[LR]$|^glove_.*$/, (m) => (m.startsWith("glove") ? "glove" : ""))] ?? WORN[o.name.startsWith("glove") ? "glove" : ""];
+      const share =
+        WORN[o.name.replace(/_[LR]$|^glove_.*$/, (m) => (m.startsWith("glove") ? "glove" : ""))] ??
+        WORN[o.name.startsWith("glove") ? "glove" : ""];
       const m = (o as Mesh).material as MeshStandardMaterial | undefined;
       if (!share || !m?.color || done.has(m)) return;
       done.add(m);
-      m.color.lerp(colour, share);
+      m.color.lerp(colour, vivid ? Math.sqrt(share) : share);
+      if (vivid && m.emissive) m.emissive.copy(colour).multiplyScalar(0.09 * share);
       if ("metalness" in m) m.metalness *= 0.5;
     });
     let now: CaptainPose | null = null;

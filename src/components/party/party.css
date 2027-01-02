@@ -172,3 +172,24 @@
 @media (prefers-reduced-motion: reduce) {
   .party-parts .party-bar i { transition: none; }
 }
+
+/* Pool controller. Keep the two thumb centres fixed when a rider takes over. */
+.party-pulse { position: absolute; inset: 0; pointer-events: none; opacity: 0; border: 12px solid; z-index: 2; }
+.party-pad[data-room="offbalance"] {
+  background: radial-gradient(ellipse at 50% 15%, color-mix(in srgb, var(--pc) 20%, var(--pr)), var(--jz-party-mid) 62%, var(--pr) 165%);
+}
+[data-room="offbalance"] .party-portrait { width: clamp(84px, 14vh, 126px); height: auto; aspect-ratio: 1; }
+[data-room="offbalance"] .party-mark { width: 40px; height: 40px; }
+[data-room="offbalance"] .party-hands { gap: 4px; align-items: center; padding-top: min(10vh, 82px); }
+[data-room="offbalance"] .party-hand { flex: 1; min-width: 0; font-size: 21px; }
+[data-room="offbalance"] .party-hand:first-child { flex: 1.12; }
+[data-room="offbalance"] :is(.party-stick, .party-jewel) { width: 100%; }
+[data-room="offbalance"] .party-me { gap: 12px; }
+@media (min-height: 740px) {
+  [data-room="offbalance"] .party-top { position: relative; }
+  [data-room="offbalance"] .party-me { flex-direction: column; text-align: center; }
+  [data-room="offbalance"] .party-find { position: absolute; top: 0; right: 0; }
+  [data-room="offbalance"] .party-say { padding-top: 16px; }
+  [data-room="offbalance"] .party-who { width: 100%; }
+}
+[data-room="offbalance"] .party-knob { will-change: transform; }

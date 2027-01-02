@@ -34,3 +34,8 @@
 .tvp-call[data-win] { top: auto; bottom: 0; padding: 150px 60px 54px; background: linear-gradient(transparent, color-mix(in srgb, var(--jz-party-mid) 82%, transparent)); animation: tvp-in 260ms ease-out; }
 .tvp-call[data-win] b { display: inline-flex; align-items: center; gap: 30px; font-size: 128px; text-shadow: 0 6px 24px var(--jz-party-mid); }
 .tvp-call[data-win] .party-mark { position: static; width: 78px; height: 78px; }
+
+.tvp-places { display: grid; grid-template-columns: repeat(4, 1fr); width: 1760px; gap: 6px 18px; margin-top: 24px; }
+.tvp-places li { display: flex; align-items: center; gap: 14px; border-left: 8px solid var(--pc); background: var(--jz-party-mid); font-size: 28px; font-weight: 700; line-height: 1.12; padding: 8px 16px; overflow-wrap: anywhere; text-align: left; }
+.tvp-places strong { color: var(--pc); min-width: 42px; font-size: 34px; }
+.tvp-call[data-win]:has(.tvp-places) b { font-size: 88px; overflow-wrap: anywhere; }
