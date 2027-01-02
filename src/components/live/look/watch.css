@@ -15,6 +15,14 @@
   user-select: none;
   touch-action: pan-y;
 }
+/* These wear the room's skin, for its type; the colour and weight stay the signed ones. */
+.wm-page.wm-page > [data-skin] {
+  color: var(--jz-look-ink);
+  font-weight: inherit;
+}
+.wm-page.wm-page > .wm-line {
+  font-weight: var(--jz-weight-bold);
+}
 .wm-page strong,
 .wm-chip b,
 .wm-line {
@@ -135,7 +143,7 @@
   align-content: center;
   height: 52px;
   padding: 0 14px 0 40px;
-  background: linear-gradient(100deg, color-mix(in srgb, var(--wm-c) 46%, var(--jz-look-lit)), var(--jz-look-tab-2) 80%);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--wm-c) var(--wm-share, 46%), var(--jz-look-lit)), var(--jz-look-tab-2) 80%);
   box-shadow: inset 0 -3px 0 var(--wm-c);
 }
 .wm-head .wm-back {
@@ -302,8 +310,14 @@
   background: linear-gradient(180deg, color-mix(in srgb, var(--wm-c) 30%, var(--jz-look-chip-1)), var(--jz-look-chip-2));
 }
 .wm-chip[aria-pressed="true"] {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--wm-c) 74%, var(--jz-look-deep)), color-mix(in srgb, var(--wm-c) 40%, var(--jz-look-chip-2)));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--wm-c) var(--wm-share, 74%), var(--jz-look-deep)), color-mix(in srgb, var(--wm-c) 40%, var(--jz-look-chip-2)));
   box-shadow: 0 0 0 2px var(--jz-look-ink);
+}
+/* Eight to a row: each takes its share of the gaps, so a thumb has 44 px. */
+.wm-chip::after {
+  content: "";
+  position: absolute;
+  inset: 0 -2px;
 }
 .wm-chip i {
   min-height: 12px;

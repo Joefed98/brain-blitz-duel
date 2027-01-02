@@ -42,7 +42,6 @@
   min-height: 128px;
   flex: 1 1 0px;
   grid-template-columns: 44% 56%;
-  overflow: hidden;
   border-radius: 18px;
   background: linear-gradient(165deg, color-mix(in srgb, var(--rk-c) 58%, var(--jz-kind-top)), color-mix(in srgb, var(--rk-c) 16%, var(--jz-kind-low)));
   box-shadow:
@@ -124,6 +123,10 @@
   display: block;
   min-width: 0;
   height: 100%;
+}
+/* Cut at the card's own edge; it may lean over the words' side. */
+.rk-card > .rk-art {
+  clip-path: inset(0 0 0 -60px round 0 18px 18px 0);
 }
 .rk-art i {
   display: block;
@@ -548,6 +551,13 @@ button.rk-set-line {
     height: 420px;
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
+  }
+  /* The words stand at the top, where a Party card is lightest. */
+  [data-layout="desktop"] .rk-card[data-room-kind="party"] {
+    background: linear-gradient(165deg, color-mix(in srgb, var(--rk-c) 46%, var(--jz-kind-top)), color-mix(in srgb, var(--rk-c) 16%, var(--jz-kind-low)));
+  }
+  [data-layout="desktop"] .rk-card > .rk-art {
+    clip-path: inset(-60px 0 0 round 0 0 18px 18px);
   }
   [data-layout="desktop"] .rk-text {
     justify-content: flex-start;

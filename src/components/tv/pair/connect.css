@@ -250,7 +250,7 @@
 }
 .ct-hero[data-full] .ct-beam {
   --c: var(--jz-set-warm);
-  --o: 40%;
+  --o: 28%;
   height: 80%;
 }
 .ct-hero > .ct-tv {

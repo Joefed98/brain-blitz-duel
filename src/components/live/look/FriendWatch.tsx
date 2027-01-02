@@ -100,17 +100,17 @@ function Watched({ code, who, onBack }: { code: string; who: string | null; onBa
                   ? "Everyone’s finished. The next game is close"
                   : "Between games";
   return (
-    <div className="wm-page" data-look-between="" role="region" aria-label="Watching a match">
+    <div className="wm-page game-screen" data-skin="room" data-look-between="" role="region" aria-label="Watching a match">
       <header className="wm-head" style={{ ["--wm-c" as string]: PLAYER_COLOURS[6]!.hex }}>
         <button type="button" className="wm-back" aria-label="Stop watching" data-look-back="" onClick={onBack}>
           <Icon name="back" size={22} />
         </button>
         <div>
-          <FitText className="wm-name">{room ? `${room.host}’s room` : "Watching"}</FitText>
+          <FitText className="wm-name" data-one-line="">{room ? `${room.host}’s room` : "Watching"}</FitText>
         </div>
         {room?.status === "playing" ? (
           <div>
-            <span>{`Game ${Math.max(1, room.round)} of ${room.rounds}`}</span>
+            <span data-one-line="">{`Game ${Math.max(1, room.round)} of ${room.rounds}`}</span>
           </div>
         ) : null}
       </header>

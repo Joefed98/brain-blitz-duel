@@ -36,8 +36,8 @@ export function KindChooser({ busy, problem, onBack, onCreate }: { busy: boolean
               >
                 <span className="rk-text">
                   <span className="rk-name">{words.name}</span>
-                  <span className="rk-line">{words.line}</span>
-                  <span className="rk-detail">{ready ? words.detail : "Its games aren’t ready yet."}</span>
+                  <span className="rk-line" data-wrap-ok="">{words.line}</span>
+                  <span className="rk-detail" data-wrap-ok="">{ready ? words.detail : "Its games aren’t ready yet."}</span>
                 </span>
                 <KindArt kind={id} />
               </button>

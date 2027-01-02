@@ -126,8 +126,8 @@ const NONE = { tv: "none", mine: false };
 
 const WATCH_SCREENS = watchScreens(FEATURES_ON);
 export const ROOM_FEATURES_SCREENS: ThemeScreen[] = [
-  { name: "room-features: choose", mode: "rooms", globals: FEATURES_ON, go: choose, sizes: ALL_SIZES, waitMs: 900 },
-  { name: "room-features: choose, no party game built", mode: "rooms", globals: { ...FEATURES_ON, __DUELZ_PARTY_GAMES__: [] }, go: choose, sizes: ALL_SIZES, waitMs: 900 },
+  { name: "room-features: choose", mode: "rooms", globals: FEATURES_ON, go: choose, plain: true, sizes: ALL_SIZES, waitMs: 900 },
+  { name: "room-features: choose, no party game built", mode: "rooms", globals: { ...FEATURES_ON, __DUELZ_PARTY_GAMES__: [] }, go: choose, plain: true, sizes: ALL_SIZES, waitMs: 900 },
   lobby("lobby, Party", 5, PARTY, false),
   lobby("lobby, Classic", 5, CLASSIC, false),
   lobby("lobby, Mixed", 5, MIXED, false),

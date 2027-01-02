@@ -8,6 +8,7 @@ import type { GameLook } from "@/lib/arcade/skins/look";
 import { serverNow } from "@/lib/duel/clock";
 import { PLAYER_COLOURS, type PlayerLook } from "@/lib/duel/playerLook";
 import type { PuzzleData } from "@/lib/duel/types";
+import { colourShare } from "@/lib/live/look/page";
 import { clockText, gapLine, lookOrder, tugAt, type LookRow } from "@/lib/live/look/table";
 import type { LookFeed } from "@/lib/live/look/feed";
 import { ArcadePicture } from "./ArcadePicture";
@@ -177,7 +178,7 @@ export function WatchView({
     >
       {two ? (
         <>
-          <header className="wm-tabs">
+          <header className="wm-tabs game-screen" data-skin="room">
             {back}
             {order.map((r, i) => {
               const may = open.includes(r.slot);
@@ -202,7 +203,7 @@ export function WatchView({
               );
             })}
           </header>
-          <div className="wm-line">
+          <div className="wm-line game-screen" data-skin="room">
             <b>LIVE</b>
             <FitText className="wm-game">{`${game}, game ${round} of ${rounds}`}</FitText>
             <span data-look-clock="">{clock}</span>
@@ -212,7 +213,7 @@ export function WatchView({
           </div>
         </>
       ) : (
-        <header className="wm-head" style={colours({ "--wm-c": colourOf(seat) })}>
+        <header className="wm-head game-screen" data-skin="room" style={colours({ "--wm-c": colourOf(seat), "--wm-share": `${colourShare(colourOf(seat), "head")}%` })}>
           {back}
           <div>
             <FitText className="wm-name">{on?.name ?? "Player"}</FitText>
@@ -251,7 +252,7 @@ export function WatchView({
           ))}
         </div>
       ) : (
-        <nav className="wm-chips" aria-label="Watch another player" style={colours({ "--wm-n": String(Math.min(8, order.length)) })} data-rows={order.length > 8 ? "2" : undefined}>
+        <nav className="wm-chips game-screen" data-skin="room" aria-label="Watch another player" style={colours({ "--wm-n": String(Math.min(8, order.length)) })} data-rows={order.length > 8 ? "2" : undefined}>
           {order.map((r, i) => (
             <button
               key={r.slot}
@@ -261,7 +262,7 @@ export function WatchView({
               aria-pressed={r.slot === seat}
               aria-label={`${r.name}, ${r.finished ? "finished" : text(r)}${r.me ? ", you" : ""}`}
               disabled={!open.includes(r.slot) && r.slot !== seat}
-              style={colours({ "--wm-c": colourOf(r.slot) })}
+              style={colours({ "--wm-c": colourOf(r.slot), "--wm-share": `${colourShare(colourOf(r.slot), "chip")}%` })}
               onClick={() => r.slot !== seat && onSeat(r.slot)}
             >
               <i>{r.value === null ? "" : i + 1}</i>

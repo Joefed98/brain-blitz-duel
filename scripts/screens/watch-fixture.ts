@@ -66,6 +66,7 @@ const watch = (
     await page.locator("[data-look-waiting]").waitFor({ state: "detached", timeout: 30_000 });
     await go?.(page);
   },
+  plain: true,
   sizes: ALL_SIZES,
   waitMs: 2_500,
 });
