@@ -304,6 +304,9 @@ Local production build and TypeScript no-emit pass. Git whitespace and unchanged
 
 The following are the quick runner results across this lap plus the standalone low-end check. A timeout is a failure to verify. The TV failures during competing work included missing the end call and accepting a late view. The reveal and presence checks passed again after preserving the checked conditions in source.
 
+The isolated live-show-tv-check repeat also failed, 4 of 18 assertions. Treat the TV handoff as unresolved. After the production runs the batch advanced. To avoid a plugin-list conflict I moved startupTables into the merged Vite options. Node production config resolution found exactly one pre-plugin, startup-tables-check passed again, and git merge-tree reported no conflicts with 99099a2d2a. The full production samples and typecheck precede that configuration-only move. The batch has since retired Ringer from new play. These measurements retain the tested branch's original 119 games.
+
+
 61 checks, 55 passing on their last run.
 - **FAIL (2)** arcade-lowend-check, live-show-tv-check.
 - **FAIL → PASS (2)** reveal-window-check, room-presence-check.
