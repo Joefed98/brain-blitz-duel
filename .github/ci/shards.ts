@@ -260,6 +260,8 @@ export const SHARDS: Record<string, string[]> = {
   a: [
     // Swerve's swerveRev 7 (2 Jan 2027): every dealt course proved at 200 and looked at, ~4 min whole, in quarters.
     "swerve-sight-check.ts@1/4",
+    // Swerve's swerveRev 8 (2 Jan 2027): the same, in quarters.
+    "swerve-levels-check.ts@1/4",
     // rated-play-check (rated audit, 24 Dec 2026, ~25-45 s a part): rated matches by scripted players, every live game graded
     // in a rated room, leaving, recorded runs and the screens' numbers, on a local PostgreSQL. Its parts are in a to d.
     "rated-play-check.ts@1/4",
@@ -331,6 +333,7 @@ export const SHARDS: Record<string, string[]> = {
   // ~282 s of checks on run 38608375501's times.
   b: [
     "swerve-sight-check.ts@2/4",
+    "swerve-levels-check.ts@2/4",
     "rated-play-check.ts@2/4",
     "ranked-fairness-check.ts@2/2",
     // rated-broken-log-check (25 Dec 2026, ~40 s, PostgreSQL): a broken game log can't stop the other player's rating.
@@ -422,6 +425,7 @@ export const SHARDS: Record<string, string[]> = {
   // ~282 s of checks on run 38608375501's times.
   c: [
     "swerve-sight-check.ts@3/4",
+    "swerve-levels-check.ts@3/4",
     "rated-play-check.ts@3/4",
     "rated-honest-log-check.ts@2/3",
     // Regions fillominoRev 4 (22 Dec 2026): every banked board proved again, ~5 min whole, in quarters.
@@ -505,6 +509,7 @@ export const SHARDS: Record<string, string[]> = {
   // ~282 s of checks on run 38608375501's times.
   d: [
     "swerve-sight-check.ts@4/4",
+    "swerve-levels-check.ts@4/4",
     "rated-play-check.ts@4/4",
     "rated-honest-log-check.ts@3/3",
     // Regions fillominoRev 4 (22 Dec 2026): every banked board proved again, ~5 min whole, in quarters.

@@ -401,6 +401,7 @@ import { SVR_CHECKPOINT_INTERVAL, swerveRaceGame, svrCheckpoint } from "@/lib/ar
 import { encodeSwerveRaceRun, replaySwerveRaceRun } from "@/lib/duel/swerveRace";
 import { swerveDealV6 } from "@/lib/duel/swerveDealV6.server";
 import { swerveDealV7 } from "@/lib/duel/swerveDealV7.server";
+import { swerveDealV8 } from "@/lib/duel/swerveDealV8.server";
 import { BT_V8_DEAL } from "@/lib/duel/ballTrackDealV8.server";
 import { btD6LevelDeal } from "@/lib/duel/ballTrackLevelsD6.server";
 import { nightshiftGameFor, nsCheckpoint } from "@/lib/arcade/nightshift";
@@ -2092,6 +2093,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swerve/sight-${level}`, interval: SVR_CHECKPOINT_INTERVAL, game: swerveRaceGame(level, 4200, 7), checkpoint: svrCheckpoint, mode: "events" as const, rate: 10, seedFor: (seed: number) => swerveDealV7(level, seed).seed, encode: encodeSwerveRaceRun, replay: (seed: number, raw: string) => replaySwerveRaceRun(seed, raw, level, 4200, 7) })),
   // Downhill downhillRev 6 (2 Jan 2027, levels that really differ), every level on its own proved deal, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `downhill/levels6-${level}`, game: downhillGameFor(level, 6), gameFor: (seed: number) => downhillGameFor(level, 6, downhill6Par(level, seed)), checkpoint: downhillCheckpoint, mode: "events" as const, rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, level, 6, downhill6Par(level, seed)), seedFor: (n: number) => downhill6DealRow(level, n)[0]! })),
+  // Swerve swerveRev 8 (2 Jan 2027, levels that really differ), every level on its own dealt courses, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swerve/levels8-${level}`, interval: SVR_CHECKPOINT_INTERVAL, game: swerveRaceGame(level, 4200, 8), checkpoint: svrCheckpoint, mode: "events" as const, rate: 10, seedFor: (seed: number) => swerveDealV8(level, seed).seed, encode: encodeSwerveRaceRun, replay: (seed: number, raw: string) => replaySwerveRaceRun(seed, raw, level, 4200, 8) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

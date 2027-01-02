@@ -1,4 +1,4 @@
-/** The dealt courses' proved best runs (scripts/fixtures/swerve-sight-best.json.gz for swerveRev 7, swerve-race-best.json.gz for 6; written by scripts/swerve-race-deal.ts). */
+/** The dealt courses' proved best runs (scripts/fixtures/swerve-levels-best.json.gz for swerveRev 8, swerve-sight-best.json.gz for 7, swerve-race-best.json.gz for 6; written by scripts/swerve-race-deal.ts). */
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import type { SvrLevel, SvrRev } from "../../src/lib/arcade/swerveRaceLevels";
@@ -16,7 +16,7 @@ export const proofs = (level: SvrLevel, rev: SvrRev): Proof[] =>
   (all[rev] ??= JSON.parse(
     gunzipSync(
       readFileSync(
-        new URL(`../fixtures/swerve-${rev === 6 ? "race" : "sight"}-best.json.gz`, import.meta.url),
+        new URL(`../fixtures/swerve-${rev === 6 ? "race" : rev === 7 ? "sight" : "levels"}-best.json.gz`, import.meta.url),
       ),
     ).toString(),
   ) as All)[level].runs;

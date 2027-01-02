@@ -1,5 +1,5 @@
 /**
- * The three strengths Swerve's race is tuned with (swerveRev 7; `--rev=6` the race as first built), and the table they make. On swerveRev 7
+ * The three strengths Swerve's race is tuned with (swerveRev 8; `--rev=7` and `--rev=6` the stamps before), and the table they make. From swerveRev 7 on
  * they fly dealt courses, so the scores are the ones a room would give:
  *   bun scripts/swerve-race/players.ts [deals=20] [levels=easy,normal,hard,expert]
  *   bun scripts/swerve-race/players.ts 10 normal master,master-burn,master-tricks,master-boost    what each skill is worth
@@ -46,7 +46,7 @@ export interface Row {
   who: string;
   deal: number;
   done: number;
-  /** What the room would store (swerveRev 7). */
+  /** What the room would store (from swerveRev 7 on). */
   score: number;
   share: number;
   crashes: number;
@@ -67,15 +67,15 @@ export function playerOf(name: string): Player {
   }
   return { ...PLAYERS[who], k };
 }
-/** `--rev=6` flies the race as it was first built. */
-const REV: SvrRev = process.argv.includes("--rev=6") ? 6 : 7;
+/** `--rev=6` flies the race as it was first built, `--rev=7` as it was before its levels really differed. */
+const REV: SvrRev = process.argv.includes("--rev=6") ? 6 : process.argv.includes("--rev=7") ? 7 : 8;
 /** The seed of a tuning deal: a list of its own, never the dealt one. */
 export const tuningSeed = (i: number): number => 100003 + i * 7919;
 /** The course of a row, and its proved best run: every sixth of the deal's, or on swerveRev 6 a tuning course without one. */
 async function courseOf(level: SvrLevel, i: number): Promise<readonly [number, number]> {
   if (REV === 6) return [tuningSeed(i), 0];
-  const { SWERVE_V7_DEAL } = await import("../../src/lib/duel/swerveDealV7.server");
-  return SWERVE_V7_DEAL[level][(i * 6 + Math.floor(i / 20)) % 120]!;
+  const DEAL = REV === 7 ? (await import("../../src/lib/duel/swerveDealV7.server")).SWERVE_V7_DEAL : (await import("../../src/lib/duel/swerveDealV8.server")).SWERVE_V8_DEAL;
+  return DEAL[level][(i * 6 + Math.floor(i / 20)) % 120]!;
 }
 
 if (import.meta.main) {

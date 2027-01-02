@@ -14,9 +14,10 @@
  *  8. The score: 150 for the finish and up to 50 for time; short of it, below 150 by the way flown.
  *  9. The art: the ship and the rocks are drawn where the sim has them, within 2 px.
  *
- * The same is asked of swerveRev 7 (2 Jan 2027) by swerve-sight-check, which runs this file with `--rev=7`.
+ * The same is asked of swerveRev 7 (2 Jan 2027) by swerve-sight-check, which runs this file with `--rev=7`,
+ * and of swerveRev 8 (the same day, levels that really differ) by swerve-levels-check with `--rev=8`.
  *
- *   bun scripts/swerve-race-check.ts [--part=1/4] [--rev=7]
+ *   bun scripts/swerve-race-check.ts [--part=1/4] [--rev=7|8]
  */
 import { createHash } from "node:crypto";
 import {
@@ -52,10 +53,12 @@ import {
   SVR_SHIP_POINTS,
 } from "../src/lib/arcade/swerveRace.renderer";
 import { project } from "../src/lib/three/projection";
-import { generateSwerve, pinSwervePreRace, pinSwervePreSight } from "../src/lib/duel/arcade.server";
+import { generateSwerve, pinSwervePreLevels, pinSwervePreRace, pinSwervePreSight } from "../src/lib/duel/arcade.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { SWERVE_V6_DEAL, swerveDealV6 } from "../src/lib/duel/swerveDealV6.server";
 import { SWERVE_V7_DEAL, swerveDealV7 } from "../src/lib/duel/swerveDealV7.server";
+import { SPARE } from "./swerve-race-deal";
+import { SWERVE_V8_DEAL, swerveDealV8 } from "../src/lib/duel/swerveDealV8.server";
 import { SWERVE_RACE_TIME_MS, type SwervePuzzleData } from "../src/lib/duel/types";
 import { raceAnswer, unpackRun } from "./swerve-race/log";
 import { proofs } from "./swerve-race/proofs";
@@ -64,12 +67,14 @@ const [part, parts] = (process.argv.find((a) => a.startsWith("--part="))?.slice(
   .split("/")
   .map(Number) as [number, number];
 const first = part === 1,
-  REV: SvrRev = process.argv.includes("--rev=7") ? 7 : 6,
-  NAME = REV === 6 ? "swerve-race-check" : "swerve-race-check --rev=7",
-  DEAL = REV === 6 ? SWERVE_V6_DEAL : SWERVE_V7_DEAL,
-  dealt = REV === 6 ? swerveDealV6 : swerveDealV7,
+  REV: SvrRev = process.argv.includes("--rev=8") ? 8 : process.argv.includes("--rev=7") ? 7 : 6,
+  NAME = REV === 6 ? "swerve-race-check" : `swerve-race-check --rev=${REV}`,
+  DEAL = REV === 6 ? SWERVE_V6_DEAL : REV === 7 ? SWERVE_V7_DEAL : SWERVE_V8_DEAL,
+  dealt = REV === 6 ? swerveDealV6 : REV === 7 ? swerveDealV7 : swerveDealV8,
   FLY = svrFly(REV),
-  BASE = svrLevels(REV).normal.base;
+  BASE = svrLevels(REV).normal.base,
+  // What every dealt best run leaves of the 90 seconds: 12 s on swerveRev 6 and 7; on swerveRev 8 a harder level leaves less, on purpose.
+  LEFT = REV === 8 ? SPARE : { easy: 720, normal: 720, hard: 720, expert: 720 };
 let checks = 0;
 const failures: string[] = [];
 const ok = (cond: boolean, label: string): void => {
@@ -110,9 +115,11 @@ const puzzle = (level: SvrLevel, seed: number, best: number): SwervePuzzleData =
 if (first)
   for (const level of SVR_LEVEL_NAMES) {
     pinSwervePreSight(REV === 6);
+    pinSwervePreLevels(REV === 7);
     const p = generateSwerve(level === "normal" ? undefined : level),
       list = DEAL[level];
     pinSwervePreSight(false);
+    pinSwervePreLevels(false);
     ok(
       p.swerveRev === REV &&
         p.level === (level === "normal" ? undefined : level) &&
@@ -136,8 +143,8 @@ if (first)
       `deal: ${level}'s course is the room seed's`,
     );
     ok(
-      list.every(([, b]) => SVR_RUN_TICKS - b >= 720),
-      `deal: ${level}'s best runs all finish with 12 s or more to spare (slowest ${(Math.max(...list.map(([, b]) => b)) / 60).toFixed(1)} s)`,
+      list.every(([, b]) => SVR_RUN_TICKS - b >= LEFT[level]),
+      `deal: ${level}'s best runs all finish with ${LEFT[level] / 60} s or more to spare (slowest ${(Math.max(...list.map(([, b]) => b)) / 60).toFixed(1)} s)`,
     );
     ok(
       proofs(level, REV).length === list.length &&
@@ -270,12 +277,18 @@ if (first) {
       normal: "01beb065169b1e05",
       hard: "3100bc3108cc12bb",
       expert: "34591bb397c42416",
+    },
+    RECORDED_8: Readonly<Record<SvrLevel, string>> = {
+      easy: "a898a4162a564cd4",
+      normal: "4e4263cb51619c40",
+      hard: "ad6066dff8dfc59c",
+      expert: "d2118a889e18832f",
     };
   for (const level of SVR_LEVEL_NAMES) {
     const a = digest(level);
     ok(a === digest(level), `sim: ${level}: the same run twice is the same race`);
     ok(
-      a === (REV === 6 ? RECORDED : RECORDED_7)[level],
+      a === (REV === 6 ? RECORDED : REV === 7 ? RECORDED_7 : RECORDED_8)[level],
       `sim: ${level}: the race plays and scores as recorded on ${REV === 6 ? "31 Dec 2026" : "2 Jan 2027"} (${a})`,
     );
   }

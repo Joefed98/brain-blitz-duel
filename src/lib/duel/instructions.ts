@@ -1237,7 +1237,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "More than one way:", detail: "one way is shorter and asks the most of you, the others go round it. Fly anywhere you like: only rock stops you.", helpOnly: true },
         { action: "The course", detail: `is the same for everyone in the room, and a new one every round. You have ${SVR_RUN_TICKS / 60} seconds to reach the gold ring.`, helpOnly: true },
         { action: "On a computer:", detail: "the arrow keys point the nose, Space is the engine, A and D roll, W flips and S boosts.", helpOnly: true },
-        { action: "Levels:", detail: "each level up is faster, with thinner gaps, sharper bends, taller ridges and more rock in the way. The controls never change.", helpOnly: true },
+        { action: "Levels:", detail: "each level up is a longer course, with thinner gaps, sharper bends, taller ridges and more rock in the way. The controls and the 90 seconds never change.", helpOnly: true },
       ],
       score: liveStdHelp("swerve"),
     },

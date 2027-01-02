@@ -29,6 +29,10 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 >
 > Numbers, levels and computer players: [`swerve.md`](../../arcade-standard/swerve.md) “swerveRev 6”.
 
+> **Trial** · 2 January 2027 · Levels that really differ (swerveRev 8), after the ranked review found the level changed little. The same race; Easy is more
+> open, and Hard and Expert are longer courses with eight and nine formations, so a harder level leaves less time to spare. Numbers:
+> [`swerve.md`](../../arcade-standard/swerve.md) “swerveRev 8”.
+
 > **Changed 26 December 2026 (swerveRev 5, the next gameplay batch).** The gun now fires by itself from the first tick, four shots a
 > second, straight ahead, and there is no Fire button. **This replaces the “Hold Fire” agreement below** (Change: Lance change;
 > Controls: Fire; the two buttons in Controls: Lance). The second thumb has one button, the Lance: larger, where Fire was. What stays:

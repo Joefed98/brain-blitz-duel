@@ -1,6 +1,6 @@
 /** Swerve's space race (swerveRev 6): its levels, plain data on its own so the level registry can show them without the course generator. */
-/** The stamps the race is flown on: 6 as first built, 7 since 2 Jan 2027 (docs/arcade-standard/swerve.md "swerveRev 7"). */
-export type SvrRev = 6 | 7;
+/** The stamps the race is flown on: 6 as first built, 7 made readable, 8 with levels that really differ (both 2 Jan 2027; docs/arcade-standard/swerve.md). */
+export type SvrRev = 6 | 7 | 8;
 export type SvrLevel = "easy" | "normal" | "hard" | "expert";
 
 /** What a level changes: the ship's speed, the gaps, how sharp the bends are and how much stands in the way. The controls never change. */
@@ -24,6 +24,8 @@ export interface SvrLevelSettings {
   ridges: number;
   /** A ridge's height over the line (cm). */
   ridge: number;
+  /** swerveRev 8: the formations between the launch and the run home (7 on the stamps before). */
+  parts?: number;
 }
 
 export const SVR_LEVELS: Readonly<Record<SvrLevel, SvrLevelSettings>> = {
@@ -83,8 +85,19 @@ export const SVR_LEVELS_7: Readonly<Record<SvrLevel, SvrLevelSettings>> = {
   hard: { ...SVR_LEVELS.hard, base: 39 },
   expert: { ...SVR_LEVELS.expert, base: 44 },
 };
+/**
+ * swerveRev 8 (2 Jan 2027): levels that really differ. On swerveRev 7 every course was seven formations, so a harder level's faster engine
+ * carried the ship through the thicker rock in the same time. Now a harder level is a longer course as well (`parts`), and Easy is open
+ * enough to be the easy one: wider slots, softer bends, more room round the way.
+ */
+export const SVR_LEVELS_8: Readonly<Record<SvrLevel, SvrLevelSettings>> = {
+  easy: { ...SVR_LEVELS_7.easy, parts: 7, base: 33, slot: 430, sharp: 80, gap: 56, clear: 900, wide: 50 },
+  normal: { ...SVR_LEVELS_7.normal, parts: 7, base: 37, slot: 345, sharp: 95, clear: 720 },
+  hard: { ...SVR_LEVELS_7.hard, parts: 8, base: 43 },
+  expert: { ...SVR_LEVELS_7.expert, parts: 9, base: 48, slot: 275, sharp: 114, gap: 29 },
+};
 export const svrLevels = (rev: SvrRev): Readonly<Record<SvrLevel, SvrLevelSettings>> =>
-  rev >= 7 ? SVR_LEVELS_7 : SVR_LEVELS;
-export const svrRevOf = (rev?: number | null): SvrRev => ((rev ?? 6) >= 7 ? 7 : 6);
+  rev >= 8 ? SVR_LEVELS_8 : rev >= 7 ? SVR_LEVELS_7 : SVR_LEVELS;
+export const svrRevOf = (rev?: number | null): SvrRev => ((rev ?? 6) >= 8 ? 8 : (rev ?? 6) >= 7 ? 7 : 6);
 export const svrLevelOf = (level?: string | null): SvrLevel =>
   level === "easy" || level === "hard" || level === "expert" ? level : "normal";

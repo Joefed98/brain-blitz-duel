@@ -1,4 +1,30 @@
-# Swerve (`swerve`) on the arcade scoring standard — swerveRev 7
+# Swerve (`swerve`) on the arcade scoring standard: swerveRev 8
+
+## swerveRev 8, levels that really differ (2 Jan 2027)
+
+The ranked review (`docs/ranked-review-jan2/README.md`) found that the level changed little, and swerveRev 7 still had the fault: a good player scored
+least on Easy and a beginner most on Expert. Every course was seven formations, and a harder level's faster engine carried the ship through the thicker
+rock in the same time. Only `SVR_LEVELS_8` (`src/lib/arcade/swerveRaceLevels.ts`) and the number of formations are new. The ship, its controls, the reading, the
+hits, the 90 seconds and the scoring are swerveRev 7's. Deal pin `swervePreLevels` deals swerveRev 7, whose rounds replay as before (`swerve-sight-check`,
+`race-levels-legacy-swerve.json.gz`: 80 rounds recorded before this was written).
+
+| Level | Formations | Course, about | Engine's top speed | Half a slot | Bends | Rock along the way, every | Clear round the way |
+| --- | --: | --: | --: | --: | --: | --: | --: |
+| Easy | 7 | 3,930 m | 33 m/s | 4.30 m | 80% | 56 m | 9.0 m |
+| Normal | 7 | 4,380 m | 37 m/s | 3.45 m | 95% | 40 m | 7.2 m |
+| Hard | 8 | 4,900 m | 43 m/s | 3.05 m | 103% | 38 m | 6.5 m |
+| Expert | 9 | 5,410 m | 48 m/s | 2.75 m | 114% | 29 m | 5.8 m |
+
+- **Longer, and more in it.** Hard has an eighth formation, needles or a ridge, and Expert a ninth as well, a well or a fork. They are dealt like the rest.
+- **Easy is open**: wider slots, softer bends and more room round the way than any level before it.
+- **The engine is a little quicker on each level**, so the ship never feels slower on a harder one. The length more than takes it back.
+- **The proved best run**: 120 courses a level (`src/lib/duel/swerveDealV8.server.ts`, runs in `scripts/fixtures/swerve-levels-best.json.gz`), each at exactly
+  200 through the server's replay. A harder level's best run may leave less of the clock: 12 s at least on Easy and Normal, 7 s on Hard, 4 s on
+  Expert (43.8 to 77.6 s on Easy, 53.5 to 77.6 s on Normal, 59.3 to 82.7 s on Hard, 65.3 to 85.9 s on Expert).
+
+@TABLE@
+
+Checks: `swerve-levels-check` (each level asks more than the one before, and all of swerve-race-check on swerveRev 8), `arcade-difficulty-check swerve`.
 
 ## swerveRev 7, made readable and tuned again (2 Jan 2027)
 

@@ -87,7 +87,7 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   bullseye: () => import("@/lib/three/games/flight3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Swerve's comeback rock field (swerveRev 2, 18 Dec 2026): behind the switch like the others.
   swerve: () => import("@/lib/three/games/swerve3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
-  // Swerve's race (swerveRev 6, 31 Dec 2026, and 7): the chase camera through the rock field. A view of its own, so the older stamps' stays as it was.
+  // Swerve's race (swerveRev 6, 31 Dec 2026, and 7 and 8): the chase camera through the rock field. A view of its own, so the older stamps' stays as it was.
   swerverace: () => import("@/lib/three/games/swerverace3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Curl Champ (the signed Sports redesign, curlRev 5, Dec 2026): the arena, the stones and Captain Joulz in 3D.
   curling: () => import("@/lib/three/games/curling3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
