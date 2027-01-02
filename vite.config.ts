@@ -16,6 +16,7 @@ import { phoneGradePlugin } from "./src/lib/offline/phoneGradePlugin";
 import { offlineWorkerPlugin } from "./src/lib/offline/swPlugin";
 import { asciiServerOutput } from "./src/lib/build/asciiServerOutput";
 import { pruneServerOutput } from "./src/lib/build/pruneServerOutput";
+import { startupTables } from "./src/lib/build/startupTables";
 import { splitSharedPlugin } from "./src/lib/build/splitShared";
 import { testAddressPlugin } from "./scripts/test-address/plugin";
 
@@ -191,7 +192,9 @@ function withTasks(base: ReturnType<typeof nitroTasks>, ...sets: TaskSet[]) {
 }
 
 const SERVER_BUILD = Object.assign(
-  { minify: true },
+  // Cloudflare compresses at its edge. Give standalone Node deployments the same
+  // opportunity to negotiate compressed static files without per-request CPU work.
+  { minify: true, compressPublicAssets: process.env.NITRO_PRESET === "node-server" ? { gzip: true } : false },
   // Speed fix L1 (Dec 2026): nitro writes server chunks nothing imports (a second copy of the app and its puzzle
   // generator, about 21 MB) and Cloudflare uploads every .mjs in the folder; remove what the entry can't reach.
   // 14 Dec 2026: this is a nitro MODULE adding a listener, never an entry for "compiled" among the options' hooks: that
@@ -255,5 +258,5 @@ export default defineConfig({
   // Offline practice (31 Oct 2026): /sw.js, filled in with this build's id and files (src/lib/offline/swPlugin.ts).
   // One game loads without every other game's code (Dec 2026): the shared per-game files, split in the phone build only.
   // The test address's copy (docs/test-address.md): nothing at all unless scripts/deploy-test.sh builds it.
-  plugins: [testAddressPlugin(process.env["JOULZ_TEST_BUILD"] === "1"), splitSharedPlugin((code, file) => transformWithOxc(code, file)), offlineWorkerPlugin(buildId()), phoneGradePlugin(OFFLINE_SCORES_ON || process.env["JOULZ_OFFLINE_SCORES"] === "1")],
+  plugins: [startupTables(), testAddressPlugin(process.env["JOULZ_TEST_BUILD"] === "1"), splitSharedPlugin((code, file) => transformWithOxc(code, file)), offlineWorkerPlugin(buildId()), phoneGradePlugin(OFFLINE_SCORES_ON || process.env["JOULZ_OFFLINE_SCORES"] === "1")],
 });
