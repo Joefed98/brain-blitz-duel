@@ -151,7 +151,7 @@ export function FinalResult({
   const inOrder = rows[0] === mine;
 
   return (
-    <div ref={screenRef} className="rsx rsx-duel rsx-duel-finish relative flex flex-1 flex-col text-left" data-scroll="" data-play-coming={playOfTheGame ? "" : undefined} data-placings={placings ? "" : undefined} data-motion-settle="" {...enter}>
+    <div ref={screenRef} className="rsx rsx-duel rsx-duel-finish relative flex flex-1 flex-col text-left" data-scroll="" data-placings={placings ? "" : undefined} data-motion-settle="" {...enter}>
       <ResultsHead kicker="Final results / 2 players" title={outcome === "win" ? "You win!" : outcome === "draw" ? "A draw" : "You finished 2nd"} />
       {celebrations}
       <DuelPlace label={outcome === "draw" ? "=1" : outcome === "win" ? "1st" : "2nd"} headline={line.headline} sub={line.sub} />
@@ -205,7 +205,7 @@ export function FinalResult({
 
       {playOfTheGame}
       {/* The room to spare is the play's, so the scores hold still as it comes and goes (Joe, 2 Jan 2027); what follows stands at the foot. */}
-      {playOfTheGame ? <div aria-hidden="true" className="min-h-0 flex-1" /> : null}
+      <div aria-hidden="true" className="min-h-0 flex-1" />
 
       {challenge}
 

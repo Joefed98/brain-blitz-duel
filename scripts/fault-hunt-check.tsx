@@ -304,7 +304,7 @@ const mount = () => {
 }
 
 // The same on a two-player final board: its rows squashed as the play of the game came, and stretched again as it went.
-check(/\.rsx-duel-finish\[data-play-coming\] \.rsx-duel-table \{\s*flex: none;/.test(readFileSync("src/polish-layout/results-final.css", "utf8")) && /data-play-coming=\{playOfTheGame \? "" : undefined\}/.test(readFileSync("src/components/duel/FinalResult.tsx", "utf8")), "the two-player final scores give way to the play of the game again");
+check(/\.rsx-duel-finish \.rsx-duel-table \{\s*flex: none;/.test(readFileSync("src/polish-layout/results-final.css", "utf8")), "the two-player final scores give way to the play of the game again");
 
 // 3: Leave while a round is being played: in the game's menu, asked first, and said to count as unfinished.
 {

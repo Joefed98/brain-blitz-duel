@@ -773,11 +773,8 @@
 }
 
 /* ---- two players: the order, every round, my three figures */
+/* The rows keep one height: the play of the game comes and goes below them, and they never squash and stretch around it. */
 .rsx-duel-finish .rsx-duel-table {
-  flex: 4 1 auto;
-}
-/* A play of the game is on its way: the rows take the height they keep, and never squash and stretch around it. */
-.rsx-duel-finish[data-play-coming] .rsx-duel-table {
   flex: none;
 }
 .rsx-rounds {

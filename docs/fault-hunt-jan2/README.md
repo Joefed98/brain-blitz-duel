@@ -33,6 +33,7 @@ check can hold: `scripts/fault-hunt-check.tsx`.
 | 17 | “Mixed” never dealt a Number game in a challenge, and Number stood unlit beside the other six | Mixed is every category, in new challenges only; so is “Puzzles only”, without the arcade games. A challenge already sent, and a room saved before, deal as they did (`categories.ts`) |
 | 18 | The scores moved up as an arcade replay folded into its slim bar | The replay keeps the tallest place it has had, and the slim bar rests at its foot (`RoundHighlight.tsx`, `ReplaySlot`) |
 | 19 | No way to leave a room while a round was being played | “Leave this game” in the game's menu, asked first. The round counts as unfinished for the one who leaves; the others play on, the host's place included; the last one out closes the room; a ranked match says it is a loss (`leaveRound.tsx`, `leaveRoomFn`) |
+| 20 | On a two-player final board the scores squashed as the play of the game arrived and stretched again as it ended | Found while proving 18. The rows keep one height from the start, and the room to spare is the replay's. The rows are shorter than before on a tall phone (`FinalResult.tsx`, `results-final.css`) |
 
 ### The second lap: touches that were thrown away
 
@@ -126,6 +127,9 @@ High Rise (skylineRev 16) and Grappler (swingRev 24) already keep an early tap: 
 | The Daily (puzzle and arcade), a tournament of five games, a friend challenge, the shop and a purchase with coins, settings | Earlier builds; the arcade Daily and a first visit also on the last | To the end |
 | Practice with a challenge, sent and answered (a puzzle and an arcade game) | The last build (puzzle), the one before (arcade) | To the end |
 | Every page as a guest and as a member, light theme, phone on its side | The last build but one for the last two | Every page drawn; nothing cut off |
+| Second lap. A room of 3, four arcade rounds: the host leaves by the game's menu in round 2, the other two play on | Its first build | To the end. The host is out with nothing scored for that round; the others' totals as stored, the same on both phones |
+| Second lap. A room of 2, three arcade rounds, for the replays and the final board | The last build | To the end. The scores held still through every replay; totals as stored |
+| Second lap. Two overlapping thumbs on Forage, Roundabout, Swapword, Nucleus, Interlock, Integer Pyramid, Loopline and Checkout; a fast stroke on Mosaic and Chroma Lines (`scripts/fault-hunt/thumbs.ts`) | Its first build | Every touch counted |
 
 Two to sixteen players, but never more than three real browsers in a room: the others joined and answered through the same server functions. The pass
 showed “The pass is coming”, which is what it says to everyone. “Every kind of game” means every category and group, not every one of the games: the
