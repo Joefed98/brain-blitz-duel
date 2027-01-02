@@ -146,6 +146,8 @@ const check = (ok: boolean, what: string) => {
     // Added 27 Dec 2026 (the privacy draft, docs/privacy-draft.md): a new page, so a new line.
     "privacy.tsx": "Settings: Your privacy; the terms; the email and birthday steps of sign-up",
     "happening.tsx": "Home: the event feed's line; Compete: Happening now, All",
+    // Added 2 Jan 2027 (a rating for every game; docs/rated/README.md): a new page, so a new line.
+    "ranked-roster.tsx": "You: Ranked roster, under Career",
   };
   for (const file of readdirSync("src/routes").filter((f) => f.endsWith(".tsx")))
     check(file in ROUTES, `route ${file} has an entry point (${ROUTES[file] ?? "none"})`);

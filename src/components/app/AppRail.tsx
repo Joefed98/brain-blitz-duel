@@ -44,9 +44,12 @@ import { Icon, Input, TabBar, type IconName } from "@/design/components";
 export function AppRail({
   current: own,
   compact = false,
+  onHome,
 }: {
   current?: AppTab | undefined;
   compact?: boolean;
+  /** As AppTabBar's: the page is under its tab, and the current tab goes to the tab's own page. */
+  onHome?: (() => void) | undefined;
 }) {
   const router = useRouter();
   const shop = useShopOn();
@@ -58,6 +61,7 @@ export function AppRail({
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
     unlockAudio();
+    if (tab === current && onHome) return onHome();
     if (tab === current) {
       window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
       return;
