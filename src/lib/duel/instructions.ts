@@ -2601,8 +2601,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: "Cut coral roots to free treasure.",
       how: [
         { action: "Drag to aim,", detail: "further for speed; lift to shoot." },
-        { action: "Pop a root bubble", detail: "and all it holds swings or falls." },
-        { action: "Fill a seat", detail: "with good shots, then tap it to load it." },
+        { action: "Pop a root bubble", detail: "and it all swings or falls." },
+        { action: "Good shots", detail: "fill a seat; tap it to load it." },
         { action: "Three of a colour pop", detail: "when they touch. Bounce shots off the walls to reach round the reef.", helpOnly: true },
         { action: "Coral roots", detail: "on the ceiling hold the reef up. A bubble stays only while touching bubbles join it to a standing root; the rest falls at once. A cut root never grows back, and a shot that sticks where no root holds it falls away.", helpOnly: true },
         { action: "Swinging clusters:", detail: `most clusters hang from two roots. Cut one and what is left swings up to ${BUB_V17_SWING} bubbles across, towards the root that still holds it, until it meets the wall or another cluster. Three of a colour that meet there pop too, and can cut the next root. Cut both roots and it all falls.`, helpOnly: true },
