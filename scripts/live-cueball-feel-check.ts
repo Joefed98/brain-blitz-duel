@@ -179,6 +179,18 @@ check(says(at({ balls: downOf(0, 4) }), "For the match", "Pot the black to win",
 check(says(at({}, { tick: (175 - 16) * 60 }), "16 seconds left", "Level. A pot puts you ahead", "you") && at({ balls: downOf(0, 1) }, { tick: 9_600 }).small === "You’re ahead on points" && at({ balls: downOf(1, 1) }, { tick: 9_600 }).small === "You’re behind on points", "the last of the three minutes, and how it stands");
 check(says(at({}, { tick: 8_900, decider: true }), "Next lead wins", "Pot this and the match is yours", "you") && clockOf(8_900, true).text === "+4" && clockOf(0, true).text === "2:25" && clockOf(0, false).text === "2:55" && clockOf(8_900, false).text === "0:27", "a last round level at its time: extra time is counted up, and the next lead wins");
 
+/* The lag is played unseen. One of them takes five seconds over it: the other, who has played, is told nothing by it. */
+{
+  const bots = [new Watched(0, 5, QUICK), new Watched(1, 1005, QUICK)] as const;
+  const [quick, slow] = bots;
+  const late = slow.phone.input.bind(slow.phone);
+  slow.phone.input = (k, p, now) => (slow.phone.time(now) < 300 ? undefined : late(k, p, now));
+  await playSim({ game: cueBallLiveGame, bots, seed: 5, links: [{ ms: 20, jitter: 6 }, { ms: 20, jitter: 6 }] });
+  const struck = [quick, slow].map((b) => b.huds.findIndex((h) => h.turn !== null));
+  check(struck.every((i) => i > 300), `a player who takes five seconds over their lag (who breaks is known ${struck.join(" and ")} frames in)`);
+  check(bots.every((b) => b.huds.every((h) => h.quiet === null)) && !titles(quick).has("Marlowe’s back"), "a slow lag isn't a rival gone quiet, and neither is a quick one: nobody learns who has played");
+}
+
 /* Lines that drop. */
 {
   const { bots } = await play(5, 40, { events: [{ at: 30_000, seat: 1, forMs: 6_000 }] });

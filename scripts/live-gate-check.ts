@@ -27,7 +27,7 @@ import { levelOfPuzzle, LEVELS } from "../src/lib/levels/levels";
 import type { PuzzleData } from "../src/lib/duel/types";
 import type { MatchLine, MatchLineState } from "../src/lib/live/match/line";
 import { RACES } from "../src/lib/live/games/race/races";
-import { raceFixture } from "./live-race-kit";
+import { raceFixture, raceName } from "./live-race-kit";
 import { checker, same } from "./live-field-prove";
 import { MemoryRow, SIM_ROOM, SIM_SECRET, simTicket } from "./live-field-sim";
 import { pair, Room } from "./live-fix-kit";
@@ -299,8 +299,8 @@ for (const name of CROWD_SUPPORTED.slice(1)) {
   const game = crowdGameFor(id, Number(rev))!;
   const here = [0, 1, 2, 3, 4, 5, 6, 7];
   // A race is run on a round that was dealt: its course is in the deal.
-  const race = RACES.find((solo) => solo.id === id);
-  const on = race ? raceFixture(race.type) : { seed: 77, setup: { level: "normal" as const, deal: [] } };
+  const race = RACES.find((solo) => solo.id === id && solo.rev === Number(rev));
+  const on = race ? raceFixture(raceName(race)) : { seed: 77, setup: { level: "normal" as const, deal: [] } };
   let state = game.init(on.seed, { ...on.setup, rules: 1 });
   const step = (inputs: (ArcadeInputEvent | null)[]): void => void (state = game.step(state, { inputs, enter: state.tick === 0 ? here : [], leave: [] }));
   now[name] = golden(game as never, here.length, { state, step, over: () => game.isOver(state), sums: () => [...game.sums(state), ...game.standing(state).points] });

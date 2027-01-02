@@ -67,7 +67,7 @@ export class RaceTape implements RaceSource {
 /** A round's race out of its record; null where there is none. */
 export function raceTapeOf(puzzle: PuzzleData, record: string | null | undefined, seen?: (s: RaceField) => void): RaceTape | null {
   const own = ownPuzzle(puzzle);
-  const solo = raceSoloOf(own.type);
+  const solo = raceSoloOf(own);
   const dealt = solo?.deal(own);
   if (!solo || !dealt || !record) return null;
   return new RaceTape(solo, dealt.seed, { level: puzzleLevel(own), deal: dealt.deal, ...liveRulesOf(crowdFieldOf(puzzle)) }, record, seen);

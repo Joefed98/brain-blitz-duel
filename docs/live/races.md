@@ -75,7 +75,9 @@ Most of it is one line in each list. Grappler's and Roofbound's new builds would
 6. **Proof:** a recorder in `scripts/live-race-runs.ts`, then `bun scripts/live-race-runs.ts <game>`; `live-race-check` and `live-race-screen-check` find
    it by themselves, and `live-race-rehearse-check` wants a line with its number of players.
 
-A new stamp of a game is a new `rev` of its race: until that is written its rounds are simply dealt as ordinary ones.
+A new stamp of a game is a new `rev` of its race: until that is written its rounds are simply dealt as ordinary ones. Swerve has two (`swerveOn` in
+`solos.ts`): `swervelive@1` is swerveRev 6, `swervelive@2` is swerveRev 7, the one rooms deal. Keep the old one and its recorded runs, put the new
+one after it in `RACES`, change its number in `liveRacesConfig.ts`, `words.ts` and `screens.ts`, and record its runs (they get a file of their own).
 
 ## Switching it on
 

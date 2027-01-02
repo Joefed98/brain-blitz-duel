@@ -22,11 +22,10 @@ import { LIVE_STAGES } from "../src/lib/live/match/gate";
 import { LIVE_RESULTS, LIVE_SCREENS, LIVE_STILLS, RACE_STILLS, RACE_TYPES } from "../src/lib/live/match/screens";
 import { LIVE_WORDS } from "../src/lib/live/match/words";
 import { RACE_LOOKS } from "../src/lib/live/games/race/looks";
-import { RACES } from "../src/lib/live/games/race/races";
 import type { RaceExtra } from "../src/lib/live/games/race/app.server";
 import { checker, same } from "./live-field-prove";
 import { liveRacePuzzle, openRace, openRaceTv, paceTo, raceTvView, slowClock, startRaceBench, startRaceTvBench, type RaceShot } from "./live-race-bench";
-import { raceFixture, raceRecordOf, raceRowsOf } from "./live-race-kit";
+import { NEWEST, raceFixture, raceRecordOf, raceRowsOf } from "./live-race-kit";
 import { RACE_SWITCHES, racesAsked, racesSource } from "./live-races/plugin";
 import { TEST_SWITCHES } from "./test-address/config";
 import { CHROMIUM_PATHS, partOf } from "./theme-screens";
@@ -105,17 +104,17 @@ const browsing = async (run: (open: (shot: RaceShot, size?: typeof PHONE, slow?:
 };
 
 function lists(): void {
-  const names = RACES.map((r) => `${r.id}@${r.rev}`);
-  const types = RACES.map((r) => r.type);
+  const names = NEWEST.map((r) => `${r.id}@${r.rev}`);
+  const types = NEWEST.map((r) => r.type);
   check(same(Object.keys(RACE_TYPES), names) && same(Object.values(RACE_TYPES), types) && names.every((n) => LIVE_GAME_NAME.test(n)), "the phone's races are the live server's, by the same names");
   check(names.every((n) => n in LIVE_WORDS && n in RACE_STILLS && n in LIVE_RESULTS && !(n in LIVE_STILLS)) && types.every((t) => t in RACE_LOOKS), "each has its words, its picture, its result and its look");
-  check(RACES.every((r) => LIVE_WORDS[`${r.id}@${r.rev}`]!.seconds === puzzleDurationMs(raceFixture(r.type).puzzle) / 1000 - 3), "the intro says as many seconds as the ordinary round's");
+  check(NEWEST.every((r) => LIVE_WORDS[`${r.id}@${r.rev}`]!.seconds === puzzleDurationMs(raceFixture(r.type).puzzle) / 1000 - 3), "the intro says as many seconds as the ordinary round's");
   check(!LIVE_RACES_ON.length && !names.some((n) => LIVE_STAGES.includes(n) || n in LIVE_SCREENS), "all are off in the repo: no phone says it can, and none is dealt");
   const file = "src/config/liveRacesConfig.ts";
   const text = readFileSync(file, "utf8");
   const on = (races: string[]) => [...racesSource(file, text, races).matchAll(/^export const (\w+): boolean = true;$/gm)].map((m) => m[1]);
   const all = racesAsked("all")!;
-  check(all.length === RACES.length && same(on(all), Object.values(RACE_SWITCHES)) && same(on(racesAsked(" Hover, orbit,hover ")!), ["LIVE_RACE_HOVER_ENABLED", "LIVE_RACE_ORBIT_ENABLED"]), "a build gets the races it asks for and no others");
+  check(all.length === NEWEST.length && same(on(all), Object.values(RACE_SWITCHES)) && same(on(racesAsked(" Hover, orbit,hover ")!), ["LIVE_RACE_HOVER_ENABLED", "LIVE_RACE_ORBIT_ENABLED"]), "a build gets the races it asks for and no others");
   check(racesAsked(undefined) === null && racesAsked(" ") === null && [() => racesAsked("hover,hoover"), () => racesSource(file, "", ["hover"])].every((f) => { try { f(); return false; } catch { return true; } }), "nothing asked, nothing on; a name it doesn't know, or a switch that has moved, stops the build");
   check(same([...TEST_SWITCHES[file]!], Object.values(RACE_SWITCHES)), "the test address has all of them");
 
@@ -129,7 +128,7 @@ function lists(): void {
 
 const stage = (type: string) => () =>
   browsing(async (open) => {
-    const solo = RACES.find((r) => r.type === type)!;
+    const solo = NEWEST.find((r) => r.type === type)!;
     const { page, errors } = await open({ type, who: [1, 0, 3] });
     check(await until(page, `["count","race"].includes(${LIVE})`), `${type}: the grid fills and the count starts`);
     await page.evaluate(NAMES_WATCHED);
@@ -149,7 +148,7 @@ const stage = (type: string) => () =>
 
 const ITEMS: Record<string, () => void | Promise<void>> = {
   lists,
-  ...Object.fromEntries(RACES.map((r) => [r.type, stage(r.type)])),
+  ...Object.fromEntries(NEWEST.map((r) => [r.type, stage(r.type)])),
   small: () =>
     browsing(async (open) => {
       const { page, errors } = await open({ type: "hover", who: SIXTEEN }, SMALL);

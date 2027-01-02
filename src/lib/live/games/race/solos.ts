@@ -9,8 +9,8 @@ import { HK_INPUT, HK_INPUT_RANGES, HK_RUN_TICKS, HK_START_TICKS, HOVER_REV_SKIM
 import { MOON_REV_FLIP, moonRaceGameFor, type MoonRaceState } from "@/lib/arcade/moonRace";
 import { RACING_INPUT_STICK, RACING_REV_DEALT, RACING_TOTAL, RACING_V2_RUN_TICKS, RACING_V6_INPUT_RANGES, racingGameFor, racingGoTick, racingLevelOf, type RacingLevelSettings, type RacingState } from "@/lib/arcade/racing";
 import { SLIPSTREAM_REV_DEALT, SS_DIST, SS_INPUT_RANGES, SS_INPUT_RIDE, SS_RUN_TICKS, slipstreamGameFor, type SlipstreamState } from "@/lib/arcade/slipstream";
-import { SVR_INPUT_KIND, SVR_INPUT_RANGES, SVR_RUN_TICKS, SWERVE_REV_RACE, swerveRaceGame, type SvrState } from "@/lib/arcade/swerveRace";
-import { svrCourse, svrLevelOf } from "@/lib/arcade/swerveRaceCourse";
+import { SVR_INPUT_KIND, SVR_INPUT_RANGES, SVR_RUN_TICKS, SWERVE_REV_RACE, SWERVE_REV_SIGHT, swerveRaceGame, type SvrState } from "@/lib/arcade/swerveRace";
+import { svrCourse, svrLevelOf, type SvrRev } from "@/lib/arcade/swerveRaceCourse";
 import { VERTIGO_REV_ROLL, VR_INPUT, VR_RUN_TICKS, vertigoRollGameFor, vrCourseOf, vrProgress, type VrState } from "@/lib/arcade/vertigoRoll";
 import { VR_ALL } from "@/lib/arcade/vertigoRollCourse";
 import { same, type RaceSolo } from "./solo";
@@ -102,25 +102,25 @@ export const vertigoLive: RaceSolo<VrState> = {
   },
 };
 
-/** Swerve (swerveRev 6): the gorge race, a thumb on the nose and a thumb on the engine. */
-export const swerveLive: RaceSolo<SvrState> = {
+/** Swerve: the gorge race, a thumb on the nose and a thumb on the engine. One race a stamp of the game. */
+const swerveOn = (rev: number, stamp: SvrRev): RaceSolo<SvrState> => ({
   id: "swervelive",
-  rev: 1,
+  rev,
   type: "swerve",
   runTicks: SVR_RUN_TICKS,
   go: 0,
   inputRanges: SVR_INPUT_RANGES,
   late: "latest",
-  deal: (p) => (p.type === "swerve" && p.swerveRev === SWERVE_REV_RACE && p.best ? { seed: p.seed, deal: [p.best] } : null),
+  deal: (p) => (p.type === "swerve" && p.swerveRev === stamp && p.best ? { seed: p.seed, deal: [p.best] } : null),
   course: (seed, level, [best]) => {
-    const game = swerveRaceGame(svrLevelOf(level), best!, SWERVE_REV_RACE);
+    const game = swerveRaceGame(svrLevelOf(level), best!, stamp);
     const start = game.init(seed);
     return {
       init: () => start,
       step: game.step,
       over: game.isOver,
       home: (s) => s.done > 0,
-      length: svrCourse(seed, svrLevelOf(level), SWERVE_REV_RACE).len,
+      length: svrCourse(seed, svrLevelOf(level), stamp).len,
       far: (s) => s.along,
       pace: (s) => s.speed,
       // The count of flicks stays as it was, or letting go would look like one.
@@ -128,7 +128,10 @@ export const swerveLive: RaceSolo<SvrState> = {
       shared: ["svr", "level", "seed", "best"],
     };
   },
-};
+});
+/** swerveRev 6, as it was first raced live, and swerveRev 7, the one dealt. */
+export const swerveLive1 = swerveOn(1, SWERVE_REV_RACE);
+export const swerveLive = swerveOn(2, SWERVE_REV_SIGHT);
 
 /** Slipstream (slipstreamRev 3): the velodrome race, with the same five riders of the computer's for everybody. */
 export const slipstreamLive: RaceSolo<SlipstreamState> = {
