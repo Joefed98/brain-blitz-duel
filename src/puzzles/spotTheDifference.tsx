@@ -853,7 +853,7 @@ function SpotReveal({ puzzle, myAnswer }: { puzzle: SpotPuzzleData; myAnswer: st
         items={[
           { id: "found", label: "Found", value: `${totalFound} of ${totalDiffs}`, tone: totalFound === totalDiffs ? "good" : undefined },
           { id: "misses", label: "Wrong taps", value: misses, tone: misses ? "bad" : undefined },
-          hiddenPic ? { id: "hidden", label: "Hidden 7th", value: hiddenPic.bonusGot ? "Found" : "Missed", tone: hiddenPic.bonusGot ? "good" : undefined } : null,
+          hiddenPic ? { id: "hidden", label: "Hidden find", value: hiddenPic.bonusGot ? "Found" : "Missed", tone: hiddenPic.bonusGot ? "good" : undefined } : null,
         ]}
       />
     </div>

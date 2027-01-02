@@ -97,3 +97,11 @@ For the following sets the local harness can also resize a running board for its
 | [Word Thief](wordthief/) | Let the bank glint settle back. Bring up the second vault light one point short. | Name the chain and show up to three missed words. |
 | [Pull!](clayshoot/) | Give the final clay a rising arc from its last position. Delay nightfall for one missed clay. | State hits and misses next to the shot pattern. |
 | [Fragile](fragile/) | Drop the ring slightly before it rises. Slow the blackout with one globe left. | Shorten the peak load figure. |
+
+## Attention
+
+| Game | Finish | Answer reveal |
+| --- | --- | --- |
+| [Double Take](spotdiff/) | Open the sunrise rays wider as they rise. Keep the harbour brighter with one difference left. | Thicken the dashed border around missed changes and identify the hidden find. |
+| [Labyrinth](maze/) | Let the blossoms overshoot as they open. Slow dusk beside the exit flag. | Give the gold route a thicker stroke and shorter gaps. |
+| [Three Cups](cups/) | Pulse the charge as the beams meet. Leave more light on a neighbouring pick. | Show the actual pick and answer on the table before the optional replay. Distinguish no pick from a wrong pick. |

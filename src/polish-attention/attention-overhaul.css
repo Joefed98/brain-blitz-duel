@@ -320,7 +320,7 @@ html body .eye-cell.eye-cell.eye-cell.eye-cell[data-eye-state="missed"] {
   padding: 4px;
   border-radius: 12px;
   background: var(--jz-navy);
-  border: 2.5px dashed var(--warn);
+  border: 3px dashed var(--warn);
 }
 .dt-rv-diff[data-got] {
   border: 2.5px solid var(--jz-gold);

@@ -158,7 +158,7 @@ export function drawWin(g: Ctx, p: EndPanel, s: number): void {
   g.beginPath();
   g.rect(0, 0, fit.w, o.y + 1);
   g.clip();
-  const reach = Math.hypot(fit.w, fit.h) * (0.3 + 0.7 * rise);
+  const reach = Math.hypot(fit.w, fit.h) * (0.3 + 0.7 * rise + 0.28 * Math.sin(Math.PI * rise));
   for (let i = 0; i < 13; i++) {
     const angle = Math.PI + (Math.PI * (i + 0.5)) / 13;
     wedge(g, o, angle, 0.062, reach, "255,222,150", 0.4 * dawn * rays, 1);
@@ -267,7 +267,7 @@ export function drawLoss(g: Ctx, p: EndPanel, s: number, found: readonly PaintDi
   const { lamp } = SCENE_LIGHTS[p.scene];
   const k = fit.w / 390;
   const rest = step(s, 2.5, 0.9);
-  dim(g, fit, "17,22,51", 0.27 * step(s, 0, 0.8));
+  dim(g, fit, "17,22,51", (p.missed.length === 1 ? 0.16 : 0.27) * step(s, 0, 0.8));
 
   // One bolt over the hills, no flicker.
   const flash = step(s, 1.45, 0.08) * (1 - step(s, 1.95, 0.55));

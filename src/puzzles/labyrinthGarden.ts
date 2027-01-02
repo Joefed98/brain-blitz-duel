@@ -518,8 +518,8 @@ export function drawGarden(ctx: Ctx, ground: CanvasImageSource, m: GardenMaze, f
   if (now.ghost && now.ghost.length > 1) {
     const g = now.ghost.map((c) => centre(f, c));
     ctx.save();
-    ctx.setLineDash([f.cw * 0.34, f.cw * 0.42]);
-    trail(ctx, g, wide, [["#5b3a00", 0.62], ["#ffcf33", 0.4]]);
+    ctx.setLineDash([f.cw * 0.4, f.cw * 0.28]);
+    trail(ctx, g, wide, [["#5b3a00", 0.62], ["#ffcf33", 0.5]]);
     ctx.restore();
   }
   if (!lost) trail(ctx, pts, wide, TRAIL);
@@ -637,7 +637,7 @@ function goldRoute(ctx: Ctx, m: GardenMaze, f: GardenFit, path: readonly number[
     // Each leans its own way, a little off the hedge's middle.
     at.x += (((cell * 13) % 7) - 3) * 0.6;
     at.y += (((cell * 5) % 7) - 3) * 0.6;
-    blossom(ctx, at, wideOf * grow * (1 + 0.86 * swell), n % 3 === 0 ? PINK : BUTTER, (cell % 7) * 0.33 + 0.25 * swell);
+    blossom(ctx, at, wideOf * grow * (1 + 0.86 * swell + 0.32 * Math.sin(Math.PI * grow)), n % 3 === 0 ? PINK : BUTTER, (cell % 7) * 0.33 + 0.25 * swell);
     n++;
   }
 }
@@ -765,7 +765,9 @@ function flagUp(ctx: Ctx, f: GardenFit, foot: P, s: number): void {
 
 /** Time ran out: dusk falls, the path walked stays lit and the flag glows a little way off. */
 function dusk(ctx: Ctx, m: GardenMaze, f: GardenFit, pts: readonly P[], at: P, r: number, wide: number, s: number, exitShown: boolean): void {
-  const fall = step(s, 0, 1.35);
+  const flagAt = centre(f, m.exit);
+  const close = exitShown && Math.hypot(at.x - flagAt.x, at.y - flagAt.y) <= 1.5 * f.cw;
+  const fall = step(s, 0, close ? 2.3 : 1.35);
   const deep = pulse(s, 1, 2.2);
   const shade = (day: number, night: number, low: number) => Math.round(mix(mix(day, night, fall), low, deep * 0.55));
   ctx.save();
