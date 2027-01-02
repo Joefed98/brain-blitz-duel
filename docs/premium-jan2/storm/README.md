@@ -59,3 +59,29 @@ Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b
 ## Rendering cost
 
 Cache the lit core and direction markers at the display scale.
+
+## Six orders
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build with the revised drawing. Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 32.9 → 37.8 → 32.5
+- Median — 16.7 → 16.8 → 16.7
+- 95th percentile — 83.3 → 100.0 → 83.3
+- Compared with the original, the combined build was slower in 6 of 12 pairs. Mean paired difference when the combined build ran first +2.2 ms, when it ran second -3.3 ms.
+- Compared with the frame-rate branch, the combined build was slower in 4 of 12 pairs. Mean paired difference when the combined build ran first -9.1 ms, when it ran second -5.4 ms.
+
+### 375 × 667
+
+- Mean — 33.5 → 38.1 → 32.5
+- Intervals — 704 → 622 → 730
+- Original run means — 37.1, 30.5, 48.2, 39.7, 28.1, 26.3
+- Frame-rate branch run means — 50.6, 55.0, 32.8, 26.2, 53.4, 30.5
+- Combined run means — 29.8, 29.7, 51.3, 28.2, 37.0, 28.1
+
+### 390 × 844
+
+- Mean — 32.3 → 37.4 → 32.5
+- Intervals — 742 → 637 → 730
+- Original run means — 42.6, 27.3, 34.6, 29.0, 34.1, 30.2
+- Frame-rate branch run means — 38.2, 32.2, 53.2, 35.3, 53.3, 27.0
+- Combined run means — 35.9, 32.9, 30.0, 30.2, 30.0, 37.7
