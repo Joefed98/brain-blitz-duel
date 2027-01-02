@@ -15,6 +15,8 @@ import { signLiveTicket } from "../src/lib/live/match/ticket";
 export interface LiveScene {
   seed: number;
   decider?: boolean;
+  /** The app takes this long to store the result, ms. */
+  storeMs?: number;
   /** ms there and back. */
   ms?: number;
   /** The rival comes after this long (absent: at once), or never. */
@@ -49,8 +51,10 @@ export interface LiveBenchGame<S extends { tick: number }, Scene extends LiveSce
    * (pointer events on the game), as a person does. Called about every 12 ms once there is a match.
    */
   me(seen: FieldPhone<S>, bench: LiveBench<Scene>, seat: 0 | 1): (now: number, ms: number) => void;
-  /** The rival: the same phone code, and a script that gives it inputs. */
-  rival(phone: FieldPhone<S>, bench: LiveBench<Scene>, seat: 0 | 1): (now: number, ms: number) => void;
+  /** The rival: the same phone code, and a script that gives it inputs; what it gives back (its aim, shown) is sent as well. */
+  rival(phone: FieldPhone<S>, bench: LiveBench<Scene>, seat: 0 | 1): (now: number, ms: number) => FieldClientMessage | null | void;
+  /** What the rival shows of its hand while it is its turn (absent: nothing), asked about every 100 ms. */
+  shows?(phone: FieldPhone<S>, bench: LiveBench<Scene>, seat: 0 | 1): FieldClientMessage | null;
   /** More to keep up to date for the check, from the match as it stands. */
   note?(state: S, bench: LiveBench<Scene>, seat: 0 | 1): void;
 }
@@ -194,12 +198,18 @@ export async function liveBenchPage<S extends { tick: number }, Scene extends Li
       spec.note?.(s, bench, mySeat);
     }
     if (shadow.phase === "playing") myHand(now, dt);
-    if (!rivalOut && rival.phase === "playing") theirHand(now, dt);
+    const shown = !rivalOut && rival.phase === "playing" ? theirHand(now, dt) : null;
+    if (shown) setTimeout(() => void up(1 - mySeat, JSON.stringify(shown)), hop);
   }, 12);
   setInterval(() => {
     const out = rivalOut ? null : rival.outgoing(Date.now());
     if (out) setTimeout(() => void up(1 - mySeat, JSON.stringify(out)), hop);
   }, 25);
+  if (spec.shows)
+    setInterval(() => {
+      const show = rivalOut || rival.phase !== "playing" ? null : spec.shows!(rival, bench, mySeat ? 0 : 1);
+      if (show) setTimeout(() => void up(1 - mySeat, JSON.stringify(show)), hop);
+    }, 100);
 
   /* The room: the match's result stored as the settle route does, and the phases after it. */
   const room = w.__harness.room;
@@ -238,7 +248,8 @@ export async function liveBenchPage<S extends { tick: number }, Scene extends Li
           }),
         ];
       }
-      deliver(host.told(keeps));
+      if (scene.storeMs) setTimeout(() => deliver(host.told(keeps)), scene.storeMs);
+      else deliver(host.told(keeps));
       bench.done = true;
       revealAt = Date.now() + 900;
     }

@@ -23,7 +23,7 @@ export interface LiveOutcome {
   scores: readonly [number, number];
   scoreNote: string;
   /** The chart: its heading, what stands at its right, the picture, and the words under it. */
-  story: { title: string; aside: string; picture: ReactNode; keys?: readonly [string, string] };
+  story: { title: string; aside: string; picture: ReactNode; keys?: readonly [string, string]; /** A line under the keys; left out where there is no height for it. */ note?: string };
 }
 
 export function LiveResultPage({ type, outcome, mark, ending, people, mySlot, label, secondsLeft, next, onReplay }: Pick<LiveResultProps, "ending" | "people" | "mySlot" | "label" | "secondsLeft" | "next" | "onReplay"> & { type: PuzzleType; outcome: LiveOutcome | null; /** The game's own mark, for its checks. */ mark?: `data-${string}` }) {
@@ -83,7 +83,7 @@ export function LiveResultPage({ type, outcome, mark, ending, people, mySlot, la
       : ending === "void" ? ["You both dropped out", `Nobody scores this round. ${stays}`, [me, rival]]
       : ["No result this time", `Nobody scores this round. ${stays}`, [me, rival]];
     return (
-      <div className="rll-page" {...marked(ending ?? "none")}>
+      <div className="rll-page" data-live-game={type} {...marked(ending ?? "none")}>
         {top}
         <div className="rll-none">
           <div>
@@ -100,7 +100,7 @@ export function LiveResultPage({ type, outcome, mark, ending, people, mySlot, la
   }
   const { won, why, final, scores, scoreNote, story } = outcome;
   return (
-    <div className="rll-page" {...marked("played")} data-won={won === null ? "draw" : won ? "yes" : "no"}>
+    <div className="rll-page" data-live-game={type} {...marked("played")} data-won={won === null ? "draw" : won ? "yes" : "no"}>
       {top}
       <FitName text={won === null ? "A draw" : won ? "You win" : `${rival.name} wins`} className="rll-title" />
       <p className="rll-why">{ranked?.rivalLeft ? `${why} It counts as normal.` : why}</p>
@@ -109,7 +109,7 @@ export function LiveResultPage({ type, outcome, mark, ending, people, mySlot, la
           <Disc who={me} size={68} ink={won ? "var(--jz-gold)" : "var(--jz-live-you)"} />
           <FitName text="You" className="rll-name" />
         </div>
-        <p className="rll-big" data-long={Math.max(...final) > 99 ? "" : undefined} aria-label={`${final[0]} to ${final[1]}`}>
+        <p className="rll-big" data-long={Math.max(...final) > 99 ? "3" : Math.max(...final) > 9 ? "2" : undefined} aria-label={`${final[0]} to ${final[1]}`}>
           <span data-lost={won === false ? "" : undefined}>{final[0]}</span>
           <i>–</i>
           <span data-lost={won ? "" : undefined}>{final[1]}</span>
@@ -131,6 +131,7 @@ export function LiveResultPage({ type, outcome, mark, ending, people, mySlot, la
             <span>{story.keys[1]}</span>
           </p>
         ) : null}
+        {story.note ? <p className="rll-keynote">{story.note}</p> : null}
       </div>
       <div className="rll-panel">
         <h3>{ranked ? "Points this game" : "Points this round"}</h3>

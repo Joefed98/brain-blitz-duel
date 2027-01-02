@@ -10,7 +10,7 @@ import {
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { PR2_TRIAL, PR3_TRIAL, PR_PILLAR_R, PR_PR, PR_U, prBarX, prDealOf, prLevelAt, type PrState } from "@/lib/arcade/puckrush";
-import { drawPuckLookOver, plFrame, plGlassLights, plKeeper, plKnobFlex, plLampGlow, plPuckShown, type PlFrame } from "@/lib/arcade/puckrushLook.renderer";
+import { drawPuckLookOver, plFrame, plGlassLights, plKeeper, plKnobFlex, plLampGlow, plMatch, plMatchLamp, plPuckShown, type PlFrame } from "@/lib/arcade/puckrushLook.renderer";
 import { prLiveView } from "@/lib/arcade/puckrush.renderer";
 import { prBarClock, prCamera, prCamPose, prPuckLift } from "@/lib/arcade/puckrushView";
 import type { ThreeHost } from "../host";
@@ -37,6 +37,7 @@ interface Lamp {
   bulb: Mesh;
   off: Material;
   on: Material;
+  red: Material;
   /** Its flare, and that flare in the table's shine. */
   glow: Sprite;
   shine: Sprite;
@@ -55,6 +56,8 @@ class PuckHall implements ThreeView<PrState> {
   private readonly knob = new Group();
   private readonly rings: Mesh[] = [];
   private readonly pillars: Mesh[] = [];
+  /** A live match's sticks in the other colours (the one this player has in hand is `stick`): null in Practice. */
+  private readonly twins: Record<"gold" | "red" | "gone", Group> | null = null;
   private readonly bar: Group | null = null;
   private readonly lamps: Lamp[] = [];
   private readonly lampParts: Object3D[] = [];
@@ -108,7 +111,8 @@ class PuckHall implements ThreeView<PrState> {
     goal.position.copy(b(0, 1.75, 0.3));
     scene.add(key, goal);
 
-    this.hoodLamps(rules.target);
+    const match = plMatch(state as PrState);
+    this.hoodLamps(match ? 2 * match.of : rules.target);
     this.keeper.add(kit.prop("keeper"), kit.prop("eyes"));
     this.keeper.scale.setScalar(tu(rules.keeperR));
     this.puck = kit.prop("puck", (m, name) => {
@@ -119,6 +123,10 @@ class PuckHall implements ThreeView<PrState> {
     });
     this.puck.scale.setScalar(R.puck);
     this.buildStick();
+    if (match) {
+      this.keeper.visible = false;
+      this.twins = { gold: this.twin(null), red: this.twin(["#ff6a34", "#ff4a14"]), gone: this.twin(["#6a7390", "#20263a"]) };
+    }
     // Every pillar and the bar the level has: on Normal they come and go from serve to serve (`place`).
     const course = PR2_TRIAL[prLevelAt(state as PrState)];
     for (const [x, y] of course.pillars) {
@@ -134,7 +142,7 @@ class PuckHall implements ThreeView<PrState> {
     if (course.bar) this.bar = this.buildBar(tu(course.bar.half));
     this.streak = this.buildStreak();
     this.glass = new FloorLights(kit, 2 * HW, 2 * HL);
-    this.moving = [this.keeper, this.puck, this.stick, ...this.pillars, ...(this.bar ? [this.bar] : []), this.streak, this.glass.mesh];
+    this.moving = [this.keeper, this.puck, this.stick, ...this.pillars, ...(this.bar ? [this.bar] : []), this.streak, this.glass.mesh, ...(this.twins ? Object.values(this.twins) : [])];
     scene.add(...this.moving);
   }
 
@@ -249,6 +257,7 @@ class PuckHall implements ThreeView<PrState> {
     const chrome = kit.std("#e8ecf4", 0.14, 1);
     const off = kit.std("#191d46", 0.1, 0, { clearcoat: 1 });
     const on = kit.std("#4a2600", 0.25, 0, { emissive: "#ffa414", emissiveIntensity: 1.25 });
+    const red = kit.std("#4a0c04", 0.25, 0, { emissive: "#ff3018", emissiveIntensity: 1.25 });
     for (let i = 0; i < n; i++) {
       const at = b((i - (n - 1) / 2) * gap, LAMPS.y, LAMPS.z);
       const s = new Mesh(socket, chrome);
@@ -262,7 +271,7 @@ class PuckHall implements ThreeView<PrState> {
       const shine = kit.glow(new Vector3(at.x, -at.y, at.z), 0.15, "#ff82be", 0.42, false);
       shine.renderOrder = 6;
       this.host.scene.add(s, bulb, glow, shine);
-      this.lamps.push({ bulb, off, on, glow, shine });
+      this.lamps.push({ bulb, off, on, red, glow, shine });
       this.lampParts.push(s, bulb, glow, shine);
     }
   }
@@ -314,6 +323,28 @@ class PuckHall implements ThreeView<PrState> {
       this.rings.push(ring);
       this.stick.add(ring);
     }
+  }
+
+  /** The stick again for a live match, in another colour (its own light with it) or as it is. */
+  private twin(dye: readonly [string, string] | null): Group {
+    const coloured = (m: Material): Material => {
+      if (!dye) return m;
+      const q = this.kit.own(m.clone()) as MeshPhysicalMaterial;
+      q.color?.set(dye[0]);
+      q.emissive?.set(dye[1]);
+      if (q.emissive) q.emissiveIntensity = 0.28;
+      return q;
+    };
+    const out = new Group();
+    const [dish, well] = this.stick.children as [Mesh, Mesh];
+    for (const c of [dish, well, ...(this.knob.children as Mesh[])]) {
+      const m = new Mesh(c.geometry, Array.isArray(c.material) ? c.material.map(coloured) : coloured(c.material));
+      m.position.copy(c.position);
+      m.rotation.copy(c.rotation);
+      out.add(m);
+    }
+    out.scale.setScalar(R.stick);
+    return out;
   }
 
   /** The sliding bar: the rails' own lacquer, a cyan strip under its lip. */
@@ -379,6 +410,16 @@ class PuckHall implements ThreeView<PrState> {
     // The white inlay catches the strike first, the red shell stays legible.
     for (const { m, pale } of this.puckMats) m.emissiveIntensity = pale ? f.hot * 1.3 + strike * 1.6 : f.hot * 0.75 + strike * 0.24;
     this.stick.position.copy(b(tu(s.mx ?? 0), tu(s.my ?? 0), 0));
+    const match = plMatch(s);
+    if (match && this.twins) {
+      const { gold, red, gone } = this.twins;
+      const far = match.away ? gone : match.flip ? gold : red;
+      for (const g of [gold, red, gone]) g.visible = g === far || (match.flip && g === red);
+      if (match.flip) red.position.copy(this.stick.position);
+      far.position.copy(b(match.x, match.y, 0));
+      far.rotation.y = Math.PI;
+      this.stick.visible = !match.flip;
+    }
     const flex = plKnobFlex(s);
     this.knob.rotation.set(-flex.y * 0.34, 0, -flex.x * 0.34);
     const lit = f.power > 0.03 ? Math.max(1, Math.round(f.power * RING)) : 0;
@@ -391,8 +432,10 @@ class PuckHall implements ThreeView<PrState> {
     if (this.bar) this.bar.visible = !!deal.rules.bar;
     if (this.bar && deal.rules.bar) this.bar.position.copy(b(tu(prBarX(deal, prBarClock(s))), tu(deal.rules.bar.y), 0));
     this.lamps.forEach((l, i) => {
-      const a = plLampGlow(s, f.fin, i);
-      l.bulb.material = a > 0 ? l.on : l.off;
+      const lamp = match && plMatchLamp(match, i);
+      const a = lamp ? lamp.glow : plLampGlow(s, f.fin, i);
+      l.bulb.material = a > 0 ? (lamp?.who === 1 ? l.red : l.on) : l.off;
+      if (lamp) l.glow.material.color.set(lamp.who === 1 ? "#ff3a18" : "#ff8414");
       l.glow.visible = l.shine.visible = a > 0;
       l.glow.material.opacity = Math.min(1, a);
     });
