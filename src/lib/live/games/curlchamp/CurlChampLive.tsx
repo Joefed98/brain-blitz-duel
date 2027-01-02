@@ -88,6 +88,7 @@ export default function CurlChampLive({ seat, state, mySlot, people, head, final
       const window = look.kind === "first" ? T.openerSeconds * 60 : shotTicks;
       const free = look.kind === "first" ? gone > 0 && gone < window && s!.opener.stage[mySeat] === 0 : (view?.mine ?? false);
       may.current = { may: !mine || line.current !== "live" ? null : resting ? (free ? "throw" : null) : "sweep", s: mine ? look.s : null };
+      send(hand.holding(may.current.may, may.current.s), now);
 
       let guide: CurlGuide | null = null;
       let ice: CurlingState | null = null;
@@ -130,7 +131,7 @@ export default function CurlChampLive({ seat, state, mySlot, people, head, final
       if (view && (next.mode === "play" || next.mode === "over")) action.frame(look, { count: gain, clock: mine ? next.clock : null });
       else action.jump();
       reportArcadeTick(view ? Math.max(0, Math.floor(phone.time(now))) : 0);
-      const drawn = look.kind === "first" || look.kind === "throw" ? aim : null;
+      const drawn = next.mode === "wait" || next.mode === "count" ? null : look.kind === "first" || look.kind === "throw" ? aim : null;
       return (ctx, size) => {
         wrap.current?.style.setProperty("--curl-foot", `${Math.round(hallBox(size).height)}px`);
         hall.draw(ctx, { look, aim: drawn, guide, ice, aids, card: next.card }, size, performance.now());
@@ -215,11 +216,8 @@ export default function CurlChampLive({ seat, state, mySlot, people, head, final
           <p className="sr-only" role="status">
             {hud.card ? `${hud.card.say}. ${hud.card.sub}` : ""}
           </p>
-          {hurry ? (
-            <svg className="ccl-edge" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 100 100">
-              <path pathLength={100} d="M50 0H100V100H0V0H50" strokeDasharray={`${hud.clock! * 10} 100`} />
-            </svg>
-          ) : null}
+          {hurry ? <span className="ccl-edge rounded-xl" aria-hidden="true" style={{ ["--left" as string]: hud.clock! / T.shotSeconds }} /> : null}
+          {hud.mode === "wait" || hud.mode === "count" ? <span className="ccl-veil rounded-xl" aria-hidden="true" data-deep={hud.mode === "wait" ? "" : undefined} /> : null}
           {aiming ? (
             <button type="button" data-game-controls="turn" className="ccl-turn press" aria-label={turned === 0 ? "Curls right. Press to curl left" : "Curls left. Press to curl right"} onClick={turnOver}>
               {turned === 0 ? "Curls right ↷" : "↶ Curls left"}
