@@ -141,7 +141,7 @@ export class CueBallHud extends LiveHud<CueBallLiveState> {
     const foul = call && call.seat !== seat ? FOULS[call.what] : undefined;
     if (table.hand !== HAND_NONE) {
       if (table.breaking || table.hand === HAND_BAULK) return say("Your break", "Drag the white anywhere behind the line");
-      return say("Ball in hand", foul && tick - since < 3 * TICKS_PER_SECOND ? `Their foul: ${foul[1]}` : "Drag the white anywhere");
+      return say("Ball in hand", foul && tick - since < 3 * TICKS_PER_SECOND ? `Their foul: ${foul[1]}` : clock.extra ? "Next lead wins" : "Drag the white anywhere");
     }
     if (fresh && call?.what === "timeout" && call.seat !== seat) return say("Your shot", "They ran out of time");
     if (clock.extra) return say("Next lead wins", "Pot this and the match is yours");

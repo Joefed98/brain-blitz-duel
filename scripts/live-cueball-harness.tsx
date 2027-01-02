@@ -2,12 +2,12 @@
 import { POOL_CUE, POOL_INPUT_SHOT, POOL_W } from "../src/lib/arcade/pool";
 import { POOL_PRESENT } from "../src/lib/arcade/poolV6.renderer";
 import { poolWrapAngle } from "../src/lib/arcade/poolCue";
-import { cueBallLiveGame, HAND_NONE, type CueBallLiveState } from "../src/lib/live/games/cueball/game";
+import { cueBallBlackOpen, cueBallLiveGame, HAND_NONE, type CueBallLiveState } from "../src/lib/live/games/cueball/game";
 import { CUE_BALL_INPUT_LAG } from "../src/lib/live/games/cueball/lag";
 import { cueBallCamera, cueBallShow, type CueBallShown } from "../src/lib/live/games/cueball/view";
 import { liveBenchPage, type LiveScene } from "./live-bench-page";
 import { CUE_SKILLS, CueBallBot } from "./live-cueball-bots";
-import { pottingShot } from "./live-cueball-potter";
+import { missingShot, pottingShot } from "./live-cueball-potter";
 
 /** One turn: the best shot a good player sees, one tried out first until it pots, a soft one into nothing (a foul), or none at all (the time runs out). */
 export type Go = "good" | "pots" | "foul" | "none";
@@ -58,7 +58,7 @@ class Mind {
         this.next = this.bot.press(s);
         this.placed = this.next?.k === 2;
         if (go === "pots" && this.next?.k === POOL_INPUT_SHOT && !s.play.table.breaking) this.next = pottingShot(s, this.seat, this.next);
-        if (go === "foul" && this.next?.k === POOL_INPUT_SHOT) this.next = { k: POOL_INPUT_SHOT, p: [0, 4096, 60, this.next.p[3]!] };
+        if (go === "foul" && this.next?.k === POOL_INPUT_SHOT) this.next = missingShot(s, this.seat, this.next);
       }
     }
     return this.next;
@@ -80,6 +80,19 @@ const onPage = (x: number, y: number): { x: number; y: number; k: number } | nul
   return { x: box.left + p.x * k, y: box.top + p.y * k, k };
 };
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+/** Once the page has been drawn again. */
+const drawn = () => new Promise<void>((done) => requestAnimationFrame(() => setTimeout(done, 0)));
+/** `at(0..1)` over `ms`, as often as the page gets round to it. */
+async function sweep(ms: number, at: (part: number) => void): Promise<void> {
+  for (const from = Date.now(); ; ) {
+    const part = Math.min(1, (Date.now() - from) / ms);
+    at(part);
+    if (part === 1) return;
+    await wait(16);
+  }
+}
+/** How long a shot is thought over, ms: the black for longer, so the words before it have gone. */
+const thinks = (s: CueBallLiveState, seat: number, ms = 900): number => ms + (cueBallBlackOpen(s.play.table, seat) ? 2400 : 0);
 const aimNow = () => {
   const a = POOL_PRESENT.aimFor?.(undefined as never) ?? null;
   return a && { angle: Math.atan2(a.dy, a.dx), power: a.power };
@@ -92,6 +105,8 @@ await liveBenchPage<CueBallLiveState, CueScene>({
     const eyes = cueBallCamera(seen);
     const mind = new Mind(bench.scene.seed, seat, bench.scene.me, bench.scene.lag?.[0]);
     let busy = false;
+    /** What was played and what came of it, for a check that fails to say. */
+    const did: string[] = ((window as unknown as { __did: string[] }).__did = []);
     let lagged = -1;
     let shot = -1;
     const table = () => eyes.view(Date.now())?.state ?? null;
@@ -99,7 +114,7 @@ await liveBenchPage<CueBallLiveState, CueScene>({
       const at = onPage(110 * 256, 560 * 256);
       if (!at) return;
       fire("pointerdown", at.x, at.y);
-      for (let i = 1; i <= 20; i++) await wait(25).then(() => fire("pointermove", at.x, at.y + (pull / 1000) * 90 * (i / 20)));
+      await sweep(500, (part) => fire("pointermove", at.x, at.y + (pull / 1000) * 90 * part));
       await wait(200);
       fire("pointermove", at.x, at.y - 2);
       fire("pointerup", at.x, at.y - 2);
@@ -109,7 +124,7 @@ await liveBenchPage<CueBallLiveState, CueScene>({
       const [a, b] = [onPage(white.x, white.y), onPage(x!, y!)];
       if (!a || !b) return;
       fire("pointerdown", a.x, a.y);
-      for (let i = 1; i <= 24; i++) await wait(25).then(() => fire("pointermove", a.x + ((b.x - a.x) * i) / 24, a.y + ((b.y - a.y) * i) / 24));
+      await sweep(600, (part) => fire("pointermove", a.x + (b.x - a.x) * part, a.y + (b.y - a.y) * part));
       fire("pointerup", b.x, b.y);
       await wait(500);
     };
@@ -144,11 +159,15 @@ await liveBenchPage<CueBallLiveState, CueScene>({
           round += Math.max(-0.2, Math.min(0.2, off * (Math.abs(off) < 0.05 ? 4 : 1)));
           fire("pointermove", w.x + 110 * Math.cos(round), w.y + 110 * Math.sin(round));
         } else {
-          x += Math.max(-9, Math.min(9, off / 0.0035));
+          x += Math.max(-24, Math.min(24, off / 0.0035));
           fire("pointermove", x, y);
         }
-        await wait(16);
+        await drawn();
       }
+      // Held a moment, or a touch that hardly moved is a tap, which points the cue where it was.
+      await wait(300);
+      const off = () => poolWrapAngle(want - (aimNow()?.angle ?? NaN)).toFixed(4);
+      did.push(`aimed ${above ? "from above" : "from behind"}, off by ${off()}`);
       fire("pointerup", above ? w.x + 110 * Math.cos(round) : x, above ? w.y + 110 * Math.sin(round) : y);
       while (Date.now() < until && mine()) await wait(20);
       const p = white();
@@ -157,11 +176,12 @@ await liveBenchPage<CueBallLiveState, CueScene>({
       fire("pointerdown", ...along(16));
       let d = 16;
       for (let i = 0; i < 80 && mine() && (aimNow()?.power ?? 1) < c! / 1000 - 0.006; i++) {
-        d += Math.max(0.4, Math.min(4, (c! / 1000 - (aimNow()?.power ?? 0)) * 60));
+        d += Math.max(0.4, Math.min(9, (c! / 1000 - (aimNow()?.power ?? 0)) * 60));
         fire("pointermove", ...along(d));
-        await wait(20);
+        await drawn();
       }
       await wait(450);
+      did.push(`drawn back ${(aimNow()?.power ?? 0).toFixed(3)} for ${c! / 1000}, off by ${off()}`);
       fire("pointermove", ...along(8));
       fire("pointermove", ...along(0));
       fire("pointerup", ...along(0));
@@ -178,9 +198,16 @@ await liveBenchPage<CueBallLiveState, CueScene>({
       if (of === null) lagged = v.state.opener.since;
       else shot = of;
       busy = true;
-      void (press.k === CUE_BALL_INPUT_LAG ? lag(press.p[0]!) : press.k === POOL_INPUT_SHOT ? shoot(press.p, mind.since + (bench.scene.think ?? 900)) : wait(600).then(() => place(press.p)).then(() => void (mind.put = true)))
+      void (press.k === CUE_BALL_INPUT_LAG ? lag(press.p[0]!) : press.k === POOL_INPUT_SHOT ? shoot(press.p, mind.since + thinks(v.state, seat, bench.scene.think)) : wait(600).then(() => place(press.p)).then(() => void (mind.put = true)))
         .catch((error) => console.error(String(error)))
-        .finally(() => (busy = false));
+        .finally(() => {
+          busy = false;
+          // A busy machine can lose a touch: one that came to nothing is made again.
+          const after = seen.at(Infinity, Date.now());
+          if (!after) return;
+          did.push(`${after.tick}: ${press.k} ${press.p.join(" ")}, ${after.openedAt ? `turn ${after.play.turns} of ${after.play.turn}${after.play.moving ? ", running" : ""}` : `struck ${after.opener.struck.join()}`}`);
+          if (of === null ? !after.opener.struck[seat] && !after.openedAt : after.play.turn === seat && !after.play.moving && Math.floor(of / 10) === after.play.turns && press.k === POOL_INPUT_SHOT) lagged = shot = -1;
+        });
     };
   },
   rival(phone, bench, seat) {
@@ -202,7 +229,7 @@ await liveBenchPage<CueBallLiveState, CueScene>({
       const key = `${v.opening ? `l${v.state.opener.since}` : v.state.play.turns}:${press?.k}`;
       if (!v.opening) {
         const { table, turns } = v.state.play;
-        const think = bench.scene.think ?? 900;
+        const think = thinks(v.state, seat, bench.scene.think);
         const gone = now - mind.since;
         const shot = press?.k === POOL_INPUT_SHOT ? press : null;
         if (shot) angle += poolWrapAngle(Math.atan2(shot.p[1]!, shot.p[0]!) - angle) * 0.03;

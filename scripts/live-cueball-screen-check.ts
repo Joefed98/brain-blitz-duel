@@ -111,8 +111,8 @@ const STATES: Record<string, [string, (s: Now, rival: string) => boolean]> = {
   "c-13": ["a foul of this player's: the rival places the white", (s, r) => s.title === `${r} places the white` && /^Your foul/.test(s.small)],
   "c-13b": ["a foul of the rival's: ball in hand", (s) => s.title === "Ball in hand" && /^Their foul/.test(s.small) && s.controls],
   "c-14": ["the last seconds to shoot, in red round the table", (s, r) => s.shot === "hot" && s.edge && /^(\d seconds?|Now!)$/.test(s.title) && s.small === `Shoot, or it’s ${r}’s turn`],
-  "c-15": ["for the match, this player on the black", (s) => s.title === "For the match" && s.small === "Pot the black to win"],
-  "c-16": ["for the match, the rival on the black", (s, r) => s.title === "For the match" && s.small === `${r} is on the black`],
+  "c-15": ["for the match, this player on the black", (s) => s.title === "For the match" && s.shot !== null && s.small === "Pot the black to win"],
+  "c-16": ["for the match, the rival on the black", (s, r) => s.title === "For the match" && s.shot !== null && s.small === `${r} is on the black`],
   "c-17": ["a quiet rival", (s, r) => s.title === `${r}’s gone quiet` && /Quiet, \d+ s/.test(s.head)],
   "c-18": ["the rival is back", (s, r) => s.title === `${r}’s back`],
   "c-19": ["this phone's line drops", (s) => s.mode === "lost" && /You have \d+ second/.test(s.text)],
@@ -124,7 +124,7 @@ const STATES: Record<string, [string, (s: Now, rival: string) => boolean]> = {
   "c-26": ["they never came", (s, r) => s.result === "never" && s.page.includes(`${r} didn’t connect`)],
 };
 /** A state is looked at this long after it begins, ms: the camera has arrived, the cue is out. */
-const SETTLE: Record<string, number> = { "c-06": 800, "c-10": 900, "c-05": 300, "c-13": 800, "c-22": 700, "c-23": 700, "c-24": 700, "c-15": 900, "c-16": 900 };
+const SETTLE: Record<string, number> = { "c-06": 800, "c-10": 900, "c-05": 300, "c-13": 800, "c-22": 700, "c-23": 700, "c-24": 700, "c-15": 700, "c-16": 700 };
 
 /** Text that is cut off or runs out of the screen. */
 const spills = (page: Page): Promise<string[]> =>
@@ -157,9 +157,9 @@ interface Plan {
   ms?: number;
 }
 /** One match at one size, until every state it is to show has been seen. */
-async function match(size: Size, { scene, rival = "Marlowe", ids, warps = [], ms = 100_000 }: Plan, after?: (page: Page, at: string, cut: string[]) => Promise<void>): Promise<void> {
+async function match(size: Size, { scene, rival = "Marlowe", ids, warps = [], ms = 140_000 }: Plan, after?: (page: Page, at: string, cut: string[]) => Promise<void>): Promise<void> {
   const at = `${size.w} x ${size.h}`;
-  const { page, context, errors } = await openCue(browser, bench.origin, scene, { ...size, scale: shots ? 2 : 1 }, { rival });
+  const { page, context, errors } = await openCue(browser, bench.origin, scene, size, { rival });
   const cut: string[] = [];
   await page.evaluate(`(${WATCH})(${LOOK}, [${ids.map((id) => `["${id}", ${STATES[id]![1]}, ${SETTLE[id] ?? 0}]`).join()}], ${JSON.stringify(rival)}, ${JSON.stringify(warps)})`);
   const end = Date.now() + ms;
@@ -179,7 +179,9 @@ async function match(size: Size, { scene, rival = "Marlowe", ids, warps = [], ms
     left = await page.evaluate(() => (window as unknown as { __watch: Watcher }).__watch.left);
   }
   const heights = await page.evaluate(() => (window as unknown as { __watch: Watcher }).__watch.heights);
-  for (const id of ids) check(!left.includes(id), `${at}: ${STATES[id]![0]}${left.includes(id) ? ` (never seen; last: ${JSON.stringify(await page.evaluate(LOOK)).slice(0, 220)})` : ""}`);
+  for (const id of ids) check(!left.includes(id), `${at}: ${STATES[id]![0]}${left.includes(id) ? ` (never seen; last: ${JSON.stringify(await page.evaluate(LOOK)).slice(0, 220)}; played ${await page.evaluate(() => (window as unknown as { __did: string[] }).__did.slice(-6).join(" / "))})` : ""}`);
+  if (process.env["SAY_TIMES"]) console.log((await page.evaluate(() => (window as unknown as { __did: string[] }).__did)).join("\n"));
+  if (left.length && shots) await page.screenshot({ path: `${shots}/last-${left[0]}.png` });
   if (heights.length) check(heights.join() === "52", `${at}: the header is 52 px high all through (${heights.join()})`);
   if (!left.length) await after?.(page, at, cut);
   check(cut.length === 0, `${at}: nothing is cut or spills (${[...new Set(cut)].slice(0, 3).join(" | ")})`);
@@ -224,11 +226,11 @@ async function again(page: Page, at: string, cut: string[]): Promise<void> {
   check(stays === 1 && (await page.locator("[data-cueball-replay]").count()) === 0, `${at}: it stays up over the room's next screen until it is closed`);
 }
 
-const win: Plan = { scene: { seed: 12, me: ["good", "pots"], them: ["good", "foul"], lag: [600, 300], rivalAfter: 2_500 }, ids: ["c-01", "c-03", "c-04", "c-05", "c-06", "c-07", "c-08", "c-09", "c-10", "c-11", "c-13b", "c-15", "c-22"] };
-const lose: Plan = { scene: { seed: 14, me: ["foul"], them: ["good", "pots"], lag: [300, 600] }, ids: ["c-05b", "c-12", "c-13", "c-16", "c-23"] };
-const drop: Plan = { scene: { seed: 7, me: ["none"], them: ["good", "none"], lag: [300, 600], drops: [{ who: "them", tick: 1_950, forMs: 3_800 }, { who: "me", tick: 2_700, forMs: 5_500 }] }, ids: ["c-14", "c-17", "c-18", "c-19"] };
-const level: Plan = { scene: { seed: 7, me: ["foul", "none"], them: ["none"], lag: [600, 300] }, ids: ["c-20", "c-24"], warps: [[300, 5]] };
-const extra: Plan = { scene: { seed: 7, me: ["foul", "none"], them: ["none"], lag: [600, 300], decider: true }, ids: ["c-21"], warps: [[300, 5], [8_640, 1]] };
+const win: Plan = { scene: { seed: 12, me: ["good", "pots"], them: ["good", "foul"], lag: [600, 300], rivalAfter: 2_500 }, ids: ["c-01", "c-03", "c-04", "c-05", "c-07", "c-08", "c-09", "c-13b", "c-15", "c-22"] };
+const lose: Plan = { scene: { seed: 14, me: ["foul"], them: ["good", "foul", "pots"], lag: [300, 600] }, ids: ["c-05b", "c-12", "c-13", "c-16", "c-23"] };
+const drop: Plan = { scene: { seed: 7, me: ["none"], them: ["good", "none"], lag: [300, 600], drops: [{ who: "them", tick: 1_950, forMs: 3_800 }, { who: "me", tick: 2_700, forMs: 5_500 }] }, ids: ["c-06", "c-10", "c-11", "c-14", "c-17", "c-18", "c-19"] };
+const level: Plan = { scene: { seed: 7, me: ["none"], them: ["good", "none"], lag: [300, 600] }, ids: ["c-20", "c-24"], warps: [[300, 3]] };
+const extra: Plan = { scene: { seed: 7, me: ["none"], them: ["good", "none"], lag: [300, 600], decider: true }, ids: ["c-21"], warps: [[300, 3], [8_640, 1]] };
 const never: Plan = { scene: { seed: 7, me: [], them: [], rivalAfter: null }, ids: ["c-02", "c-26"] };
 
 async function intro(size: Size): Promise<void> {

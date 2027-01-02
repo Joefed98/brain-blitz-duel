@@ -5,12 +5,15 @@ import { candidates, NO_SPIN, powerFor, shotFor } from "./pool-oracle";
 
 export type Press = { k: number; p: number[] };
 
-/** What a shot comes to for `seat`: balls of theirs down, -1 for a foul or the match lost, 9 for the match won. */
-function comesTo(s: CueBallLiveState, seat: number, p: readonly number[]): number {
-  const [a = 0, b = 0, c = 0, d = 0] = p;
-  const down = (x: CueBallLiveState) => x.play.table.balls.filter((q) => q.down && (seat ? q.id > 8 : q.id > 0 && q.id < 8)).length;
+function played(s: CueBallLiveState, seat: number, [a = 0, b = 0, c = 0, d = 0]: readonly number[]): CueBallLiveState {
   let now = cueBallLiveGame.step(s, [0, 1].map((i) => (i === seat ? { t: s.tick + 1, k: POOL_INPUT_SHOT, a, b, c, d } : null)));
   for (let i = 0; i < 1500 && now.play.moving && !cueBallLiveGame.isOver(now); i++) now = cueBallLiveGame.step(now, [null, null]);
+  return now;
+}
+/** What a shot comes to for `seat`: balls of theirs down, -1 for a foul or the match lost, 9 for the match won. */
+function comesTo(s: CueBallLiveState, seat: number, p: readonly number[]): number {
+  const down = (x: CueBallLiveState) => x.play.table.balls.filter((q) => q.down && (seat ? q.id > 8 : q.id > 0 && q.id < 8)).length;
+  const now = played(s, seat, p);
   if (cueBallLiveGame.isOver(now)) return cueBallLiveGame.standing(now).winner === seat ? 9 : -1;
   return now.play.turn === seat && now.play.table.hand === 0 ? down(now) - down(s) : -1;
 }
@@ -34,4 +37,14 @@ export function pottingShot(s: CueBallLiveState, seat: number, or: Press, ms = 7
     }
   }
   return best ?? or;
+}
+
+/** A soft shot that touches nothing. */
+export function missingShot(s: CueBallLiveState, seat: number, or: Press): Press {
+  for (let i = 0; i < 24; i++) {
+    const shot = shotFor((i * Math.PI) / 12, 90, NO_SPIN, POOL_REV);
+    const p = [shot.a, shot.b, shot.c, shot.d];
+    if (played(s, seat, p).play.table.call?.what === "no-ball") return { k: POOL_INPUT_SHOT, p };
+  }
+  return or;
 }
