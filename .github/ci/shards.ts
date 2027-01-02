@@ -79,7 +79,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // (the event feed, the career page and the match report: 4,456 draws took parts to 42; 126 give about 35).
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 126 → 153 parts for the Ranked story screens
   // (30 Dec 2026: 5,520 draws took every part to 43–44; 153 parts give about 36 a part), jobs unchanged.
-  "no-wrap-check.tsx": { parts: 153, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
+  // 153 → 207 parts (2 Jan 2027, batch repairs): the draws were under the ceiling, but a part of 38 took 261 s alone and ran past the
+  // 300 s limit beside anything else; 207 give about 27 a part, jobs and ceiling unchanged.
+  "no-wrap-check.tsx": { parts: 207, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
 };
 
 /** The jobs PAGE_CHECK_SPLITS gives: `<prefix>-<j>` runs parts j, j + jobs, j + 2 × jobs… of its check. */

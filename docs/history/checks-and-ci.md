@@ -311,7 +311,8 @@
   moved on screen. It now takes off only a nudge that is in effect. countdown-preview-check compared two such readings and failed by chance.
 - **countdown-preview-check**: a game whose picture isn't ready in three intros beside two other pages has its turn again alone, with every assertion.
 - **arcade-device-bottom-check** runs in sixteenths: an eighth is 11 games, more than its own 270 s limit on a loaded machine (`@k/8` is `@k/16` and `@(k+8)/16`).
-- **practice-flow-check** runs in sixths: part 4 held the two-minute "intro" and the memory scenario, over 300 s on a loaded machine.
+- **no-wrap-check** in 207 parts (was 153): a part of 38 draws took 261 s alone, 300 s and more beside anything else.
+- **practice-flow-check** runs in sixths: "intro" and "memory" each have a part to themselves (together they passed 300 s on a loaded machine).
 - **strip-fit-check** runs in eighths (a quarter took 4 to 5 minutes, at the limit).
 - **moments-intro-check** runs in halves (`--part=k/2`): 294 s whole, over the 300 s limit on a busy machine.
 - **Swerve and Grappler left the event ticker**: from swerveRev 6 and swingRev 24 they fill the phone, so the strip shrank them (`docs/live/ticker.md`).
