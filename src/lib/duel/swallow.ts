@@ -1,11 +1,11 @@
 /**
- * Swallow the Sun's round plumbing (swallowRev 1, Retro, Dec 2026; docs/arcade-standard/swallow.md): the phone sends its thumb's log; the
+ * Swallow the Sun's round plumbing (swallowRev 1 and 2, Retro, Dec 2026; docs/arcade-standard/swallow.md): the phone sends its thumb's log; the
  * server replays it on the STORED seed (one from the level's proved deal, swallowDeal.server.ts) at the stored level and
  * keeps its own score (makeArcadeRun).
  */
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
-import { swallowCheckpoint, swallowGameFor, swallowLevelOf, swallowStdParts, DUST, SWALLOW_CHECKPOINT_INTERVAL, SWALLOW_CHECKPOINT_KEYS, SWALLOW_REV, type SwallowCheckpoint, type SwallowState } from "@/lib/arcade/swallow";
+import { swallowCheckpoint, swallowGameFor, swallowLevelOf, swallowRevOf, swallowStdParts, DUST, SWALLOW_CHECKPOINT_INTERVAL, SWALLOW_CHECKPOINT_KEYS, SWALLOW_REV, SWALLOW_REV2, type SwallowCheckpoint, type SwallowRev, type SwallowState } from "@/lib/arcade/swallow";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
@@ -18,19 +18,20 @@ export { SWALLOW_TIME_MS } from "./types";
 export function swallowDealOf(puzzle: unknown): SwallowPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "swallow" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || p["swallowRev"] !== SWALLOW_REV) return null;
+  if (p["type"] !== "swallow" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["swallowRev"] !== SWALLOW_REV && p["swallowRev"] !== SWALLOW_REV2)) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as SwallowPuzzleData;
 }
 
-const runs = new Map<Level, ReturnType<typeof makeArcadeRun<SwallowState, SwallowCheckpoint>>>();
-function runFor(level?: Level | null) {
+const runs = new Map<string, ReturnType<typeof makeArcadeRun<SwallowState, SwallowCheckpoint>>>();
+function runFor(level?: Level | null, rev: SwallowRev = 1) {
   const lv = swallowLevelOf(level);
-  let r = runs.get(lv);
+  const key = `${lv}/${rev}`;
+  let r = runs.get(key);
   if (!r) {
-    r = makeArcadeRun<SwallowState, SwallowCheckpoint>({ tag: "swallow", game: swallowGameFor(lv), checkpoint: swallowCheckpoint, keys: SWALLOW_CHECKPOINT_KEYS, interval: SWALLOW_CHECKPOINT_INTERVAL });
-    runs.set(lv, r);
+    r = makeArcadeRun<SwallowState, SwallowCheckpoint>({ tag: "swallow", game: swallowGameFor(lv, rev), checkpoint: swallowCheckpoint, keys: SWALLOW_CHECKPOINT_KEYS, interval: SWALLOW_CHECKPOINT_INTERVAL });
+    runs.set(key, r);
   }
   return r;
 }
@@ -53,8 +54,8 @@ export interface SwallowResult extends FlatReplay<SwallowState, SwallowCheckpoin
 const facts = (s: SwallowState) => ({ sun: s.ended === 1, eaten: s.eaten, worlds: s.plan.worlds, skims: s.skims, bumps: s.bumps, cause: s.ended === 2 ? s.cause : 0, parts: swallowStdParts(s) ?? [] });
 
 /** The single place a Swallow the Sun score is worked out. `observe` (display only) sees every state the replay steps to. */
-export function replaySwallowRun(seed: number, raw: string, level?: Level | null, observe?: (state: SwallowState) => void): SwallowResult {
-  const r = runFor(level).replay(seed, raw, observe);
+export function replaySwallowRun(seed: number, raw: string, level?: Level | null, observe?: (state: SwallowState) => void, rev?: number): SwallowResult {
+  const r = runFor(level, swallowRevOf(rev)).replay(seed, raw, observe);
   return { ...r, ...facts(r.state) };
 }
 
@@ -68,7 +69,7 @@ export interface SwallowRunSummary extends SwallowResult {
   marks: { x: number; y: number; r: number; kind: number; eaten: boolean; skimmed: boolean }[];
   tears: { x: number; y: number }[];
 }
-export function swallowRunSummary(seed: number, raw: string, level?: Level | null): SwallowRunSummary {
+export function swallowRunSummary(seed: number, raw: string, level?: Level | null, rev?: number): SwallowRunSummary {
   const path: [number, number, number][] = [];
   const tears: { x: number; y: number }[] = [];
   const skimmed = new Set<number>();
@@ -79,7 +80,7 @@ export function swallowRunSummary(seed: number, raw: string, level?: Level | nul
       if (e.k === "tear" || e.k === "burn") tears.push({ x: e.x >> 8, y: e.y >> 8 });
       else if (e.k === "skim") skimmed.add(e.n);
     }
-  });
+  }, rev);
   const marks = r.state.plan.bodies.flatMap((b, i) => (b.kind === DUST ? [] : [{ x: b.hx >> 8, y: b.hy >> 8, r: b.r >> 8, kind: b.kind, eaten: !r.state.size[i], skimmed: skimmed.has(i) }]));
   return { ...r, path, marks, tears };
 }

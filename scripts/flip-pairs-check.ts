@@ -12,6 +12,7 @@
  *
  *   bun scripts/flip-pairs-check.ts [--full]
  */
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { readFileSync } from "node:fs";
 import { flipCheckpoint, flipGameFor } from "../src/lib/arcade/flip";
 import {
@@ -24,11 +25,12 @@ import { FLIP_V16_DEAL } from "../src/lib/duel/flipDealV16.server";
 import { FLIP_V17_DEAL } from "../src/lib/duel/flipDealV17.server";
 import { flipRunTimeline } from "../src/lib/duel/flipTimeline";
 import { replayFlipRun } from "../src/lib/duel/flip";
+import { FR_LEVELS } from "../src/lib/arcade/flipRaceLevels";
 import { gameLevelSettings } from "../src/lib/levels/gameLevels";
 import { FLIP_NORMAL } from "../src/lib/levels/pictures/retro-action/flip";
 import { CAVE_BEAT, CAVE_ROOM } from "./flip-cave-deal";
 import { caveSolve } from "./flip-cave-oracle";
-import { pairsForgive, pairsProof, pairsShown } from "./flip-pairs-deal";
+import { pairsForgive, pairsProof } from "./flip-pairs-deal";
 
 const FULL = process.argv.includes("--full") || process.env["CHECKS_FULL"] === "1";
 let checks = 0;
@@ -55,16 +57,16 @@ const play = (s: CaveState, events: readonly { t: number }[], see: (now: CaveSta
 ok(FLIP_REV_PAIRS === 17 && FLIP_REV_CAVE === 16, "stamp: the paired gates are flipRev 17");
 for (const level of LEVELS) {
   const asked = level === "normal" ? undefined : level;
-  const p = generateFlip(asked);
+  const p = withDealOptions({ pins: ["actionPreFeel"] }, () => generateFlip(asked));
   const deal = FLIP_V17_DEAL[level];
-  ok(p.flipRev === 17 && deal.includes(p.seed), `rooms: ${level} deals flipRev 17 from its proved deal`);
+  ok(p.flipRev === 17 && deal.includes(p.seed), `rooms: ${level} with actionPreFeel pinned, deals flipRev 17 from its proved deal`);
   ok(deal.length >= 100 && new Set(deal).size === deal.length, `deal: ${level} keeps at least 100 different seeds (${deal.length})`);
   const was = pinFlipPrePairs(true);
   const q = generateFlip(asked);
   pinFlipPrePairs(was);
   ok(q.flipRev === 16 && FLIP_V16_DEAL[level].includes(q.seed), `rooms: ${level} with flipPrePairs pinned deals flipRev 16`);
-  const shown = gameLevelSettings<Record<string, number>>("flip", level) ?? { ...FLIP_NORMAL };
-  ok(Object.entries(pairsShown(level)).every(([k, v]) => shown[k] === v), `levels: ${level}: gameLevels.ts mirrors the dealt figures`);
+  const shown = gameLevelSettings<Record<string, number>>("flip", level) ?? ({ ...FLIP_NORMAL } as Record<string, number>);
+  ok(Object.entries(FR_LEVELS[level]).every(([k, v]) => shown[k] === v), `levels: ${level}: gameLevels.ts mirrors the dealt figures (flipRev 19)`);
 }
 
 /* 2. The proved deal. */

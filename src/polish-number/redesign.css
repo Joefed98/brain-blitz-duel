@@ -171,8 +171,9 @@
    on a dark green bed (2 px gaps), deep green clue squares with a thin diagonal and small pale clue numbers in their
    corners, cream squares with navy digits, the picked square's runs pale blue and the square itself ringed cyan, a tapped
    clue ringed gold; navy keys. Every drawn cell is still exactly the element the stage counts as the tap. */
-[data-kakuro-look="gallery"] .kakuro-frame { background: #0b1d14; padding: 2px; border-radius: 10px; box-shadow: 0 8px 24px #0009; }
-[data-kakuro-look="gallery"] .kakuro-board { border-radius: 8px; }
+/* Doubled: it must win over number-kakuro.css whichever sheet a session loaded last (another Number game brings this one in first). */
+[data-kakuro-look="gallery"][data-kakuro-look] .kakuro-frame { background: #0b1d14; padding: 2px; border-radius: 10px; box-shadow: 0 8px 24px #0009; }
+[data-kakuro-look="gallery"][data-kakuro-look] .kakuro-board { border-radius: 8px; }
 [data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-black { background: #081a10; border-radius: 4px; }
 [data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-black.kakuro-clue { background: linear-gradient(135deg, #17442c, #0f3220); }
 [data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-diag {

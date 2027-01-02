@@ -1,5 +1,8 @@
 # Ringer (Alley Roll) on the arcade scoring standard
 
+**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with nine others: in `RETIRED_TYPES`, so nothing new deals it. Its code, art,
+sounds and this page stay for a possible return after a rework; its stored rounds replay and score as before, and its checks stay.
+
 ## The throw you can judge (alleyRollRev 5, 30 Dec 2026)
 
 Joe on his phone: "the camera does not feel good. Find the view that makes the throw satisfying to judge." Rev 4 looked at the

@@ -29,7 +29,7 @@ import type { GameLook } from "@/lib/arcade/skins/look";
 import { withCharacter } from "@/lib/arcade/cast/cast";
 import { useCharacterRef } from "@/lib/squad/useCharacter";
 import { threeConditionsHold, threeViewWanted } from "@/lib/three/gate";
-import { THREE_FIRST_WAIT_MS, useArenaThreeView } from "./useArenaThreeView";
+import { THREE_BUILD_WAIT_MS, THREE_FIRST_WAIT_MS, useArenaThreeView } from "./useArenaThreeView";
 import { takeHud, withHudInWorld } from "@/lib/arcade/hudPlacement";
 import { ARENA_HUD_IN_PANEL, useArenaMount } from "@/lib/gameFrame/arena";
 import { hudCut } from "@/lib/gameFrame/hudBands";
@@ -89,6 +89,11 @@ interface Props<S, C> {
   /** A responsive renderer that projects into the entire portrait slot. */
   fillSlot?: boolean;
   /**
+   * The game's own fixed world, where `worldW`/`worldH` are only its view of this screen's shape (Minefield's play area, Orbit's
+   * upright phone): what the slot declares, the same on every device. The arena is still laid out by the view.
+   */
+  playWorld?: { w: number; h: number } | undefined;
+  /**
    * The game's own scenery beyond the world on the arcade play screen (fitWorld only;
    * display only, painted once per size and per sceneKey, never per frame).
    */
@@ -127,9 +132,10 @@ interface Props<S, C> {
   tickInput?: (state: S) => PointerPayload | null;
   /**
    * Discrete stages only (3 Nov 2026, Blockzone's soft drop): called every tick before the queue is read;
-   * a non-null payload joins the queue like a gesture's (tickInput is not read in discrete mode).
+   * a non-null payload joins the queue like a gesture's (tickInput is not read in discrete mode). `endsAt`: when the tick about
+   * to run ends, on performance.now()'s clock, for a game that places a press inside its tick (Charge & Bank, bankRev 4).
    */
-  discreteTick?: (state: S) => PointerPayload | null;
+  discreteTick?: (state: S, endsAt: number) => PointerPayload | null;
   /** The game's own completion cue when it fires as the run ends (state: the last frame), else null; see completeFx. */
   completeCue?: (state: S) => string | null;
   /** Render-side sound observer, created per run and stopped on teardown. */
@@ -514,7 +520,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       frame = arenaFrame(loop, keepDrawingMs);
       let warming = false;
       if (!opened && !propsRef.current.locked) {
-        if (!threeRef.current.settled.current && performance.now() - since < THREE_FIRST_WAIT_MS) {
+        if (!threeRef.current.settled.current && performance.now() - since < (threeRef.current.building.current ? THREE_BUILD_WAIT_MS : THREE_FIRST_WAIT_MS)) {
           last = time;
           return;
         }
@@ -546,7 +552,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         accumulator -= ticks * TICK_MS;
         for (let i = 0; i < ticks; i++) {
           if (propsRef.current.discrete) {
-            const extra = propsRef.current.discreteTick?.(state.current);
+            const extra = propsRef.current.discreteTick?.(state.current, time - accumulator - (ticks - 1 - i) * TICK_MS);
             if (extra && queue.current.length < 4) queue.current.push(extra);
             const next = queue.current.shift();
             if (next) {
@@ -893,7 +899,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       data-play-area=""
       data-fill-slot={props.fillSlot ? "" : undefined}
       data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"
-      style={{ ...NO_SCROLL_STYLE, WebkitTouchCallout: "none", ...(props.overlayBelowWorld ? { overflow: "visible" } : null) }}
+      style={{ ...(props.playWorld ? { ["--arena-w" as string]: props.worldW, ["--arena-h" as string]: props.worldH } : null), ...NO_SCROLL_STYLE, WebkitTouchCallout: "none", ...(props.overlayBelowWorld ? { overflow: "visible" } : null) }}
       onContextMenu={(event) => event.preventDefault()}
     >
       {three.canvas && fillHost
@@ -948,6 +954,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       <ArcadeArenaSlot
         width={props.worldW}
         height={props.worldH}
+        playWorld={props.playWorld}
         portraitFill={props.portraitFill}
         centre={props.centreWorld}
         ambient={props.ambient}

@@ -1,11 +1,11 @@
 /**
- * One Bolt's round plumbing (boltRev 1, 27 Dec 2026; docs/arcade-standard/onebolt.md): the phone sends where its thumb asked
+ * One Bolt's round plumbing (boltRev 1, 27 Dec 2026, and 2, 30 Dec 2026; docs/arcade-standard/onebolt.md): the phone sends where its thumb asked
  * the bolt to go; the server replays that on the STORED seed (one of the level's proved deals, oneboltDeal.server.ts) at the
  * stored level and keeps its own score (makeArcadeRun).
  */
 import { LEVELS, type Level } from "@/lib/levels/levels";
 import {
-  BOLT_REV, OB_CHECKPOINT_INTERVAL, OB_CHECKPOINT_KEYS, oneboltCheckpoint, oneboltGameFor, oneboltLevelOf, oneboltRobots, oneboltStdParts, type ObCheckpoint, type ObState,
+  BOLT_REV, BOLT_REV_DRAW, OB_CHECKPOINT_INTERVAL, OB_CHECKPOINT_KEYS, oneboltCheckpoint, oneboltGameFor, oneboltLevelOf, oneboltRobots, oneboltStdParts, type ObCheckpoint, type ObState,
 } from "@/lib/arcade/onebolt";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
@@ -17,7 +17,7 @@ export { ONEBOLT_TIME_MS } from "./types";
 export function oneboltDealOf(puzzle: unknown): OneboltPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "onebolt" || !Number.isInteger(p["seed"]) || p["boltRev"] !== BOLT_REV) return null;
+  if (p["type"] !== "onebolt" || !Number.isInteger(p["seed"]) || (p["boltRev"] !== BOLT_REV && p["boltRev"] !== BOLT_REV_DRAW)) return null;
   const level = p["level"];
   if (level !== undefined && !(LEVELS as readonly unknown[]).includes(level)) return null;
   return p as unknown as OneboltPuzzleData;

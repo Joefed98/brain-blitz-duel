@@ -1,2 +1,3 @@
 /** The arcade scoring standard for `flail` (arcadeStandard.ts): its spec and a final state's parts, from its own sim. */
-export { FLAIL_STD_SPEC as spec, flailStdParts as parts } from "../flail";
+export { FLAIL_THROW_SPEC as spec } from "../flailThrow";
+export { flailAnyParts as parts } from "../flailGame";

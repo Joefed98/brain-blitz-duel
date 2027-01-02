@@ -30,7 +30,7 @@ import { FLIP_V16_DEAL } from "../src/lib/duel/flipDealV16.server";
 import { decodeFlipRun, replayFlipRun } from "../src/lib/duel/flip";
 import { flipRunTimeline } from "../src/lib/duel/flipTimeline";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
-import { pairsShown } from "./flip-pairs-deal";
+import { FR_LEVELS } from "../src/lib/arcade/flipRaceLevels";
 import { gameLevelSettings } from "../src/lib/levels/gameLevels";
 import { FLIP_NORMAL } from "../src/lib/levels/pictures/retro-action/flip";
 import { ACTION_LEVELS } from "./action-gameplay-lib";
@@ -68,12 +68,8 @@ for (const level of ACTION_LEVELS) {
   const p = generateFlip(level === "normal" ? undefined : level);
   ok(p.flipRev === 16 && FLIP_V16_DEAL[level].includes(p.seed), `rooms: ${level} deals flipRev 16 from its proved deal`);
   ok(FLIP_V16_DEAL[level].length >= 100 && new Set(FLIP_V16_DEAL[level]).size === FLIP_V16_DEAL[level].length, `deal: ${level} keeps at least 100 different seeds (${FLIP_V16_DEAL[level].length})`);
-  const shown = gameLevelSettings<Record<string, number>>("flip", level) ?? { ...FLIP_NORMAL };
-  const cfg = CAVE_LEVELS[level];
-  ok(
-    shown["row"] === cfg.row && shown["twoClear"] === cfg.wide && shown["changes"] === pairsShown(level).changes && shown["beds"] === pairsShown(level).beds && shown["crumbling"] === pairsShown(level).crumbling && shown["gold"] === cfg.gold,
-    `levels: ${level}: gameLevels.ts mirrors CAVE_LEVELS`,
-  );
+  const shown = gameLevelSettings<Record<string, number>>("flip", level) ?? ({ ...FLIP_NORMAL } as Record<string, number>);
+  ok(Object.entries(FR_LEVELS[level]).every(([k, v]) => shown[k] === v), `levels: ${level}: gameLevels.ts mirrors FR_LEVELS (flipRev 19)`);
 }
 pinFlipPreCave(true);
 ok(ACTION_LEVELS.every((l) => generateFlip(l === "normal" ? undefined : l).flipRev === 15), "rooms: with flipPreCave pinned, flipRev 15 is dealt");
@@ -81,7 +77,7 @@ pinFlipPreCave(false);
 {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.flip);
   ok(!/overcharge|double flip|perfect landing|flow/i.test(help), "help: no flow, double flips or perfect landings");
-  for (const word of ["40 gates", "Crystal", "Rough", "Crumbling", "gold", "swipe", "clean gate"]) ok(help.toLowerCase().includes(word.toLowerCase()), `help: says "${word}"`);
+  for (const word of ["90 seconds", "Crystal", "Rough", "Cracked rock", "glows", "Tap a surface", "Leap late"]) ok(help.toLowerCase().includes(word.toLowerCase()), `help: says "${word}"`);
 }
 
 /* 2. The proved deal. */

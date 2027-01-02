@@ -217,6 +217,10 @@ html body .bomb-clues.bomb-clues {
   align-items: center;
   gap: 10px;
 }
+/* Matchmaker on a short phone: its rows stand closer, so the cards keep their size. */
+@media (max-height: 720px) {
+  .attn-rv[data-attn-reveal="pairmatch"] { gap: 7px; }
+}
 /* The numbers that explain the score: the reveal template's facts strip (G6, 21 Nov 2026: `.reveal-facts` and
    `.reveal-fact` draw the tiles); only the tones are Attention's own. */
 .attn-rv-stats.reveal-facts {

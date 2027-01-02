@@ -6,7 +6,7 @@
  *  - wait: stands still at the start of a life until every ghost has gone, then the same.
  *  - pause: the same, but stands still whenever a ghost is about to cross, seen perfectly 24 ticks ahead.
  */
-import { PAST_BODY, PAST_INPUT_TARGET, PAST_LEVELS, pastGameFor, pastGhostAt, pastMove, type PastState } from "../src/lib/arcade/pastlives";
+import { PAST_BODY, PAST_INPUT_TARGET, PAST_LEVELS, PAST_REV_FIRST, pastGameFor, pastGhostAt, pastMove, type PastRev, type PastState } from "../src/lib/arcade/pastlives";
 import type { Level } from "../src/lib/levels/levels";
 import { pastWay } from "./pastlives-bots";
 
@@ -16,9 +16,9 @@ export type PastLazy = (typeof PAST_LAZY)[number];
 export const PAST_LAZY_MOST = 190;
 
 const U = 256;
-export function pastLazyRun(seed: number, level: Level, play: PastLazy): PastState {
+export function pastLazyRun(seed: number, level: Level, play: PastLazy, rev: PastRev = PAST_REV_FIRST): PastState {
   const o = PAST_LEVELS[level];
-  const game = pastGameFor(level);
+  const game = pastGameFor(level, rev);
   let s = game.init(seed);
   while (!game.isOver(s)) {
     const x = s.x / U;
@@ -31,7 +31,7 @@ export function pastLazyRun(seed: number, level: Level, play: PastLazy): PastSta
     if (play === "pause") {
       let at = { x: s.x, y: s.y };
       for (let k = 1; k <= 24; k++) {
-        at = pastMove(s.plan.walls, at.x, at.y, Math.round(to.x), Math.round(to.y), o.speed);
+        at = pastMove(s.plan.walls, at.x, at.y, Math.round(to.x), Math.round(to.y), o.speed, rev);
         const met = k >= s.cover && s.ghosts.some((g) => {
           const p = pastGhostAt(g, s.lt + k, o.back);
           return p !== null && Math.hypot(p.x - at.x, p.y - at.y) < (2 * PAST_BODY + 4) * U;
@@ -47,4 +47,4 @@ export function pastLazyRun(seed: number, level: Level, play: PastLazy): PastSta
   return s;
 }
 /** The best any lazy play does on a seed. */
-export const pastLazyBest = (seed: number, level: Level): number => Math.max(...PAST_LAZY.map((p) => pastGameFor(level).score(pastLazyRun(seed, level, p))));
+export const pastLazyBest = (seed: number, level: Level, rev: PastRev = PAST_REV_FIRST): number => Math.max(...PAST_LAZY.map((p) => pastGameFor(level).score(pastLazyRun(seed, level, p, rev))));

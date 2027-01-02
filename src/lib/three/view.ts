@@ -34,6 +34,9 @@ export interface ThreeViewModule<S> {
   supports(state: Readonly<S>): boolean;
   /** Starts fetching the view's models (RoundIntro); never rejects. */
   preload(): Promise<void>;
-  /** Builds the view on `canvas`; null (or a throw) means the 2D renderer draws. `onLost` fires on a lost context. */
-  create(canvas: HTMLCanvasElement, state: Readonly<S>, onLost: () => void): Promise<ThreeView<S> | null>;
+  /**
+   * Builds the view on `canvas`; null (or a throw) means the 2D renderer draws. `onLost` fires on a lost context, or with
+   * "drawing" when the context stands but this game's picture can't be drawn on this phone.
+   */
+  create(canvas: HTMLCanvasElement, state: Readonly<S>, onLost: (why?: "drawing") => void): Promise<ThreeView<S> | null>;
 }

@@ -127,6 +127,9 @@ function CheckpointHoldButton({ onSet, className }: { onSet: () => void; classNa
   );
 }
 
+/** The race's own world, the same on every device; an upright phone draws more of the scenery round it. */
+const ORBIT_RACE_WORLD = { w: orbitWorldWFor(ORBIT_REV_CRAFT), h: orbitDrawHFor(ORBIT_REV_CRAFT) } as const;
+
 /**
  * How tall the race's world is drawn on an upright phone: to the shape of the play area, so the course runs to every edge as
  * signed. Drawing only: the race reads no point on the board. Null until measured, and wherever the page is wider than tall.
@@ -224,6 +227,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       worldH={orbitDrawHFor(data?.orbitRev)}
       {...measured}
       fillSlot={raceH !== null}
+      playWorld={race ? ORBIT_RACE_WORLD : undefined}
       game={drawn}
       hudOutWhenTurned
       sounds={orbitSounds}

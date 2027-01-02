@@ -1,4 +1,58 @@
-# Circuit Duel (`circuit`, `circuitRev` 2)
+# Circuit Duel (`circuit`, `circuitRev` 3)
+
+## circuitRev 3 (1 Jan 2027): gold terminals, the split and the loop
+
+The reworked game: the prototype Joe played and passed (`docs/design/mockups-dec-2026/circuit-prototype/`) and the agreed
+design (`docs/build-dec-2026/races-final-dec31.md`), rebuilt on the arcade engine. 75 seconds, a 6 × 8 board, three sparks.
+
+| Part | Max | How (Normal; Easy, Hard, Expert) |
+|---|---|---|
+| Fresh wire (core) | 50 | a straight line, full at 100 (90, 110, 120). A fresh tile counts 1; with Overdrive held 2, then 3 after two tiles of it, then 4 after five |
+| Loops | 90 | a straight line, full at 108 (96, 114, 114). A tile on a loop counts 1, a tile inside it 2 |
+| Gold terminals | 40 | 5 each, full at 8. Run through counts 1, inside a loop counts 2 |
+| Sparks left | 20 | a straight line of the three sparks; nothing if the last burns out |
+
+- **Rules** (`src/lib/arcade/circuit3.ts`): a tap turns a tile; a tap on a crossing the pulse is coming to (up to a second
+  and a half ahead) splits it there. The halves run 6% faster with each tile. When they meet, or one runs into the other's
+  wire, the loop closes: every tile of it is laid afresh and the pulse waits where they met, its arrow turned by a tap.
+  Lose either half and the loop goes with it, for one spark; the other runs on. Three gold terminals are always on the
+  board, dealt again in the same order for everybody. A tile beside the edge or a dead square always has a way on.
+- **Levels**, one place: `CIRCUIT_LEVELS_V3` in `circuitLevels.ts`. Every level has three sparks (Easy had four).
+- **The deal**: 500 seeds a level (`circuit3Deal.server.ts`), each proved at exactly 200 through the server replay by a run
+  that never taps twice within 150 ms (`scripts/circuit3-deal.ts`; the runs are in
+  `scripts/fixtures/circuit3-deal-witness.json.gz` and circuit3-check replays all 2,000). Dropped: 50 Easy, 169 Normal, 500
+  Hard, 815 Expert. **Change a rule or a level's number and run it again.**
+- **Older rounds**: circuitRev 1 and 2 are in `circuit.ts` as they were; their rounds replay and score the same (frozen runs
+  from the code before this change: `joulz-rev1-lib.ts`, `circuit-rev2-record.ts`).
+
+Made-up players (`scripts/circuit3-bots.ts`), 40 dealt boards a level, low tenth / middle / high tenth. They are guesses at
+people: read the gaps.
+
+| Level | Beginner | Good | Master |
+|---|---|---|---|
+| Easy | 69 / **87** / 107 | 142 / **165** / 180 | 188 / **200** / 200 |
+| Normal | 63 / **87** / 100 | 133 / **156** / 183 | 167 / **188** / 200 |
+| Hard | 28 / **68** / 86 | 122 / **148** / 168 | 152 / **193** / 200 |
+| Expert | 30 / **51** / 76 | 132 / **150** / 164 | 159 / **185** / 200 |
+
+What the loop is worth, the middle of 24 dealt boards:
+
+| Level | Good, no loops | Good, small loops only | Good | Master, no loops | Master |
+|---|---|---|---|---|---|
+| Easy | 110 | 136 | 163 | 110 | 200 |
+| Normal | 110 | 130 | 162 | 110 | 186 |
+| Hard | 103 | 129 | 149 | 110 | 193 |
+| Expert | 103 | 121 | 153 | 110 | 186 |
+
+- **The screen** (`circuit3.renderer.ts`, `circuit3Look.ts`): the signed December look. Overdrive is a rail beside the board,
+  the board's full height and touchable out to the screen's edge, on the right or the left (`circuitRail.ts`, remembered on
+  the phone; the arrows at its foot until the first pulse starts). Lit dots on it are the tiles ready ahead. A loop that is
+  ready is washed in gold with its count. The word over a loop is what it counts, never points.
+- **Sounds**: `circuit.gold`, `.armed`, `.split`, `.loop` (library sounds stand in until there are files).
+- **Tile and poster** (1 Jan 2027): photographed again from this game, a pulse split round a gold terminal (`photoSpecs.ts`).
+- Checks: circuit3-check (this stamp), circuit2-check, circuit-check. Pictures: `bun scripts/shots/circuit-shots.ts`.
+
+# circuitRev 2
 
 ## circuitRev 2 (22 Dec 2026): Overdrive earns nothing itself
 

@@ -1,0 +1,12 @@
+[
+{"id": "skimwell", "at": 10.8, "secs": 3.6},
+{"id": "skimbad", "at": 10.8, "script": [[1, 0.2], [0, 0.42]], "hands": "good", "secs": 3.6},
+{"id": "skimflat", "at": 10.8, "as": {"greed": 0, "margin": 70}, "hands": "beginner", "secs": 3.6},
+{"id": "powerwell", "at": 46.3, "secs": 3.6},
+{"id": "powerbad", "at": 46.3, "script": [[1, 0.5], [3, 0.25]], "hands": "good", "secs": 3.6},
+{"id": "powernone", "at": 46.3, "hands": "good", "as": {"tricks": false}, "secs": 3.6},
+{"id": "crash", "at": 28.0, "script": [[1, 0.55], [3, 0.5]], "hands": "good", "secs": 4},
+{"id": "gatewell", "at": 40.2, "secs": 4},
+{"id": "gatebad", "at": 40.2, "hands": "beginner", "secs": 4, "dice": 2},
+{"id": "powerplain", "at": 46.3, "secs": 3.6, "power": false}
+]

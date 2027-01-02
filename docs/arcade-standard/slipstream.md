@@ -1,9 +1,20 @@
-# Slipstream (`slipstream`, `slipstreamRev` 2; 1 for stored rounds), a Sports game
+# Slipstream (`slipstream`, `slipstreamRev` 3)
 
-Rooms deal **`slipstreamRev` 2** since 22 Dec 2026: see "slipstreamRev 2" next. The rest of this page is slipstreamRev 1's
-record; its track, gestures, rivals and deal are slipstreamRev 2's too.
+## Revision 3 · Diving from the top
 
-## slipstreamRev 2: the agreed gameplay decisions (22 Dec 2026; what rooms deal)
+The race, energy, rivals and scoring stay on revision 2's rules. At the full height of 256 a downward swipe adds
+a burst even away from the exit. From lower down only the existing timing windows earn a burst. The white chevrons
+mean the rider has reached the top. They turn gold within the exit window.
+
+- At the top outside the window the target speed rises by the level's swoop bonus plus 4 for 32 ticks.
+- A good exit adds 8 to the usual bonus for the usual half duration.
+- A perfect exit adds 12 for the full duration. Wheels ahead still block the lane.
+
+All speeds are in 1/256 m per tick. `bun scripts/slipstream-v3-proof.ts` grades all 480 seeds and compares the same
+dives on both revisions. Seven seeds use different plans from the existing list. The old proof file stays unchanged.
+`slipstreamPreDive` deals revision 2 and `slipstreamPreAgreed` still deals revision 1.
+
+## slipstreamRev 2: the agreed gameplay decisions (22 Dec 2026; stored rounds)
 
 `docs/gameplay/games/slipstream.md`. The same race, gestures, five scripted rivals and dealt seeds as slipstreamRev 1, which
 replays and scores exactly as before (sports-six-legacy-check, slipstream-check). The pin `slipstreamPreAgreed` deals it.

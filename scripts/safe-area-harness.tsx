@@ -56,6 +56,7 @@ import type { HarnessHills } from "./hills-fixture";
 import { HILL_TEXT, hillRule, hillWeekWindow, ukWeekKey } from "@/lib/leaderboards/hills";
 import { celebrationsOn } from "@/lib/fx/celebrations";
 import { RatedHarnessScreen } from "./rated-fixture";
+import { homeStory } from "./story-fixture";
 import { CareerHarnessScreen } from "./career-fixture";
 import { PassScreen } from "@/components/pass/PassScreen";
 import { standInPass } from "@/lib/pass/passApi";
@@ -792,6 +793,11 @@ if (mode === "shop") {
   const nav = window as unknown as { __harnessNavAccount?: Parameters<typeof setAccount>[0]; __harnessTheme?: string };
   if (nav.__harnessNavAccount) setAccount(nav.__harnessNavAccount, null);
   if (nav.__harnessTheme) document.documentElement.setAttribute("data-theme", nav.__harnessTheme);
+}
+// Home's Ranked strip (30 Dec 2026, scripts/screens/competitive.ts): which of the four, from story-fixture's own story.
+{
+  const w = window as unknown as { __harnessHomeStory?: string; __DUELZ_STORY__?: unknown };
+  if (w.__harnessHomeStory) w.__DUELZ_STORY__ = { story: { ok: true, story: homeStory(w.__harnessHomeStory, Date.now()) } };
 }
 // Profile (phase 2 step 3, scripts/screens/profile.ts): window.__harnessProfile's badges (the server's answer) and rated
 // status (a page stand-in, as rated-fixture's), set before the first render.

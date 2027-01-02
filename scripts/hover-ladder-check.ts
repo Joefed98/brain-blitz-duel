@@ -45,8 +45,8 @@ import {
   hoverStandardParts,
   type HoverState,
 } from "../src/lib/arcade/hover";
-import { HOVER_LEVELS, HOVER_LEVELS_V12, HOVER_RACE_LEVELS } from "../src/lib/arcade/retroLevels";
-import { HOVER_REV_RACE, HR_V16_BAND_CURVE } from "../src/lib/arcade/hoverRace";
+import { HOVER_LEVELS, HOVER_LEVELS_V12, HOVER_SKIM_LEVELS } from "../src/lib/arcade/retroLevels";
+import { HK_V17_BAND_CURVE, HOVER_REV_SKIM } from "../src/lib/arcade/hoverSkim"; // Changed 31 Dec 2026 (routine consequence of hoverRev 17)
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { pinPreRetro } from "../src/lib/duel/arcade.server";
 import { setDealPin } from "../src/lib/duel/dealEra";
@@ -116,9 +116,9 @@ section("2. The stamp and the pin");
   const wasRetro = pinPreRetro(true);
   ok(deal(null, 11).hoverRev === HOVER_REV_STANDARD, "preRetro pinned: Normal deals hoverRev 10");
   pinPreRetro(wasRetro);
-  ok(LIVE_BANDS.hover.rev === HOVER_REV_RACE && LIVE_BANDS.hover.curve === HR_V16_BAND_CURVE, "LIVE_BANDS names hoverRev 16 (the race) and its core line"); // Changed 24 Dec 2026 (Joe's standing rule): hoverRev 16 (22 Dec 2026; hoverRace-check); before: hoverRev 13 on HOVER_V12_BAND_CURVE
-  ok(/hoverRev=16\b/.test(PRACTICE_STAMPS.hover ?? ""), `practice stamps name hoverRev 16 (${PRACTICE_STAMPS.hover})`); // Changed 24 Dec 2026 (Joe's standing rule); before: 13
-  ok((hoverPuzzle.generate() as unknown as { hoverRev: number }).hoverRev === HOVER_REV_RACE, "practice's definition deals hoverRev 16"); // Changed 24 Dec 2026 (Joe's standing rule); before: hoverRev 12
+  ok(LIVE_BANDS.hover.rev === HOVER_REV_SKIM && LIVE_BANDS.hover.curve === HK_V17_BAND_CURVE, "LIVE_BANDS names hoverRev 17 (the agreed race) and its core line"); // Changed 31 Dec 2026 (routine consequence of hoverRev 17); before: hoverRev 16 on HR_V16_BAND_CURVE. Changed 24 Dec 2026 (Joe's standing rule): hoverRev 16 (22 Dec 2026; hoverRace-check); before: hoverRev 13 on HOVER_V12_BAND_CURVE
+  ok(/hoverRev=17\b/.test(PRACTICE_STAMPS.hover ?? ""), `practice stamps name hoverRev 17 (${PRACTICE_STAMPS.hover})`); // Changed 31 Dec 2026 (routine consequence of hoverRev 17); before: 16. Changed 24 Dec 2026 (Joe's standing rule); before: 13
+  ok((hoverPuzzle.generate() as unknown as { hoverRev: number }).hoverRev === HOVER_REV_SKIM, "practice's definition deals hoverRev 17"); // Changed 31 Dec 2026 (routine consequence of hoverRev 17); before: hoverRev 16. Changed 24 Dec 2026 (Joe's standing rule); before: hoverRev 12
   const keys = Object.keys(HOVER_LEVEL_DEALS).sort().join();
   ok(keys === "easy,expert,hard,normal", `the deal lists every level (${keys})`);
   for (const level of HOVER_DEAL_LEVELS) ok(HOVER_LEVEL_DEALS[level].length >= 60, `${level}: ${HOVER_LEVEL_DEALS[level].length} proved seeds (at least 60)`);
@@ -164,7 +164,7 @@ section("4. The levels as dealt");
 {
   for (const level of ["easy", "hard", "expert"] as const) {
     const reg = GAME_LEVELS.hover?.levels[level]?.settings;
-    ok(JSON.stringify(reg) === JSON.stringify(HOVER_RACE_LEVELS[level]), `${level}: the registry is HOVER_RACE_LEVELS' row (${JSON.stringify(reg)})`);
+    ok(JSON.stringify(reg) === JSON.stringify(HOVER_SKIM_LEVELS[level]), `${level}: the registry is HOVER_SKIM_LEVELS' row (${JSON.stringify(reg)})`); // Changed 31 Dec 2026 (routine consequence of hoverRev 17)
   }
   ok(JSON.stringify(HOVER_LEVELS) === JSON.stringify({ easy: { shield: 1, gapPct: 115, scrollPct: 100 }, hard: { shield: 0, gapPct: 100, scrollPct: 106 }, expert: { shield: 0, gapPct: 100, scrollPct: 112 } }), "hoverRev 11's table is unchanged (stored level rounds replay on it)");
   const lv = HOVER_LEVELS_V12;

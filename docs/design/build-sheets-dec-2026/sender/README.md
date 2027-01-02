@@ -1,5 +1,23 @@
 # Return to Sender (`sender`): build beside its mockup
 
+## senderRev 3, one at a time (1 January 2027)
+
+The prototype Joe passed (`docs/design/prototypes-dec-2026/sender/shots/`) over the built game, drawn by the game's own code: [rev3-390x844.jpg](rev3-390x844.jpg),
+[rev3-375x667.jpg](rev3-375x667.jpg). The two losses and the box, the box taken in the running app: [rev3-ends.jpg](rev3-ends.jpg). Another deal in every
+frame, and the full house caught a moment later (its rings fading, its fireworks open), so those are not differences. The frames' tool draws a bare title bar and, at 375x667, no sky at the sides; the app has both.
+
+| # | Difference | 375x667 | 390x844 |
+| --- | --- | --- | --- |
+| 1 | The header is the app's own: the menu's three dots stand where the prototype had its speaker. | yes | yes |
+| 2 | Full house: the sky dims from its middle outwards, so the dim has no edge at the side of the arena. | yes | no |
+| 3 | Rings and bursts near the edge are cut where the 390 by 780 sky ends, as the signed win's are. | yes | no |
+| 4 | The box has the real box's sky behind it, and its four rows are 23 px apart, with the line under them clear of the fourth. | yes | yes |
+| 5 | The win, the lost city and the clock are the signed finishes, unchanged. | none | none |
+
+## senderRev 1, beside the signed mockup
+
+The sheets and the list below are from before one at a time; the sky, hulls, domes and finishes they show are still the game's.
+
 Made by `bun scripts/shots/signed-compare.ts sender` from real play on the live deals. The mockup is the stage 2 frame on PR 986
 (`docs/design/new-games-dec26/`), which was drawn at 390x844 only: at 375x667 it is shown at the same scale. Two things in
 every pair are the moment, not a difference: another deal, and so other places, scores and clocks.

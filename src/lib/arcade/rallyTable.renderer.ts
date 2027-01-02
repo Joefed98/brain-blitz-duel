@@ -1005,6 +1005,24 @@ export function drawRallyTable(ctx: Ctx, s: RallyState, size: { width: number; h
     else {
       const hit = memo.hits.filter((q) => q.kind === "paddle").at(-1);
       paddle(c, v, s.paddleX, rallyPaddleWOf(s), rallyPaddleY(s), hit && !end ? Math.max(0, 1 - (s.tick - hit.tick) / 10) : 0, end?.won ? from(end.ms, 100, 500) : 0);
+      if (!end) {
+        const p = at(s.paddleX, rallyPaddleY(s));
+        const mid = p.y + MY_PADDLE.ph / 2 - 1;
+        c.save();
+        c.strokeStyle = "#075575";
+        c.lineWidth = 2.5;
+        c.beginPath();
+        for (const side of [-1, 1]) {
+          const dx = side * rallyPaddleWOf(s) * p.s * 0.21;
+          c.moveTo(p.x + dx, mid - 4);
+          c.lineTo(p.x + dx + side * 5, mid);
+          c.lineTo(p.x + dx, mid + 4);
+        }
+        c.stroke();
+        c.fillStyle = "#075575";
+        c.fillRect(p.x - 1.5, mid - 5, 3, 10);
+        c.restore();
+      }
     }
     for (const b of drawn) {
       if (end?.cause === "clock") {

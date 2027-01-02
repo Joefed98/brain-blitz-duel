@@ -157,8 +157,9 @@ export function GamesCatalogue({
   const [jumpTo, setJumpTo] = useState<string | null>(null);
   useEffect(() => {
     if (view !== "all" || !jumpTo) return;
-    document.querySelector(`[data-games-group="${jumpTo}"]`)?.scrollIntoView({ block: "start" });
+    const group = document.querySelector<HTMLElement>(`[data-games-group="${jumpTo}"]`);
     setJumpTo(null);
+    if (group) holdInView(group);
   }, [view, jumpTo, side]);
   const openAllAt = (family: string) => {
     setJumpTo(family);
@@ -307,6 +308,35 @@ export function GamesCatalogue({
       {after}
     </div>
   );
+}
+
+/** How long the list keeps a category in place after its pill was tapped. */
+const HOLD_IN_VIEW_MS = 900;
+/**
+ * Brings a category to the top of the screen and keeps it there while the new, longer list settles (30 Dec 2026). One scroll
+ * in the same breath as the list appearing isn't enough on a phone: Safari can clamp it to the short page it replaces, or lose
+ * it to a scroll still slowing down, which left the list at its top. Lets go at the first touch, wheel or key.
+ */
+function holdInView(group: HTMLElement): void {
+  const until = performance.now() + HOLD_IN_VIEW_MS;
+  let released = false;
+  const letGo = () => void (released = true);
+  const signs = ["touchstart", "wheel", "keydown", "pointerdown"] as const;
+  for (const sign of signs) window.addEventListener(sign, letGo, { passive: true, capture: true });
+  const want = parseFloat(getComputedStyle(group).scrollMarginTop) || 0;
+  const place = () => {
+    if (!released && group.isConnected && performance.now() < until) {
+      // Not there yet, or moved since: put (back). A late category stops where the page ends.
+      const off = group.getBoundingClientRect().top - want;
+      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+      if (off < -1 || (off > 1 && !atEnd)) group.scrollIntoView({ block: "start", behavior: "auto" });
+      requestAnimationFrame(place);
+      return;
+    }
+    for (const sign of signs) window.removeEventListener(sign, letGo, { capture: true });
+  };
+  group.scrollIntoView({ block: "start", behavior: "auto" });
+  place();
 }
 
 /** How many games a personal shelf shows on the front: one row, all of it on the screen. */

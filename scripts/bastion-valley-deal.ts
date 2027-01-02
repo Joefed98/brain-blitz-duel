@@ -6,20 +6,20 @@
  *
  *   bun scripts/bastion-valley-deal.ts [--check]      (or one level at a time: --level=<l> --out=<json>, then --from=<dir>)
  */
-import { BASTION_REV_VALLEY, bastionValleyGames, valleyCheckpoint, VALLEY_CHECKPOINT_INTERVAL } from "../src/lib/arcade/bastionValley";
+import { BASTION_REV_VALLEY, bastionValleyGamesOf, valleyCheckpoint, VALLEY_CHECKPOINT_INTERVAL } from "../src/lib/arcade/bastionValley";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { encodeBastionValleyRun } from "../src/lib/duel/bastion";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { asPhone, dealCandidates, graded, runDealScript, type ActionLevel } from "./action-gameplay-lib";
 import { PROOF_HANDS, valleyRun } from "./bastion-valley-oracle";
 
-export const valleyPuzzle = (seed: number, level: ActionLevel): PuzzleData =>
-  ({ type: "bastion", seed, bastionRev: BASTION_REV_VALLEY, ...(level === "normal" ? {} : { level }) }) as PuzzleData;
+export const valleyPuzzle = (seed: number, level: ActionLevel, rev: number = BASTION_REV_VALLEY): PuzzleData =>
+  ({ type: "bastion", seed, bastionRev: rev, ...(level === "normal" ? {} : { level }) }) as PuzzleData;
 
 /** A log as the phone sends it, and the server's grade of it. */
-export function valleyGraded(seed: number, level: ActionLevel, events: readonly ArcadeInputEvent[]) {
-  const sent = asPhone({ game: bastionValleyGames[level], checkpoint: valleyCheckpoint, interval: VALLEY_CHECKPOINT_INTERVAL, encode: encodeBastionValleyRun }, seed, events);
-  return { ...graded(valleyPuzzle(seed, level), sent.raw), ...sent };
+export function valleyGraded(seed: number, level: ActionLevel, events: readonly ArcadeInputEvent[], rev: number = BASTION_REV_VALLEY) {
+  const sent = asPhone({ game: bastionValleyGamesOf(rev)[level], checkpoint: valleyCheckpoint, interval: VALLEY_CHECKPOINT_INTERVAL, encode: encodeBastionValleyRun }, seed, events);
+  return { ...graded(valleyPuzzle(seed, level, rev), sent.raw), ...sent };
 }
 
 /** A seed the deal keeps. */

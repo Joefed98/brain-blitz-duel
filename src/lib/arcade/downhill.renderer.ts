@@ -21,6 +21,7 @@
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import type { Level } from "@/lib/levels/levels";
+import { raceRows, raceTakenRows } from "./downhillRaceShow";
 import { onlyBelowShows, type ArenaAmbient, type ArenaSceneView } from "./arenaScene.renderer";
 import { artHash, reducedMotion } from "./art.renderer";
 import { camSpace, polyPath, project, projectPoly, screenOf, type ChaseCam, type Projected, type V3 } from "./chaseCam";
@@ -825,11 +826,23 @@ export function paintDownhillRevealFlat(c: CanvasRenderingContext2D, s: Downhill
     c.fillStyle = "#ffffff"; // design-lint-ignore: game art (the finish line)
     for (let i = 0; i < 28; i++) c.fillRect(x(fenceL) + (wide * i) / 28, y(s.plan.finish) - (i % 2 ? 2 : 0), wide / 28, 2);
   }
+  const course = s.plan.race, rows = course && raceRows(course), race = course && new Set(raceTakenRows(s).map((q) => q.gate));
+  if (course) {
+    const t = course.island;
+    c.fillStyle = "#3f6b58"; // design-lint-ignore: game art (the trees between the two ways)
+    c.beginPath();
+    c.ellipse(x(t.x), y((t.y0 + t.y1) / 2), x(t.x + t.w) - x(t.x), (y(t.y0) - y(t.y1)) / 2, 0, 0, Math.PI * 2);
+    c.fill();
+  }
   s.plan.gates.forEach((gate, i) => {
-    const half = s.lv.gateW / 2;
-    c.fillStyle = i % 2 ? "#2B5BD7" : "#D7263D";
+    const half = gate.hw ?? s.lv.gateW / 2, mine = !race || race.has(i);
+    // The race's way he did not take is there, pale.
+    c.globalAlpha = mine ? 1 : 0.3;
+    c.fillStyle = (rows?.[i] ?? i) % 2 ? "#2B5BD7" : "#D7263D";
     c.fillRect(x(gate.x - half) - 2, y(gate.y) - 2, 4, 4);
     c.fillRect(x(gate.x + half) - 2, y(gate.y) - 2, 4, 4);
+    c.globalAlpha = 1;
+    if (!mine) return;
     c.fillStyle = downhillGateLit(s, i) ? (day ? "#159a55" : "#57E08A") : "#E8374A"; // design-lint-ignore: game art (gate marks)
     c.beginPath();
     c.arc(x(gate.x + (gate.x > (fenceL + fenceR) / 2 ? half + 14 : -half - 14)), y(gate.y), 4, 0, Math.PI * 2);
@@ -907,13 +920,13 @@ export function drawDownhillPlay(ctx: CanvasRenderingContext2D, s: DownhillState
 let onePicture = false;
 
 /** The sim game with this art (what the stills, reveals and intro draw). */
-export function downhillArtGame(level?: Level | null, rev: number = DOWNHILL_REV_V1): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
-  return { ...downhillGameFor(level, rev), draw: drawDownhill };
+export function downhillArtGame(level?: Level | null, rev: number = DOWNHILL_REV_V1, parAt?: readonly number[] | null): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
+  return { ...downhillGameFor(level, rev, parAt), draw: drawDownhill };
 }
 
 /** The play stage's game: the art plus the view beyond the world. */
-export function downhillPlayGame(level?: Level | null, rev: number = DOWNHILL_REV_V1): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
-  return { ...downhillGameFor(level, rev), draw: drawDownhillPlay };
+export function downhillPlayGame(level?: Level | null, rev: number = DOWNHILL_REV_V1, parAt?: readonly number[] | null): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
+  return { ...downhillGameFor(level, rev, parAt), draw: drawDownhillPlay };
 }
 
 /* ================================ Beyond the world ================================ */

@@ -1,3 +1,4 @@
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { pinFloodPreWide } from "../src/lib/duel/floodWide";
 /**
  * answer-board-size-check (stage 4 PR 4.1, 1 Dec 2026; Joe's hard rule: nothing may make a game's board smaller,
@@ -60,8 +61,16 @@ const types = ACTIVE_PUZZLE_TYPES.filter((t) => puzzleInfo(t).category !== "arca
  * legend main drew inside the measured picture). The minimum each is held to is unchanged.
  */
 const LOOK_BOARDS = ".il-board, [data-sw-board], [data-unblock-reveal-step], .pl-board, .killer-face, [data-rt-frame]";
+/**
+ * Mosaic and Codebreaker are measured twice (30 Dec 2026, Joe): on the older deals their first sizes were recorded on, and on
+ * today's deals, held to their own " today" entries (recorded 30 Dec 2026). Today's Codebreaker board is shorter than the older
+ * one because it has one row fewer.
+ */
+const TWO_ERAS = new Set<string>(["nonogram", "codebreaker"]);
 const draws = partOf(
-  types.flatMap((type) => SIZES.flatMap((viewport) => SCENARIOS.map((scenario) => ({ type, viewport, scenario })))),
+  types.flatMap((type) =>
+    (TWO_ERAS.has(type) ? [false, true] : [false]).flatMap((today) => SIZES.flatMap((viewport) => SCENARIOS.map((scenario) => ({ type, viewport, scenario, today })))),
+  ),
   args,
 );
 
@@ -78,15 +87,26 @@ const browser = await chromium.launch({ executablePath: CHROMIUM });
 const measured: Record<string, Measure> = {};
 const failures: string[] = [];
 
-async function measure(type: string, viewport: ThemeViewport, scenario: (typeof SCENARIOS)[number]): Promise<void> {
-  const key = `${type} ${viewport.name}${scenario.tag}`;
+const keyOf = (d: { type: string; viewport: ThemeViewport; scenario: (typeof SCENARIOS)[number]; today: boolean }) => `${d.type} ${d.viewport.name}${d.scenario.tag}${d.today ? " today" : ""}`;
+
+async function measure(target: (typeof draws)[number]): Promise<void> {
+  const { type, viewport, scenario, today } = target;
+  const key = keyOf(target);
   const low = scenario.score;
   const opts = low === null ? { puzzleType: type, answer: "" } : { puzzleType: type, answer: "", scores: (slot: number) => (slot === 1 ? low : 120 - slot) };
   const draw = () => room("in_progress", "reveal", opts);
   const historical = () => {
     const previous = type === "flood" ? pinFloodPreWide(true) : false;
+    // Mosaic's recorded sizes are its board before logicRevealRev (22 Dec 2026): today's deals carry shorter clues, so another shape.
+    if (type === "nonogram" && !today) setDealPin("preLogicDec22", true);
+    // Codebreaker's, its board of eight tries before codebreakerRev 3 (26 Dec 2026), one row more than today's, so taller.
+    if (type === "codebreaker" && !today) setDealPin("prePuzzlesB", true);
     try { return draw()(); }
-    finally { if (type === "flood") pinFloodPreWide(previous); }
+    finally {
+      if (type === "flood") pinFloodPreWide(previous);
+      if (type === "nonogram") setDealPin("preLogicDec22", false);
+      if (type === "codebreaker") setDealPin("prePuzzlesB", false);
+    }
   };
   const screen: ThemeScreen = { name: `${type} answer reveal`, mode: "room", room: historical, waitMs: 1200, plain: true };
   try {
@@ -240,7 +260,7 @@ try {
   const queue = [...draws];
   await Promise.all(
     Array.from({ length: 3 }, async () => {
-      for (let next = queue.shift(); next; next = queue.shift()) await measure(next.type, next.viewport, next.scenario);
+      for (let next = queue.shift(); next; next = queue.shift()) await measure(next);
     }),
   );
 } finally {
@@ -248,7 +268,7 @@ try {
   await server.close();
 }
 
-const keys = draws.map((d) => `${d.type} ${d.viewport.name}${d.scenario.tag}`);
+const keys = draws.map(keyOf);
 if (RECORD) {
   const before = existsSync(FIXTURE) ? (JSON.parse(readFileSync(FIXTURE, "utf8")) as Record<string, Measure>) : {};
   const out = { ...before, ...Object.fromEntries(keys.filter((k) => measured[k]).map((k) => [k, measured[k]!])) };

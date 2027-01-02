@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { downhillClean, downhillGameFor, downhillClock, downhillRace, downhillTime, downhillWorld, DH_GOLD, DOWNHILL_REV_V3, type DownhillState } from "@/lib/arcade/downhill";
+import { downhillClean, downhillGateCount, downhillGameFor, downhillClock, downhillRace, downhillTime, downhillWorld, DH_GOLD, DOWNHILL_REV_V3, type DownhillState } from "@/lib/arcade/downhill";
 import { downhillGap, downhillSplitGaps, readDownhillBest } from "@/lib/arcade/downhillBest";
 import { paintDownhillRevealFlat } from "@/lib/arcade/downhill.renderer";
 import { downhillDealOf, decodeDownhillRun } from "@/lib/duel/downhill";
@@ -24,14 +24,14 @@ interface Trace {
   line: [number, number][];
 }
 
-function traceRun(seed: number, raw: string, level: DownhillState["level"] | null, rev: number): Trace | null {
+function traceRun(seed: number, raw: string, level: DownhillState["level"] | null, rev: number, parAt?: readonly number[]): Trace | null {
   let events;
   try {
     events = decodeDownhillRun(raw).events;
   } catch {
     return null;
   }
-  const game = downhillGameFor(level ?? null, rev);
+  const game = downhillGameFor(level ?? null, rev, parAt);
   const at = new Map(events.map((e) => [e.t, e]));
   let s = game.init(seed);
   const line: [number, number][] = [[s.px / 256, s.py / 256]];
@@ -44,7 +44,7 @@ function traceRun(seed: number, raw: string, level: DownhillState["level"] | nul
 
 export function DownhillRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const deal = downhillDealOf(puzzle);
-  const trace = useMemo(() => (deal ? traceRun(deal.seed, myAnswer, deal.level ?? null, deal.downhillRev) : null), [deal?.seed, deal?.level, deal?.downhillRev, myAnswer]);
+  const trace = useMemo(() => (deal ? traceRun(deal.seed, myAnswer, deal.level ?? null, deal.downhillRev, deal.parAt) : null), [deal?.seed, deal?.level, deal?.downhillRev, myAnswer]);
   const box = useRef<HTMLDivElement>(null);
   const flat = useRef<HTMLCanvasElement>(null);
   const gl = useRef<HTMLCanvasElement>(null);
@@ -99,14 +99,14 @@ export function DownhillRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const dot = (colour: string) => <span aria-hidden="true" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 5, background: colour, marginRight: 6 }} />;
   return (
     <div data-downhill-run-picture="" style={{ display: "flex", width: "100%", flexDirection: "column", gap: 10, fontFamily: "var(--jz-font)" }}>
-      <div ref={box} role="img" aria-label="Your line down the course" style={{ position: "relative", width: "100%", aspectRatio: `${ASPECT}`, maxHeight: "40svh", borderRadius: 12, overflow: "hidden", border: "1px solid var(--jz-line)" }}>
+      <div ref={box} role="img" aria-label="Your line down the course" style={{ position: "relative", width: "100%", aspectRatio: `${ASPECT}`, maxHeight: "max(40svh, calc(100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 308px))", borderRadius: 12, overflow: "hidden", border: "1px solid var(--jz-line)" }}>
         <canvas ref={flat} aria-hidden="true" data-downhill-reveal-flat="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: three ? "hidden" : "visible" }} />
         <canvas ref={gl} aria-hidden="true" data-downhill-reveal-3d="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: three ? "visible" : "hidden" }} />
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", rowGap: 4, fontSize: 14, fontWeight: 600, color: "var(--jz-text-2)", fontVariantNumeric: "tabular-nums" }}>
         <span>
           {dot("var(--jz-win)")}
-          {downhillWorld(s.rev).cleanMax ? `${downhillClean(s)} of ${s.plan.gates.length} gates clean` : `${s.passed} of ${s.plan.gates.length} gates`}
+          {s.plan.race ? `${s.passed} of ${downhillGateCount(s)} gates` : downhillWorld(s.rev).cleanMax ? `${downhillClean(s)} of ${s.plan.gates.length} gates clean` : `${s.passed} of ${s.plan.gates.length} gates`}
         </span>
         {race ? (
           s.missed > 0 && <span>{`${s.missed} missed, +${(s.missed * downhillWorld(s.rev).missTicks) / 60} s`}</span>

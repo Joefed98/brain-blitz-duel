@@ -58,6 +58,7 @@ import {
   generateVertigo,
   pinVertigoPreDrag,
   pinVertigoPreRace,
+  pinVertigoPreRoll,
 } from "../src/lib/duel/arcade.server";
 import { replayVertigoRun } from "../src/lib/duel/vertigo";
 import { VERTIGO_V2_DEAL } from "../src/lib/duel/vertigoDealV2.server";
@@ -166,8 +167,9 @@ function ok(cond: boolean, label: string): void {
   }
 }
 
-/* 2. Rooms and pins. */
-ok(VERTIGO_REV_DEALT === 3 && VERTIGO_REV_DRAG === 3, "stamp: rooms deal vertigoRev 3");
+/* 2. Rooms and pins. vertigoRev 4 (the rolling race) is dealt since 31 Dec 2026 (vertigo-roll-check); this section deals the era before it. */
+ok(VERTIGO_REV_DEALT > 3 && VERTIGO_REV_DRAG === 3, "stamp: vertigoRev 3 is the drag, and a later one is dealt");
+const roll = pinVertigoPreRoll(true);
 for (const level of VG_LEVEL_ORDER) {
   const p = generateVertigo(level);
   ok(
@@ -199,6 +201,7 @@ for (const level of VG_LEVEL_ORDER) {
   );
   pinVertigoPreRace(race);
 }
+pinVertigoPreRoll(roll);
 
 /* 3 and 4. The deal's proofs, and rev 2's own rules. */
 const RUNS: {

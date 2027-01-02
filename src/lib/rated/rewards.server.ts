@@ -23,8 +23,10 @@
 
 import type { Db } from "@/lib/data/db.server";
 import type { RatedMatchOutcome, RatedMatchResult, RatedPlayerChange } from "@/lib/data/ratings";
+import { refreshGameStandings } from "@/lib/data/story.server";
 import { oweReward, payOwedRewards, SEASON_KINDS } from "@/lib/economy/owedRewards.server";
 
+import { GAME_VERSIONS } from "./gameVersions";
 import { ratedJoulesKey } from "./joules";
 import { RATED_BADGES, recordRatedMatch, runStandingsJob, type StandingsJobResult } from "./ratings.server";
 import { tierRank } from "./tiers";
@@ -181,6 +183,8 @@ export async function runStandingsAndBadges(client: Db, nowMs: number = Date.now
   for (const c of job.changed)
     await noteSeason(client, { kind: "season_tier", what: { userId: c.playerId, at, tier: c.to, tierLabel: c.label } }, `standings:${c.playerId}:${at}`).catch((err: unknown) => void (failed ??= err));
   for (const c of job.changed) if (tierRank(c.to) >= tierRank("storm")) await awardRatedBadges(client, c.playerId, nowMs);
+  // Each game's places for the day (docs/rated/story.md): the first run of a UK day works them out, the rest answer at once.
+  await refreshGameStandings(client, GAME_VERSIONS, nowMs).then((r) => void (r.error && (failed ??= new Error(`game standings: ${r.error.message}`))), (err: unknown) => void (failed ??= err));
   // Whatever an earlier failure left owed to anyone. The job's own work is done, so a failure is said last.
   await payOwedRewards(client, { kinds: ["joules", "badge", ...SEASON_KINDS] }).catch((err: unknown) => void (failed ??= err));
   if (failed) throw failed;

@@ -3,36 +3,37 @@
  * docs/arcade-standard/inkbridge.md "inkRev 20"). release-standard.ts hands it to the check in place of inkRev 19's, whose
  * proofs still run there. Perfect runs are the stored runs of the course file, replayed through the server.
  */
-import { inkAnchorGame, inkAnchorParts, INK_ANCHOR_LEVELS, INK_ANCHOR_RUN_S, INK_V20_STD } from "../src/lib/arcade/inkAnchors";
-import { INK_INPUT_STROKE, INK_REV_ANCHORS, INK_REV_FLEX, type InkState } from "../src/lib/arcade/inkBridge";
+import { aimRunString } from "./ink-aim-proof";
+import { inkAnchorGame, inkAnchorParts, INK_ANCHOR_LEVELS, INK_ANCHOR_RUN_S, INK_V21_STD } from "../src/lib/arcade/inkAnchors";
+import { INK_INPUT_STROKE, INK_REV_AIM, INK_REV_ANCHORS, type InkState } from "../src/lib/arcade/inkBridge";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { replayInkBridgeRun } from "../src/lib/duel/inkBridge";
 import { roomSeed } from "./arcade-skill-bands/games";
 import { anchorRunString, anchorWitnessEvents, seedOf } from "./ink-anchor-courses";
 import type { StdEntry } from "./arcade-standard/entry";
 
-const replayed = (seed: number, events: ArcadeInputEvent[]) => replayInkBridgeRun(seed, anchorRunString("normal", seed, events), INK_REV_ANCHORS).score;
+const replayed = (seed: number, events: ArcadeInputEvent[]) => replayInkBridgeRun(seed, aimRunString("normal", seed, events), INK_REV_AIM).score;
 const record = (s: InkState) => Object.fromEntries(inkAnchorParts(s).map((p) => [p.key, p.points]));
 
 export const inkAnchorEntry: StdEntry = {
   type: "inkbridge",
   field: "inkRev",
-  rev: INK_REV_ANCHORS,
-  before: INK_REV_FLEX,
-  parts: INK_V20_STD.parts,
-  spec: INK_V20_STD,
+  rev: INK_REV_AIM,
+  before: INK_REV_ANCHORS,
+  parts: INK_V21_STD.parts,
+  spec: INK_V21_STD,
   liveSpec: true,
   perfect: () =>
     [0, 1, 37, 78].map((deal) => {
       const seed = seedOf(deal);
-      const r = replayInkBridgeRun(seed, anchorRunString("normal", seed, anchorWitnessEvents("normal", deal)), INK_REV_ANCHORS);
+      const r = replayInkBridgeRun(seed, aimRunString("normal", seed, anchorWitnessEvents("normal", deal)), INK_REV_AIM);
       return { label: `deal ${deal} (server replay)`, score: r.flagged ? -1 : r.score, parts: record(r.state), partMaxes: Object.fromEntries(inkAnchorParts(r.state).map((p) => [p.key, p.max])) };
     }),
   played: () => [0, 1].map((n) => ({ label: `seed ${roomSeed(n)}: one stroke point, never released`, score: replayed(roomSeed(n), [{ t: 30, k: INK_INPUT_STROKE, a: 100, b: 100, c: 1, d: 0 }]), want: 1 })),
   idle: () => [0, 1].map((n) => ({ label: `seed ${roomSeed(n)}: no input`, score: replayed(roomSeed(n), []) })),
   help: { terms: [`${INK_ANCHOR_LEVELS.normal.speedFullLeftS} s`, "20", "ink target"] },
   extra: (ok) => {
-    const game = inkAnchorGame();
+    const game = inkAnchorGame("normal", INK_REV_AIM);
     const s = game.init(roomSeed(0)) as InkState;
     const at = (patch: Partial<InkState>) => record({ ...s, acted: 1, ...patch });
     const [end, full] = [INK_ANCHOR_RUN_S * 60, INK_ANCHOR_LEVELS.normal.speedFullLeftS * 60];

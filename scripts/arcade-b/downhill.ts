@@ -2,7 +2,7 @@
 import { MAX_INPUT_EVENTS } from "../../src/lib/arcade/engine";
 import {
   DH2_LINK_GATES, DH3_W, DH4_CLEAN_MAX, DH4_COURSE_MAX, DH4_GLIDES, DH4_LENGTH, DH4_MISS_TICKS, DH4_OPEN_GATES, DH4_PITCHES, DH4_RUN_TICKS, DH4_TIME_GAP, DH4_TIME_MAX, DH4_UNFINISHED_MAX, DH_CHECKPOINT_INTERVAL,
-  DH_CHECKPOINT_KEYS, DH_INPUT_LEAN, DOWNHILL_LEVELS_V3, DOWNHILL_LEVELS_V4, DOWNHILL_REV, DOWNHILL_STD_SPEC, downhillCheckpoint, downhillClean, downhillGameFor, downhillGateClean, downhillInit, downhillPlanV4, downhillPoles, downhillScore,
+  DH_CHECKPOINT_KEYS, DH_INPUT_LEAN, DOWNHILL_LEVELS_V3, DOWNHILL_LEVELS_V4, DOWNHILL_REV_V4, DOWNHILL_STD_SPEC_V4, downhillCheckpoint, downhillClean, downhillGameFor, downhillGateClean, downhillInit, downhillPlanV4, downhillPoles, downhillScore,
   downhillSplitGates, downhillStdParts, downhillStep, downhillTime, downhillWorld, type DownhillState,
 } from "../../src/lib/arcade/downhill";
 import { dvHill } from "../../src/lib/arcade/downhillView";
@@ -16,24 +16,27 @@ const part = (s: DownhillState, key: string) => downhillStdParts(s)!.find((p) =>
 export const proof: GameplayProof = {
   type: "downhill",
   field: "downhillRev",
-  rev: DOWNHILL_REV,
-  spec: DOWNHILL_STD_SPEC,
-  game: (level) => downhillGameFor(level, DOWNHILL_REV),
+  rev: DOWNHILL_REV_V4,
+  // Newer since 31 Dec 2026: downhillRev 5, the race (scripts/downhill-race/proof.ts).
+  laterPin: "downhillPreRace",
+  laterLevels: true,
+  spec: DOWNHILL_STD_SPEC_V4,
+  game: (level) => downhillGameFor(level, DOWNHILL_REV_V4),
   checkpoint: downhillCheckpoint,
   keys: DH_CHECKPOINT_KEYS,
   interval: DH_CHECKPOINT_INTERVAL,
   parts: downhillStdParts,
-  puzzle: (level, seed) => ({ type: "downhill", seed, downhillRev: DOWNHILL_REV, ...(level === "normal" ? {} : { level }), timeLimitMs: DOWNHILL4_TIME_MS }) as PuzzleData,
+  puzzle: (level, seed) => ({ type: "downhill", seed, downhillRev: DOWNHILL_REV_V4, ...(level === "normal" ? {} : { level }), timeLimitMs: DOWNHILL4_TIME_MS }) as PuzzleData,
   oracle: (level, seed) => {
     // It plans every 4 ticks; where one of its lines brushes a pole, it plans a little sooner or later.
     for (const every of [4, 5, 3])
       for (const moves of ORACLE_MOVES.slice(0, 3)) {
-        const run = downhillOracleEvents(seed, level, every, moves, DOWNHILL_REV);
+        const run = downhillOracleEvents(seed, level, every, moves, DOWNHILL_REV_V4);
         if (downhillScore(run.state) === 200) return run.events;
       }
     // One Expert course (seed 1724429715) goes clean only with no push and no tuck: tried last, so no other course's run changes.
     for (const every of [4, 5, 3]) {
-      const run = downhillOracleEvents(seed, level, every, ORACLE_MOVES[3]!, DOWNHILL_REV);
+      const run = downhillOracleEvents(seed, level, every, ORACLE_MOVES[3]!, DOWNHILL_REV_V4);
       if (downhillScore(run.state) === 200) return run.events;
     }
     return null;
@@ -44,7 +47,7 @@ export const proof: GameplayProof = {
   candidates: 60,
   levels: DOWNHILL_LEVELS_V4,
   rules(ok) {
-    const w = downhillWorld(DOWNHILL_REV);
+    const w = downhillWorld(DOWNHILL_REV_V4);
     ok(w.runTicks === DH4_RUN_TICKS && DH4_RUN_TICKS === 4500 && DOWNHILL4_TIME_MS === 78_000 && DH4_LENGTH === 21000 && w.fenceR - w.fenceL === downhillWorld(3).fenceR - downhillWorld(3).fenceL && DH3_W === 600, "1,050 m long, 30 m wide, on a 75 s clock");
     ok(DH4_COURSE_MAX === 100 && DH4_CLEAN_MAX === 60 && DH4_TIME_MAX === 40, "the course 100, the clean gates 60, the time 40");
     for (const level of LEVELS) {
@@ -77,7 +80,7 @@ export const proof: GameplayProof = {
 
     // Built finishes: each part on its own.
     const seed = dealt.DOWNHILL4_DEAL.normal[0]!;
-    const start = downhillInit(seed, "normal", DOWNHILL_REV);
+    const start = downhillInit(seed, "normal", DOWNHILL_REV_V4);
     const total = start.plan.gates.length;
     const mask = (from: number, to: number) => {
       let m = 0;
@@ -100,7 +103,7 @@ export const proof: GameplayProof = {
     for (const level of LEVELS) {
       const n = DOWNHILL_LEVELS_V4[level].gates;
       ok(Array.from({ length: n }, (_, i) => Math.floor((DH4_CLEAN_MAX * (i + 1)) / n) - Math.floor((DH4_CLEAN_MAX * i) / n)).every((d) => d >= 1), `${level}: every one of the ${n} gates is worth at least a point, whatever the time`);
-      const run = downhillOracleEvents(dealt.DOWNHILL4_DEAL[level][0]!, level, 4, ORACLE_MOVES[0]!, DOWNHILL_REV);
+      const run = downhillOracleEvents(dealt.DOWNHILL4_DEAL[level][0]!, level, 4, ORACLE_MOVES[0]!, DOWNHILL_REV_V4);
       const sharp = downhillSharpestGates(run.state, 2);
       const saved = sharp.map((g) => downhillShortcutSaving(run.at(g - 3), g, [3, 4]));
       const most = Math.max(...saved.filter(Number.isFinite));
@@ -108,7 +111,7 @@ export const proof: GameplayProof = {
     }
 
     // A real run: every gate clean on its own tick, the parts live from the first gate, two splits and a log a phone can send.
-    const run = downhillOracleEvents(seed, "normal", 4, ORACLE_MOVES[0]!, DOWNHILL_REV);
+    const run = downhillOracleEvents(seed, "normal", 4, ORACLE_MOVES[0]!, DOWNHILL_REV_V4);
     ok(run.state.plan.gates.every((_, i) => downhillGateClean(run.state, i)) && downhillClean(run.state) === total, `all ${total} gates are clean on the flawless run`);
     ok(downhillClean(run.at(1)) === 1 && part(run.at(1), "clean") === 2, "the first clean gate pays its 2 as it is crossed");
     ok(run.state.splits!.length === 2 && run.state.splits![0]! < run.state.splits![1]! && run.state.splits![1]! < downhillTime(run.state), "two splits, in order, before the finish");
@@ -118,7 +121,7 @@ export const proof: GameplayProof = {
     while (!s.ended) s = downhillStep(s, null);
     ok(downhillClean(s) < total / 2 && downhillScore(s) < 160, `straight down with no turns takes ${downhillClean(s)} gates clean and scores ${downhillScore(s)}`);
     // Neither the push nor the tuck is spare: a clean run standing up with neither is past par.
-    const plain = downhillOracleEvents(seed, "normal", 4, ORACLE_MOVES[3]!, DOWNHILL_REV).state;
+    const plain = downhillOracleEvents(seed, "normal", 4, ORACLE_MOVES[3]!, DOWNHILL_REV_V4).state;
     ok(plain.ended === 1 && downhillTime(plain) > par && downhillScore(plain) < 200, `a clean run with no push and no tuck is ${((downhillTime(plain) - par) / 60).toFixed(1)} s past par and scores ${downhillScore(plain)}`);
   },
 };

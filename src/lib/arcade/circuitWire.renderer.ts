@@ -82,13 +82,21 @@ export function wirePath(c: Ctx, m: number, cw: number, ch: number, rot = 0): vo
   }
 }
 
-/** Where the pulse is (canvas px): along its wire's own curve, scaled like the wire, so it rides it exactly. */
+/**
+ * Where the pulse is (canvas px): along its wire's own curve, scaled like the wire, so it rides it exactly. A side of 0 is
+ * the tile's middle (circuitRev 3: a pulse launched, split or met there), reached or left at half way.
+ */
 export function ctPulsePoint(L: Pick<CtLayout, "bx" | "by" | "cw" | "ch">, m: number, x: number, y: number, from: number, to: number, p: number): [number, number] {
   const hx = L.cw / 2;
   const hy = L.ch / 2;
   const cx = L.bx + (x + 0.5) * L.cw;
   const cy = L.by + (y + 0.5) * L.ch;
   const f = clamp01(p / CT_P_ONE);
+  if (!from || !to) {
+    const side = from || to;
+    const k = from ? 1 - Math.min(1, f * 2) : Math.max(0, f * 2 - 1);
+    return [cx + (CT_DX[side] ?? 0) * hx * k, cy + (CT_DY[side] ?? 0) * hy * k];
+  }
   const a = [CT_DX[from]! * hx, CT_DY[from]! * hy];
   const b = [CT_DX[to]! * hx, CT_DY[to]! * hy];
   if (m === CT_CROSS || CT_OPP[from] === to) return [cx + a[0]! + (b[0]! - a[0]!) * f, cy + a[1]! + (b[1]! - a[1]!) * f];

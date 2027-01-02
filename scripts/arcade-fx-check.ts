@@ -271,7 +271,8 @@ const GAMES: Record<string, AnyGame> = {
   touchdown: { ...touchdownArtGame(), draw: withArcadeFx(TOUCHDOWN_FX, touchdownArtGame().draw) } as AnyGame,
   // Past Lives and Return to Sender (Action, 27 Dec 2026; pre-approved: follows from adding the games): their own art, which draws its own juice.
   pastlives: pastArtGame() as AnyGame,
-  sender: senderArtGame() as AnyGame,
+  // The stamp rooms deal (senderRev 3, 1 Jan 2027).
+  sender: senderArtGame(null, 3) as AnyGame,
   // Swallow the Sun and Flail (Retro, 27 Dec 2026): Normal on seed 5, each through its success layer.
   swallow: { ...swallowArtGame(), draw: withArcadeFx(SWALLOW_FX, swallowArtGame().draw) } as AnyGame,
   flail: { ...flailArtGame(), draw: withArcadeFx(FLAIL_FX, flailArtGame().draw) } as AnyGame,
@@ -446,6 +447,10 @@ if (FIRST_PART) {
       (s) => ({ ...s, race16: 1, flying: 1 }),
       (s) => ({ ...s, race16: 1, boosts: 1 }),
       (s) => ({ ...s, race16: 1, ended: 1 }),
+      // hoverRev 17 (the agreed race): a whole roll, a power skip, ten skips and rolls in a row.
+      (s) => ({ ...s, skim17: 1, rolls: 1 }),
+      (s) => ({ ...s, skim17: 1, powers: 1 }),
+      (s) => ({ ...s, skim17: 1, bestChain: 10 }),
     ],
     // brkRev 9: a 9-column wall (gold bricks apart), then the gold-brick and combo moments.
     breaker: [
@@ -583,6 +588,11 @@ if (FIRST_PART) {
       (s) => ({ ...s, saves: (s.saves ?? 0) + 1 }),
       (s) => ({ ...s, tick: s.v8.zones[0] + 1 }),
       (s) => ({ ...s, sweetGot: (s.sweetGot ?? 0) | 1, sweetT: s.tick }),
+      // The lava sprint (flipRev 19, 1 Jan 2027): a late leap, a rock smashed, a slide, out of the cave.
+      (s) => ({ ...s, fr: 19, lates: 1 }),
+      (s) => ({ ...s, fr: 19, smashes: 1 }),
+      (s) => ({ ...s, fr: 19, slides: 1 }),
+      (s) => ({ ...s, fr: 19, done: s.tick }),
     ],
     swing: [
       (s) => ({ ...s, maxX: s.maxX + 100 * 256 * 40 }),
@@ -733,6 +743,12 @@ if (FIRST_PART) {
       (s) => ({ ...s, lances: s.lances + 1, lastLance: { tick: s.tick, x: 0, y: 0, z0: 0, z1: 720, breaks: 4 } }),
       (s) => ({ ...s, shards: 60 }),
       (s) => ({ ...s, ended: 1, endedTick: s.tick, hits: 0 }),
+      // The race (swerveRev 6, 31 Dec 2026): a burn, a roll and a flip that paid, a boost, the finish ring.
+      (s) => ({ ...s, svr: 6, burns: 1 }),
+      (s) => ({ ...s, svr: 6, rolls: 1 }),
+      (s) => ({ ...s, svr: 6, flips: 1 }),
+      (s) => ({ ...s, svr: 6, boosts: 1 }),
+      (s) => ({ ...s, svr: 6, done: s.tick }),
     ],
     // Moon Climb: a Flow step, a sky lantern ridden, a scroll, 50 m, the core's full height.
     ricochet: [

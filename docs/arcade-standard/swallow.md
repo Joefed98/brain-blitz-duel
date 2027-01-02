@@ -1,5 +1,25 @@
 # Swallow the Sun (`swallow`), a Retro game
 
+**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with nine others: in `RETIRED_TYPES`, so nothing new deals it. Its code, art,
+sounds and this page stay for a possible return after a rework; its stored rounds replay and score as before, and its checks stay.
+
+## swallowRev 2 (the thumb steers, 30 Dec 2026)
+
+Rooms deal **`swallowRev 2`**. Joe on a phone: "you end up dragging off the screen while the black hole sits in the centre and
+barely moves." The worlds, the clock, the skims and the score are swallowRev 1's (`SWALLOW_FEEL` holds what changed):
+
+- **A short push is full speed:** 34 px of thumb, 46 before, and past that the middle of the stick follows the thumb, so a turn back
+  bites at once and the thumb never has to walk off the screen.
+- **It answers:** a new heading is taken in about three ticks, seven before, and the top speed is a quarter more.
+- **It is seen to move:** the camera trails the hole, up to 104 px across and 150 px down the 390 px view. The camera is only for the
+  picture; no rule reads it.
+- **Speed reads:** motes hang still in the world and draw out into streaks as it picks up speed (picture only).
+- **A quicker hole peels as much on a pass,** so the skims are worth what they were.
+- **Stuck:** after a while without food, a trail of dots points to a world he can eat (picture only).
+
+**The proof.** 120 seeds a level, built by `bun scripts/swallow2-deal.ts` with their winning logs in `scripts/fixtures/swallow2-deal-witness.json.gz`; every one is replayed through the server at exactly 200 by `action-feel-check`, and rounds on the stamps before replay to the same
+run string, score and end state (`action-feel-legacy-check`). The pin `actionPreFeel` deals swallowRev 1 as before.
+
 `swallowRev` 1, born on the arcade scoring standard (27 Dec 2026). Built from pitch and mockup 4 of the December idea rounds
 (#986, `docs/design/new-games-dec26/stage-2/`). 75 seconds.
 

@@ -109,7 +109,7 @@ section("1. wiring");
   const built = buildFlipDealV13();
   ok(readFileSync(FLIP_DEAL_FILE_V13, "utf8") === flipDealSourceV13(built.kept, built.total), `${FLIP_DEAL_FILE_V13} is what scripts/flip-deal.ts --rev=13 builds`);
   ok(FLIP_DEAL_V13.length === 260 && built.dropped.length === 0, `all 260 witness courses dealt (${FLIP_DEAL_V13.length}; left out ${built.dropped.join(", ")})`);
-  ok(LIVE_BANDS.flip.rev === 17 && LIVE_BANDS.flip.std?.rev === 17, "LIVE_BANDS reads flipRev 17 (the paired gates) on its own spec");
+  ok(LIVE_BANDS.flip.rev === 19 && LIVE_BANDS.flip.std?.rev === 19, "LIVE_BANDS reads flipRev 19 (the lava sprint) on its own spec");
   ok(entry.rev === FLIP_REV_GRACE && entry.before === FLIP_REV_DEAL && entry.spec === F.FLIP_V13, "the arcade-standard entry is flipRev 13, after 12");
   ok(F.FLIP_V13.parts.reduce((a, p) => a + p.max, 0) === 200, "flipRev 13's parts total 200");
   ok(JSON.stringify(F.FLIP_V13.parts.map((p) => [p.key, p.max, p.of])) === JSON.stringify([["core", 100, 110], ["sweets", 60, 5], ["doubles", 20, 8], ["flow", 20, 50]]), "parts: clean time 100 (of 110 half seconds), perfect landings 60 (of 5), double flips 20 (of 8), flow streak 20 (of 50)");
@@ -201,8 +201,8 @@ section("5. the challenges stay possible");
       ok(b.features[key] === part.max, `course ${seed}: ${label} full (${b.features[key]} of ${part.max})`);
     }
   }
-  // flipRev 17 (26 Dec 2026): the challenge is Solid gold, twenty gold landings (the ones that pay).
-  ok(mine.some((c) => c.id === "flip.sweet-spot" && /twenty gold landings/.test(c.text)), "Solid gold asks for the twenty gold landings that pay (flipRev 17)");
+  // flipRev 19 (1 Jan 2027): the challenge is Rock breaker, six rocks in one run; Solid gold's twenty gold landings on flipRev 17 and 18.
+  ok(mine.some((c) => c.id === "flip.sweet-spot" && /six rocks/.test(c.text)), "Rock breaker asks for six rocks smashed in one run (flipRev 19)");
 }
 
 section("6. the reveal");

@@ -346,9 +346,9 @@ export function drawCrate(ctx: Ctx, x: number, y: number, w: number, h: number, 
   const bx = x + w * 0.11, by = y + h * 0.075, bw = w * 0.78, bh = h * 0.8;
   ctx.save();
   ctx.shadowColor = "rgb(34 18 6 / 0.75)";
-  ctx.shadowBlur = m * 0.1;
-  ctx.shadowOffsetY = m * 0.065;
-  ctx.shadowOffsetX = m * 0.015;
+  ctx.shadowBlur = m * 0.14;
+  ctx.shadowOffsetY = m * 0.09;
+  ctx.shadowOffsetX = m * 0.035;
   ctx.fillStyle = c.dark;
   ctx.fillRect(bx, by, bw, bh);
   // The dark gap under it: the crate stands on runners.

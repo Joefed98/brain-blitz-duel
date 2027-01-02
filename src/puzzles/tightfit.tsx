@@ -1,5 +1,5 @@
 /**
- * Tight Fit (Pattern, tightFitRev 1, Dec 2026): walls come down a tunnel, each with a shape cut out of it. Turn the glass
+ * Tight Fit (Pattern, tightFitRev 1 and 2, Dec 2026): walls come down a tunnel, each with a shape cut out of it. Turn the glass
  * crystal until its outline is the hole: swipe to roll it, tap a side to spin it, hold to charge the wall. The sim is
  * lib/arcade/tightfit.ts; the server replays the log against the stored walls and keeps its own score.
  */
@@ -30,6 +30,9 @@ import {
   tightFitIsOver,
   tightFitScore,
   TIGHT_FIT_REV,
+  TIGHT_FIT_REV_FIRST,
+  TIGHT_FIT_REV_GRACE,
+  tightFitRevOf,
   type TightFitLevel,
   type TightFitState,
   type TightFitWall,
@@ -49,10 +52,13 @@ import { tightFitLine } from "./newGameLines";
 import { TightFitBoxView } from "./tightfitBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
-const BG = "#070a1c";
+const BG = "#020e0c";
 /** A swipe is this far (world px); a finger still this many ticks is a charge. */
 const SWIPE_PX = 26;
 const HOLD_TICKS = 14;
+/** Rev 2: a flick that lifts this far from where it began (world px) is a swipe that way, not a tap: a short stroke never spins. */
+const FLICK_PX = 12;
+const swipeOf = (dx: number, dy: number): number => (Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? TF_LEFT : TF_RIGHT) : dy < 0 ? TF_UP : TF_DOWN);
 /** After a swipe a finger rests this long before the same touch can swipe again. */
 const REST_TICKS = 7;
 interface Finger {
@@ -73,13 +79,13 @@ function IntroExample() {
   const cell = (x: number, y: number, size: number, fill: string, stroke: string) => <rect key={`${x}${y}`} x={x} y={y} width={size} height={size} fill={fill} stroke={stroke} strokeWidth={1.6} />;
   return (
     <div className="flex w-full flex-col items-center gap-2">
-      <svg viewBox="0 0 180 120" width={180} height={120} aria-hidden="true" style={{ background: "#0d1a40", borderRadius: 10 }}>
-        <rect x={46} y={8} width={88} height={62} rx={3} fill="#7f8bb0" />
-        <path d="M78 22H102V46H114V58H78Z" fill="#0b1330" stroke="#ffffff" strokeWidth={2.4} strokeLinejoin="round" />
+      <svg viewBox="0 0 180 120" width={180} height={120} aria-hidden="true" style={{ background: "#04211d", borderRadius: 10 }}>
+        <rect x={46} y={8} width={88} height={62} rx={3} fill="#1f7a66" stroke="#0a3a36" strokeWidth={1.6} />
+        <path d="M78 22H102V46H114V58H78Z" fill="#d6fff0" stroke="#ffffff" strokeWidth={2.4} strokeLinejoin="round" />
         {cell(70, 76, 18, "#ffb02e", "#fff3c4")}
         {cell(70, 94, 18, "#ffa01e", "#fff3c4")}
         {cell(88, 94, 18, "#ffa01e", "#fff3c4")}
-        <path d="M122 86A16 16 0 0 1 122 108M122 108L130 106M122 108L120 100" fill="none" stroke="#22e4ff" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M122 86A16 16 0 0 1 122 108M122 108L130 106M122 108L120 100" fill="none" stroke="#7dffe0" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <p className="text-center text-xs text-muted-foreground">Turn the crystal until its outline is the hole.</p>
     </div>
@@ -127,7 +133,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: TightFitPuzzleData | null = puzzle.type === "tightfit" ? puzzle : null;
   const level: TightFitLevel = data?.level ?? "normal";
   const walls = data?.walls;
-  const game = useMemo(() => ({ ...tightFitGameFor(level, walls ?? []), draw: (ctx: CanvasRenderingContext2D, s: TightFitState, size: CanvasSize) => drawingLive(() => drawStage(ctx, s, size)) }), [level, walls]);
+  const rev = data ? tightFitRevOf(data) : TIGHT_FIT_REV_FIRST;
+  const game = useMemo(() => ({ ...tightFitGameFor(level, walls ?? [], rev), draw: (ctx: CanvasRenderingContext2D, s: TightFitState, size: CanvasSize) => drawingLive(() => drawStage(ctx, s, size)) }), [level, walls, rev]);
   useEffect(() => TIGHT_FIT_SHEETS.forEach((name) => gameSheet(name)), []);
   /** The finger down: where its next swipe is measured from, where it was last, the ticks it has rested, and what it has done. */
   const touch = useRef<Finger | null>(null);
@@ -186,10 +193,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           // One turn a stroke, however long: the finger rests a moment before the next.
           if (!t.ready || Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_PX) return null;
           Object.assign(t, { ready: false, swiped: true });
-          return act(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? TF_LEFT : TF_RIGHT) : dy < 0 ? TF_UP : TF_DOWN);
+          return act(swipeOf(dx, dy));
         }
         touch.current = null;
         if (t.charging) return act(TF_EASE);
+        if (rev >= TIGHT_FIT_REV_GRACE && !t.swiped && Math.hypot(x - t.x, y - t.y) >= FLICK_PX) return act(swipeOf(x - t.x, y - t.y));
         // A tap: the half of the screen it was on is the way it spins.
         return t.swiped ? null : act(x < TF_W / 2 ? TF_CCW : TF_CW);
       }}
@@ -239,9 +247,9 @@ function WallPicture({ wall }: { wall: TightFitWall }) {
   const h = Math.max(...squares.map((q) => q.y)) + 1;
   return (
     <svg viewBox="0 0 34 34" width="100%" aria-hidden="true">
-      <rect x={0.5} y={0.5} width={33} height={33} rx={3} fill="#3b4a74" />
+      <rect x={0.5} y={0.5} width={33} height={33} rx={3} fill="#14594d" />
       {squares.map((q) => (
-        <rect key={`${q.x}${q.y}`} x={17 + (q.x - w / 2) * 9} y={17 + (q.y - h / 2) * 9} width={9.2} height={9.2} fill="#f2f6ff" />
+        <rect key={`${q.x}${q.y}`} x={17 + (q.x - w / 2) * 9} y={17 + (q.y - h / 2) * 9} width={9.2} height={9.2} fill="#eafff8" />
       ))}
     </svg>
   );
@@ -287,12 +295,12 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const words = (turns: readonly number[]) => turns.map((k) => TURN_WORDS[k]).join(", then ");
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-3" data-tightfit-reveal="">
-      <div className="grid w-full gap-1.5" style={{ maxWidth: 360, gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
+      <div className="grid w-full gap-1.5" style={{ maxWidth: 360, gridTemplateColumns: `repeat(${rows.length > 20 ? 6 : lesson && plan ? 5 : 4}, minmax(0, 1fr))` }}>
         {rows.map(({ wall, met: m, neat }, i) => (
           <div
             key={i}
             className="rounded-md p-0.5"
-            style={{ outline: `2px solid ${m ? (m.ok ? (neat ? "var(--jz-gold)" : "var(--jz-cyan, #22e4ff)") : "#ff5a72") : "transparent"}`, opacity: m ? 1 : 0.4 }}
+            style={{ outline: `2px solid ${m ? (m.ok ? (neat ? "var(--jz-gold)" : "#7dffe0") : "#ff5a72") : "transparent"}`, opacity: m ? 1 : 0.4 }}
             role="img"
             aria-label={`Wall ${i + 1}: ${m ? (m.ok ? (neat ? "through in the fewest turns" : "through") : m.mid ? "crashed, still turning" : "crashed") : "not reached"}`}
           >

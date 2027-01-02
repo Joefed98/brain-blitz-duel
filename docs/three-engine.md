@@ -46,6 +46,12 @@ Every frame the stage asks `threeConditionsHold()`; the view also goes away on a
 - the switch is off (then nothing 3D is loaded at all);
 - reduced motion; Battery saver; the low-end step-down (`arcadeReducedEffects()`, `lib/fx/lowEnd.ts`);
 - no WebGL 2, a view that fails to build, a lost context (the rest of the visit draws 2D);
+- a picture the phone can't draw though WebGL works (30 Dec 2026): a shader it can't build (three.js only logs that, so the
+  arena stood empty), or, for a view made with `mustPaint`, a second frame that is one flat colour. That game draws 2D for the
+  rest of the visit (`markGameUndrawable`);
+- Crazy Golf's shaders not ready within 8 s (`host.compile`: 47 of them, compiled beside the page instead of freezing it for
+  seconds as the round opened), or, once playing, a phone that can only draw it a few times a second (`leave3dIfSlow`): that
+  round stays on the flat course;
 - an older Tilt stamp (only tiltRev 13 has the 3D look).
 
 ### Software GL
@@ -287,3 +293,15 @@ the pointer mapping and the overlay stay on the world box, and a view's `at` (pr
 desktop layout (`[data-layout]`) or a turned arena. Once the run is over, two side strips over the bleed copy the 2D
 layer's edge columns as gradients (`mirrorEdges` in `ArcadeCanvasStage.tsx`), so the finish's dim and any gallery
 backdrop the overlay paints over the world box carry on to the screen's sides without a seam. A view may also use the room: Tilt's leaned disc grows to the screen's width there.
+
+## Swerve, the space race (31 Dec 2026)
+
+`games/swerverace3d.ts` (swerveRev 6 only; the 2D race draws otherwise, and in Battery saver). Built in code, no .glb.
+- **The camera is the sim's.** The stick is read on the screen the player sees, so the camera's place and turn are in the sim's state
+  (`ax`, `f`, `u` in `swerveRace.ts`), whole numbers like the rest. `svrSee` (`swerveRace.renderer.ts`) only adds what cannot change play:
+  a lean with a roll, a little pull-back with speed, a shake after a hit. It also shows the sim's ticks on an even clock a little behind
+  the newest one, so an uneven frame never reaches the picture.
+- **Rocks are what is hit.** Each is a ball with flat faces cut from it (`SVR_CUTS`); the sim's hit test, the 3D geometry and the 2D
+  outline read the same faces. The ship is built on `SVR_SHIP`, which is on `SVR_HULL`. swerve-race-check measures both within 2 px.
+- Rocks are instanced by shape, the dust and the way's lights are points, and the overlay (the way done, the speed, the two thumbs, the
+  ring) is the 2D renderer's `drawSvrOverlay`.
