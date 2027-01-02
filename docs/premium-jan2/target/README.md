@@ -33,3 +33,29 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 ## Frame rate follow-up
 
 Removed the shadow on unused figures and the blur under used keys and lamps. The reduced-effects path skips the press transition.
+
+## Six orders
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build (22b27077ca). Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 27.0 → 26.7 → 27.2
+- Median — 16.7 → 16.7 → 16.7
+- 95th percentile — 83.3 → 66.7 → 83.3
+- Compared with the original, the combined build was slower in 6 of 12 pairs. Mean paired difference when the combined build ran first -1.4 ms, when it ran second +2.1 ms.
+- Compared with the frame-rate branch, the combined build was slower in 5 of 12 pairs. Mean paired difference when the combined build ran first -2.8 ms, when it ran second +3.9 ms.
+
+### 375 × 667
+
+- Mean — 25.1 → 27.1 → 27.2
+- Intervals — 632 → 585 → 658
+- Original run means — 26.3, 24.6, 26.8, 23.1, 19.3, 32.4
+- Frame-rate branch run means — 23.5, 34.8, 28.9, 21.8, 26.7, 30.1
+- Combined run means — 40.0, 27.2, 31.2, 21.1, 22.8, 24.4
+
+### 390 × 844
+
+- Mean — 28.7 → 26.4 → 27.3
+- Intervals — 718 → 738 → 759
+- Original run means — 36.2, 22.5, 25.0, 35.6, 26.2, 29.5
+- Frame-rate branch run means — 34.1, 22.8, 21.7, 26.2, 25.0, 30.0
+- Combined run means — 31.5, 27.1, 22.1, 23.5, 33.6, 27.7

@@ -29,3 +29,29 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 
 - Easy 375 × 667 — Median 50.0 → 33.3, mean 60.5 → 52.2, p95 150.0 → 166.7 (217 → 256 intervals)
 - Expert 390 × 844 — Median 66.6 → 66.6, mean 82.1 → 72.8, p95 233.3 → 216.6 (493 → 536 intervals)
+
+## Six orders
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build (22b27077ca). Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 54.4 → 54.3 → 53.2
+- Median — 33.4 → 33.3 → 33.3
+- 95th percentile — 150.0 → 150.0 → 150.0
+- Compared with the original, the combined build was slower in 4 of 12 pairs. Mean paired difference when the combined build ran first +0.8 ms, when it ran second -3.7 ms.
+- Compared with the frame-rate branch, the combined build was slower in 5 of 12 pairs. Mean paired difference when the combined build ran first +1.4 ms, when it ran second -2.7 ms.
+
+### 375 × 667
+
+- Mean — 50.2 → 47.8 → 46.7
+- Intervals — 1554 → 1610 → 1582
+- Original run means — 65.2, 45.0, 42.3, 51.5, 50.3, 50.3
+- Frame-rate branch run means — 57.5, 47.0, 49.2, 49.7, 40.5, 43.5
+- Combined run means — 68.7, 41.0, 51.7, 47.0, 42.8, 36.4
+
+### 390 × 844
+
+- Mean — 56.3 → 57.4 → 56.1
+- Intervals — 3424 → 3473 → 3506
+- Original run means — 56.4, 65.3, 52.0, 58.6, 55.3, 51.0
+- Frame-rate branch run means — 53.3, 68.1, 60.9, 49.8, 62.3, 52.2
+- Combined run means — 77.0, 53.0, 58.3, 50.1, 54.1, 45.7
