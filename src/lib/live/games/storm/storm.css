@@ -5,10 +5,10 @@
 /* Up to three figures beside each name. */
 .rll-head:has([data-storm-hits]) .rll-score {
   font-size: 17px;
-  font-stretch: 92%;
+  font-stretch: 84%;
 }
 .rll-head:has([data-storm-hits]) .rll-side {
-  gap: 5px;
+  gap: 4px;
   padding-left: 6px;
 }
 .rll-out {

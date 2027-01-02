@@ -16,7 +16,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { stormLiveSounds } from "@/lib/fx/gameSounds";
 import type { FieldPhone } from "../../field/phone";
 import type { LiveScreenProps } from "../../match/screens";
-import { Lights, LiveHeader, RingClock } from "../kit/Header";
+import { Disc, Lights, LiveHeader, RingClock } from "../kit/Header";
 import { LiveStage, pairOf } from "../kit/Stage";
 import { onChange, useTable } from "../kit/useTable";
 import { StormLiveAction } from "./action";
@@ -104,6 +104,8 @@ export default function StormLive({ seat, state, mySlot, people, head, final, on
       me={me}
       rival={rival}
       points={hud.points}
+      // Three figures leave a long name less room: the face gives it some.
+      faces={[hud.points[0] > 99 ? <Disc key="me" who={me} size={28} ink="var(--jz-live-you)" /> : null, hud.points[1] > 99 ? <Disc key="them" who={rival} size={28} ink="var(--jz-live-them)" /> : null]}
       under={[<Hits key="me" side={hud.sides[0]} />, <Hits key="them" side={hud.sides[1]} />]}
       clock={<RingClock seconds={hud.seconds} total={SECONDS} extra={0} />}
       waiting={hud.mode === "wait"}

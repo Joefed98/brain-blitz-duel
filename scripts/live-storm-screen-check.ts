@@ -59,7 +59,7 @@ const spills = (page: Page): Promise<string[]> =>
         const b = n.getBoundingClientRect();
         return b.width > 0 && (n.scrollWidth > n.clientWidth + 1 || b.left < -1 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1 || /…$/.test(n.textContent ?? "") || parseFloat(getComputedStyle(n).fontSize) < 10);
       })
-      .map((n) => `${n.className || n.tagName}: ${n.textContent}`))
+      .map((n) => `${n.closest("[class*=rll-]")?.className || n.tagName}: ${n.textContent} ${n.scrollWidth}/${n.clientWidth}`))
       .concat([...document.querySelectorAll(".rll-page .rll-disc")].filter((n) => n.getBoundingClientRect().right > innerWidth).map(() => "a face runs out of the screen")));
 
 const bench = await startStormBench();
