@@ -55,6 +55,7 @@ section {
   container-type: size;
 }
 canvas {
+  height: auto;
   width: min(100cqw, 75cqh);
   aspect-ratio: 3/4;
   touch-action: none;
@@ -64,7 +65,7 @@ canvas {
   text-align: center;
   line-height: 18px;
   font-size: 15px;
-  height: 54px;
+  min-height: 54px;
   align-content: center;
 }
 #result {

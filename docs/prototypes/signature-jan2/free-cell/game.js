@@ -98,7 +98,7 @@ function game(r) {
       Math.floor((filed(state) * 150) / 36) +
       (filed(state) === 36 ? Math.max(0, 50 - 3 * Math.max(0, turns - 25)) : 0),
     get hint() {
-      return "Build down in alternating colours. Drag a cell under a fitting tip to steal the card beneath. Tap twice for ordinary moves.";
+      return "Build down in alternating colours. Tap twice to move. Drag a cell under a fitting tip to steal the card beneath.";
     },
     input(k, x, y) {
       if (k === "down") {
