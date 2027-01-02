@@ -1,7 +1,10 @@
-# The live server: where it stands, 30 December 2026
+# The live server: where it stands, 30 December 2026 (brought up to date 1 January 2027)
 
 **All the live code is on `main`.** `main` with this pull request is the whole live server. It has never been put on Cloudflare, every switch is
-off on `main`, and **no player can play a live game yet**. Rally has its screens (`server-plan.md` section 19), on only at the test address.
+off on `main`, and **no player can play a live game yet**. Rally has its screens and its TV view (`server-plan.md` sections 19 and 21).
+
+**Joe dropped the test address on 1 January.** It goes up on joulz.uk, for rooms he hosts only (section 20). What this page says of a test copy is
+how it was planned on 30 December.
 
 To switch it on: `go-live.md`. What Joe has to decide: `decisions-dec30.md`. How it works: `server-plan.md`.
 
@@ -75,13 +78,14 @@ Other checks prove the rest: stopping and restarting the server mid-match and `d
 - How it feels at a real distance: a rival is drawn up to 150 ms late.
 - Sixteen real phones and a real, cheap TV.
 - The bill.
-- That real rooms agree with today's scoring. The trial uses made-up rooms; live Rally in real rooms is tried on the test copy.
+- That real rooms agree with today's scoring. The trial uses made-up rooms; live Rally in real rooms is tried in Joe's own.
 
 `go-live.md` covers all but the sixteen phones, the cheap TV and the real rooms. Real rooms can now be tried there with Rally.
 
 ## What is missing
 
-1. **Players' screens** for every live game but Rally, and the TV's view of a match for all of them, Rally too.
+1. **Players' screens** and the TV's view for every live game but Rally. Puck Rush, Cue Ball and Curl Champ are drawn and wait for Joe's yes
+   (`next-live/`), and so is attack for Blockzone (`attack/`).
 2. **Party rooms:** the host's screen, and the party games themselves.
 3. **A limit for slow lines.** It has to be measured first.
 4. **Secret dice,** for Bluff.

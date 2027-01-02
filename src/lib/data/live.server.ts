@@ -83,3 +83,15 @@ export async function readLivePhones(client: Db, roomId: string): Promise<Result
   const { data, error } = await client.from("live_phones").select("player_slot, games, seen_at").eq("duel_id", roomId);
   return { data, error };
 }
+
+/** Whose rooms may be dealt live, and whether any may (supabase/migrations/20270101100000_live_door.sql). */
+export async function readLiveDoor(client: Db): Promise<Result<{ open: boolean; hosts: string[] } | null>> {
+  const { data, error } = await client.from("live_door").select("open, hosts").maybeSingle();
+  return { data, error };
+}
+
+/** The latest rooms of these hosts that aren't being played: the ones that may be dealt next. */
+export async function readRoomsToDeal(client: Db, hosts: readonly string[]): Promise<Result<{ id: string }[] | null>> {
+  const { data, error } = await client.from("duels").select("id").in("host_user_id", [...hosts]).neq("status", "in_progress").order("created_at", { ascending: false }).limit(40);
+  return { data, error };
+}

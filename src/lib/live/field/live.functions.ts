@@ -1,4 +1,4 @@
-/** The phone's way to ask for its live ticket (ticket.server.ts). Called by nothing yet, and refused while live games are off. */
+/** The phone's way to ask for its live ticket (ticket.server.ts). Refused while live games are off, or the door is shut (match/door.server.ts). */
 import { createServerFn } from "@tanstack/react-start";
 import { LIVE_FIELD_ENABLED } from "@/config/liveFieldConfig";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -20,6 +20,7 @@ export const liveTicketFn = createServerFn({ method: "POST" })
     const { liveTicketFor } = await import("./ticket.server");
     const { askForSeat } = await import("../attempt/attempt.server");
     const client = await adminDb();
+    if (!(await (await import("../match/door.server")).doorOpen(client))) return { ok: false, message: "Live games are off." };
     // The round's terms are fixed by whoever gets here first: the room as it opened the round, or this ask.
     if (!(await askForSeat(client, data.roomId, data.round, context.userId))) return { ok: false, message: "That round is over." };
     const [ranked, tournament] = await Promise.all([isRatedRoom(client, data.roomId), isTournamentRoom(client, data.roomId)]);

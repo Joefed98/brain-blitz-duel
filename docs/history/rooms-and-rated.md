@@ -868,3 +868,7 @@
 - A ranked match draws its categories by the roster games each holds; rooms, the Daily and tournaments draw as before. No stamp, no
   migration, no stored match, run or rating changed.
 - Checks: roster-moves-check (the roster part), ranked-story-check.
+- **Live Rally on joulz.uk, for the rooms of chosen hosts only** (1 Jan 2027, off in the repo). The test address is dropped. A build made with
+  `JOULZ_LIVE_HOSTS=1` has live Rally in it, and the one row of `live_door` says whose rooms may be dealt it; unticking `open` is the off switch.
+  `docs/live/server-plan.md` section 20, `docs/live/go-live.md`. Check: live-door-check.
+- **A live match on the room's TV** (1 Jan 2027, off with the rest): section 21. `TvView.versus`, `tvWatchFn`, `TV_GAMES`. Check: live-tv-match-check.
