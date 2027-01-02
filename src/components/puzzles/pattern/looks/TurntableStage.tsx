@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { serverNow } from "@/lib/duel/clock";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import { useGameKeys } from "@/lib/desktop";
 import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import { encodeGear, gearBestTurns, gearPickable, gearTrainOf, gearTurn, replayGear, type GearAction, type GearDeal } from "@/lib/duel/ringsGear";
@@ -27,9 +27,9 @@ export function TurntableStage({ deal, holds = false, stateKey = "rings", locked
   const [actions, setActions] = useStageState<GearAction[]>(stateKey, "gearActions", () => []);
   const encoded = useMemo(() => encodeGear(actions), [actions]);
   const replay = useMemo(() => replayGear(deal, encoded), [deal, encoded]);
-  const [picked, setPicked] = useState(-1);
-  const [way, setWay] = useState<1 | -1>(1);
-  const [held, setHeld] = useState<1 | -1 | null>(null);
+  const [picked, setPicked] = useShownState(stateKey, "picked", -1);
+  const [way, setWay] = useShownState<1 | -1>(stateKey, "way", 1);
+  const [held, setHeld] = useShownState<1 | -1 | null>(stateKey, "held", null);
   const submitted = useRef(false);
   const finish = useLookFinish("rings");
   useFrameProgress(replay.onMarks, n, "jewels");

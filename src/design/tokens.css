@@ -423,6 +423,23 @@
   --jz-pad-top: #3B4B70;
   --jz-pad-low: #1B2540;
   --jz-pad-dim: #26324E;
+  /* Watching a match (signed on PR 959, design D; src/components/live/look/watch.css): a game's screen, the same in either theme. */
+  --jz-z-look: 60;
+  --jz-look-a: var(--jz-cyan);
+  --jz-look-b: #D45389;
+  --jz-look-live: #FF6B86;
+  --jz-look-bar: #141E40;
+  --jz-look-ink: #FFFFFF;
+  --jz-look-soft: #D5DCF5;
+  --jz-look-tab-1: #26325F;
+  --jz-look-tab-2: #1C2750;
+  --jz-look-lit: #1B2750;
+  --jz-look-foot: #0D1226;
+  --jz-look-dot: #5A6EA6;
+  --jz-look-chip-1: #1D2A55;
+  --jz-look-chip-2: #17214A;
+  --jz-look-deep: #122044;
+  --jz-look-veil: rgb(7 9 22 / 0.72);
   /* The TV's own set (Connect a TV, signed on PR 958, "Mix 1"; src/components/tv/pair/): the panelled wall, the floor, the light on them
      and the blocks a code stands in. A game screen, so the same in either theme. */
   --jz-set-wall-1: #33415F;

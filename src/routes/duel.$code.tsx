@@ -93,6 +93,7 @@ import { useTickerOn } from "@/lib/live/ticker/useTickerOn";
 import { useLayoutMode } from "@/lib/layoutMode";
 // Loaded on demand: only a finished room shows it, so the room's own screens never wait for it.
 // Follow (stage 3 PR 8): the watcher's view carries the replay renderers, so it loads only when someone follows.
+const RoomWatch = lazy(() => import("@/components/live/look/RoomWatch").then((m) => ({ default: m.RoomWatch })));
 const FollowView = lazy(() => import("@/components/live/FollowView").then((m) => ({ default: m.FollowView })));
 // "Show on a TV" (stage 3): loads only when opened.
 // A round played live: nothing can load it while live games are off.
@@ -240,6 +241,8 @@ import { ghostRulesOf as courseGhostOf, liveGhostGame } from "@/lib/live/ghostRu
 import { courseProgressGame } from "@/lib/live/courseProgress";
 import { useGhostLayer } from "@/lib/live/useGhostLayer";
 import { useFollowStream } from "@/lib/live/follow/useFollowStream";
+import { watchedAs } from "@/lib/live/look/boards";
+import { useLookStream } from "@/lib/live/look/useLookStream";
 import { heldChatLine, roundChatHeld, roundFinishedWatching, stillPlayingNames } from "@/lib/live/liveStandings";
 import { LiveStandings } from "@/components/live/LiveStandings";
 import { ReactionTray } from "@/components/live/ReactionTray";
@@ -833,13 +836,19 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // taps a player still playing in the live standings to watch their screen.
   // A party room that shows its last round lets that be followed too (lastRound.ts).
   const followable = raceInput !== null && !liveDark(round, raceInput.roundCount) || (raceInput !== null && !roundDark);
+  // Watching (2 Jan 2027, src/lib/live/look/): in a room let in, the signed screen in its place, for puzzles too and near real time.
+  const watchRound =
+    has.watch && !ratedMatchId && !tournamentEvent && !roundDark && duel?.status === "in_progress" && phase === "puzzle" && puzzle && phaseStart !== null && watchedAs(puzzle)
+      ? { startMs: phaseStart, endMs: phaseStart + puzzleTimeLimitMs(puzzle) + puzzlePauseMs(puzzle), arcade: watchedAs(puzzle) === "arcade" }
+      : null;
+  useLookStream(watchRound && duel && me && me.status !== "left" && !myResult ? { roomId: duel.id, round, seat: mySlot, arcade: watchRound.arcade, stateKey } : null);
   useFollowStream(
-    followable && raceInput && !myResult
+    followable && !has.watch && raceInput && !myResult
       ? { roomId: raceInput.roomId, round, roundCount: raceInput.roundCount, seat: mySlot, quietFromMs: raceInput.quietFromMs, dark: roundDark }
       : null,
   );
   const [following, setFollowingSeat] = useState<{ round: number; seat: number } | null>(null);
-  const followSeat = followable && following?.round === round ? following.seat : null;
+  const followSeat = (has.watch ? watchRound !== null : followable) && following?.round === round ? following.seat : null;
   const [followLooks, setFollowLooks] = useState<{ key: string; looks: Record<string, GameLook> } | null>(null);
   const followLooksKey = followSeat !== null && duel && puzzle ? `${duel.id}:${round}` : null;
   // The followed players' equipped looks (their skins), read once a round on the first follow; a failure draws the default.
@@ -2566,7 +2575,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
                   tray={<ReactionTray myKey={myKey} onReact={(code) => void chat.react(code)} />}
                   floats={<ReactionFloats reactions={watchReactions.reactions} slotOf={(key) => players.find((p) => isSeat(p, key))?.player_slot} youKey={myKey} />}
                   reactionsLine={whilePlayingLine(watchReactions.sentWhilePlaying)}
-                  onFollow={followable ? (seat) => setFollowingSeat({ round, seat }) : undefined}
+                  onFollow={(has.watch ? watchRound !== null : followable) ? (seat) => setFollowingSeat({ round, seat }) : undefined}
                   covered={followSeat !== null}
                 />
                 {followSeat !== null && puzzle && duel ? (
@@ -2574,6 +2583,26 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
                   // screen readers) so Back returns to them as they were.
                   <div className="absolute inset-0">
                     <Suspense fallback={null}>
+                      {watchRound ? (
+                        <RoomWatch
+                          roomId={duel.id}
+                          round={round}
+                          rounds={duel.round_count ?? TOTAL_ROUNDS}
+                          puzzle={puzzle}
+                          arcade={watchRound.arcade}
+                          game={puzzleName(puzzle.type)}
+                          startMs={watchRound.startMs}
+                          endMs={watchRound.endMs}
+                          players={players}
+                          mySlot={mySlot}
+                          myScore={myResult.score ?? null}
+                          seat={followSeat}
+                          looks={looks}
+                          gameLooks={followLooks?.key === `${duel.id}:${round}` ? followLooks.looks : undefined}
+                          onSeat={(seat) => setFollowingSeat({ round, seat })}
+                          onBack={() => setFollowingSeat(null)}
+                        />
+                      ) : (
                       <FollowView
                         roomId={duel.id}
                         round={round}
@@ -2589,6 +2618,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
                         onSwitch={(seat) => setFollowingSeat({ round, seat })}
                         onBack={() => setFollowingSeat(null)}
                       />
+                      )}
                     </Suspense>
                   </div>
                 ) : null}

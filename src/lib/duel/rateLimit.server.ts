@@ -79,6 +79,10 @@ export const TV_PAIR_POLL_LIMIT: RateLimit = { bucket: "tv-pair-poll", max: 600,
 export const IP_TV_PAIR_OPEN_LIMIT: RateLimit = { bucket: "ip-tv-pair-open", max: 60, windowSeconds: 600, failClosed: true };
 export const TV_PAIR_CLAIM_LIMIT: RateLimit = { bucket: "tv-pair-claim", max: 15, windowSeconds: 600, failClosed: true };
 export const IP_TV_PAIR_CLAIM_LIMIT: RateLimit = { bucket: "ip-tv-pair-claim", max: 60, windowSeconds: 600, failClosed: true };
+/** Watching (src/lib/live/look): a look asks again every few seconds while it lasts, and a friend's page with it. */
+export const LOOK_ASK_LIMIT: RateLimit = { bucket: "look-ask", max: 800, windowSeconds: 600 };
+/** The friends page asking which of the rooms it lists may be watched. */
+export const LOOK_ROOMS_LIMIT: RateLimit = { bucket: "look-rooms", max: 60, windowSeconds: 600 };
 /** Joulz Plus test purchases (wave 2 E2): 20 per 10 minutes per user. */
 export const PLUS_LIMIT: RateLimit = { bucket: "plus", max: 20, windowSeconds: 600, failClosed: true };
 /** Practice progress reads and the one-time note (wave 2 C1a), per player. */

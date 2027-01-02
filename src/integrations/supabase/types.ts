@@ -3422,6 +3422,8 @@ export type Database = {
       mm_recent_aborts: { Args: { p_user: string; p_since: string }; Returns: string[] }
       room_send_reaction: { Args: { p_duel_id: string; p_payload: Json }; Returns: undefined }
       room_watch_reaction: { Args: { p_duel_id: string; p_slot: number; p_payload: Json }; Returns: string }
+      room_look_access: { Args: { p_user: string; p_duel_id: string }; Returns: Json }
+      room_look_on: { Args: { p_user: string; p_duel_id: string; p_seats: number[]; p_fresh: boolean; p_ms: number }; Returns: string }
       room_watch_reactions_sent: { Args: { p_duel_id: string; p_round: number }; Returns: number }
       room_topic_allowed: { Args: { p_topic: string; p_write: boolean }; Returns: boolean }
       claim_room_deal: {

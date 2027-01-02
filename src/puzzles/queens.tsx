@@ -27,7 +27,7 @@ import {
   type QueensPuzzleData,
 } from "@/lib/duel/queens";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useShownValue, useStageState } from "@/lib/duel/stageState";
 import { useGameKeys } from "@/lib/desktop";
 import { playCorrect } from "@/lib/sound";
 import { soundCue } from "@/lib/fx/soundCues";
@@ -207,8 +207,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   });
   const [history, setHistory] = useState<number[][]>([]);
   // The agreed rules: the square tapped last (its row, column and region counts) and the high-contrast borders.
-  const [picked, setPicked] = useState<number | null>(null);
-  const [strong, setStrong] = useState(false);
+  const [picked, setPicked] = useShownState<number | null>(stateKey, "picked", null);
+  const [strong, setStrong] = useShownState(stateKey, "strong", false);
   const submitted = useRef(false);
   const boardRef = useRef<HTMLDivElement | null>(null);
 
@@ -250,7 +250,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     else soundCue(next === QUEENS_CROSS ? "queens.cross" : "queens.clear");
   };
   const marked = states.some((s) => s !== QUEENS_EMPTY);
-  const canUndo = active && history.length > 0;
+  const canUndo = useShownValue(stateKey, "undo", active && history.length > 0);
+  // A move is a crown placed: a cross is a note (docs/gameplay/games/queens.md).
+  const boards = [...history, states];
+  const moves = useShownValue(stateKey, "moves", boards.slice(1).filter((now, i) => now.some((s, q) => s === QUEENS_QUEEN && boards[i]![q] !== QUEENS_QUEEN)).length);
   const canReset = active && marked;
   const undo = () => {
     if (!canUndo) return;
@@ -274,9 +277,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
   if (!data) return null;
 
-  // A move is a crown placed: a cross is a note (docs/gameplay/games/queens.md).
-  const boards = [...history, states];
-  const moves = boards.slice(1).filter((now, i) => now.some((s, q) => s === QUEENS_QUEEN && boards[i]![q] !== QUEENS_QUEEN)).length;
   const agreed = usesQueensAgreed(data);
   const each = data.perLine;
   const at = picked === null ? null : queensCounts(data, crowns, picked);

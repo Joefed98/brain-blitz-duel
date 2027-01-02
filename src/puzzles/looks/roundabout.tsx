@@ -4,6 +4,7 @@
  * traced in its hub. Older stamps keep their own look (letterWheel.tsx). Display only: every trace, tap, check and score is
  * letterWheel.tsx's, as before.
  */
+import { useShownState } from "@/lib/duel/stageState";
 import { X } from "lucide-react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from "react";
 
@@ -287,6 +288,7 @@ export interface RoundaboutLookProps {
   onPath: (path: number[]) => void;
   onRelease: () => void;
   onClear: () => void;
+  stateKey?: string | undefined;
   onTap: (index: number) => void;
   onShuffle: () => void;
   shake: boolean;
@@ -303,7 +305,7 @@ export interface RoundaboutLookProps {
 export function RoundaboutLook(p: RoundaboutLookProps) {
   const { fin } = p;
   // Spelled by taps: the hub sends the word and a small cross clears it (a traced word goes in as it is let go, as before).
-  const [tapped, setTapped] = useState(false);
+  const [tapped, setTapped] = useShownState(p.stateKey, "hubTapped", false);
   const tapping = tapped && p.path.length > 0;
   const said = p.current || p.flash || "";
   const text = (

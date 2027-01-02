@@ -14,6 +14,7 @@
  * Later (not built here): other players as ghost runners in a room, and the 16-lane TV view.
  */
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useShownRef } from "@/lib/duel/stageState";
 
 import { serverNow } from "@/lib/duel/clock";
 import {
@@ -151,7 +152,7 @@ const FALL_MS = 320;
 const STRIDE_M = 4.4;
 const DIP_MS = 420;
 
-function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   const deal = sprintDealOf(puzzle);
   const key = deal ? `${phaseStartedAt}:${deal.goMs}:${deal.hurdles.join(".")}` : "";
   const log = useRef<SprintInput[]>([]);
@@ -159,7 +160,8 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
   const who = useCharacterRef("sprint");
   const press = useRef<Map<number, { y: number; index: number; jumped: boolean }>>(new Map());
   // Bumped on every change to the log (a swipe can take a press back and add a jump: the same length, a new log).
-  const [logVersion, setLogVersion] = useState(0);
+  const [logged, setLogVersion] = useState(0);
+  const logVersion = useShownRef(stateKey, "log", log, logged);
   const [t, setT] = useState(() => serverNow() - phaseStartedAt);
   const box = useRef<HTMLDivElement | null>(null);
   const frameOn = usePuzzleFrameOn();
