@@ -65,6 +65,26 @@ function styleOf(level: Level, part: "shared" | "standard" | "advanced", section
   }
 }
 
+/**
+ * beatRev 17 (2 Jan 2027, the difficulty pass): a song opens plainer than its level and ends busier. Sections count from the
+ * intro (0) to the finale (5).
+ */
+function styleOf17(level: Level, part: "shared" | "standard" | "advanced", section: number): Style {
+  const adv = part === "advanced";
+  const std = part === "standard";
+  const early = section < 2, late = section > 3;
+  switch (level) {
+    case "easy":
+      return { depth: adv || (late && !std) ? 2 : 3, chords: "none", drums: 0, under: false };
+    case "normal":
+      return early && !adv ? { depth: std ? 3 : 2, chords: "none", drums: 0, under: false } : { depth: adv || (late && !std) ? 1 : 2, chords: adv || (!std && section > 2) ? "bar" : "none", drums: late && !std ? 4 : 0, under: false };
+    case "hard":
+      return early && !adv ? { depth: 2, chords: "none", drums: std ? 0 : 4, under: false } : { depth: std ? 2 : 1, chords: adv ? "half" : std ? "none" : late ? "half" : "bar", drums: std ? 0 : late ? 2 : 4, under: adv };
+    default:
+      return early && !adv ? { depth: 2, chords: std ? "none" : "bar", drums: 4, under: false } : { depth: std ? 2 : 1, chords: adv || (late && !std) ? "half" : "bar", drums: std ? 4 : 2, under: adv };
+  }
+}
+
 function strength(step: number): Depth {
   return step % 4 === 0 ? 3 : step % 2 === 0 ? 2 : 1;
 }
@@ -220,7 +240,8 @@ export interface BuiltChart {
   forks: { standard: string; advanced: string }[];
 }
 
-export function buildChart(track: TrackSource, level: Level): BuiltChart {
+export function buildChart(track: TrackSource, level: Level, rev = 16): BuiltChart {
+  const styleAt = rev === 17 ? styleOf17 : styleOf;
   const T = track.step;
   const bar = 16 * T;
   const sections = sectionsOf(track);
@@ -245,7 +266,7 @@ export function buildChart(track: TrackSource, level: Level): BuiltChart {
     }
   });
   if (run.length) runs.push({ bars: run, section: sections.length - 1 });
-  const placed = runs.map((r) => place([], clear(notesOf(track, r.bars, styleOf(level, "shared", r.section), swipes)), [], lanesAt));
+  const placed = runs.map((r) => place([], clear(notesOf(track, r.bars, styleAt(level, "shared", r.section), swipes)), [], lanesAt));
   const shared = placed.flat();
   const forks = sections
     .filter((s) => s.forkBar >= 0)
@@ -255,7 +276,7 @@ export function buildChart(track: TrackSource, level: Level): BuiltChart {
       const from = s.branchBar * bar;
       const before = shared.filter((n) => n.at < from).slice(-6);
       const after = shared.filter((n) => n.at >= from).slice(0, 6);
-      const side = (part: "standard" | "advanced") => text(place(before, clear(notesOf(track, bars, styleOf(level, part, k), swipes)), after, lanesAt));
+      const side = (part: "standard" | "advanced") => text(place(before, clear(notesOf(track, bars, styleAt(level, part, k), swipes)), after, lanesAt));
       return { standard: side("standard"), advanced: side("advanced") };
     });
   return { lanes, switchAt, shared: text(shared), forks };
@@ -284,18 +305,32 @@ export const BEAT_SONGS_DATA = ${JSON.stringify(songs, null, 1)} as const;
 `;
 }
 
+/** beatRev 17's charts of the same tracks (their sections and choices are beatRev 16's). */
+export function charts17Source(): string {
+  const songs = TRACKS.map((t) => ({ key: t.key, charts: Object.fromEntries(LEVELS.map((l) => [l, buildChart(t, l, 17)])) }));
+  return `/**
+ * Tempo's charts of beatRev 17 (2 Jan 2027), plainer in the verse and busier in the finale. Written by
+ * scripts/tempo-tracks/charts.ts: never edit by hand, and never change a chart rounds were dealt on without a new stamp.
+ */
+export const BEAT_CHARTS_17 = ${JSON.stringify(songs, null, 1)} as const;
+`;
+}
+
 if (import.meta.main) {
   const path = new URL("../../src/lib/arcade/beatSongs.data.ts", import.meta.url).pathname;
+  const path17 = path.replace("beatSongs.data", "beatSongs17.data");
   const made = songsSource();
+  const made17 = charts17Source();
   if (process.argv.includes("--check")) {
-    const same = readFileSync(path, "utf8") === made;
+    const same = readFileSync(path, "utf8") === made && readFileSync(path17, "utf8") === made17;
     console.log(same ? "PASS: the charts are what the tracks make" : "FAIL: beatSongs.data.ts is not what charts.ts makes");
     process.exit(same ? 0 : 1);
   }
   writeFileSync(path, made);
+  writeFileSync(path17, made17);
   for (const t of TRACKS)
     for (const l of LEVELS) {
-      const c = buildChart(t, l);
+      const c = buildChart(t, l, 17);
       const n = (s: string) => (s ? s.split(" ").length : 0);
       const kinds = (s: string) => [/h/g, /[lr]/g, /d/g].map((r) => (s.match(r) ?? []).length).join("/");
       console.log(t.key, l.padEnd(6), "shared", n(c.shared), kinds(c.shared), "| std", c.forks.map((f) => n(f.standard)).join(","), "| adv", c.forks.map((f) => `${n(f.advanced)}(${kinds(f.advanced)})`).join(" "));

@@ -16,8 +16,8 @@ export const MOVE = 9;
 export type Pick = typeof SONG_BLUE | typeof SONG_GOLD | 0;
 
 /** The whole song's notes with these choices, in tick order. */
-export function songNotes(seed: number, level: SongLevelName, picks: readonly Pick[]): SongNotes {
-  const c = songChart(songTrackIndex(seed), level);
+export function songNotes(seed: number, level: SongLevelName, picks: readonly Pick[], rev: number = BEAT_REV_SONG): SongNotes {
+  const c = songChart(songTrackIndex(seed), level, rev);
   const lists = [c.shared, ...c.forks.map((f, i) => (picks[i] === SONG_GOLD ? f.advanced : f.standard))];
   const all = lists.flatMap((l) => l.ticks.map((tick, i) => ({ tick, lane: l.lanes[i]!, hold: l.holds[i]!, swipe: l.swipes[i]! })));
   all.sort((a, b) => a.tick - b.tick);
@@ -30,11 +30,13 @@ export interface PlayOptions {
   off?: number;
   /** Leave out these notes (by place in the song). */
   skip?: (index: number) => boolean;
+  /** The stamp (16 without one). */
+  rev?: number;
 }
 
 export function playEvents(seed: number, level: SongLevelName, o: PlayOptions = {}): ArcadeInputEvent[] {
   const picks = o.picks ?? [SONG_GOLD, SONG_GOLD, SONG_GOLD, SONG_GOLD, SONG_GOLD];
-  const notes = songNotes(seed, level, picks);
+  const notes = songNotes(seed, level, picks, o.rev);
   const track = SONG_TRACKS[songTrackIndex(seed)]!;
   let rng = 20_161 + seed;
   const jitter = () => {
@@ -59,7 +61,7 @@ export function playEvents(seed: number, level: SongLevelName, o: PlayOptions = 
   picks.forEach((pick, i) => {
     if (!pick) return;
     const t = track.forks[i]!.open + REACT;
-    const lanes = songLanes({ track: songTrackIndex(seed), level }, t);
+    const lanes = songLanes({ track: songTrackIndex(seed), level, rev: o.rev }, t);
     const a = pick === SONG_GOLD ? lanes - 1 : 0;
     want.push({ t, k: BEAT_INPUT_TAP, a, b: 0, soft: false }, { t: t + 4, k: BEAT_INPUT_RELEASE, a, b: 0, soft: true });
   });
@@ -74,8 +76,8 @@ export function playEvents(seed: number, level: SongLevelName, o: PlayOptions = 
 }
 
 /** The run as the phone would send it, and the state it ended on. */
-export function runOf(seed: number, level: SongLevelName, events: ArcadeInputEvent[]): { raw: string; state: BeatState; score: number } {
-  const game = beatGameFor(BEAT_REV_SONG, level);
+export function runOf(seed: number, level: SongLevelName, events: ArcadeInputEvent[], rev: number = BEAT_REV_SONG): { raw: string; state: BeatState; score: number } {
+  const game = beatGameFor(rev, level);
   const at = new Map(events.map((e) => [e.t, e]));
   const checkpoints: BeatCheckpoint[] = [];
   let state = game.init(seed);
