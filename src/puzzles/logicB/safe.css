@@ -232,6 +232,7 @@ button.sf-clue[data-opening] .sf-key > svg { rotate: 90deg; transition: rotate 1
   pointer-events: none;
 }
 .sf-drum {
+  contain: paint;
   position: absolute;
   top: 60px;
   right: 0;
@@ -257,9 +258,7 @@ button.sf-clue[data-opening] .sf-key > svg { rotate: 90deg; transition: rotate 1
   user-select: none;
   -webkit-user-select: none;
 }
-.sf-drum > span {
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.78); /* design-lint-ignore: game art */
-}
+html[data-reduced-effects] .sf-drum > :is(.logic-roll-up, .logic-roll-down) { animation: none; }
 @media (prefers-reduced-motion: no-preference) {
   .sf-drum > :is(.logic-roll-up, .logic-roll-down) {
     animation-timing-function: cubic-bezier(0.2, 0.65, 0.28, 1.12);

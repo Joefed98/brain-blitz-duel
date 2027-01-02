@@ -91,7 +91,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   rings: "2079403eb8",
   roundtrip: "b55e217db1",
   rummy: "add0fb0c84",
-  safe: "a5dcc770b8",
+  safe: "7f7d9eba3d",
   sender: "fca6fa7617",
   shikaku: "4352a9a562",
   skyline: "9b4b99d6a0",
