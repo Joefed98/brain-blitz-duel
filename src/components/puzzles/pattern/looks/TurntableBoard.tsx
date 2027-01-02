@@ -88,10 +88,10 @@ class Painter implements LookPainter<PainterProps> {
     const near = picked >= 0 && !kind ? gearNeighbours(train)[picked]! : [];
     // A win turns every wheel right round once, together, and they catch a touch past their marks.
     const run = win === null ? 0 : between(win, 60, 1500), spin = run <= 0 || run >= 1 ? 0 : easeInOut(run) - 1;
-    const kick = win === null ? 0 : Math.sin(between(win, 1500, 1800) * Math.PI) * 0.05;
+    const kick = win === null ? 0 : Math.sin(between(win, 1500, 1850) * Math.PI) * 0.085;
     const blur = win === null ? 0 : swell(win, 250, 700, 1500);
     const warm = win === null ? 0 : easeInOut(between(win, 200, 2100));
-    const dim = loss === null ? 0 : easeInOut(between(loss, 0, 500)) * (1 - 0.45 * easeInOut(between(loss, 1900, 2900)));
+    const dim = loss === null ? 0 : easeInOut(between(loss, 0, pos.filter((v) => v !== 0).length === 1 ? 1100 : 500)) * (1 - 0.45 * easeInOut(between(loss, 1900, 2900)));
     const turns = L.wheels.map((g) => {
       const way1 = this.depth(g.i) % 2 ? -1 : 1;
       return (this.shown(g.i, now) * TAU) / g.steps + (spin * TAU + kick) * way1;

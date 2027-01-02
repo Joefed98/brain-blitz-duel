@@ -116,11 +116,17 @@ For the following sets the local harness can also resize a running board for its
 | Game | Finish | Answer reveal |
 | --- | --- | --- |
 | [Gridlock](unblock/) | Widen the flare where the open lanes cross and the gate signal when the car stops one bay short. | Speed up long routes so the last move is visible. Shorten the gate tally. |
+| [Tessellate](blockparty/) | Settle the last piece with a slight recoil. Bring the lamp to the remaining cutout sooner with up to four squares open. | Distinguish gaps, different placements and first tries. |
 | [Pipeline](pipes/) | Spread the returning water pulse over neighbouring joints. Delay the dimming with one pipe unconnected. | Identify the linked pipe count. |
 | [Chroma Lines](flow/) | Give the marbles a stronger spring and soften the shadow with one open pair. | Distinguish joined pairs from filled cells. |
+| [Skid](iceslide/) | Compress the ball on landing. Widen the light near the exit. | Thicken the gold solution path. |
 | [Heave](push/) | Give the last crate the highest hop. Let dusk fall more slowly over a single empty mark. | Show your crate count under the solution. |
 | [Light](laser/) | Expand the rings from the gems. Leave more light when a single gem is dark. | Show your gems and shots under the solution. |
+| [Topsy Turvy](gravity/) | Give each ball a second, smaller bounce. Keep the last empty cup brighter. | Pace the optional par replay by route length. |
+| [Turntable](rings/) | Let the gears turn further past their stops and slow the dimming for one misaligned wheel. | Put turns beside par after a compact alignment count. |
+| [Trio](trio/) | Let the tiles rock back onto the felt. Keep the felt brighter one set short. | Compare trios found against the goal. |
 | [Untangle](untangle/) | Spread the light around the winning pins. Widen a lone knot's ring. | Keep the move label consistent alongside par. |
+| [Tight Fit](tightfit/) | Extend the rays as the cave opens. Slow the fracture on a last-wall crash. | Add the wall count and a key to gold outlines above the crystal and turns. |
 
 ## Cards and tiles
 
@@ -130,4 +136,3 @@ For the following sets the local harness can also resize a running board for its
 | [Summit](tripeaks/) | Make the last peak shine brightest. Slow the shadow with two cards left. | Compare stock turns with par in the same format as Free Cell. |
 | [Five Hands](fivehands/) | Give the chips a higher arc and keep the fourth made hand brighter on a miss. | Show made and unmade hands and the column picked. Remove the extra score count from the table. |
 | [Mahjong Solitaire](mahjong/) | Spring the last pair open in the rays. Hold the light on a single pair left. | Count the remaining pairs beside the progress strip. |
-| [Tight Fit](tightfit/) | Extend the rays as the cave opens. Slow the fracture on a last-wall crash. | Add the wall count and a key to gold outlines above the crystal and turns. |
