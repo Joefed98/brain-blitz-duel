@@ -227,3 +227,13 @@ check(Object.keys(LIVE_STILLS).every((key) => key in TV_GAMES || key in TV_ROOMS
 all thirteen again (`docs/live/party-games/review-jan2.md` on its branch). They were recorded in `scripts/fixtures/live-golden.json` this morning, on the old
 rules, so that a change by accident shows. No room has ever been dealt one, so nothing stored is played again differently. **Recommended: yes.** In the file,
 `"hotpotato@1": "4830:xd82l2…"`, `"deadstill@1": "5250:kt3oz6…"` and `"deflect@1": "3631:2qo5j9…"` are taken again, and the other 87 stay as they are.
+
+**L. Waits for your yes, 2 January. A line of the batch's, not of the live games.** `scripts/room-16-check.ts` fails on the batch of 30 December: Ranked's opponent ghost
+made Apex ask for its ghosts by a function, and the check still looks for the old name. What it guards, that only the nearest three are drawn, is unchanged. **Recommended: yes.**
+
+```ts
+// old
+check(/for \(const g of nearestRacingGhosts\(ghosts, state\.s, state\.x\)\)/.test(src), "the renderer's draw doesn't walk nearestRacingGhosts");
+// new
+check(/for \(const g of nearestRacingGhosts\(racingGhostsNow\(\), state\.s, state\.x\)\)/.test(src), "the renderer's draw doesn't walk nearestRacingGhosts");
+```
