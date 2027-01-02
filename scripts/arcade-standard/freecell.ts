@@ -12,7 +12,7 @@
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import {
   FC_CORE_MAX, FC_CORE_MAX_V4, FC_CORE_UNITS_V3, FC_CORE_UNITS_V4, FC_PAR_MAX, FC_PAR_MAX_V4, FC_RUN_TICKS, FC_SPEED_FULL_S, FC_SPEED_FULL_S_V4, FC_SPEED_MAX,
-  FC_SPEED_MAX_V4, FC_CORE_MAX_V5, FC_CORE_UNITS_V5, FC_PAR_MAX_V5, FC_SPEED_MAX_V5, freecellGameFor, freecellStdParts, fcInitFrom, FC_REV_COSTS, fcV8InitFrom, freecellV8Game, type FcState,
+  FC_SPEED_MAX_V4, FC_CORE_MAX_V5, FC_CORE_UNITS_V5, FC_PAR_MAX_V5, FC_SPEED_MAX_V5, freecellGameFor, freecellStdParts, fcInitFrom, FC_REV_COSTS, FC_REV_REACH, fcV8InitFrom, freecellV8Game, type FcState,
 } from "../../src/lib/arcade/cards/freecell";
 import { replayFreecellRun } from "../../src/lib/duel/cards";
 import { freecellFlawless } from "../cards/flawless";
@@ -44,34 +44,44 @@ function withHome52(home: number, rev: number): FcState {
   return s;
 }
 
+/** A freecellRev 9 state with `home` cards home and no column left. */
+function withHome9(home: number, over: Partial<FcState> = {}): FcState {
+  const s = { ...fcV8InitFrom("normal", 7, 20, 0, FC_REV_REACH), acted: 1, cols: [[], [], [], [], [], [], [], []], cells: [-1, -1, -1, -1, -1] } as FcState;
+  s.home = [0, 1, 2, 3].map((k) => Math.max(0, Math.min(9, home - 9 * k)));
+  return { ...s, ...over };
+}
 /** A freecellRev 8 state with `home` cards home and no column left. */
 function withHome8(home: number, over: Partial<FcState> = {}): FcState {
   const s = { ...fcV8InitFrom("normal", 7, 20), acted: 1, cols: [[], [], [], [], [], [], [], []], cells: [-1, -1, -1, -1] } as FcState;
   s.home = [0, 1, 2, 3].map((k) => Math.max(0, Math.min(10, home - 10 * k)));
   return { ...s, ...over };
 }
-const liveGame = freecellV8Game("normal");
+const liveGame = freecellV8Game("normal", FC_REV_REACH);
 export const entry: StdEntry = {
   type: "freecell",
   field: "freecellRev",
   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamp: freecellRev 6, rev 5's play with par full within an eighth over par).
-  rev: FC_REV_COSTS,
-  before: 7,
+  // Changed 2 Jan 2027 (the arcade difficulty pass: freecellRev 9); before: FC_REV_COSTS and 7.
+  rev: FC_REV_REACH,
+  before: 8,
   parts: spec.parts,
   spec,
   liveSpec: true,
   perfect: () =>
-    [0, 1, 2, 150, 299].map((seed) => {
-      const { raw } = freecellFlawless(seed, 20, FC_REV_COSTS);
-      const r = replayFreecellRun(seed, raw, FC_REV_COSTS);
-      return { label: `rev-8 bank deal ${seed}'s par line through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
+    [0, 1, 2, 60, 119].map((seed) => {
+      const { raw } = freecellFlawless(seed, 20, FC_REV_REACH);
+      const r = replayFreecellRun(seed, raw, FC_REV_REACH);
+      return { label: `rev-9 bank deal ${seed}'s par line through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
     }),
   played: () => [{ label: "a tap that moved nothing", score: liveGame.score({ ...liveGame.init(3), acted: 1, cols: [[], [], [], [], [], [], [], []], home: [0, 0, 0, 0], cells: [-1, -1, -1, -1] }), want: 1 }],
   idle: () => [{ label: "an untouched init(12)", score: liveGame.score(liveGame.init(12)) }],
-  help: { terms: ["par", "all 40", "within 32 s", "for a finish"] },
-  // Rev 8: a card home is a card home; the core is full at all 40 (as rev 5's FC_CORE_UNITS_V5 ÷ 2 was).
-  core: { fullAt: FC_CORE_UNITS_V5 / 2, at: (v) => withHome8(v), parts: (s) => freecellStdParts(s), finishParts: [] },
+  help: { terms: ["par", "all 36", "within 28 s", "for a finish"] },
+  // Rev 9: a card home is a card home; the core is full at all 36.
+  core: { fullAt: 36, at: (v) => withHome9(v), parts: (s) => freecellStdParts(s), finishParts: [] },
   extra(ok) {
+    const at9 = (moves: number, finishTick: number) => freecellStdParts(withHome9(36, { ended: 1, par: 20, moves, finishTick }))!.map((p) => p.points).join("/");
+    ok(at9(20, 28 * 60) === "90/40/70" && at9(25, 60) === "90/40/70" && at9(27, 28 * 60) === "90/24/70" && at9(30, 90 * 60) === "90/0/0", "freecell rev 9: efficiency full within a quarter over par, nothing at 1.5 times par; speed full by 28 s, nothing at 90 s");
+    for (let k = 0; k < 36; k++) ok(freecellStdParts(withHome9(k))!.map((p) => p.points).join("/") === `${Math.floor((90 * k) / 36)}/0/0`, `freecell rev 9: ${k} home unfinished pays its cards alone`);
     const at8 = (moves: number, finishTick: number) => freecellStdParts(withHome8(40, { ended: 1, par: 32, moves, finishTick }))!.map((p) => p.points).join("/");
     ok(at8(32, 32 * 60) === "130/50/20" && at8(20, 60) === "130/50/20" && at8(40, 76 * 60) === "130/25/10" && at8(48, 7200) === "130/0/0", "freecell rev 8: efficiency full through par, half at 1.25 times par, nothing at 1.5; speed full by 32 s, nothing at the buzzer");
     for (let k = 0; k < 40; k++) ok(freecellStdParts(withHome8(k))!.map((p) => p.points).join("/") === `${Math.floor((130 * k) / 40)}/0/0`, `freecell rev 8: ${k} home unfinished pays its cards alone`);

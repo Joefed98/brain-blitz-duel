@@ -8,10 +8,8 @@ open item ends with why it is open.
 
 ## Play screen
 
-1. **The digger, the finds and the crate are smaller.** The digger is 24 art pixels long at rest against about 46 in the
-   picture; the gold nugget is 24 wide against 38. Each counts as one cell of 22 in the game, and an art pixel is about 2 px on
-   the screen, so one over on each side is all the 2 px bounds rule allows. The drill reaches out to its picture's length as it digs.
-   *The 2 px bounds rule.*
+1. ~~The digger, the finds and the crate are smaller.~~ At the signed size since goldrushRev 4 (2 January 2027), and the game's own
+   bodies grew with them: `docs/arcade-difficulty-jan2027/goldrush-differences.md`.
 2. ~~Rocks were brown or grey by column.~~ They are mixed freely, as signed, and a falling rock keeps its look.
 3. ~~The sheets showed a digger with nothing aboard.~~ They show the signed moment: driving sideways into a find, the load over it.
 4. **The screen shows 9 of the mine's 13 columns**, the picture's own scale, and slides sideways with the digger; at the two

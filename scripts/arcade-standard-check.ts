@@ -143,8 +143,9 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Free Cell freecellRev 4 and Summit tripeaksRev 2 (3 Nov 2026, the Cards & Board batch): the 40-card deal; the stock par.
   // Free Cell freecellRev 5, Summit tripeaksRev 3 and Thirteen pyramidRev 2 (7 Nov 2026): partial clears earn in proportion.
   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamps): racingRev 5, freecellRev 6, tripeaksRev 4.
-  { type: "freecell", field: "freecellRev", rev: 8, batch: "Cards" },
-  { type: "tripeaks", field: "tripeaksRev", rev: 8, batch: "Cards" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): tripeaksRev 5
+  { type: "freecell", field: "freecellRev", rev: 9, batch: "Cards" },
+  // tripeaksRev 9 (2 Jan 2027, the difficulty pass): rev 8's play and deals, cards 112, longest run 40, the stock target 48.
+  { type: "tripeaks", field: "tripeaksRev", rev: 9, batch: "Cards" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): tripeaksRev 5
   { type: "pokersquares", field: "pokerSquaresRev", rev: 2, batch: "Cards" },
   // Five Hands (31 Oct 2026): born on the standard; fiveHandsRev 3 (3 Nov 2026) is NOT_200_ON_EVERY_DEAL's one exception.
   // Changed with Joe's approval, 23 Nov 2026 (D6): fiveHandsRev 4, 200 at 128 hand points.
@@ -199,7 +200,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Gold Rush (Retro, Dec 2026): born on the standard at goldrushRev 1 (gems out 120, escape 40, lives 25, depth 15).
   // goldrushRev 2 (22 Dec 2026, the gameplay record): the surface depot, banked value only (200).
   // goldrushRev 3 (23 Dec 2026, the deep dig): the same one part on 60 to 100 rows; goldrushRev 2 stays as the archive entry.
-  { type: "goldrush", field: "goldrushRev", rev: 3, batch: "Retro" },
+  // goldrushRev 4 (2 Jan 2027, the signed size and the difficulty pass): the same one part on its own gem values.
+  { type: "goldrush", field: "goldrushRev", rev: 4, batch: "Retro" },
   // Touchdown (Retro, Dec 2026): born on the standard at touchdownRev 1 (pads landed 120, soft 30, centre 30, fuel 20).
   // touchdownRev 2 (22 Dec 2026, the gameplay record): one tank for five pads, graded landings (100 / 60 / 20 / 20).
   { type: "touchdown", field: "touchdownRev", rev: 2, batch: "Retro" },
@@ -249,7 +251,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // divideRev 3 (1 Jan 2027, sparks, fire and cages): Cuts 110, Cages 30, Gold beacons 30, Time 20, Lives left 10.
   { type: "divide", field: "divideRev", rev: 3, batch: "Joulz" },
   // One Bolt and Hit Me (27 Dec 2026): born on the standard (Robots 130, First bolt 40, Speed 30; Ships 90, Twenty-ones 90, Unhurt 20).
-  { type: "onebolt", field: "boltRev", rev: 2, batch: "Action" },
+  { type: "onebolt", field: "boltRev", rev: 3, batch: "Action" },
   { type: "hitme", field: "hitRev", rev: 2, batch: "Cards & Board" },
   // The Reactor (19 Dec 2026): born on the standard at reactorRev 1 (Output 100 + Systems 60 + Alarms 25 + No meltdown 15).
   { type: "reactor", field: "reactorRev", rev: 3, batch: "Action" }, // The gold stripe as a bet, 26 Dec 2026 (was rev: 2)

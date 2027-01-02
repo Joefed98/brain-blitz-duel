@@ -8,8 +8,8 @@
  *
  *   bun scripts/goldrush3-standin.ts [caves a level] [level]
  */
-import { goldrush2Checkpoint, goldrush2GameFor, GOLDRUSH3_LEVELS, GOLDRUSH_REV_DEEP, gr2GemValue, gr2IsGem, GR2_CHECKPOINT_INTERVAL, GR2_COLS as W, GR2_DEPOT, GR2_RELEASE, GR2_RUN_TICKS, type Goldrush2State } from "../src/lib/arcade/goldrush2";
-import { encodeGoldrush2Run, replayGoldrush3Run } from "../src/lib/duel/goldrush2";
+import { goldrush2Checkpoint, goldrush2GameFor, GOLDRUSH3_LEVELS, GOLDRUSH_REV_DEEP, GOLDRUSH_REV_SIZE, gr2GemValue, gr2IsGem, GR2_CHECKPOINT_INTERVAL, GR2_COLS as W, GR2_DEPOT, GR2_RELEASE, GR2_RUN_TICKS, type Goldrush2State, type GoldrushDepotRev } from "../src/lib/arcade/goldrush2";
+import { encodeGoldrush2Run, replayGoldrush2Run } from "../src/lib/duel/goldrush2";
 import { GOLDRUSH3_DEALS } from "../src/lib/duel/goldrushDealV3.server";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { Driver, pathTo, roads } from "./goldrush2-oracle";
@@ -17,8 +17,8 @@ import { Driver, pathTo, roads } from "./goldrush2-oracle";
 const NONE: ReadonlySet<number> = new Set();
 
 /** A run that turns back at row `cap`, waiting `think` ticks before each choice; its score by the server's replay. */
-export function standIn(seed: number, level: Level, cap: number, think: number): { score: number; state: Goldrush2State; raw: string } {
-  const game = goldrush2GameFor(level, GOLDRUSH_REV_DEEP);
+export function standIn(seed: number, level: Level, cap: number, think: number, rev: GoldrushDepotRev = GOLDRUSH_REV_DEEP): { score: number; state: Goldrush2State; raw: string } {
+  const game = goldrush2GameFor(level, rev);
   const d = new Driver(game.init(seed), game.step);
   let up = false;
   const bad = new Map<number, number>();
@@ -66,7 +66,7 @@ export function standIn(seed: number, level: Level, cap: number, think: number):
       }
     }
     const was = s.at;
-    if (!d.drive(pathTo(f, to))) bad.set(to, (bad.get(to) ?? 0) + 1);
+    if (!d.drive(pathTo(f, to), rev === GOLDRUSH_REV_SIZE && gr2IsGem(s.grid[to]!) ? to : -1)) bad.set(to, (bad.get(to) ?? 0) + 1);
     if (d.s.at === was && !d.s.out) {
       d.tick(GR2_RELEASE);
       bad.set(to, 9);
@@ -79,7 +79,7 @@ export function standIn(seed: number, level: Level, cap: number, think: number):
     if (s.tick % GR2_CHECKPOINT_INTERVAL === 0) checkpoints.push(goldrush2Checkpoint(s));
   }
   const raw = encodeGoldrush2Run({ seed, claimedScore: game.score(s), events: d.events, endTick: s.tick, checkpoints });
-  const r = replayGoldrush3Run(seed, raw, level);
+  const r = replayGoldrush2Run(seed, raw, level, undefined, rev);
   if (r.flagged) console.log(`  ${level} seed ${seed}: the replay flagged the stand-in's log (${r.reason ?? "no reason"})`);
   return { score: r.score, state: r.state, raw };
 }

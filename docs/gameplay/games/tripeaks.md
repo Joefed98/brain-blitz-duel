@@ -2,7 +2,7 @@
 
 | Type id | Category in the record | Stamps dealt on `main` at 591e720f |
 |---|---|---|
-| `tripeaks` | Arcade · Cards & Board | `puzzleScoreRev=3` `speedPar=1` `tripeaksRev=7` |
+| `tripeaks` | Arcade · Cards & Board | `puzzleScoreRev=3` `speedPar=1` `tripeaksRev=7` (9 since 2 January 2027) |
 
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
@@ -36,11 +36,15 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Levels
 
-**Trial** · 90/60/45/32 seconds and 23/23/18/14 stock draws. Increase route dependencies. Recheck short limits against planning time.
+**Trial** · 2 January 2027 · 90/60/50/40 seconds and 23/23/18/14 stock draws, with the next three stock cards on show (`tripeaksRev` 9, the difficulty pass: planning must pay).
+
+**Trial**, before it · 90/60/45/32 seconds and 23/23/18/14 stock draws. Increase route dependencies. Recheck short limits against planning time.
 
 ## Scoring
 
-**Agreed** · 5 per card cleared to 140, longest run 3 each to 30. Complete at stock par or better for 30, lose 3 for each draw over. No speed points. Verify that optimal stock use and ten-card run can coexist.
+**Trial** · 2 January 2027 · 4 per card cleared to 112, longest run 4 each to 40. A clear within the stock target earns 48, 6 less for each draw over; the target is the deal’s fewest draws and a few more.
+
+**Agreed**, before it · 5 per card cleared to 140, longest run 3 each to 30. Complete at stock par or better for 30, lose 3 for each draw over. No speed points. Verify that optimal stock use and ten-card run can coexist.
 
 ## At time or failure
 

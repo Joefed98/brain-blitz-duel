@@ -49,6 +49,7 @@ import { bandCurve, type BandParts } from "../scoreBands";
 import { hashInts, isRed, NO_CARD, rankOf, shuffledDeck, suitOf } from "./cards";
 import { FC_DEALS } from "./freecellDeals.data";
 import { FC_DEALS_V4 } from "./freecellDealsV4.data";
+import { FC_V9_BANKS } from "./freecellDealsV9.data";
 import { FC_DEALS_EASY, FC_DEALS_EXPERT, FC_DEALS_HARD } from "./freecellDealsLevels.data";
 import { FC_DEALS_EXPERT_V6, FC_DEALS_HARD_V6 } from "./freecellDealsLevelsV6.data";
 
@@ -678,6 +679,7 @@ export function fcCoreUnits(state: FcState): number {
 export function freecellStdParts(state: FcState): StdPart[] | null {
   if (!state || !state.std) return null;
   if (state.rev === FC_REV_COSTS) return fcV8Parts(state);
+  if (state.rev === FC_REV_REACH) return fcV9Parts(state);
   if (state.lv) return fcLevelParts(state);
   const home = fcHomeCount(state);
   const sorted = fcSortedCards(state.cols);
@@ -1037,13 +1039,42 @@ export const FC_V8_SPEED_FULL_S: Readonly<Record<FcPlayLevel, number>> = { easy:
 export function fcPlayLevelOf(level: string | null | undefined): FcPlayLevel {
   return level === "easy" || level === "hard" || level === "expert" ? level : "normal";
 }
-/** A freecellRev 8 state's level, by its free cells (one count a level). */
-function fcV8LevelOf(state: Pick<FcState, "cells">): FcPlayLevel {
-  return FC_PLAY_LEVELS.find((l) => FC_V8_TABLE[l].cells === state.cells.length) ?? "normal";
+
+/* ---- freecellRev 9 (2 Jan 2027, the difficulty pass; docs/arcade-standard/freecell.md) ---- */
+
+/**
+ * freecellRev 8's play and costs on deals a level apart: a newcomer finishes Easy, and a finish is worth more the surer and quicker
+ * it is. The home part is a straight line to FC_V9_HOME_MAX; the moves are full within a quarter over par and the time has a figure
+ * of its own at each level. freecellRev 8 is unchanged.
+ */
+export const FC_REV_REACH = 9;
+/** The stamp rooms deal. */
+export const FC_REV_DEALT = FC_REV_REACH;
+/** Whether a stamp plays freecellRev 8's rules (its table, costs and signed look). */
+export const isFcCosts = (rev: number | null | undefined): boolean => rev === FC_REV_COSTS || rev === FC_REV_REACH;
+export const FC_V9_HOME_MAX = 90;
+export const FC_V9_EFFICIENCY_MAX = 40;
+export const FC_V9_SPEED_MAX = 70;
+export const FC_V9_TABLE: Readonly<Record<FcPlayLevel, { topRank: number; cells: number }>> = {
+  easy: { topRank: 7, cells: 5 },
+  normal: { topRank: 9, cells: 5 },
+  hard: { topRank: 10, cells: 4 },
+  expert: { topRank: 11, cells: 2 },
+};
+/** Speed is full by the first and nothing by the second (seconds). */
+export const FC_V9_SPEED_S: Readonly<Record<FcPlayLevel, readonly [number, number]>> = { easy: [15, 60], normal: [28, 90], hard: [36, 85], expert: [42, 112] };
+/** A level's cards and free cells on a stamp. */
+export const fcPlayTable = (rev: number | null | undefined): typeof FC_V8_TABLE => (rev === FC_REV_REACH ? FC_V9_TABLE : FC_V8_TABLE);
+
+/** A freecellRev 8 or 9 state's level, by its free cells and cards (one pair a level). */
+function fcV8LevelOf(state: FcState): FcPlayLevel {
+  const table = fcPlayTable(state.rev);
+  return FC_PLAY_LEVELS.find((l) => table[l].cells === state.cells.length && (state.rev !== FC_REV_REACH || 4 * table[l].topRank === fcCardsOf(state))) ?? "normal";
 }
 
-/** A level's deals on freecellRev 8 ([deal seed, par]): freecellRev 7's banks. */
-export function fcV8Bank(level: FcPlayLevel): readonly (readonly [number, number])[] {
+/** A level's deals ([deal seed, par]): freecellRev 7's banks on freecellRev 8, its own on 9 (Hard's are Normal's of before). */
+export function fcV8Bank(level: FcPlayLevel, rev: number = FC_REV_COSTS): readonly (readonly [number, number])[] {
+  if (rev === FC_REV_REACH) return level === "hard" ? FC_DEALS_V4 : FC_V9_BANKS[level];
   return level === "normal" ? FC_DEALS_V4 : FC_LEVEL_BANKS_V6[level];
 }
 
@@ -1067,6 +1098,44 @@ export function fcV8Spec(level: FcPlayLevel): StdSpec {
 }
 export const FC_STD_SPEC_V8: StdSpec = fcV8Spec("normal");
 
+const FC_V9_SPECS = new Map<FcPlayLevel, StdSpec>();
+export function fcV9Spec(level: FcPlayLevel): StdSpec {
+  let spec = FC_V9_SPECS.get(level);
+  if (!spec) {
+    const cards = 4 * FC_V9_TABLE[level].topRank;
+    const [full, none] = FC_V9_SPEED_S[level];
+    spec = {
+      field: "freecellRev",
+      rev: FC_REV_REACH,
+      parts: [
+        { key: "core", label: "Cards home", max: FC_V9_HOME_MAX, of: cards, how: `every card home scores; all ${cards} for all of it` },
+        { key: "efficiency", label: "Efficiency", max: FC_V9_EFFICIENCY_MAX, of: 1, how: "for a finish: all of it in up to a quarter more moves than the deal’s par, falling to nothing at one and a half times par" },
+        { key: "speed", label: "Speed", max: FC_V9_SPEED_MAX, of: 1, how: `for a finish: all of it within ${full} s, falling to nothing at ${none} s` },
+      ],
+    };
+    FC_V9_SPECS.set(level, spec);
+  }
+  return spec;
+}
+export const FC_STD_SPEC_V9: StdSpec = fcV9Spec("normal");
+
+function fcV9Parts(state: FcState): StdPart[] {
+  const level = fcV8LevelOf(state);
+  const spec = fcV9Spec(level);
+  const home = fcHomeCount(state);
+  const cards = fcCardsOf(state);
+  const done = state.ended === 1;
+  const [full, none] = FC_V9_SPEED_S[level];
+  // In quarters of par, so a quarter over it is a whole number.
+  const efficiency = done ? stdSpeedInt(FC_V9_EFFICIENCY_MAX, 4 * state.moves, 5 * state.par, 6 * state.par) : 0;
+  const speed = done ? stdSpeedInt(FC_V9_SPEED_MAX, state.finishTick, full * 60, none * 60) : 0;
+  return [
+    stdPart(spec, "core", stdLine(FC_V9_HOME_MAX, home, cards), `${home} of ${cards} home`),
+    stdPart(spec, "efficiency", efficiency, done ? `${state.moves} moves, par ${state.par}` : "not finished"),
+    stdPart(spec, "speed", speed, done ? `finished in ${(state.finishTick / 60).toFixed(1)} s` : "not finished"),
+  ];
+}
+
 function fcV8Parts(state: FcState): StdPart[] {
   const level = fcV8LevelOf(state);
   const spec = fcV8Spec(level);
@@ -1083,27 +1152,28 @@ function fcV8Parts(state: FcState): StdPart[] {
   ];
 }
 
-/** A freecellRev 8 state from a deal seed and par. */
-export function fcV8InitFrom(level: FcPlayLevel, dealSeed: number, par: number, deal = 0): FcState {
-  const { topRank, cells } = FC_V8_TABLE[level];
+/** A freecellRev 8 (or 9) state from a deal seed and par. */
+export function fcV8InitFrom(level: FcPlayLevel, dealSeed: number, par: number, deal = 0, rev: number = FC_REV_COSTS): FcState {
+  const { topRank, cells } = fcPlayTable(rev)[level];
   const state: FcState = {
-    ...fcInitFrom(dealSeed, par, deal, FC_REV_COSTS, topRank, cells), cards: 4 * topRank,
+    ...fcInitFrom(dealSeed, par, deal, rev, topRank, cells), cards: 4 * topRank,
     hist: [], undos: 0, resets: 0, note: 0, noteNeed: 0, noteCells: 0, noteTick: 0,
   };
   return { ...state, start: fcPack(state) };
 }
 
-const V8_GAMES = new Map<FcPlayLevel, ArcadeGame<FcState, ArcadeInputEvent | null>>();
-export function freecellV8Game(level: string | null | undefined): ArcadeGame<FcState, ArcadeInputEvent | null> {
+const V8_GAMES = new Map<string, ArcadeGame<FcState, ArcadeInputEvent | null>>();
+export function freecellV8Game(level: string | null | undefined, rev: number = FC_REV_COSTS): ArcadeGame<FcState, ArcadeInputEvent | null> {
   const name = fcPlayLevelOf(level);
-  let g = V8_GAMES.get(name);
+  const key = `${rev}:${name}`;
+  let g = V8_GAMES.get(key);
   if (!g) {
     g = {
       ...freecellGameV2,
       init: (seed) => {
-        const bank = fcV8Bank(name);
+        const bank = fcV8Bank(name, rev);
         const index = ((Math.trunc(seed) % bank.length) + bank.length) % bank.length;
-        return fcV8InitFrom(name, bank[index]![0], bank[index]![1], index);
+        return fcV8InitFrom(name, bank[index]![0], bank[index]![1], index, rev);
       },
       inputRanges: [
         inputRange(FC_INPUT_TAP, [0, 13], [0, 51]),
@@ -1112,7 +1182,7 @@ export function freecellV8Game(level: string | null | undefined): ArcadeGame<FcS
         inputRange(FC_INPUT_RESET),
       ],
     };
-    V8_GAMES.set(name, g);
+    V8_GAMES.set(key, g);
   }
   return g;
 }
@@ -1134,6 +1204,6 @@ export function fcStorageText(state: FcState, count: number): string {
 
 /** The game a puzzle plays: its level's (a level deal) or its revision's (Normal). */
 export function freecellGameAt(rev: number | null | undefined, level: string | null | undefined): ArcadeGame<FcState, ArcadeInputEvent | null> {
-  if (rev === FC_REV_COSTS) return freecellV8Game(level);
+  if (isFcCosts(rev)) return freecellV8Game(level, rev!);
   return level === "easy" || level === "hard" || level === "expert" ? freecellLevelGame(level, rev ?? null) : freecellGameFor(rev);
 }

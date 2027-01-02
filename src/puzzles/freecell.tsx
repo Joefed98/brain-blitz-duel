@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { CARDS_CLEAR_HOLD_MS } from "@/lib/arcade/cards/cardsFx.renderer";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { FC_CHECKPOINT_INTERVAL, FC_INPUT_HINT, FC_INPUT_RESET, FC_INPUT_TAP, FC_REV, FC_REV_COSTS, fcCardsFor, fcCardsOf, fcCheckpoint, type FcState } from "@/lib/arcade/cards/freecell";
+import { FC_CHECKPOINT_INTERVAL, FC_INPUT_HINT, FC_INPUT_RESET, FC_INPUT_TAP, FC_REV, FC_REV_DEALT, isFcCosts, fcCardsFor, fcCardsOf, fcCheckpoint, type FcState } from "@/lib/arcade/cards/freecell";
 import { confirmHit } from "@/lib/arcade/cards/cardButtons.renderer";
 import {
   drawFreecell, fcButtonHit, fcCancelPointer, fcCardPointer, fcNewView, FC_BG, FC_WORLD_H, FC_WORLD_W, freecellArtGame,
@@ -33,7 +33,7 @@ if (typeof window !== "undefined") preloadRealArt(["cards", "felt"]);
 /** Fixed intro still: a deal on the felt (drawn by the game's own renderer). */
 function IntroExample() {
   const signed = !dealPinned("freecellPreCosts");
-  return <CardStill width={signed ? SIGNED_W : FC_WORLD_W} height={signed ? SIGNED_H : FC_WORLD_H} draw={(ctx, size) => drawFreecell(ctx, freecellArtGame(undefined, signed ? FC_REV_COSTS : FC_REV).init(0), size)} caption="Tap a card to send it to its best spot; drag for a particular one. Undo and Reset sit under the columns." />;
+  return <CardStill width={signed ? SIGNED_W : FC_WORLD_W} height={signed ? SIGNED_H : FC_WORLD_H} draw={(ctx, size) => drawFreecell(ctx, freecellArtGame(undefined, signed ? FC_REV_DEALT : FC_REV).init(0), size)} caption="Tap a card to send it to its best spot; drag for a particular one. Undo and Reset sit under the columns." />;
 }
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer, practice }: PuzzleStageProps) {
@@ -49,7 +49,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, practice }: PuzzleStag
   }, [view, rev, level]);
 
   // freecellRev 8 is the signed portrait table: it fills the play space, drawn at the canvas's own shape.
-  const signed = rev === FC_REV_COSTS;
+  const signed = isFcCosts(rev);
 
   const pointer = (kind: "down" | "move" | "up", x: number, worldY: number): PointerPayload | null => {
     const state = latest.current;
@@ -84,7 +84,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, practice }: PuzzleStag
         view.button = 0;
         if (button !== held) return null;
         // Practice's hint (freecellRev 8) is drawn on this phone alone: nothing is sent.
-        if (held === FC_INPUT_HINT && rev === FC_REV_COSTS) {
+        if (held === FC_INPUT_HINT && isFcCosts(rev)) {
           view.hintAt = state.tick;
           return null;
         }
@@ -130,7 +130,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, practice }: PuzzleStag
 }
 
 export function freecellLine(r: { home: number; finished: boolean; moves: number; par: number; finishSeconds: number; state?: FcState }, rev?: number | null): string {
-  const all = rev === FC_REV_COSTS && r.state ? fcCardsOf(r.state) : fcCardsFor(rev);
+  const all = isFcCosts(rev) && r.state ? fcCardsOf(r.state) : fcCardsFor(rev);
   return r.finished ? `All ${all} home in ${r.finishSeconds.toFixed(1)} s · ${r.moves} moves (par ${r.par})` : `${r.home} of ${all} cards home`;
 }
 
@@ -140,7 +140,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">{freecellLine(result, puzzle.freecellRev)}</p>
-      <p className="shrink-0 text-center font-mono text-base text-muted-foreground">{puzzle.freecellRev === FC_REV_COSTS ? "" : `${result.sorted} cards in sorted runs · `}{result.moves} moves{result.undos + result.resets > 0 ? ` (${[result.undos ? `${result.undos} undo${result.undos === 1 ? "" : "s"}` : "", result.resets ? `${result.resets} reset${result.resets === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ")})` : ""}</p>
+      <p className="shrink-0 text-center font-mono text-base text-muted-foreground">{isFcCosts(puzzle.freecellRev) ? "" : `${result.sorted} cards in sorted runs · `}{result.moves} moves{result.undos + result.resets > 0 ? ` (${[result.undos ? `${result.undos} undo${result.undos === 1 ? "" : "s"}` : "", result.resets ? `${result.resets} reset${result.resets === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ")})` : ""}</p>
       <p className="shrink-0 text-center font-mono text-base text-muted-foreground">Same deal for everyone</p>
     </div>
   );
@@ -153,7 +153,7 @@ export const freecellPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: FREECELL_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "freecell", seed: 0, freecellRev: FC_REV_COSTS }) satisfies FreecellPuzzleData,
+  generate: () => ({ type: "freecell", seed: 0, freecellRev: FC_REV_DEALT }) satisfies FreecellPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

@@ -7,7 +7,7 @@ import { fcSignedLayout } from "../../../src/lib/arcade/cards/freecellSigned.ren
 import { signedView } from "../../../src/lib/arcade/cards/signedDeck.renderer";
 import { fhBestColumnOf, fhDraftApply, fhDraftInit, fhDraftLevelOf, fhPair, fhSquareGain } from "../../../src/lib/arcade/cards/fiveHandsDraft";
 import { fiveHandsTable } from "../../../src/lib/arcade/cards/fiveHandsSigned.renderer";
-import { summitApply, summitDeal, summitInit, summitLevelOf, TP_INPUT_PARK, TP_PARK_PILE, TP_STOCK_PILE } from "../../../src/lib/arcade/cards/tripeaks";
+import { summitApply, summitDeal, summitInit, summitLevelOf, TP_REV_DEALT, TP_INPUT_PARK, TP_PARK_PILE, TP_STOCK_PILE } from "../../../src/lib/arcade/cards/tripeaks";
 import { summitCardBox, summitParkBox, summitTable } from "../../../src/lib/arcade/cards/tripeaksSigned.renderer";
 import { rummyApplyDiscard, rummyApplyDraw, rummyGameAt, RUMMY_FROM_DISCARD, RUMMY_REV_PAR } from "../../../src/lib/arcade/cards/rummy";
 import { rummySignedLayout } from "../../../src/lib/arcade/cards/rummySigned.renderer";
@@ -93,7 +93,7 @@ async function summitLine({ page, puzzle, wait }: DriverCtx, part: number, gapMs
   const lines = JSON.parse(readFileSync(new URL("../../fixtures/summit-park-deals.json", import.meta.url), "utf8")) as Record<string, { line: string }[]>;
   const deal = summitDeal(level, puzzle.seed);
   const line = lines[level]![deal.index]!.line.split(",").map(Number);
-  let state = summitInit(level, deal.dealSeed, deal.par, deal.index);
+  let state = summitInit(level, deal.dealSeed, deal.par, deal.index, TP_REV_DEALT);
   const box = await page.locator("[data-play-area]").first().boundingBox();
   if (!box) throw new Error("no play area");
   const { h, k } = signedView(box);

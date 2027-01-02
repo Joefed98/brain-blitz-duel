@@ -63,8 +63,8 @@ import { FREEKICK_REV_DEALT, FREEKICK_V6_STD_SPEC, FREEKICK_V5_BAND_CURVE } from
 import { RACING_REV_DEALT, RACING_V6_STD_SPEC } from "./racing";
 import { dealPinned } from "../duel/dealEra";
 import { logicDec22Live } from "../duel/logicDec22/live";
-import { FC_STD_SPEC_V6, FC_STD_SPEC, FC_REV_COSTS, FC_STD_SPEC_V8 } from "./cards/freecell";
-import { TP_OC_STD_SPEC, TP_STOCK_SPEC, SUMMIT_BAND_CURVE, SUMMIT_STD_SPEC, TP_REV_PARK } from "./cards/tripeaks";
+import { FC_STD_SPEC_V6, FC_STD_SPEC, FC_REV_DEALT, FC_STD_SPEC_V9 } from "./cards/freecell";
+import { TP_OC_STD_SPEC, TP_STOCK_SPEC, SUMMIT9_BAND_CURVE, SUMMIT9_STD_SPEC, TP_REV_DEALT } from "./cards/tripeaks";
 import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
 import { FH_STD_SPEC } from "./cards/fiveHands";
 import { FH_REV_DRAFT, FH_STD_SPEC_V5 } from "./cards/fiveHandsDraft";
@@ -74,7 +74,7 @@ import { BANK_REV_CATCH, CHARGEBANK_STD_SPEC_V4 } from "./chargebank4";
 import { CIRCUIT_REV_DEALT, CIRCUIT_STD_SPEC_V3 } from "./circuit";
 import { DIVIDE_REV_CAGE, DIVIDE_STD_SPEC_V3 } from "./divide3";
 import { HIT_REV_DEALT, HITME_STD_SPEC_V2 } from "./hitme";
-import { BOLT_REV_DEALT, ONEBOLT2_STD_SPEC } from "./onebolt";
+import { BOLT_REV_DEALT, ONEBOLT3_STD_SPEC } from "./onebolt";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { DOWNHILL_REV, DOWNHILL_STD_SPEC, DOWNHILL_STD_SPEC_V4 } from "./downhill";
 import { SLIPSTREAM_REV_DEALT, SLIPSTREAM_V4_STD_SPEC } from "./slipstream";
@@ -84,7 +84,7 @@ import { VERTIGO_REV_DEALT } from "./vertigo";
 import { VG_STD_SPEC_ROLL, VR_CURVE } from "./vertigoRoll";
 import { ALLEYROLL_REV_FEEL, AR4_BAND_CURVE, AR5_STD_SPEC } from "./ringer3";
 import { SVR_BAND_CURVE, SVR_STD_SPEC, SWERVE_REV_RACE } from "./swerveRace";
-import { GOLDRUSH_REV_DEEP, GOLDRUSH3_STD_SPEC } from "./goldrush2";
+import { GOLDRUSH_REV_SIZE, GOLDRUSH4_STD_SPEC } from "./goldrush2";
 import { TOUCHDOWN_REV2, TOUCHDOWN2_STD_SPEC } from "./touchdown";
 import { BRINGDOWN_REV_TOUCH, BRINGDOWN2_STD_SPEC } from "./bringdown";
 import { FRAGILE_REV_TOUCH, FRAGILE2_STD_SPEC } from "./fragile";
@@ -303,12 +303,13 @@ export const LIVE_BANDS = {
   // freecellRev 4 (3 Nov 2026): the 40-card deal (Ace to 10), cards 60 + par 50 + speed 90.
   // freecellRev 5 (7 Nov 2026): cards 105 to all 40 home + par 50 + speed 45.
   // freecellRev 8 (22 Dec 2026): cards home 130 + efficiency 50 + speed 20.
-  freecell: { field: "freecellRev", rev: FC_REV_COSTS, curve: stdCoreCurve(FC_STD_SPEC_V8), std: FC_STD_SPEC_V8, born: true },
+  freecell: { field: "freecellRev", rev: FC_REV_DEALT, curve: stdCoreCurve(FC_STD_SPEC_V9), std: FC_STD_SPEC_V9, born: true },
   // tripeaksRev 2 (3 Nov 2026): the stock par part, the parts re-fitted.
   // tripeaksRev 3 (7 Nov 2026): cards 105, speed 25 (half the speed moved onto the cards).
   // tripeaksRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): tripeaksRev 4's play and lines, one seeded 8 s window of double cards.
   // tripeaksRev 8 (22 Dec 2026, docs/gameplay/games/tripeaks.md): cards 140, longest run 30, stock par 30; no speed, no Overcharge.
-  tripeaks: { field: "tripeaksRev", rev: TP_REV_PARK, curve: SUMMIT_BAND_CURVE, std: SUMMIT_STD_SPEC, born: true },
+  // tripeaksRev 9 (2 Jan 2027, the difficulty pass): cards 112, longest run 40, the stock target 48.
+  tripeaks: { field: "tripeaksRev", rev: TP_REV_DEALT, curve: SUMMIT9_BAND_CURVE, std: SUMMIT9_STD_SPEC, born: true },
   // pokerSquaresRev 2 (Full House, 31 Oct 2026): the core full at the elite median.
   pokersquares: { field: "pokerSquaresRev", rev: PS_REV, curve: PS_V2_BAND_CURVE, std: PS_STD_SPEC, born: true },
   // Five Hands (31 Oct 2026): born on the arcade scoring standard at revision 1.
@@ -369,7 +370,7 @@ export const LIVE_BANDS = {
   swerve: { field: "swerveRev", rev: SWERVE_REV_RACE, curve: SVR_BAND_CURVE, std: SVR_STD_SPEC, born: true },
   // Gold Rush (Retro, Dec 2026): born on the arcade scoring standard at goldrushRev 1 (gems out 120, escape 40, lives 25, depth 15).
   // goldrushRev 2 (22 Dec 2026, the surface depot) and 3 (the deep dig): banked value only, one part of 200.
-  goldrush: { field: "goldrushRev", rev: GOLDRUSH_REV_DEEP, curve: stdCoreCurve(GOLDRUSH3_STD_SPEC), std: GOLDRUSH3_STD_SPEC, born: true },
+  goldrush: { field: "goldrushRev", rev: GOLDRUSH_REV_SIZE, curve: stdCoreCurve(GOLDRUSH4_STD_SPEC), std: GOLDRUSH4_STD_SPEC, born: true },
   // Touchdown (Retro, Dec 2026): born on the arcade scoring standard at touchdownRev 1 (pads 120, soft 30, centre 30, fuel 20).
   // touchdownRev 2 (22 Dec 2026): landings 100, precision 60, efficiency 20, speed 20.
   touchdown: { field: "touchdownRev", rev: TOUCHDOWN_REV2, curve: stdCoreCurve(TOUCHDOWN2_STD_SPEC), std: TOUCHDOWN2_STD_SPEC, born: true },
@@ -411,7 +412,7 @@ export const LIVE_BANDS = {
   // divideRev 3 (1 Jan 2027): big cuts, cages, gold beacons, time and lives left.
   divide: { field: "divideRev", rev: DIVIDE_REV_CAGE, curve: stdCoreCurve(DIVIDE_STD_SPEC_V3), std: DIVIDE_STD_SPEC_V3, born: true },
   // One Bolt and Hit Me (27 Dec 2026; docs/arcade-standard/onebolt.md, hitme.md): born on the arcade scoring standard at rev 1.
-  onebolt: { field: "boltRev", rev: BOLT_REV_DEALT, curve: stdCoreCurve(ONEBOLT2_STD_SPEC), std: ONEBOLT2_STD_SPEC, born: true },
+  onebolt: { field: "boltRev", rev: BOLT_REV_DEALT, curve: stdCoreCurve(ONEBOLT3_STD_SPEC), std: ONEBOLT3_STD_SPEC, born: true },
   hitme: { field: "hitRev", rev: HIT_REV_DEALT, curve: stdCoreCurve(HITME_STD_SPEC_V2), std: HITME_STD_SPEC_V2, born: true },
 } as const satisfies Record<string, LiveBand>;
 

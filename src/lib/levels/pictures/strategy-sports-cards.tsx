@@ -77,8 +77,8 @@ const pyramidWords = (level: Level) => {
 
 /* ------------------------------------------------------------------ Free Cell: free cells */
 
-/** freecellRev 6's Normal: four free cells (cards/freecell.ts FC_CELLS) on 40 cards (FC_V4 Ace to 10). */
-const FC_NORMAL = { cells: 4, cards: 40 };
+/** freecellRev 9's Normal: five free cells on 36 cards, Ace to 9 (cards/freecell.ts FC_V9_TABLE). */
+const FC_NORMAL = { cells: 5, cards: 36 };
 function FreecellPicture({ level, size }: LeverPictureProps) {
   const s = at("freecell", level, FC_NORMAL);
   const cells = s.cells as number;
@@ -100,7 +100,7 @@ const freecellWords = (level: Level) => {
 
 /* ------------------------------------------------------------------ Summit: seconds on the clock */
 
-/** tripeaksRev 8's Normal: 60 s, 23 stock cards to draw (cards/tripeaks.ts SUMMIT_SECONDS, SUMMIT_DRAWS). */
+/** tripeaksRev 9's Normal: 60 s, 23 stock cards to draw (cards/tripeaks.ts SUMMIT9_SECONDS, SUMMIT_DRAWS). */
 const TP_NORMAL = { seconds: 60, stockTurns: 23 };
 function TripeaksPicture({ level, size }: LeverPictureProps) {
   const s = at("tripeaks", level, TP_NORMAL);

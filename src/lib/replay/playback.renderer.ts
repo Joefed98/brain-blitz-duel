@@ -88,7 +88,7 @@ import { slipstreamArtGame } from "@/lib/arcade/slipstream.renderer";
 import { stampedeArtGame } from "@/lib/arcade/stampede.renderer";
 import { goldrushArtGame } from "@/lib/arcade/goldrush.renderer";
 import { isGoldrush2 } from "@/lib/arcade/goldrush2";
-import { drawGoldrush2 } from "@/lib/arcade/goldrush2.renderer";
+import { drawGoldrushDepot } from "@/lib/arcade/goldrush2.renderer";
 import { CB_WORLD_H, CB_WORLD_W, chargebankArtGame } from "@/lib/arcade/chargebank.renderer";
 import { circuitArtGame, CT_WORLD_H, CT_WORLD_W } from "@/lib/arcade/circuit.renderer";
 import { divideArtGame, divideWorldAt } from "@/lib/arcade/divide.renderer";
@@ -186,7 +186,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   stampede: (p) => stampedeArtGame(levelOfPuzzle(p), rev(p, "stampedeRev"), {}).draw as Draw,
   goldrush: (p) => {
     const first = goldrushArtGame(levelOfPuzzle(p)).draw as Draw;
-    return (ctx, state, size) => (isGoldrush2(state) ? drawGoldrush2(ctx, state, size) : first(ctx, state, size));
+    return (ctx, state, size) => (isGoldrush2(state) ? drawGoldrushDepot(ctx, state, size) : first(ctx, state, size));
   },
   bubble: () => bubbleArtGame.draw as Draw,
   beat: () => beatArtGame.draw as Draw,

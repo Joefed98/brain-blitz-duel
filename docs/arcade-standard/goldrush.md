@@ -1,8 +1,53 @@
 # Gold Rush (`goldrush`), a Retro game
 
-Rooms deal **`goldrushRev` 3**, the deep dig, since 23 Dec 2026 (the gameplay record, `docs/gameplay/games/goldrush.md`).
-`goldrushRev` 2 (the same sim on its own numbers) and `goldrushRev` 1 (a separate sim) are below: their stored rounds
-replay and score exactly as before.
+Rooms deal **`goldrushRev` 4**, the deep dig at the signed size, since 2 Jan 2027 (the gameplay record,
+`docs/gameplay/games/goldrush.md`). `goldrushRev` 3 and 2 (the same sim on their own numbers) and `goldrushRev` 1 (a separate sim)
+are below: their stored rounds replay and score exactly as before, drawn at their own sizes.
+
+## `goldrushRev` 4: the signed size, and levels that differ (2 Jan 2027)
+
+Joe: "bring the digger and what it digs up to the signed size", and the difficulty pass (`docs/arcade-difficulty-jan2027.md`), in one
+stamp. Everything not listed here is `goldrushRev` 3's. Numbers: `GOLDRUSH4_LEVELS`, `GOLDRUSH4_RULES`, `GR4_*` in
+`src/lib/arcade/goldrush2.ts`. Art `drawDigger4` and `objectArt(…, whole)`. Deal `goldrushDealV4.server.ts` (`scripts/goldrush4-deal.ts`).
+Pin `arcadePreDifficulty` deals `goldrushRev` 3.
+
+**Size.** One dot of the picture is 1.97 px at 390 wide and 1.89 px at 375; a cell is 22 dots (43 and 42 px).
+
+| CSS px at 390x844 (375x667) | Signed | `goldrushRev` 3 | `goldrushRev` 4 |
+| --- | --- | --- | --- |
+| Digger, tail to drill tip, driving across | 108 (104) | 47 (45) at rest | 108 (104) |
+| Digger, driving up or down | 102 (98) without its load | 47 (45) at rest | 102 (98) |
+| Width of the drill and the body | 53 (51) | 41 (40) | 53 (51) |
+| Green ore | 53 x 45 (51 x 44) | 45 x 39 (43 x 38) | 53 x 45 (51 x 44) |
+| Blue crystal | 55 x 55 (53 x 53) | 47 x 47 (45 x 45) | 55 x 55 (53 x 53) |
+| Pink geode | 63 x 53 (61 x 51) | 47 x 39 (45 x 38) | 63 x 53 (61 x 51) |
+| Gold nugget | 75 x 63 (72 x 61) | 47 x 41 (45 x 40) | 75 x 63 (72 x 61) |
+| Crate | 63 x 63 (61 x 61) | 45 x 45 (43 x 43) | 63 x 63 (61 x 61) |
+| Rock | one cell | one cell | one cell |
+
+**What touches grew with it**, each within a dot (2 px) of what is drawn (`gr4Body`, `GR4_FIND_HALF`; arcade-standard-check):
+
+- The body is 33 dots long across the screen (28 up or down) and 26 wide, its tail a dot over the cell it stands in. The drill is 22 (24) more,
+  as wide as the body at its root and a point at its tip. It is always out ahead. Against rock, bedrock or the edge it slides back
+  into the collar and the body gives way, so nothing ever stands in a rock.
+- **Any part of the digger picks up a find it touches**, so the drill takes one two cells ahead and a tunnel empties the finds beside it. A
+  find in the ground leaves earth behind it, so a rock over it is not loosened until that earth is dug. One that has fallen leaves the
+  tunnel open.
+- **A rock landing on any part of the digger destroys it**, the drill included. **A blast damages it** if its square reaches any part, so
+  back off three cells when the drill points at the charge. Crossing by 2 dots or less is a graze and counts for nothing.
+
+**The levels.** On `goldrushRev` 3 every level held the same 56 in its top half, so a beginner scored about 30 and a good player about 90 at
+every level. Finds are now worth 5, 10, 15 and 25 and lie by level, everything else as it was:
+
+| Level | Loose finds worth 5 / 10 / 15 / 25 | Value in the top half |
+| --- | --- | --- |
+| Easy | 12 / 8 / 5 / 4 | 140 |
+| Normal | 9 / 8 / 5 / 4 | 125 |
+| Hard | 7 / 6 / 5 / 5 | 95 |
+| Expert | 4 / 5 / 6 / 6 | 70 |
+
+**The deal and the proof.** 120 new seeds a level, each proved by the oracle to bank exactly 200 through the server's replay with at least
+6 s left, both on the pad and at a swipe's pace (`arcade-difficulty-check goldrush --full`, `goldrush-swipe-check`).
 
 ## `goldrushRev` 3: the deep dig (23 Dec 2026)
 

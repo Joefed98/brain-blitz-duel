@@ -59,8 +59,8 @@ export function summitRandom(seed: number): () => number {
 }
 
 /** One run on a level's deal, an action every `gap` ticks. */
-export function summitPlay(level: SummitLevel, seed: number, next: (s: TpState, k: number) => { k: number; a: number } | null, gap: number): { raw: string; state: TpState } {
-  const game = summitParkGame(level);
+export function summitPlay(level: SummitLevel, seed: number, next: (s: TpState, k: number) => { k: number; a: number } | null, gap: number, rev?: number): { raw: string; state: TpState } {
+  const game = summitParkGame(level, rev);
   let state = game.init(seed);
   const events: ArcadeInputEvent[] = [];
   const checkpoints: ReturnType<typeof tpCheckpoint>[] = [];
