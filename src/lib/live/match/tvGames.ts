@@ -3,6 +3,7 @@
  * or a line that doesn't open, leaves the TV on its usual screen for the round.
  */
 import type { ReactNode } from "react";
+import type { PartySpec } from "../games/party/spec";
 import type { LiveFieldExtra } from "../field/round";
 import type { Watched } from "../field/watch";
 
@@ -29,6 +30,11 @@ export const TV_GAMES: Readonly<Record<string, () => Promise<{ tvView(names: rea
   "curlchamp@2": () => import("../games/curlchamp/tvView"),
   "blockzonelive@2": () => import("../games/blockzone/tvView"),
   "stormlive@1": () => import("../games/storm/tvView"),
+  "dividelive@1": () => import("../games/divide/tv"),
+  "circuitlive@1": () => import("../games/circuit/tv"),
+  "commonlive@1": () => import("../games/common/tv"),
+  "triolive@1": () => import("../games/trio/tv"),
+  "thieflive@1": () => import("../games/thief/tv"),
 };
 /** How a stored match is told at the round's results: from the winner's end (a draw's: the first seat's), and never "you". */
 export interface TvResult {
@@ -48,4 +54,15 @@ export const TV_RESULTS: Readonly<Record<string, () => Promise<{ tvResult(seed: 
   "curlchamp@2": () => import("../games/curlchamp/tvResult"),
   "blockzonelive@2": () => import("../games/blockzone/tvResult"),
   "stormlive@1": () => import("../games/storm/tvResult"),
+  "dividelive@1": () => import("../games/divide/tv"),
+  "circuitlive@1": () => import("../games/circuit/tv"),
+  "commonlive@1": () => import("../games/common/tv"),
+  "triolive@1": () => import("../games/trio/tv"),
+  "thieflive@1": () => import("../games/thief/tv"),
+};
+/** The games a whole room plays at one table, as the TV shows them while they are played (components/tv/versus/TvParty.tsx). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const TV_ROOMS: Readonly<Record<string, () => Promise<{ spec: PartySpec<any> }>>> = {
+  "commonparty@1": () => import("../games/common/room.spec").then(({ commonRoomSpec: spec }) => ({ spec })),
+  "trioparty@1": () => import("../games/trio/room.spec").then(({ trioRoomSpec: spec }) => ({ spec })),
 };

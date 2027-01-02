@@ -154,7 +154,13 @@ export function TvScreen({
           const race = l.view.race && !l.leaving ? { view: l.view, player, looks, extra: onSoundOn && !soundOn ? sound : null } : null;
           return (
             <Layer key={l.key} leaving={l.leaving} className="tv-layer-stage">
-              {versus && m === "live" && watchMatch ? (
+              {l.view.party && m === "live" && watchMatch ? (
+                <ReplayBoundary fallback={usual}>
+                  <Suspense fallback={usual}>
+                    <TvParty view={l.view} player={player} extra={onSoundOn && !soundOn ? sound : null} watch={watchMatch}>{usual}</TvParty>
+                  </Suspense>
+                </ReplayBoundary>
+              ) : versus && m === "live" && watchMatch ? (
                 <ReplayBoundary fallback={usual}>
                   <Suspense fallback={usual}>
                     <TvVersus {...versus} watch={watchMatch}>{usual}</TvVersus>
@@ -475,6 +481,7 @@ const TvVersusResult = lazy(() => import("./versus/TvVersusResult"));
 /** The room's race on one course, and how it ended (race/). */
 const TvRace = lazy(() => import("./race/TvRace"));
 const TvRaceResult = lazy(() => import("./race/TvRaceResult"));
+const TvParty = lazy(() => import("./versus/TvParty"));
 
 /** Its own chunk: the demo brings the game's code, which only an intro needs. */
 const TvIntroPicture = lazy(() => import("./TvIntroPicture"));

@@ -11,7 +11,7 @@
  *  5. The room goes on to the result, the standings and the final results, which count it like any other round.
  *  6. A TV in the room is told of the match, and has its picture and its result.
  *
- * The Storm, a Joulz game, is played where it is dealt: in the last round.
+ * The Storm, The Divide and Circuit Duel, Joulz games, are played where they are dealt: in the last round.
  *
  *   bun scripts/live-games-room-check.ts [--part=k/n]
  */
@@ -41,6 +41,8 @@ type AnyBot = SimBot<{ tick: number }>;
 const FROM: Record<TwoSeat, { type: StoredPuzzleType; pick: string }> = {
   rally: { type: "rally", pick: "retro" }, "puck-rush": { type: "puckrush", pick: "sports" }, blockzone: { type: "blockfall", pick: "retro" },
   "cue-ball": { type: "pool", pick: "sports" }, "curl-champ": { type: "curling", pick: "sports" }, storm: { type: "storm", pick: "action" },
+  divide: { type: "divide", pick: "action" }, circuit: { type: "circuit", pick: "action" },
+  commonground: { type: "commonground", pick: "attention" }, trio: { type: "trio", pick: "pattern" }, wordthief: { type: "wordthief", pick: "word" },
 };
 const ALL = (Object.keys(TWO_SEAT) as TwoSeat[]).map((k) => ({ ...FROM[k], key: `${TWO_SEAT[k].id}@${TWO_SEAT[k].rev}`, name: TWO_SEAT[k].name as string, bot: TWO_SEAT[k].bot as (seat: 0 | 1, seed: number) => AnyBot }));
 const NEXT = partOf(ALL, process.argv);
@@ -94,7 +96,7 @@ async function room(db: LocalDb, { key, type, name, pick, bot }: (typeof NEXT)[n
     return out.out;
   };
   let people = 0;
-  const uid = (): string => `00000000-0000-4000-800${n}-${String(++people).padStart(12, "0")}`;
+  const uid = (): string => `00000000-0000-4000-800${n.toString(16)}-${String(++people).padStart(12, "0")}`;
   let id = "";
   let users: string[] = [];
   const as = (i: number, fn: Parameters<typeof callServerFn>[0], data: object = {}) => callServerFn(fn, { roomId: id, ...data }, userToken(users[i]!));

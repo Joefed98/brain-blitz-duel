@@ -135,6 +135,8 @@ export interface TvView {
   versus?: { game: string; rev: number };
   /** The same for a room's race on one course (docs/live/races.md), with the round's public puzzle: the course the TV draws. */
   race?: { game: string; rev: number; puzzle: PuzzleData };
+  /** The same for a whole room at one table (docs/live/versus/room.md), while it is played only: its results are the round's usual ones. */
+  party?: { game: string; rev: number };
   /**
    * The show (5 Dec 2026): the standings one open round earlier (empty before round 2's), so the TV counts totals up
    * and slides each card from its old place to its new one, as the phones' standings do.

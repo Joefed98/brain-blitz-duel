@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
-/** What such a build has on, by the file each is in. Nothing else: no whole-room matches and no show channel. */
+/** What such a build has on, by the file each is in. Nothing else: no show channel. Hundred Metres for a whole room has no screen of its own yet, so it stays the ordinary race. */
 export const HOSTS_SWITCHES: Readonly<Record<string, string>> = {
   "src/config/liveFieldConfig.ts": "LIVE_FIELD_ENABLED",
   "src/config/liveRallyConfig.ts": "LIVE_RALLY_ENABLED",
@@ -20,6 +20,14 @@ export const HOSTS_SWITCHES: Readonly<Record<string, string>> = {
   "src/config/liveCurlChampConfig.ts": "LIVE_CURL_CHAMP_ENABLED",
   "src/lib/live/games/blockzone/switch.ts": "BLOCKZONE_LIVE_ENABLED",
   "src/config/liveStormConfig.ts": "LIVE_STORM_ENABLED",
+  "src/config/liveDivideConfig.ts": "LIVE_DIVIDE_ENABLED",
+  "src/config/liveCircuitConfig.ts": "LIVE_CIRCUIT_ENABLED",
+  "src/config/liveCommonConfig.ts": "LIVE_COMMON_ENABLED",
+  "src/config/liveTrioConfig.ts": "LIVE_TRIO_ENABLED",
+  "src/config/liveThiefConfig.ts": "LIVE_THIEF_ENABLED",
+  "src/config/liveRoomConfig.ts": "LIVE_CROWD_ENABLED",
+  "src/config/liveCommonRoomConfig.ts": "LIVE_COMMON_ROOM_ENABLED",
+  "src/config/liveTrioRoomConfig.ts": "LIVE_TRIO_ROOM_ENABLED",
 };
 
 /** `file`'s text with its switch on. Throws when the line isn't there, so no half-made build goes out. */
