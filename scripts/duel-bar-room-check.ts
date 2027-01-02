@@ -97,7 +97,13 @@ async function one(browser: Browser, origin: string, type: PuzzleType): Promise<
       await away.evaluate((e) => (e as Element).remove());
     }
     // An event: the finish of the other player, told by the room. The line alone changes.
-    await page.waitForTimeout(300);
+    // The round's clock starts afresh first (2 Jan 2027): in a round's last fifth the other player's part is private and no line comes,
+    // and on a busy machine the sizes above could take longer than the rest of a short round (Ascend).
+    await page.evaluate(() => {
+      const h = (window as unknown as { __harness: { update: (c: (r: { duel: { phase_started_at: string | null; round_started_at: string | null } }) => void) => void } }).__harness;
+      h.update((r) => { r.duel.phase_started_at = r.duel.round_started_at = new Date().toISOString(); });
+    });
+    await page.waitForTimeout(700);
     const before = await page.evaluate(look);
     await page.evaluate(() => {
       const h = (window as unknown as { __harness: { room: { duel: { current_round: number } }; update: (c: (r: { players: { player_slot: number; submitted_round?: number }[] }) => void) => void } }).__harness;

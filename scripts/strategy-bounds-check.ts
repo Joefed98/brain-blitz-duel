@@ -17,7 +17,7 @@ const result = await Bun.build({
   splitting: true,
 });
 if (!result.success) throw result.logs;
-const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM });
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM ?? "/opt/pw-browsers/chromium" });
 try {
   const page = await browser.newPage();
   await page.route("**/*", async (route) => {
