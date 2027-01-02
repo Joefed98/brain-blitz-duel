@@ -176,3 +176,19 @@ check(answer.ok && same(answer.versus, { game: mine!.type, rev: mine!.rev }) && 
 // new
   check(answer.ok && same(answer.versus, { game: mine!.type, rev: mine!.rev }) && !!TV_GAMES[key], `${name}: a TV is told of it, and has its picture`);
 ```
+
+**H. Waits for your yes, 2 January. A limit to raise.** `scripts/live-bundle-check.ts` holds the live server under 100 files and 200 KiB zipped. This branch passes, at 78
+files and 118 KiB. With the races added it is at 99 files and 197 KiB, so the new versus games and the party games will not fit. Both limits are
+our own: Cloudflare's is 64 MiB, and the size costs nothing. The checks beside them, which stop a package, a screen or a timer getting in, stay as they are.
+**Recommended: yes**, when the second of those branches is merged.
+
+```ts
+// old
+check(files.length < 100, `${files.length} source files in its graph (budget 100)`);
+// new
+check(files.length < 250, `${files.length} source files in its graph (budget 250)`);
+// old
+check(bytes > 10_000 && gz < 200 * 1024, `the bundle is ${(bytes / 1024).toFixed(1)} KiB, ${(gz / 1024).toFixed(1)} KiB gzipped (budget 200 KiB gzipped)`);
+// new
+check(bytes > 10_000 && gz < 500 * 1024, `the bundle is ${(bytes / 1024).toFixed(1)} KiB, ${(gz / 1024).toFixed(1)} KiB gzipped (budget 500 KiB gzipped)`);
+```
