@@ -78,6 +78,8 @@ export type Play = (d: Driver) => Promise<void>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
 
+/** The smallest step of a followed run, in ticks. */
+const CREEP = 0.25;
 const TICK_MS = 1000 / 60;
 
 /** Nothing a recording or a watched demo opens leaves this machine: no live project, no analytics. */
@@ -86,7 +88,8 @@ export async function onlyLocal(page: Page): Promise<void> {
 }
 
 let builtNames: Record<string, string> | null = null;
-function serverFnName(url: string): string {
+/** A server function's name from its URL, on the dev server or on the built one (staged-demos-serve.ts). */
+export function serverFnName(url: string): string {
   const id = url.split("/_serverFn/")[1]?.split("?")[0] ?? "";
   if (/^[0-9a-f]{64}$/.test(id)) return (builtNames ??= JSON.parse(readFileSync(FN_NAMES, "utf8")) as Record<string, string>)[id] ?? id;
   try {
@@ -236,6 +239,7 @@ export class Driver {
 
   /** Opens a fresh round of the example, up to its first live tick. A second call starts another run. */
   async open(): Promise<void> {
+    this.followed = -1; // a fresh round counts its ticks from the start
     const { page } = this;
     this.idle = false;
     // A thumb still down as a page goes is never felt on the next one.
@@ -369,19 +373,19 @@ export class Driver {
         await at.get(missed)!();
       }
       this.followed = Math.max(this.followed, now);
-      if (at.has(now + 1)) {
+      // (Once each: on a busy machine the round may not have moved on since the last one.)
+      if (now + 1 > this.followed && at.has(now + 1)) {
         this.followed = now + 1;
         await at.get(now + 1)!();
-        await this.step();
+        await this.step(CREEP);
       } else {
         const next = ticks.find((t) => t > now + 1) ?? until;
         // The first long step can run over by some ticks (the round catches up on its start): it stops short, then looks again.
         const gap = Math.min(next - 1, until) - now;
-        await this.step(gap > 40 ? gap - 30 : gap);
+        // A whole tick's step can hold two frames, so the last few ticks go by in quarters: never one past a touch.
+        await this.step(gap > 40 ? gap - 30 : gap > 4 ? gap - 3 : CREEP);
       }
-      const was = now;
       now = await this.tick();
-      if (now <= was) await this.step();
       if (await this.over()) return;
     }
   }
@@ -393,7 +397,7 @@ export class Driver {
     const t = await this.tick();
     this.still = t === this.lastTick ? this.still + 1 : 0;
     this.lastTick = t;
-    return this.still > 40;
+    return this.still > 40 / CREEP;
   }
 
   /** Steps until `test` holds for the sim's state (at most `max` ticks): true when it did. */

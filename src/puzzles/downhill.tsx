@@ -27,6 +27,7 @@
 import { showToChecks } from "@/lib/checkOverride";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { downhill as rivalRead } from "@/lib/live/rival/reads";
 import { MAX_INPUT_EVENTS } from "@/lib/arcade/engine";
 import { downhillCheckpoint, downhillClock, downhillGateCount, downhillLevelOf, downhillRace, downhillWorld, DH3_TUCK_LEAN, DH_CHECKPOINT_INTERVAL, DH_GOLD, DOWNHILL_REV, DOWNHILL_REV_V1, DOWNHILL_REV_V5, DOWNHILL_LEVELS_V4, DOWNHILL_REV_V3, downhillTime, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_PUSH, DH_STAND, DH_TUCK, type DownhillState } from "@/lib/arcade/downhill";
 import { raceTakenRows } from "@/lib/arcade/downhillRaceShow";
@@ -351,6 +352,7 @@ function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
   return (
     <ArcadeCanvasStage
       diagKey="downhill"
+      rival={rivalRead}
       label={race ? `${DOWNHILL_NAME}: drag left or right to lean the skier through the gates; swipe down and lift to push with the poles, drag down and hold to tuck` : `${DOWNHILL_NAME}: drag left or right to lean the skier through the gates; swipe down to push, hold still to tuck`}
       // A missed gate's two seconds come off the clock the moment it is missed.
       clockTick={race ? downhillTime : undefined}

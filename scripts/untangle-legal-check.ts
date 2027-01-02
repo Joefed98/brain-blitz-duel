@@ -10,13 +10,18 @@
  *  5. The near-thread test is whole numbers and agrees with an exact one.
  *  6. untangleRev 1 deals and grades as before (pattern-dec22-legacy-lib.ts).
  */
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { UNTANGLE_EDGE, UNTANGLE_MIN_DRAG, UNTANGLE_THREAD_GAP, UNTANGLE_U, encodeUntangleLog, replayUntangle, untangleCount, untangleDealProblems, untangleNearThread, type UntangleEvent, type UntanglePuzzleData } from "../src/lib/duel/untangle";
 import { UNTANGLE_BANK } from "../src/lib/duel/untangleBank.server";
-import { UNTANGLE_BANK_SIZE, turnUntangle, unpackUntangle } from "../src/lib/duel/untangleDeal.server";
+import { UNTANGLE_PACE_BANK } from "../src/lib/duel/untanglePaceBank.server";
+import { UNTANGLE_PACE_BANK_SIZE, UNTANGLE_BANK_SIZE, turnUntangle, unpackUntangle } from "../src/lib/duel/untangleDeal.server";
 import { UNTANGLE_FINAL_MAX } from "../src/lib/duel/standard/untangleRules";
 import { seededRng } from "../src/lib/duel/seededRng";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { DEC22_LEVELS, FULL, checker, is200, partsOf, practiceGrade, roomDeal, roomGrade } from "./pattern-dec22-lib";
+
+// The level pace (2 Jan 2027) has its own check (level-pace-check); this one keeps reading the deals it was written for.
+setDealPin("preLevelPace", true);
 
 const c = checker("untangle-legal-check");
 const STEP_MS = 1_500;
@@ -53,14 +58,14 @@ function nearest(dots: readonly number[][], edges: readonly number[][]): number 
     }
   return least;
 }
-const parEvents = (p: UntanglePuzzleData, upTo = p.par): UntangleEvent[] => p.order!.slice(0, upTo).map((k, i) => ({ k: "m", d: k, x: p.home![k]![0]!, y: p.home![k]![1]!, t: (i + 1) * STEP_MS }));
+const parEvents = (p: UntanglePuzzleData, upTo = p.par, stepMs = STEP_MS): UntangleEvent[] => p.order!.slice(0, upTo).map((k, i) => ({ k: "m", d: k, x: p.home![k]![0]!, y: p.home![k]![1]!, t: (i + 1) * stepMs }));
 
 /** What is wrong with a deal (empty: sound, par exact, 200 both ways). */
-function problems(p: UntanglePuzzleData): string[] {
+function problems(p: UntanglePuzzleData, stepMs = STEP_MS): string[] {
   const out = [...untangleDealProblems(p)];
   if (p.untangleRev !== 2) out.push(`untangleRev ${p.untangleRev}`);
   if (lowerBound(p) !== p.par || p.order!.length !== p.par) out.push(`par ${p.par} is not the independent bound`);
-  const evs = parEvents(p);
+  const evs = parEvents(p, p.par, stepMs);
   for (let i = 0; i <= evs.length; i++) {
     const r = replayUntangle(p, evs.slice(0, i));
     if (r.refused || r.moves !== i) out.push(`par drag ${i} refused`);
@@ -68,7 +73,7 @@ function problems(p: UntanglePuzzleData): string[] {
     if (r.finished !== (i === evs.length)) out.push(`finished ${r.finished} after drag ${i}`);
   }
   const answer = encodeUntangleLog(evs);
-  const last = evs.length * STEP_MS;
+  const last = evs.length * stepMs;
   if (!is200(roomGrade(p as PuzzleData, answer, last))) out.push("room under 200");
   if (!is200(practiceGrade(p as PuzzleData, answer, last))) out.push("practice under 200");
   return out;
@@ -93,6 +98,19 @@ for (const level of DEC22_LEVELS) {
   const badBank = bank.map((text, i) => [i, problems(turnUntangle(unpackUntangle(text, level), i & 7))] as const).filter(([, w]) => w.length);
   c.ok(bank.length === UNTANGLE_BANK_SIZE[level] && new Set(bank).size === bank.length && badBank.length === 0, `${level}: all ${bank.length} banked boards are different, sound, exact and reach 200${badBank.length ? `: entry ${badBank[0]![0]} ${badBank[0]![1][0]}` : ""}`);
 }
+
+/* The level pace (2 Jan 2027): its own banks whole, and room deals at every level, by the same tests at its quicker par. */
+setDealPin("preLevelPace", false);
+for (const level of ["normal", "hard"] as const) {
+  const bank = UNTANGLE_PACE_BANK[level];
+  const bad = bank.map((text, i) => [i, problems({ ...(roomDeal("untangle", level, 1, true) as UntanglePuzzleData), ...turnUntangle(unpackUntangle(text, level), i & 7) }, 700)] as const).filter(([, w]) => w.length);
+  c.ok(bank.length === UNTANGLE_PACE_BANK_SIZE[level] && new Set(bank).size === bank.length && bad.length === 0, `level pace ${level}: all ${bank.length} banked boards are different, sound, exact and 200${bad.length ? `: ${bad[0]![0]} ${bad[0]![1][0]}` : ""}`);
+}
+for (const level of DEC22_LEVELS) {
+  const bad = Array.from({ length: SEEDS }, (_, i) => problems(roomDeal("untangle", level, 9_001 + i * 7_919, true) as UntanglePuzzleData, 700)).filter((w) => w.length);
+  c.ok(bad.length === 0, `level pace ${level}: ${SEEDS - bad.length} of ${SEEDS} room deals sound, par exact and 200${bad.length ? `: ${bad[0]![0]}` : ""}`);
+}
+setDealPin("preLevelPace", true);
 
 /* 3. Refused drops and refunds. */
 {

@@ -13,6 +13,7 @@
  * generated from those constants). A retune that moves a number fails here.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { LEVEL_PACE } from "../src/lib/duel/levelPace.data";
 import { PAST_LEVELS_V3 } from "../src/lib/arcade/pastlivesLevels";
 import { curlStonesFor, CURLING_REV, CURLING_REV_V7 } from "../src/lib/arcade/curling";
 import { MAHJONG_CLOCKS, MAHJONG_STD_SPEC } from "../src/lib/arcade/mahjong";
@@ -27,14 +28,14 @@ import { BT_STD } from "../src/lib/arcade/ballTrack";
 import { ORBIT_RACE_LEVELS, ORBIT_RACE_STD_SPEC } from "../src/lib/arcade/orbitRace";
 import { INK_PLUCK_DROPS, INK_PLUCK_LEVELS, INK_V22_STD } from "../src/lib/arcade/inkPluck";
 import { SWING_V17_STREAK_BLOCK } from "../src/lib/arcade/swing";
-import { BUB_V16_LEVELS } from "../src/lib/arcade/bubble";
+import { BUB_V17_LEVELS } from "../src/lib/arcade/bubble";
 import { MATCHUP_V17_GOALS_MAX, MATCHUP_V17_LEVELS, MATCHUP_V17_REFILL_MAX, MATCHUP_V17_TREASURE_MAX } from "../src/lib/arcade/matchup";
 import { TILT_T_MAZES } from "../src/lib/arcade/tilt";
 import { TILT_LEVELS_V15, TILT_V16_TIME } from "../src/lib/arcade/tiltPlates";
-import { SWING_RACE_OF, SWING_RACE_STD_SPEC } from "../src/lib/arcade/swingRace";
+import { SWING_RACE_OF } from "../src/lib/arcade/swingRace";
+import { GR_STD_SPEC } from "../src/lib/arcade/grapplerRace";
 import { CLASH_QUEUE, CLASH_STD_STREAK } from "../src/lib/arcade/colourClash";
 import { CLAY_AGREED_NORMAL, CLAY_QUICK_FULL_TICKS } from "../src/lib/arcade/clayShoot";
-import { SKY15, SKYLINE_V9_STREAK_MAX } from "../src/lib/arcade/skyline";
 import { SLICE_V12_COMBO_FULL } from "../src/lib/arcade/slice";
 import { FR_JUGGLE_OF } from "../src/lib/arcade/fragile";
 import { SNAKE_STD_CORE_MAX, SNAKE_STD_GOLDS } from "../src/lib/arcade/snake";
@@ -74,7 +75,8 @@ import { ROUND_TRIP_FULL_BY_MS, ROUND_TRIP_LENGTH_MAX, ROUND_TRIP_SPEED_MAX } fr
 import { SNAP_AGREED_SPEED_FULL_MS } from "../src/lib/duel/standard/snapRules";
 import { TRIO_NORMAL } from "../src/lib/duel/standard/trioRules";
 import { THIEF_PLAY } from "../src/lib/duel/wordPlay/thief";
-import { OP_X_EARLY_MAX } from "../src/lib/arcade/outpostCrossing";
+import { OP_HEARTS } from "../src/lib/arcade/outpost";
+import { VY_BASE, VY_STD } from "../src/lib/arcade/outpostValleys";
 import { OM_BOARDS } from "../src/lib/arcade/onematch";
 import { RC_SYS_FULL } from "../src/lib/arcade/reactor";
 import { STAMPEDE_LEVELS } from "../src/lib/arcade/stampedeLevels";
@@ -121,7 +123,7 @@ function specPart(type: string, label: string): { max: number; of?: number; how?
   if (type === "balltrack") specs.push(BT_STD);
   if (type === "orbit") specs.push(ORBIT_RACE_STD_SPEC);
   if (type === "inkbridge") specs.push(INK_V22_STD);
-  if (type === "swing") specs.push(SWING_RACE_STD_SPEC);
+  if (type === "swing") specs.push(GR_STD_SPEC); // swingRev 24 (2 Jan 2027; SWING_RACE_STD_SPEC before)
   if (type === "matchup")
     // matchupRev 16 (22 Dec 2026): Normal's full figures; Treasure hunter is an Expert challenge, whose chests are the same two.
     specs.push({ parts: [{ label: "Treasure", max: MATCHUP_V17_TREASURE_MAX, of: MATCHUP_V17_LEVELS.expert.full.treasure }, { label: "Colour goals", max: MATCHUP_V17_GOALS_MAX, of: MATCHUP_V17_LEVELS.normal.full.goals }, { label: "Refills", max: MATCHUP_V17_REFILL_MAX }] });
@@ -182,7 +184,7 @@ function expectations(): Record<string, Expect> {
     // pairRev 6 (22 Dec 2026): no gold pair and no streak points; the memory points of 20, less 2 a mistake.
     "pairmatch.golden-couple": { say: [[2, 2]], th: [[16, PAIR_PLAY_STD.accuracy - 2 * PAIR_PLAY_STD.perMistake]] },
     "pairmatch.total-recall": { th: [[20, PAIR_PLAY_STD.accuracy]] },
-    "pairmatch.speed-dating": { say: [[15, helpCount("pairmatch", "pairs")], [56, PAIR_PLAY_LEVELS.normal.fullByS + PAIR_PLAY_LEVELS.normal.previewMs / 1000]] },
+    "pairmatch.speed-dating": { say: [[15, helpCount("pairmatch", "pairs")], [38, LEVEL_PACE.pairmatch!.normal.fullByS + PAIR_PLAY_LEVELS.normal.previewMs / 1000]] },
     "laser.one-shot": { say: [[6, helpCount("laser", "gems")]], th: [[1, 1]] },
     "laser.hall-of-mirrors": { say: [[6, helpCount("laser", "gems")]], th: [[20, Number(/Mirrors:[^.]*up to (\d+)/.exec(help("laser"))?.[1])], [1, 1]] },
     "laser.speed-of-light": { say: [[6, helpCount("laser", "gems")]] },
@@ -233,9 +235,10 @@ function expectations(): Record<string, Expect> {
     // ricoRev 9 (22 Dec 2026, the race): the summits of Normal and Hard, the lantern rides counted themselves.
     "ricochet.scroll-keeper": { say: [[525, MOON_TALL_LEVELS.normal.summit / 40]] },
     "ricochet.moonwalker": { th: [[490, MOON_TALL_LEVELS.hard.summit / 40]] },
-    "skyline.gold": { say: [[40, SKY15.floors]] },
-    "skyline.steady-crane": { say: [[10, SKYLINE_V9_STREAK_MAX]] },
-    "skyline.skyscraper": { say: [[40, SKY15.floors]] },
+    // skylineRev 16 (1 Jan 2027): no last floor; every dealt tower's proved run is past these (were 40 of SKY15.floors, 10 of SKYLINE_V9_STREAK_MAX).
+    "skyline.gold": {},
+    "skyline.steady-crane": {},
+    "skyline.skyscraper": {},
     "slice.combo-chef": { say: [[110, SLICE_V12_COMBO_FULL]] },
     "slice.golden-delicious": { th: [[1, 1]] },
     "orbit.slingshot": { say: [[4, ORBIT_RACE_LEVELS.normal.moons]] },
@@ -314,7 +317,8 @@ function expectations(): Record<string, Expect> {
     // Changed with Joe's approval, 13 Nov 2026: Minefield's minesRev 2 is full by 37 s (the near-perfect median clear on 20 mines).
     // Changed with Joe's approval, 13 Nov 2026: Minefield's minesRev 2 is full by 37 s (the near-perfect median clear on 20 mines).
     // Joe, 16 Nov 2026: Normal (minesRev 3) keeps 37 s too, so the number is unchanged.
-    "minesweeper.sweep": { say: [[37, withinS("minesweeper", "Speed")]] },
+    // 2 Jan 2027: the blast (minesRev 13) is full by 29 s.
+    "minesweeper.sweep": { say: [[29, withinS("minesweeper", "Speed")]] },
     "pyramid.paired-up": { say: [[10, of("pyramid", "Pyramid pairs")], [2, 2]] },
     "pyramid.unlucky-for-some": { say: [[22, withinS("pyramid", "Speed")]] }, // Changed with Joe's approval, 23 Nov 2026 (D6: Thirteen pyramidRev 4, speed full by 22 s)
     "tripeaks.peak-bagger": { say: [[3, 3]] },
@@ -325,9 +329,10 @@ function expectations(): Record<string, Expect> {
     "balltrack.combo-breaker": { say: [[10, 10], [3, help("balltrack").includes("from the third in a row") ? 3 : NaN]], th: [[10, 10 * (maxOf("balltrack", "Combos") / of("balltrack", "Combos"))]] },
     "balltrack.golden-marbles": { say: [[6, of("balltrack", "Gold marbles")]] },
     "balltrack.lost-no-marbles": { say: [[36, of("balltrack", "Marbles home")]] },
+    // Changed 2 Jan 2027 (routine consequence of bubbleRev 17): Hard's shots for all of it, 20 for 24.
     // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): Treasure for Chests, the shots for the bank shots.
     "bubble.chests": { say: [[6, of("bubble", "Treasure") || Number(/of the (\d+) chests/.exec(specPart("bubble", "Treasure")?.how ?? "")?.[1])]] },
-    "bubble.every-shot-counts": { say: [[24, BUB_V16_LEVELS.hard.par]] },
+    "bubble.every-shot-counts": { say: [[20, BUB_V17_LEVELS.hard.par]] },
     // Changed 22 Dec 2026 (routine consequence of inkRev 19): the speed part for the trick shots.
     // Changed 26 Dec 2026 (routine consequence of inkRev 20): six levels, and Hard's own seconds left.
     // Changed 1 Jan 2027 (routine consequence of inkRev 22): its six drops and Hard's seconds left.
@@ -377,7 +382,8 @@ function expectations(): Record<string, Expect> {
     "storm.weathered": { say: [[3, STORM_THREE_STORMS]] },
     "storm.dry-as-a-bone": { say: [[3, STORM_THREE_STORMS]] },
     "slipstream.off-the-front": { say: [[5, SS_RIVALS]] },
-    "outpost.bring-it-on": { say: [[4, OP_X_EARLY_MAX]] },
+    "outpost.bring-it-on": { say: [[20, VY_STD.parts.find((q) => q.key === "early")!.max]] },
+    "outpost.all-heart": { say: [[100, VY_BASE]], th: [[100, VY_BASE], [4, OP_HEARTS]] }, // outpostRev 2: its four hearts
     "goldrush.one-and-done": { say: [[1, 1]], th: [[1, 1]] }, // one trip
     "rummy.beat-the-deal": { th: [[1, 1]] }, // out: a yes / no
     "roundtrip.travelling-salesman": { th: [[25, ROUND_TRIP_LENGTH_MAX]] },

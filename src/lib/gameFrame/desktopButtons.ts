@@ -55,13 +55,9 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   pool: { mode: "keep", hints: [{ match: /^spin/i, key: "WASD" }, { match: /^where the tip strikes/i, key: "WASD" }, { match: /^(up to|down behind)/i, key: "V" }] },
   outpost: {
     mode: "keep",
+    // outpostRev 3: the shop is the round's own, so each card and the big button name their own key (data-own-key).
     hints: [
-      { match: /^Bolt(?! II)/, key: "1", row: "build" },
-      { match: /^Frost(?! II)/, key: "2", row: "build" },
-      { match: /^Mortar(?! II)/, key: "3", row: "build" },
-      { match: /II: (Arc|Glacier|Cluster)/, key: "1", row: "build" },
-      { match: /II: (Lance|Shatter|Skyburst)/, key: "2", row: "build" },
-      { match: /^Send early/, key: "Space", row: "build" },
+      { match: /^(Go|Go early|Raise the bridge|Drop the bridge)\b/, key: "Space", row: "build" },
     ],
   },
   bomb: { mode: "keep", hints: [ENTER(/^defuse$/i), R], note: "the wires (1–9) and buttons (A / B) are on the board, not a pad: no hint" },

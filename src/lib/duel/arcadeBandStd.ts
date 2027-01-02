@@ -42,6 +42,7 @@ import {
 import { ORBIT_REV_RACE, ORBIT_REV_STD } from "@/lib/arcade/orbit";
 import { ORBIT_RACE_STD_SPEC } from "@/lib/arcade/orbitRace";
 import { isSwingRace, SWING_RACE_STD_SPEC } from "@/lib/arcade/swingRace";
+import { GR_STD_SPEC, SWING_REV_FOREST } from "@/lib/arcade/grapplerRace";
 import { ORBIT_STD } from "@/lib/arcade/orbitRev3";
 import { SLICE_REV_STANDARD, SLICE_V11_COMBO_CAP, SLICE_V11_CORE, SLICE_V11_DODGE_CAP, SLICE_V11_GOLD_CAP, SLICE_V11_TICKET_CAP } from "@/lib/arcade/slice";
 import { SNAKE_REV_LOOPS } from "@/lib/arcade/snakeLoops";
@@ -172,8 +173,8 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   },
   swing: {
     field: "swingRev",
-    // swingRev 21 (the race): the course, then the speed.
-    parts: (rev) => (isSwingRace(rev) ? fromSpec(SWING_RACE_STD_SPEC) : at(SWING_REV_SLIDE, [
+    // swingRev 21 (the race): the course, then the speed. swingRev 24 (the forest): the course, then the time.
+    parts: (rev) => (rev >= SWING_REV_FOREST ? fromSpec(GR_STD_SPEC) : isSwingRace(rev) ? fromSpec(SWING_RACE_STD_SPEC) : at(SWING_REV_SLIDE, [
       { label: "Course", max: SWING_V17_CORE },
       { label: "Pars", max: SWING_V17_PAR_POINTS, find: /^pars?\b/i },
       { label: "Gates", max: SWING_V17_GATE_POINTS * SWING_V17_GATES, find: /^gates?\b/i },

@@ -14,6 +14,8 @@ export interface LampLevel {
   brackets: number;
   /** Brackets the answer leaves without a lamp. */
   emptyBrackets: number;
+  /** The most lamps its answer may need (any number without it). */
+  mostLamps?: number;
   /** One-step trials a person-style solver may need. */
   person: readonly [number, number];
   timeLimitMs: number;
@@ -26,6 +28,15 @@ export const LAMP_LEVELS: Readonly<Record<LogicDec22Level, LampLevel>> = {
   normal: { height: 10, walls: [20, 25], numbered: 0.6, brackets: 2, emptyBrackets: 0, person: [0, 14], timeLimitMs: 90_000, fullByS: 45 },
   hard: { height: 11, walls: [23, 27], numbered: 0.55, brackets: 3, emptyBrackets: 1, person: [2, 25], timeLimitMs: 120_000, fullByS: 63 },
   expert: { height: 12, walls: [26, 30], numbered: 0.5, brackets: 3, emptyBrackets: 0, person: [3, 40], timeLimitMs: 120_000, fullByS: 78 },
+};
+
+/** The level pace's boards (paceRev 1, 2 Jan 2027): fewer squares to light at every level. `fullByS` here is only the time the proof allows a person-style solver; the round's clock and par are levelPace.data.ts's. */
+export const LAMP_PACE_LEVELS: Readonly<Record<LogicDec22Level, LampLevel>> = {
+  ...LAMP_LEVELS,
+  easy: { height: 5, walls: [9, 13], numbered: 0.9, brackets: 1, mostLamps: 8, emptyBrackets: 0, person: [0, 1], timeLimitMs: 120_000, fullByS: 45 },
+  normal: { height: 8, walls: [18, 22], numbered: 0.7, brackets: 2, emptyBrackets: 0, person: [0, 8], timeLimitMs: 90_000, fullByS: 45 },
+  hard: { height: 10, walls: [22, 26], numbered: 0.6, brackets: 3, emptyBrackets: 1, person: [1, 14], timeLimitMs: 120_000, fullByS: 63 },
+  expert: { height: 11, walls: [24, 28], numbered: 0.55, brackets: 3, emptyBrackets: 0, person: [2, 24], timeLimitMs: 120_000, fullByS: 90 },
 };
 
 export const LAMP_SCORE = {

@@ -58,8 +58,8 @@ export default (async (d) => {
   };
   await d.clip("Drag a car along its line", async () => {
     await d.wait(600);
-    await slide(2, 0, 800, 700);
-    await slide(0, 0, 700, 900);
+    await slide(11, 4, 800, 700);
+    await slide(10, 0, 700, 900);
   });
   d.log("count after clip 1:", (await d.page.locator("[data-game-region]").first().innerText()).split("\n").slice(0, 3).join(" | "));
   await d.clip("Each colour has its own gate", async () => {
@@ -69,17 +69,17 @@ export default (async (d) => {
     await d.light("pulse", [car(1), `[data-unblock-gate="1"]`], 1500, { pad: 5 });
     await d.wait(1700);
   });
-  for (const [id, to] of [[3, 0], [6, 3], [8, 0], [7, 3], [9, 2], [5, 0], [4, 3], [9, 3]] as const) await slide(id, to, 140, 260);
-  await d.wait(600);
-  await d.clip("Home first can block the next", async () => {
+  await d.clip("Move what is in the way first", async () => {
     await d.wait(600);
-    await slide(0, 5, 900, 700);
-    await slide(1, 2, 800, 600, true);
-    await slide(0, 2, 700, 700);
+    await slide(0, 3, 700, 600, true);
+    await slide(6, 3, 700, 600);
+    await slide(0, 3, 800, 800);
   });
+  for (const [id, to] of [[3, 1], [4, 1], [2, 0], [9, 5]] as const) await slide(id, to, 140, 260);
+  await d.wait(600);
   await d.clip("Finish with all of them home", async () => {
     await d.wait(400);
-    await slide(1, 5, 900, 600);
-    await slide(0, 5, 800, 2000);
+    await slide(0, 5, 800, 700);
+    await slide(1, 0, 900, 2000);
   });
 }) satisfies Play;

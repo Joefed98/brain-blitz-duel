@@ -99,6 +99,8 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   divide: () => import("@/lib/three/games/divide3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Outpost (Strategy, Dec 2026): the crystal towers, core and orbs over the violet rock, behind the per-game switch.
   outpost: () => import("@/lib/three/games/outpost3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // All-Rounder (rounderRev 1, 2 Jan 2027): the night meeting, all five events in one stadium.
+  allrounder: () => import("@/lib/three/games/allrounder3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

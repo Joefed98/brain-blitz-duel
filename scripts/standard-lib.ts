@@ -3,7 +3,7 @@
  * graded the way a phone sends it on a standard stamp, with the draft timeline built from the kit's own steps.
  * Script-only.
  */
-import { gradeAnswer } from "../src/lib/duel/generate.server";
+import { gradeAnswer as gradeOnServer } from "../src/lib/duel/generate.server";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
 import { standardTimesParts } from "../src/lib/duel/standard/stamps";
 import { TimelineRecorder } from "../src/lib/duel/standard/timeline";
@@ -60,6 +60,14 @@ export interface StandardRun {
 }
 
 /** Grades a kit play as a phone sends it: submitted the moment it solves, else its draft at the buzzer. */
+/** The answer and time left the last `gradeSteps` run was graded on (level-pace-legacy-record.ts keeps them). */
+export const lastSent: { answer: string; msLeft: number } = { answer: "", msLeft: 0 };
+function gradeAnswer(puzzle: PuzzleData, answer: string, msLeft: number) {
+  lastSent.answer = answer;
+  lastSent.msLeft = msLeft;
+  return gradeOnServer(puzzle, answer, msLeft);
+}
+
 export function gradeSteps(puzzle: PuzzleData, steps: readonly Step[], timed = false): StandardRun {
   const limit = puzzleTimeLimitMs(puzzle);
   const inTime = steps.filter((s) => s.atMs <= limit);

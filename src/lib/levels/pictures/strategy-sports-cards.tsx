@@ -253,6 +253,30 @@ function SlipstreamPicture({ level, size }: LeverPictureProps) {
 }
 const slipstreamWords = (level: Level) => (level === "normal" ? "Today's cover window" : `A ${(ssCover(level) / 60).toFixed(2)} s cover window (Normal ${(66 / 60).toFixed(2)} s)`);
 
+/* ------------------------------------------------------------------ All-Rounder: the hammer's gold */
+
+/** rounderRev 1's Normal: the gold at 100 per cent of its width (allrounderLevels.ts ROUNDER_LEVELS.normal.gold). */
+const AR_NORMAL = { gold: 100 };
+const arGold = (level: Level) => at("allrounder", level, AR_NORMAL).gold as number;
+function AllrounderPicture({ level, size }: LeverPictureProps) {
+  const H = heightOf(size);
+  // The throwing circle with the gold to let go on, as wide as the level's.
+  const r = H * 0.32;
+  const cx = W / 2;
+  const cy = H / 2;
+  const half = (Math.PI * 0.3 * arGold(level)) / 100;
+  const dot = (a: number) => `${cx + r * Math.cos(a)} ${cy + r * Math.sin(a)}`;
+  return (
+    <svg {...svgProps(H, "allrounder", level)}>
+      <rect x={0} y={0} width={W} height={H} fill="var(--jz-well)" />
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--jz-text-3)" strokeWidth={5} opacity={0.4} />
+      <path d={`M ${dot(-Math.PI / 2 - half)} A ${r} ${r} 0 0 1 ${dot(-Math.PI / 2 + half)}`} fill="none" stroke="var(--jz-gold)" strokeWidth={5} strokeLinecap="round" />
+      <circle cx={cx + r * Math.cos(2.5)} cy={cy + r * Math.sin(2.5)} r={6} fill="var(--jz-text)" />
+    </svg>
+  );
+}
+const allrounderWords = (level: Level) => (level === "normal" ? "Today\u2019s gold on the hammer" : `The hammer\u2019s gold ${arGold(level)} % of Normal\u2019s`);
+
 /* ------------------------------------------------------------------ Gemstone: colours on the board */
 
 /** matchupRev 17's Normal: six colours (matchup.ts MATCHUP_V17_LEVELS.normal). */
@@ -386,4 +410,5 @@ export const LEVER_PICTURES: Partial<Record<string, LeverPictureEntry>> = {
   racing: { Picture: RacingPicture, words: racingWords },
   downhill: { Picture: DownhillPicture, words: downhillWords },
   slipstream: { Picture: SlipstreamPicture, words: slipstreamWords },
+  allrounder: { Picture: AllrounderPicture, words: allrounderWords },
 };

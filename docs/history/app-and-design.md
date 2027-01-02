@@ -816,3 +816,6 @@
   land; a finger during a move ends it. The confirm dialogs, the in-game help, the safety notes and the chat's message menu
   rise and sink too (`DialogScrim`). Games to a game's page still flies the tile. page-motion-check; clips and numbers
   `docs/page-motion/README.md`.
+- **The goal before the clock** (2 Jan 2027, `claude/first-play-goal-jan2`): the first time a player plays a game, Play opens on the intro and
+  waits for Ready before the 3-2-1; after that it goes straight in, and How to play has "Play from the intro". `src/lib/games/met.ts`,
+  `docs/first-play-goal-jan2/README.md`. No stamps. Check: first-play-goal-check.

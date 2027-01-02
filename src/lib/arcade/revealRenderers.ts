@@ -4,6 +4,9 @@
  * with the game's own renderer, and (where known) where the run ended. This is
  * visual only — the score, lines, tiles and axis come from round_results.
  */
+import { isGrState, SWING_REV_FOREST } from "@/lib/arcade/grapplerRace";
+import { drawGrapplerRace } from "@/lib/arcade/grapplerRaceEnd.renderer";
+import { replayGrapplerRun } from "@/lib/duel/grapplerRace";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { bastionGame, BAS_WORLD_H, BAS_WORLD_W } from "./bastion";
 import { BT2_WORLD_H, BT2_WORLD_W } from "./bastionTank";
@@ -180,7 +183,8 @@ import { flailArtGame } from "./flail.renderer";
 import { SWALLOW_H, SWALLOW_W, type SwallowState } from "./swallow";
 import { swallowArtGame } from "./swallow.renderer";
 import { replayOutpostRun } from "@/lib/duel/outpost";
-import { outpostRevealArt } from "./outpost.renderer";
+import { replayValleysRun } from "@/lib/duel/outpostValleys";
+import { outpostArt } from "./outpostArt";
 import { blockfallArt, BF_WORLD_H, BF_WORLD_W } from "./blockfall.renderer";
 import { alleyRollArt, AR_WORLD_H, AR_WORLD_W } from "./alleyroll.renderer";
 import { drawCurling } from "./curling.renderer";
@@ -352,7 +356,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   puckrush: simple(GOLD, 390, 730, puckRushRevealArt, (p, a) => replayPuckRushRun(seedOf(p), a, p.type === "puckrush" ? p.puckRev : undefined, puzzleLevel(p))),
   vertigo: simple(GOLD, 390, 730, vertigoRevealArt, (p, a) => replayVertigoRun(seedOf(p), a, p.type === "vertigo" ? p.vertigoRev : undefined, puzzleLevel(p))),
   alleyroll: simple(GOLD, AR_WORLD_W, AR_WORLD_H, alleyRollArt, (p, a) => replayAlleyRollRun(seedOf(p), a, p.type === "alleyroll" ? p.alleyRollRev : undefined, p.type === "alleyroll" ? p.level : undefined)),
-  outpost: simple(GOLD, 359, 426, outpostRevealArt, (p, a) => replayOutpostRun(seedOf(p), a, p.type === "outpost" ? p.outpostRev : undefined, puzzleLevel(p))),
+  outpost: simple(GOLD, 359, 426, outpostArt, (p, a) => p.type === "outpost" && p.outpostRev === 3 ? replayValleysRun(seedOf(p), a, puzzleLevel(p)) : replayOutpostRun(seedOf(p), a, p.type === "outpost" ? p.outpostRev : undefined, puzzleLevel(p))),
   // hoverRev 16 (22 Dec 2026): the flight race's own sim and renderer; hoverRev 17 (31 Dec 2026): the skimming race's.
   hover: simple("#2ED3B7", 390, 560,
     { draw: (ctx, state: HoverState, size) => (isHoverSkim(state) ? drawHoverSkim(ctx, state, size) : isHoverRace(state) ? drawHoverRace(ctx, state, size) : hoverGame.draw(ctx, state, size)) },
@@ -532,7 +536,10 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
       return (state as { rev?: number }).rev === 3 ? null : { x: state.x / FP, y: (state.y - state.camY) / FP };
     },
   },
-  swing: simple(GOLD, 390, 620, swingGame, (p, a) => replaySwingRun(seedOf(p), a, p.type === "swing" ? p.swingRev : undefined, undefined, puzzleLevel(p)), undefined, undefined, (p) => swingRevealHFor(p.type === "swing" ? p.swingRev : undefined)),
+  // swingRev 24 (the race through the forest): the forest where its run ended.
+  swing: simple(GOLD, 390, 620,
+    { draw: (ctx, state, size) => (isGrState(state) ? drawGrapplerRace(ctx, state, size, false) : swingGame.draw(ctx, state as never, size)) },
+    (p, a) => p.type === "swing" && (p.swingRev ?? 0) >= SWING_REV_FOREST ? (replayGrapplerRun(seedOf(p), a, puzzleLevel(p), p.best) as never) : (replaySwingRun(seedOf(p), a, p.type === "swing" ? p.swingRev : undefined, undefined, puzzleLevel(p)) as never), undefined, undefined, (p) => (p.type === "swing" && (p.swingRev ?? 0) >= SWING_REV_FOREST ? 792 : swingRevealHFor(p.type === "swing" ? p.swingRev : undefined))),
   snip: {
     accent: "#E84A7F",
     worldW: SNIP_CONFIG.viewW,

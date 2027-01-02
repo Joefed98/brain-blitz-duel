@@ -137,7 +137,8 @@ lap("1");
 {
   const keys = Object.keys(DEAL_PINS);
   ok(keys.indexOf("swingPreLadder") > keys.indexOf("racingPreCircuits") && keys.indexOf("racingPreCircuits") >= 0 && DEAL_PINS.swingPreLadder.texts === false, "2a: swingPreLadder is a DEAL_PINS entry added at the end (after racingPreCircuits; no text rebuild)");
-  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER + 4 && SWING_REV_LADDER === 19, "2b: LIVE_BANDS deals swingRev 23 (the swing that flows), four after the ladder's 19");
+  // swingRev 24 since 2 Jan 2027. Before: SWING_REV_LADDER + 4, "deals swingRev 23 (the swing that flows), four after the ladder's 19".
+  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER + 5 && SWING_REV_LADDER === 19, "2b: LIVE_BANDS deals swingRev 24 (the race through the forest), five after the ladder's 19");
   for (const level of SWING_LADDER_LEVELS) {
     let good = 0;
     for (let n = 0; n < 4; n++) {
@@ -275,10 +276,11 @@ lap("5");
   ok(king?.level === "expert" && missed.length === 0, `6a: King of the swingers' goal is met on every sampled Expert witness (${sample.length})`);
   const words = new Set<string>();
   for (const level of ["easy", "normal", "hard", "expert"] as Level[]) {
+    // swingRev 24 (2 Jan 2027): the pterodactyl follows on every level. Before: none on Easy.
     for (const size of ["l", "s"] as const) {
       const svg = renderToStaticMarkup(createElement(SwingPicture, { level, size }));
       const ptero = /data-swing-pterodactyl/.test(svg);
-      ok(svg.startsWith("<svg") && svg.includes(`data-swing-picture="${level}"`) && !/#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(/.test(svg) && /var\(--jz-/.test(svg) && (level === "easy" ? !ptero : ptero), `6b ${level} ${size}: the lever picture draws the level from its settings, in design tokens only (${level === "easy" ? "no pterodactyl" : "the pterodactyl"})`);
+      ok(svg.startsWith("<svg") && svg.includes(`data-swing-picture="${level}"`) && !/#[0-9a-fA-F]{3,8}\b|rgb\(|hsl\(/.test(svg) && /var\(--jz-/.test(svg) && ptero, `6b ${level} ${size}: the lever picture draws the level from its settings, in design tokens only (the pterodactyl)`);
     }
     words.add(swingWords(level));
   }

@@ -222,8 +222,8 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
     ok(same === 8, `${T} ${level}: 8 of 8 deals are ${c.field} ${c.rev} on ${c.field} ${c.before}'s puzzle; ${c.pin} deals ${c.field} ${c.before} (${same})`);
   }
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): practice deals Ball Tracker's Logic puzzle now: btRev 12 (22 Dec 2026).
-  const practiceRev = c.type === "balltrack" ? 12 : c.type === "bubble" ? 16 : (c.after?.rev ?? c.rev); // Changed 22 Dec 2026 (routine consequence of bubbleRev 16): practice deals it
-  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.type === "bubble" ? 16 : (c.after?.rev ?? c.rev)), `${T}: LIVE_BANDS lists ${c.field} ${c.type === "bubble" ? 16 : (c.after?.rev ?? c.rev)}`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): bubbleRev 16 // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
+  const practiceRev = c.type === "balltrack" ? 12 : c.type === "bubble" ? 17 : (c.after?.rev ?? c.rev); // Changed 2 Jan 2027 (routine consequence of bubbleRev 17); Changed 22 Dec 2026 (routine consequence of bubbleRev 16): practice deals it
+  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.type === "bubble" ? 17 : (c.after?.rev ?? c.rev)), `${T}: LIVE_BANDS lists ${c.field} ${c.type === "bubble" ? 17 : (c.after?.rev ?? c.rev)}`); // Changed 2 Jan 2027 (routine consequence of bubbleRev 17); Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): bubbleRev 16 // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
   ok(new RegExp(`${c.field}=${practiceRev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
 
   /* 2. The window */
@@ -322,7 +322,7 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
   } else {
     if (c.type === "bubble") ok(acceptIntroDemo(c.type, demo(c.before)) === null && acceptIntroDemo(c.type, demo(c.rev)) === null, `${T}: a demo recorded on ${c.field} ${c.before} or ${c.rev} no longer plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the intro plays only today's stamp
     else ok(acceptIntroDemo(c.type, demo(c.before)) !== null, `${T}: a demo recorded on ${c.field} ${c.before} still plays`);
-    ok(acceptIntroDemo(c.type, demo(c.type === "bubble" ? 16 : c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.type === "bubble" ? 16 : c.rev} plays`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): bubbleRev 16
+    ok(acceptIntroDemo(c.type, demo(c.type === "bubble" ? 17 : c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.type === "bubble" ? 17 : c.rev} plays`); // Changed 2 Jan 2027 (routine consequence of bubbleRev 17); Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): bubbleRev 16
   }
 
   /* 6. The words */

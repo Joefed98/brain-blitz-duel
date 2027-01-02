@@ -17,9 +17,9 @@ export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "
     expert: "Expert: the narrowest roads, the quickest ball, the sharpest corners and the longest gaps.",
   },
   fragile: {
-    easy: "Easy: 14 slower globes, a wide ring that barely moves, and three kept up is a juggle.",
-    hard: "Hard: 22 globes, five to keep up for a juggle, a quicker ring, and a gold globe fades after 5 seconds.",
-    expert: "Expert: 25 globes, the narrowest ring at its quickest, and five banded globes that fall faster.",
+    easy: "Easy: 9 slower globes, a wide ring that barely moves, and three kept up is a juggle.",
+    hard: "Hard: 22 globes, five to keep up for a juggle, a quicker ring, and a gold globe fades after five and a half seconds.",
+    expert: "Expert: 22 globes, the quickest ring, and three banded globes that fall faster.",
   },
   bringdown: {
     easy: "Easy: small blocks, slow rocking towers, three charges and only two homes.",
@@ -27,9 +27,9 @@ export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "
     expert: "Expert: up to 13 towers a block, more steel, the quickest rings, and a home just past a near tower.",
   },
   outpost: {
-    easy: "Easy: six waves of grunts and runners, one road at a time.",
-    hard: "Hard: ten waves on both roads, with armour and flyers that ignore the road.",
-    expert: "Expert: twelve faster waves, shielded raiders, and a branch that misses the junction.",
+    easy: "Easy: troops, bikes and tanks, four towers to choose from and the longest pauses.",
+    hard: "Hard: shields join them, most waves bring two kinds at once, and enemies are tougher.",
+    expert: "Expert: medics heal the rest, every wave brings two or three kinds, and the pauses are shortest.",
   },
   stampede: {
     easy: "Easy: the count over your squad shows what each split would make, and the walls ask for less.",

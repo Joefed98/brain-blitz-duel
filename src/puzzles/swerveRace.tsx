@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { ActionStill } from "@/components/puzzles/ActionStill";
 import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { swerve as rivalRead } from "@/lib/live/rival/reads";
 import { preloadActionArt } from "@/lib/arcade/actionArt";
 import {
   SVR_BOOST,
@@ -326,6 +327,7 @@ export function SwerveRaceStage({
   return (
     <ArcadeCanvasStage
       diagKey="swerve"
+      rival={rivalRead}
       label={`${gameDisplayName("swerve")}: left thumb points the nose, right thumb is the engine; flick it to roll, flip or boost`}
       background="#1C0D45"
       fitWorld

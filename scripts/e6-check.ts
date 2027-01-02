@@ -154,7 +154,7 @@ section("Rooms deal the new stamps; the maximum is 200; demos stay stopped");
 const dealt = (type: PuzzleType) => generatePuzzle(type) as unknown as Record<string, unknown>;
 // Coral Pop moved on to bubbleRev 11 (29 Oct 2026, the arcade scoring standard; bubble-standard-check); bubbleRev 10 replays here as before.
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): rooms deal bubbleRev 12.
-ok(dealt("bubble").bubbleRev === BUB_REV_OC + 3 && BUB_REV_OC === BUB_REV_FAST + 1, "Coral Pop: rooms deal bubbleRev 16 (coral roots; bubbleRev 13 was bubbleRev 12's play with Overcharge; 12 bubbleRev 11's successor, the Strategy overhaul)"); // Changed 22 Dec 2026 (routine consequence of bubbleRev 16), docs/gameplay/games/bubble.md); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+ok(dealt("bubble").bubbleRev === BUB_REV_OC + 4 && BUB_REV_OC === BUB_REV_FAST + 1, "Coral Pop: rooms deal bubbleRev 17 (the earned shots; 16 the coral roots; bubbleRev 13 was bubbleRev 12's play with Overcharge; 12 bubbleRev 11's successor, the Strategy overhaul)"); // Changed 22 Dec 2026 (routine consequence of bubbleRev 16), docs/gameplay/games/bubble.md); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
 // Gemstone moved on to matchupRev 10 (27 Oct 2026, phone-test notes; gemstone-rev10-check); matchupRev 9 replays here as before.
 // The arcade scoring standard then moved it on to matchupRev 11 (gemstone-standard-check), and six goals and six treasures to
 // matchupRev 12 (gemstone-rev12-check).
@@ -171,7 +171,7 @@ for (const type of ["bubble", "matchup", "balltrack"]) ok(roundMaxFor(type) === 
 {
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bubbleRev 13 plays bubbleRev 12 with one Overcharge window, so the rule names both.
-  ok(/bubbleRev !== BUB_REV_ROOTS\) return null/.test(demo), "Coral Pop's demo stays stopped until recorded on bubbleRev 16 (coral roots)"); // Changed 22 Dec 2026 (routine consequence of bubbleRev 16)
+  ok(/bubbleRev !== BUB_REV_SHOTS\) return null/.test(demo), "Coral Pop's demo stays stopped until recorded on bubbleRev 17 (the earned shots)"); // Changed 2 Jan 2027 (routine consequence of bubbleRev 17); Changed 22 Dec 2026 (routine consequence of bubbleRev 16)
   ok(/matchupRev !== MATCHUP_REV_LEVELS && demo\.puzzle\.matchupRev !== MATCHUP_REV_REFILL\) return null/.test(demo), "Gemstone's demo plays only if recorded on matchupRev 16 or 17 (a successor of 9)"); // Changed 22 Dec 2026 (routine consequence of matchupRev 16); // Changed with Joe's approval, 27 Nov 2026 (D6) // Changed 2 Jan 2027 (matchupRev 17, the difficulty pass)
   // btRev 8 (the arcade scoring standard) keeps btRev 7's play: a demo recorded on either plays.
   ok(/!btIsV7Play\(demo\.puzzle\.btRev\)\) return null/.test(demo), "Ball Tracker's demo stays stopped until recorded on btRev 7 (or 8, the same play)");

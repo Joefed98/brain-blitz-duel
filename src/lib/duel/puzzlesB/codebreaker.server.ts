@@ -11,6 +11,8 @@ import { randomBelow } from "../random";
 import { saltSeed, seededRng, type SeededRng } from "../seededRng";
 import type { PuzzlesBLevel } from "../puzzlesB";
 import { CODEBREAKER_PROBES_LEVELS, CODEBREAKER_REV_PROBES, type CodebreakerProbesLevel } from "./codebreaker";
+import { CODEBREAKER_PACE_LEVELS } from "./codebreakerLevels";
+import { levelPaceLive } from "../levelPace";
 import { allCodes, codesFitting, cracksWithin, packCode, splitOf, unpackCode, type CodebreakerLine } from "./codebreakerSolve.server";
 
 /** The second free row comes from the rows whose split is within this share of the best one found. */
@@ -42,7 +44,7 @@ export interface CodebreakerProbesDeal {
 }
 
 export function dealCodebreakerProbes(seed: number, level: PuzzlesBLevel): CodebreakerProbesDeal {
-  const l = CODEBREAKER_PROBES_LEVELS[level];
+  const l = (levelPaceLive() ? CODEBREAKER_PACE_LEVELS : CODEBREAKER_PROBES_LEVELS)[level];
   const rng = seededRng(saltSeed(seed, `codebreaker:probes:${level}`));
   const small = l.pegs < 5;
   const every = allCodes(l);

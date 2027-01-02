@@ -15,6 +15,7 @@
  *   score  one run scoring `score` or more;
  *   check  every condition in `all` holds in one graded run (fields of the stored extra, reveal lines and tiles).
  */
+import { LEVEL_PACE } from "./levelPace.data";
 import type { PuzzleType } from "./types";
 
 export type ChallengeLevel = "classic" | "hard" | "expert";
@@ -107,7 +108,12 @@ function ch(
 ): PracticeChallenge {
   const level = LEVEL[lv];
   const coins = (coin ? (level === "expert" ? 250 : 100) : 0) as 0 | 100 | 250;
-  return { id: id ?? `${type}.${slug(name)}`, type, name, text, level, style, coins, reward: coins ? `${coins} coins` : "", goal };
+  const made = { id: id ?? `${type}.${slug(name)}`, type, name, text, level, style, coins, reward: coins ? `${coins} coins` : "", goal };
+  // A speed goal is "every speed point", so since the level pace (levelPace.data.ts, 2 Jan 2027) its time is its level's own.
+  const own = goal.kind === "speed" ? LEVEL_PACE[type]?.[level === "classic" ? "normal" : level].fullByS : undefined;
+  // Matchmaker's speed counts from when the cards turn over: its goal names the clock, Normal's six-second look included.
+  const paced = own !== undefined && type === "pairmatch" ? own + 6 : own;
+  return paced === undefined || goal.kind !== "speed" ? made : { ...made, text: text.replace(/within \d+ s/, `within ${paced} s`), goal: { ...goal, withinS: paced } };
 }
 
 const part = (label: string, max: number): ChallengeGoal => ({ kind: "part", label, max });
@@ -140,6 +146,8 @@ const meteorRush = (then: ChallengeCond, before: ChallengeCond): ChallengeCond =
 const sc = (op: CmpOp, v: number): ChallengeCond => ({ c: "score", op, v });
 const line = (label: string, op: CmpOp, v: number): ChallengeCond => ({ c: "line", label, op, v });
 const full = (label: string, max: number): ChallengeCond => ({ c: "full", label, max });
+/** Outpost: the forked valleys' rule (outpostRev 3), and the rule older rounds were played under. */
+const outpostValleys = (then: ChallengeCond, before: ChallengeCond): ChallengeCond => ({ c: "since", path: "outpostRev", from: 3, then, before });
 const tile = (label: string, op: CmpOp, v: number): ChallengeCond => ({ c: "tile", label, op, v });
 const len = (path: string, op: CmpOp, v: number): ChallengeCond => ({ c: "len", path, op, v });
 const eff = (n: number) => f("parts.efficiency", "gte", n);
@@ -169,14 +177,14 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Mosaic (nonogram): 150 + speed 40 (60 s) + clean picture 10.
   ch("nonogram", "Steady brush", "Finish the picture with no wrong cells.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("nonogram", "Quick sketch", "Finish the picture within 60 s.", "C", "speed", false, speed(40, 60)),
-  // Colour Flood (flood): 150 + speed 30 (30 s) + par 20 (floodRev 4).
+  // Colour Flood (flood): 150 + speed 15 (20 s) + par 35 (floodRev 5, 2 Jan 2027; before: speed 30 in 30 s, par 20).
   // Ball Tracker (balltrack, btRev 12): finish 150 + speed 30 (30 s) + changes 20; First Go has no bonus but stays a challenge.
   ch("balltrack", "First Go", "Get every marble home on your first Go.", "C", "clean", false, all(FIN, f("solvedAt", "eq", 1))),
   ch("balltrack", "Fewest switches", "Get every marble home in par changes.", "C", "par", true, all(FIN, f("changes", "lte", "@par"))),
   ch("balltrack", "Marble rush", "Get every marble home within 30 s.", "C", "speed", false, speed(30, 30)),
-  ch("flood", "High tide", "Flood the board in par moves.", "C", "par", false, bonus(20), "flood.par"),
-  ch("flood", "Flash flood", "Flood the board within 30 s.", "C", "speed", false, speed(30, 30), "flood.speed"),
-  ch("flood", "Flood warning", "Flood a Hard board in par moves.", "H", "par", false, bonus(20)),
+  ch("flood", "High tide", "Flood the board in par moves.", "C", "par", false, bonus(35), "flood.par"),
+  ch("flood", "Flash flood", "Flood the board within 20 s.", "C", "speed", false, speed(15, 20), "flood.speed"),
+  ch("flood", "Flood warning", "Flood a Hard board in par moves.", "H", "par", false, bonus(35)),
   // Tents and Trees (tents): 150 + speed 40 (45 s) + clean camp 10.
   ch("tents", "Happy campers", "Pitch every tent with none in the wrong place.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("tents", "Glamping", "Score 200 on a Hard camp.", "H", "perfect", true, score(200)),
@@ -310,7 +318,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Matchmaker (pairmatch, pairRev 6 since 22 Dec 2026): 150 + speed 30 (50 s after the 6 s look) + memory 20.
   ch("pairmatch", "Golden couple", "Finish with at most two memory mistakes.", "C", "target", false, all(FIN, f("parts.efficiency", "gte", 16))),
   ch("pairmatch", "Total recall", "Finish without a memory mistake.", "C", "clean", false, all(FIN, f("parts.efficiency", "gte", 20))),
-  ch("pairmatch", "Speed dating", "Find all 15 pairs within 56 s, the look included.", "C", "speed", false, speed(30, 56)),
+  ch("pairmatch", "Speed dating", "Find all 15 pairs within 38 s, the look included.", "C", "speed", false, speed(30, 38)),
   // Bomb Defusal (bomb): defuse 150 + speed 30 (30 s) + 20 less 5 a failed attempt (bombVersion 4).
   ch("bomb", "Cool head", "Defuse the bomb.", "C", "finish", false, all(FIN)),
   ch("bomb", "Snip snip", "Defuse it within 30 s.", "C", "speed", false, speed(30, 30)),
@@ -455,7 +463,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("flip", "Through the needle", "Get home without a stumble.", "C", "clean", false, all(flipRace(f("hits", "eq", 0), f("saves", "eq", 0)), flipRace(f("finished", "eq", 1), f("saves", "eq", 0))), "flip.double-or-nothing"),
   ch("flip", "Rock breaker", "Smash six rocks.", "C", "fullset", false, all(flipRace(f("smashes", "gte", 6), f("sweets", "gte", 20))), "flip.sweet-spot"),
   ch("flip", "Cave runner", "Get home on Hard with no more than one stumble.", "H", "clean", true, all(flipRace(f("hits", "lte", 1), f("saves", "lte", 2)), flipRace(f("finished", "eq", 1), f("saves", "lte", 2))), "flip.flow-rider"),
-  // Grappler (swing; the race, swingRev 21, 22 Dec 2026): the whole course, falls, and runs of eight clean catches.
+  // Grappler (swing; the race, swingRev 21, 22 Dec 2026, and through the forest, swingRev 24, 2 Jan 2027): the whole course, falls, and runs of eight clean catches.
   ch("swing", "Dry feet", "Cross the line without a fall.", "C", "clean", false, all(f("permille", "gte", 1000), f("restarts", "eq", 0)), "swing.gatecrasher"),
   ch("swing", "Vine time", "Catch 24 new vines in a row without a fall.", "C", "streak", false, all(f("streakBlocks", "gte", 3))),
   ch("swing", "King of the swingers", "Cross the line on Expert.", "E", "maxout", false, all(f("permille", "gte", 1000))),
@@ -463,12 +471,12 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("ricochet", "Moonlit summit", "Climb to the summit, 525 m up.", "C", "fullset", false, all(f("metres", "gte", 525)), "ricochet.scroll-keeper"),
   ch("ricochet", "Lantern lift", "Ride three sky lanterns.", "C", "fullset", false, all(f("rides", "gte", 3))),
   ch("ricochet", "Moonwalker", "Climb to the summit on Hard.", "H", "maxout", false, all(f("metres", "gte", 490))),
-  // High Rise (skyline; the pairs, skylineRev 15, 22 Dec 2026): five a floor, 200 at 40. Every Normal deal has six pairs or more.
-  ch("skyline", "Topping out", "Build all 40 floors.", "C", "fullset", false, all(f("blocks", "gte", 40)), "skyline.gold"),
-  ch("skyline", "Thirty perfect", "Make 30 perfect drops.", "C", "target", false, all(f("perfects", "gte", 30)), "skyline.perfects"),
-  ch("skyline", "Steady crane", "Make ten perfect drops in a row.", "C", "streak", false, all(f("bestStreak", "gte", 10))),
-  // skylineRev 15 ends a run at 40 floors, so the Skyscraper is the whole tower (61 before).
-  ch("skyline", "Skyscraper", "Build all 40 floors on Expert.", "E", "maxout", true, all(f("blocks", "gte", 40))),
+  // High Rise (skyline; the thrown floor, skylineRev 16, 1 Jan 2027): every deal's proved run is at 50 floors or more on Normal and
+  // 42 on Expert; `perfects` counts its level floors (flush, balanced or paired) and `pairs` the pairs that settled.
+  ch("skyline", "Topping out", "Build 40 floors.", "C", "target", false, all(f("blocks", "gte", 40)), "skyline.gold"),
+  ch("skyline", "Spirit level", "Lay 30 level floors.", "C", "target", false, all(f("perfects", "gte", 30)), "skyline.perfects"),
+  ch("skyline", "Steady crane", "Balance six pairs.", "C", "target", false, all(f("pairs", "gte", 6)), "skyline.steady-crane"),
+  ch("skyline", "Skyscraper", "Build 40 floors on Expert.", "E", "maxout", true, all(f("blocks", "gte", 40))),
   // Slice (slice): food 120 + combos 40 + golden fruit 20 + bread tickets 10 + dodges 10.
   ch("slice", "Mild", "Score 100 without cutting a chilli.", "C", "clean", false, all(sc("gte", 100), f("bombsHit", "eq", 0))),
   ch("slice", "Golden delicious", "Slice every golden fruit.", "C", "fullset", false, all(f("goldenSliced", "gte", "@goldenDealt"), f("goldenDealt", "gte", 1))),
@@ -502,6 +510,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("onebolt", "Short circuit", "Blow up every hall.", "C", "finish", false, all(f("cleared", "eq", 1))),
   ch("onebolt", "First strike", "Clear 4 halls with their first bolt.", "C", "clean", false, all(f("first", "gte", 4))),
   ch("onebolt", "Live wire", "Blow up every hall on Expert.", "E", "finish", false, all(f("cleared", "eq", 1))),
+  // All-Rounder (2 Jan 2027): sprint, long jump, high jump, hammer and pole vault, 40 each.
+  ch("allrounder", "Full card", "Make a mark in all five events.", "C", "finish", false, all(f("finished", "eq", 1), f("marked", "gte", 5))),
+  ch("allrounder", "Sky high", "Take every point in the pole vault.", "C", "maxout", false, part("Pole vault", 40)),
+  ch("allrounder", "Three golds", "Take every point in three events on Hard.", "H", "maxout", false, all(f("full", "gte", 3))),
   // The Reactor (24 Dec 2026): electricity 100, systems 60, emergencies 25, no meltdown 15.
   ch("reactor", "Cool running", "Reach the buzzer without a meltdown.", "C", "finish", false, all(f("finished", "eq", 1), f("meltdown", "lt", 1))),
   ch("reactor", "All quiet", "Clear every alarm first try.", "C", "clean", false, all(f("cleanAlarms", "gte", "@alarms"), f("alarms", "gte", 1))),
@@ -679,8 +691,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("mahjong", "Tile rush", "Clear a Hard stack within 75 s.", "H", "speed", false, part("Speed", 30)),
   // Minefield (minesweeper): safe squares 150 + no mines hit 20 + speed 30 (37 s on minesRev 3, today's Normal, as on
   // minesRev 2, now Hard; 50 s on rev 1). Joe, 16 Nov 2026: Normal keeps 37 s so it stays a clear step below Hard.
+  // 29 s on minesRev 13 (2 Jan 2027).
   ch("minesweeper", "Light feet", "Clear the board without hitting a mine.", "C", "clean", false, all(full("Safe squares", 150), { c: "since", path: "minesRev", from: 8, then: full("Accuracy", 20), before: full("No mines hit", 20) })),
-  ch("minesweeper", "Sweep", "Clear the board within 37 s.", "C", "speed", false, part("Speed", 30)),
+  ch("minesweeper", "Sweep", "Clear the board within 29 s.", "C", "speed", false, part("Speed", 30)),
   ch("minesweeper", "Bomb disposal", "Clear an Expert field.", "E", "finish", true, part("Safe squares", 150)),
   // Thirteen (pyramid): pyramid cards 140 + cleared 15 + speed 25 (22 s since pyramidRev 4, D6; 20 s before) + pyramid pairs 20.
   ch("pyramid", "Lucky thirteen", "Clear the pyramid.", "C", "finish", false, part("Cleared", 15)),
@@ -704,10 +717,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   /* ================================================================ Strategy */
   // Ball Tracker (balltrack) left for Logic as a puzzle (btRev 11, comebacks build 2, 18 Dec 2026): its three arcade
   // challenges (Combo breaker, Golden marbles, Lost no marbles) went with the marble run; its Logic three are below.
-  // Coral Pop (bubble): bubbles 120 + treasure 60 + shots 20 (bubbleRev 16, 22 Dec 2026).
+  // Coral Pop (bubble): bubbles 120 + treasure 60 + shots 20 (bubbleRev 16, 22 Dec 2026; the same on bubbleRev 17, 2 Jan 2027).
   ch("bubble", "Reef raider", "Clear the whole reef.", "C", "finish", false, all(full("Bubbles cleared", 120)), "bubble.clear"),
   ch("bubble", "Treasure chest", "Drop all six chests.", "C", "fullset", false, all(full("Treasure", 60)), "bubble.chests"),
-  ch("bubble", "Every shot counts", "Clear the reef in 24 shots on Hard.", "H", "maxout", false, all(full("Shots", 20))),
+  ch("bubble", "Every shot counts", "Clear the reef in 20 shots on Hard.", "H", "maxout", false, all(full("Shots", 20))),
   // Rainbow Bridge (inkbridge): coins potted 60 + ink saved 54 + plucks 55 + speed 31 (inkRev 22, 1 Jan 2027).
   ch("inkbridge", "Pot of gold", "Pot all six coins.", "C", "finish", false, all(full("Coins potted", 60))),
   ch("inkbridge", "Ink saver", "Pot every coin within its ink target.", "C", "par", false, all(full("Ink saved", 54))),
@@ -727,8 +740,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("bringdown", "Demolition expert", "Take all five blocks with one charge each.", "C", "maxout", false, all(f("oneCharge", "gte", 5))),
   ch("bringdown", "Good neighbours", "Bring down every tower on Hard and hit no homes.", "H", "clean", false, all(f("won", "eq", 1), f("homesHit", "eq", 0))),
   ch("outpost", "Not on my watch", "Hold the outpost through every wave.", "C", "finish", false, all(f("finished", "eq", 1), f("held", "gte", "@waves"))),
-  ch("outpost", "Bring it on", "Defend four waves called early.", "C", "maxout", false, part("Early waves defended", 40)),
-  ch("outpost", "All heart", "Hold every wave with all four hearts left.", "C", "clean", false, all(f("finished", "eq", 1), f("hearts", "gte", 4))),
+  // outpostRev 3 (2 Jan 2027, the forked valleys): waves started early and the base's health, for the hearts and the early waves
+  // of outpostRev 2, which runs played before it are still read by.
+  ch("outpost", "Bring it on", "Take all 20 points for starting waves early.", "C", "maxout", false, all(outpostValleys(full("Sent early", 20), full("Early waves defended", 40)))),
+  ch("outpost", "All heart", "Hold every wave with all 100 health left.", "C", "clean", false, all(f("finished", "eq", 1), outpostValleys(f("health", "gte", 100), f("hearts", "gte", 4)))),
 ];
 /* eslint-enable max-len */
 

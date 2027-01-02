@@ -18,6 +18,7 @@
 import { showToChecks } from "@/lib/checkOverride";
 import { useEffect, useMemo, useRef } from "react";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { slipstream as rivalRead } from "@/lib/live/rival/reads";
 import {
   slipstreamCheckpoint, slipstreamPlace, slipstreamSeconds, SS_CHECKPOINT_INTERVAL, SS_INPUT_RIDE, SS_INPUT_SWIPE, SS_SWIPE_DOWN, SS_SWIPE_LEFT,
   SLIPSTREAM_REV_2, SLIPSTREAM_REV_DEALT, SS_SWIPE_RIGHT, SS_SWIPE_UP, type SlipstreamState,
@@ -135,6 +136,7 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
   return (
     <ArcadeCanvasStage
       diagKey="slipstream"
+      rival={rivalRead}
       label={`${SLIPSTREAM_NAME}: hold the lower half to sprint; swipe left or right to change lane or cover an attack, up in a bend to climb, down to dive`}
       background={SLIPSTREAM_BG}
       fitWorld

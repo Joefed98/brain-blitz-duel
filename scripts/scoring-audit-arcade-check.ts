@@ -19,6 +19,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { AUDIT_GAMES, auditKit, type AuditRun } from "./scoring-audit-arcade-lib";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { SKYLINE_REV_THROW } from "../src/lib/arcade/skylineThrow"; // 1 Jan 2027: the stamp dealt today
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { playRevOf } from "./scoring-targets-revs";
 import { BAND_SPECS } from "../src/lib/arcade/bandParts";
@@ -40,7 +41,7 @@ import {
   BURST_V11_MISS_COST,
   type BurstState,
 } from "../src/lib/arcade/burst";
-import { skylineGameFor, skylineStdParts, SKYLINE_REV_COUNT, SKYLINE_REV_PAIRS, SKYLINE_REV_STD, SKYLINE_V9_FULL_AT, type SkylineState } from "../src/lib/arcade/skyline";
+import { skylineGameFor, skylineStdParts, SKYLINE_REV_COUNT, SKYLINE_REV_STD, SKYLINE_V9_FULL_AT, type SkylineState } from "../src/lib/arcade/skyline";
 import { sliceGameFor, sliceV11Parts, SLICE_REV_FOOD, SLICE_REV_LINE, SLICE_V11_COMBO_CAP, SLICE_V11_CORE, SLICE_V12_COMBO_FULL, type SliceState } from "../src/lib/arcade/slice";
 import { stdSum } from "../src/lib/arcade/arcadeStandard";
 import { BURST_REV_STEPS } from "../src/lib/arcade/burstFusion";
@@ -77,7 +78,7 @@ section("1. rooms deal the new stamps; each keeps the previous stamp's play");
 // replays and scores as proved below.
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12): High Rise deals skylineRev 12.
 // Changed 25 Dec 2026 (Joe's standing rule): High Rise deals skylineRev 15 (the planned pairs, 22 Dec 2026); before: { skyline: 13 }.
-const LATER_DEALT: Partial<Record<string, number>> = { skyline: SKYLINE_REV_PAIRS }; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+const LATER_DEALT: Partial<Record<string, number>> = { skyline: SKYLINE_REV_THROW }; // Changed 1 Jan 2027 (routine consequence of skylineRev 16) (was SKYLINE_REV_PAIRS) // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 for (const g of AUDIT_GAMES) {
   const want = LATER_DEALT[g.type] ?? g.rev;
   for (let k = 0; k < 5; k++) {
@@ -253,7 +254,7 @@ for (const r of newRuns) {
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12): the help states 30 perfect drops.
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's skylineRev 12 refit of 27 Nov 2026): the help states 24 perfect drops.
   // Changed 25 Dec 2026 (Joe's standing rule): skylineRev 15 scores floors alone (5 each, 200 at 40), perfect drops win width back; before: /every perfect drop counts the same, all of it at 24 perfect drops/.
-  ok(/5 for every floor that lands, trimmed or not, all of it at 40 floors/.test(help("skyline").score) && /They don’t score on their own/.test(all("skyline")) && !/share of your drops/.test(help("skyline").score), "High Rise's help: every landed floor counts the same, all of it at 40, and perfect drops don't score on their own");
+  ok(/Height: an equal share for every floor that stands, all of it at 39 on Easy, 33 on Normal, 32 on Hard and 32 on Expert, up to 160\./.test(help("skyline").score) && /Level floors: .* up to 40\./.test(help("skyline").score) && !/share of your drops/.test(help("skyline").score), "High Rise's help: every floor that stands counts the same, all of it at the level's height, and level floors are the smaller part"); // Changed 1 Jan 2027 (routine consequence of skylineRev 16) (was: 5 for every floor, all of it at 40; perfect drops don't score on their own)
   ok(!/first half of it scores nothing/.test(all("slice")) && !/Past the first/.test(all("slice")) && /every piece counts the same/.test(help("slice").score), "Slice's help: every piece and every combo food counts from the first");
 }
 

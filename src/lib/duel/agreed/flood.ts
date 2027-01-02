@@ -5,6 +5,7 @@
  */
 import { FLOOD_WIDE_COLS } from "../floodWide";
 import type { PuzzleInstructions } from "../instructions";
+import { levelPaceLive } from "../levelPace";
 import { puzzleScoreList } from "../scoreList";
 import type { FloodPuzzleData } from "../types";
 import { replayFloodFronts, type FloodFrontReplay, type FloodFrontRules } from "./floodFronts";
@@ -48,6 +49,33 @@ export const FLOOD_AGREED = {
   } satisfies Record<FloodAgreedLevel, FloodLevelRules> as Record<FloodAgreedLevel, FloodLevelRules>,
 } as const;
 
+/**
+ * Planning pays (floodRev 5, 2 Jan 2027; docs/ranked-review-jan2): "tap whatever takes the most" used to score as well as a good
+ * player. The boards, rules and levels are floodRev 4's, dealt only where that rule goes wrong (floodBuild.server.ts
+ * `buildFloodPlan`): from Normal it runs out of moves, on Easy it wastes three or more, while looking three paints ahead gets
+ * home. Fewer spare moves, and Moves is worth more than Speed.
+ */
+export const FLOOD_REV_PLAN = 5;
+export const FLOOD_PLAN = {
+  speed: 15,
+  par: 35,
+  /** Moves over par where the Moves points reach 0. */
+  lose: 3,
+  /** Off an unfinished board for each move past par. */
+  unfinishedOver: 15,
+  /** Moves over par before the board ends. */
+  spare: { easy: 6, normal: 3, hard: 4, expert: 5 } as Readonly<Record<FloodAgreedLevel, number>>,
+  /** The boards: the most moves over par a look three paints ahead may take, and the fewest the greedy rule does. */
+  look: 2,
+  greedy: { easy: 3, normal: 4, hard: 5, expert: 6 } as Readonly<Record<FloodAgreedLevel, number>>,
+} as const;
+
+export const usesFloodPlan = (p: { type?: string; floodRev?: number } | null | undefined): boolean => p?.type === "flood" && (p.floodRev ?? 0) >= FLOOD_REV_PLAN;
+/** The points a round's speed and moves are worth, and the moves over par where the second reaches 0. */
+export function floodPointsOf(p: Pick<FloodPuzzleData, "type" | "floodRev" | "moveSpare">): { speed: number; par: number; lose: number } {
+  return usesFloodPlan(p) ? FLOOD_PLAN : { speed: FLOOD_AGREED.speed, par: FLOOD_AGREED.par, lose: p.moveSpare ?? FLOOD_AGREED.spare };
+}
+
 export function usesFloodAgreed(p: { type?: string; floodRev?: number } | null | undefined): boolean {
   return p?.type === "flood" && (p.floodRev ?? 0) >= FLOOD_REV_AGREED;
 }
@@ -67,6 +95,8 @@ export const FLOOD_AGREED_INTRO = "Join both corners and flood the board; bonuse
 
 export function floodAgreedInstructions(): PuzzleInstructions {
   const { easy, normal, hard, expert } = FLOOD_AGREED.levels;
+  const plan = levelPaceLive();
+  const points = plan ? FLOOD_PLAN : { speed: FLOOD_AGREED.speed, par: FLOOD_AGREED.par, lose: FLOOD_AGREED.spare };
   const size = (l: FloodLevelRules) => `${FLOOD_AGREED.cols} × ${l.rows} in ${["four", "five", "six"][l.colours - 4]}`;
   const s = (l: FloodLevelRules) => `${l.timeLimitMs / 1000} seconds`;
   return {
@@ -75,16 +105,16 @@ export function floodAgreedInstructions(): PuzzleInstructions {
       { action: "Tap a colour", detail: "in row A for the top left corner or row B for the bottom right. It takes in touching patches of that colour." },
       { action: "The colour the other corner holds", detail: "is locked. Change that corner to free it." },
       { action: "When the corners touch,", detail: "they join, and one row paints the whole flood." },
-      { action: "Moves are limited:", detail: `par + ${FLOOD_AGREED.spare}. A colour you already hold or a locked one spends no move.`, helpOnly: true },
+      { action: "Moves are limited:", detail: `${plan ? `par + ${FLOOD_PLAN.spare.normal} (+ ${FLOOD_PLAN.spare.easy} on Easy), so look ahead: the colour that takes most now often costs moves later` : `par + ${FLOOD_AGREED.spare}`}. A colour you already hold or a locked one spends no move.`, helpOnly: true },
       { action: "Par", detail: "is the fewest moves that flood the board from both corners.", helpOnly: true },
       { action: "Expert’s join:", detail: "touching is not enough. It opens the other corner’s colour, marked Join; pick it to join the two.", helpOnly: true },
       { action: "Levels:", detail: `Easy is ${size(easy)} colours with nothing locked, ${s(easy)}; Normal ${size(normal)}, ${s(normal)}; Hard ${size(hard)} with narrow links, ${s(hard)}; Expert ${size(expert)} with stones the paint never covers and the matching join, ${s(expert)}.`, helpOnly: true },
     ],
     score: puzzleScoreList({
       finish: "join the corners and flood the board",
-      speed: { max: FLOOD_AGREED.speed, fullByS: normal.fullByS, note: `Expert ${expert.fullByS} s` },
-      bonuses: [{ label: "Moves", how: `all at par or under, none at ${FLOOD_AGREED.spare} over`, max: FLOOD_AGREED.par }],
-      unfinished: "for the share flooded, how many moves took a patch, and how early",
+      speed: { max: points.speed, fullByS: normal.fullByS, note: `Expert ${expert.fullByS} s` },
+      bonuses: [{ label: "Moves", how: `all at par or under, none at ${points.lose} over`, max: points.par }],
+      unfinished: `for the share flooded, how many moves took a patch, and how early${plan ? `, less ${FLOOD_PLAN.unfinishedOver} for each move past par` : ""}`,
       total: 200,
     }),
   };

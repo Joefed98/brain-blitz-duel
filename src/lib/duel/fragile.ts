@@ -5,7 +5,7 @@
  */
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
-import { FR_CHECKPOINT_INTERVAL, FR_CHECKPOINT_KEYS, FRAGILE_REV, FRAGILE_REV_TOUCH, fragileCheckpoint, fragileGameFor, fragileLevelOf, fragileRevOf, fragileStdParts, fragileWon, type FragileCheckpoint, type FragileState } from "@/lib/arcade/fragile";
+import { FR_CHECKPOINT_INTERVAL, FR_CHECKPOINT_KEYS, FRAGILE_REV, FRAGILE_REV_TOUCH, FRAGILE_REV_PACE, fragileCheckpoint, fragileGameFor, fragileLevelOf, fragileRevOf, fragileStdParts, fragileWon, type FragileCheckpoint, type FragileState } from "@/lib/arcade/fragile";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 import type { FragilePuzzleData } from "./types";
@@ -17,7 +17,7 @@ export { FRAGILE_TIME_MS } from "./types";
 export function fragileDealOf(puzzle: unknown): FragilePuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "fragile" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["fragileRev"] !== FRAGILE_REV && p["fragileRev"] !== FRAGILE_REV_TOUCH)) return null;
+  if (p["type"] !== "fragile" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["fragileRev"] !== FRAGILE_REV && p["fragileRev"] !== FRAGILE_REV_TOUCH && p["fragileRev"] !== FRAGILE_REV_PACE)) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as FragilePuzzleData;

@@ -49,6 +49,7 @@ import { publishRaceGhost, useRaceGhosts } from "@/lib/duel/raceGhosts";
 import { RACING_TIME_MS, type RacingPuzzleData } from "@/lib/duel/types";
 import { drawingLive } from "@/lib/arcade/finishPlaque.renderer";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { racing as rivalRead } from "@/lib/live/rival/reads";
 import { racingSounds } from "@/lib/fx/racingSounds";
 import { preloadSportsSprites, sportsSprite, sportsSpritesVersion } from "@/lib/arcade/sportsSprites";
 import { RACING_CAR_SPRITE_NAMES } from "@/lib/arcade/racingCar.renderer";
@@ -248,6 +249,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   return (
     <ArcadeCanvasStage
       diagKey="racing"
+      rival={rivalRead}
       label={gameDisplayName("racing")}
       background={RACING_BG}
       fitWorld

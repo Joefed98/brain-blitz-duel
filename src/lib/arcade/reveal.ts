@@ -239,6 +239,8 @@ const BUILDERS: Record<string, Builder> = {
   // Blockfall and Alley Roll (1 Nov 2026): the same shape (the lines come from the standard parts).
   blockfall: sportsBuilder("Lines points", (r) => !b(r, "toppedOut")),
   alleyroll: sportsBuilder("Ring points", (r) => b(r, "finished")),
+  // All-Rounder (2 Jan 2027): the sprint (the standard's first part) on the axis, the other four events as tiles.
+  allrounder: sportsBuilder("Sprint points", (r) => b(r, "finished")),
   // Downhill (Dec 2026): gates on the axis, gold flags and speed as tiles; downhillRev 2: the course on the axis, time a tile.
   downhill: (r, s) => sportsBuilder(((r["parts"] as { label: string }[] | undefined) ?? [])[0]?.label === "Course" ? "Course points" : "Gate points", (q) => b(q, "finished"))(r, s),
   // Slipstream (Dec 2026): slipstreamRev 2 the race on the axis, its finish time as a tile; slipstreamRev 1 rivals beaten
@@ -287,8 +289,8 @@ const BUILDERS: Record<string, Builder> = {
     const data = sportsBuilder("Output points", (q) => b(q, "finished"))(r, s);
     return { ...data, outcome: b(r, "meltdown") ? "crash" : "time" };
   },
-  // Outpost (Dec 2026): the waves held on the axis, the parts from the standard; outpostRev 2: the enemies destroyed.
-  outpost: (r, s) => sportsBuilder((r["state"] as { rev?: number } | undefined)?.rev === 2 ? "Enemy points" : "Wave points", (q) => b(q, "finished"))(r, s),
+  // Outpost (Dec 2026): the waves held on the axis, the parts from the standard; outpostRev 2: the enemies destroyed; outpostRev 3: the base's health.
+  outpost: (r, s) => sportsBuilder("health" in r && "clean" in r ? "Base points" : (r["state"] as { rev?: number } | undefined)?.rev === 2 ? "Enemy points" : "Wave points", (q) => b(q, "finished"))(r, s),
   // Cards & Board (30 Oct 2026; the lines come from each game's standard parts).
   freecell: (r, s) => (isFcCosts(n(r, "freecellRev")) ? freecellCosts(r, s) : {
     axis: { value: n(r, "home"), max: fcCardsFor(n(r, "freecellRev") || 1), label: "Cards home" },
@@ -510,8 +512,19 @@ const BUILDERS: Record<string, Builder> = {
       outcome: done ? "finish" : ended(r, false),
     };
   },
-  // skylineRev 15 (22 Dec 2026): the pairs; the floors are the score.
-  skyline: (r, s) => (r["state"] as { pairs?: object } | undefined)?.pairs ? {
+  // skylineRev 16 (1 Jan 2027): the thrown floor. skylineRev 15 (22 Dec 2026): the pairs; the floors are the score.
+  skyline: (r, s) => (r["state"] as { thr?: object } | undefined)?.thr ? {
+    axis: { value: n(r, "blocks"), max: null, label: "Floors" },
+    lines: [`${n(r, "blocks")} floors → ${s}`],
+    tiles: [
+      { label: "Floors", value: String(n(r, "blocks")) },
+      { label: "Pairs balanced", value: String(n(r, "pairs")) },
+      { label: "Level floors", value: String(n(r, "perfects")) },
+      { label: "Overhangs snapped", value: String(n(r, "snaps")) },
+      { label: "Floors missed", value: `${n(r, "livesLost")} / 3` },
+    ],
+    outcome: ended(r, false),
+  } : (r["state"] as { pairs?: object } | undefined)?.pairs ? {
     axis: { value: n(r, "blocks"), max: 40, label: "Floors" },
     lines: [`${n(r, "blocks")} of 40 floors → ${s}`],
     tiles: [
@@ -1238,6 +1251,22 @@ const BUILDERS: Record<string, Builder> = {
     };
   },
   swing: (r, s) => {
+    // swingRev 24 (the race through the forest): its counts, flat, from the grader.
+    if ("overs" in r) {
+      const at = n(r, "finishTick"), share = `${Math.trunc(n(r, "permille") / 10)} %`;
+      return {
+        axis: { value: Math.trunc(n(r, "permille") / 10), max: 100, label: "% of the course" },
+        lines: [at > 0 ? `Over the line in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s → ${s}` : `${share} of the course → ${s}`],
+        tiles: [
+          { label: "Course", value: share },
+          { label: "Falls", value: String(n(r, "falls")) },
+          { label: "High vines", value: String(n(r, "high")) },
+          { label: "Over the top", value: String(n(r, "overs")) },
+          { label: "Kicks", value: String(n(r, "kicks")) },
+        ],
+        outcome: at > 0 ? "finish" : "time",
+      };
+    }
     // swingRev 21 (the race through the jungle): on the replay in its `race`, in a stored result as flat numbers.
     const race = r["race"] && typeof r["race"] === "object" ? (r["race"] as Run) : "skipTotal" in r ? r : null;
     if (race) {

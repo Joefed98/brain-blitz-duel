@@ -44,7 +44,7 @@ import {
   type SprintInput,
   type SprintPuzzleData,
 } from "../src/lib/duel/sprint";
-import { SPRINT_LEVELS, SPRINT_LEVEL_NAMES } from "../src/lib/duel/sprintLevels";
+import { SPRINT_LEVELS, SPRINT_PACE_EASY, SPRINT_LEVEL_NAMES } from "../src/lib/duel/sprintLevels";
 import { gradeSprintAnswer, gradeSprintLog } from "../src/lib/duel/standard/sprint.server";
 import { SPRINT_CLEAN_MAX, SPRINT_CLEAN_PER_SLIP, SPRINT_HURDLES_MAX, SPRINT_SPEED_MAX, sprintSpeedPoints } from "../src/lib/duel/standard/sprintRules";
 import { SPRINT_KIT_LEVELS, sprintKitInputs, sprintKitLog } from "./sprint-kits";
@@ -63,7 +63,7 @@ const lv = (name: string) => (name === "normal" ? null : (name as "easy" | "hard
 /* 1. The deal. */
 const SEEDS = Array.from({ length: 240 }, (_, i) => 1 + i * 104729);
 for (const name of SPRINT_LEVEL_NAMES) {
-  const level = SPRINT_LEVELS[name];
+  const level = name === "easy" ? SPRINT_PACE_EASY : SPRINT_LEVELS[name];
   const base = Array.from({ length: 10 }, (_, k) => SPRINT_FIRST_HURDLE_MM + k * SPRINT_HURDLE_GAP_MM).filter((_, k) => level.hurdles >= 10 || k % 2 === 0);
   for (const seed of SEEDS) {
     const p = generateSprint(seed, lv(name));
@@ -352,7 +352,7 @@ ok(SPRINT_HURDLES_MAX + SPRINT_CLEAN_MAX + SPRINT_SPEED_MAX === 50 && SPRINT_CLE
   const serverScore = (p: SprintPuzzleData, log: string) => gradeAnswer(p as never, log, SPRINT_TIME_MS);
   const ROOM_SEEDS = 3_000;
   for (const name of SPRINT_LEVEL_NAMES) {
-    const level = SPRINT_LEVELS[name];
+    const level = name === "easy" ? SPRINT_PACE_EASY : SPRINT_LEVELS[name];
     const races = new Map<string, SprintPuzzleData>();
     let short: string | null = null;
     let checked = 0;

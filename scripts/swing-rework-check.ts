@@ -37,7 +37,6 @@
  *   bun scripts/swing-rework-check.ts --record (re-records the skill-band runs, about 20 minutes)
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { SWING_REV_FLOW } from "../src/lib/arcade/swingRace";
 import { hasScorePart } from "../src/lib/duel/scoreList";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -524,7 +523,8 @@ console.log(`witness: ${playSeeds.length} courses cleared by their own planned r
   // swingRev 17 since 3 Nov 2026 (swing-slide-check), on its own straight line (110, full at 700 per mille).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
-  ok(LIVE_BANDS.swing.rev === SWING_REV_REWORK + 8 && LIVE_BANDS.swing.rev === SWING_REV_LADDER + 4 && LIVE_BANDS.swing.std?.rev === SWING_REV_LADDER + 4 && bandPoints(SWING_V15_BAND_CURVE, 1000) === 140, "the help's numbers come from the revision rooms deal (rev 23, on its own spec)");
+  // Changed 2 Jan 2027 (routine consequence of swingRev 24, the race through the forest: rooms deal 24). Was: swingRev 23, SWING_REV_FLOW.
+  ok(LIVE_BANDS.swing.rev === SWING_REV_REWORK + 9 && LIVE_BANDS.swing.rev === SWING_REV_LADDER + 5 && LIVE_BANDS.swing.std?.rev === SWING_REV_LADDER + 5 && bandPoints(SWING_V15_BAND_CURVE, 1000) === 140, "the help's numbers come from the revision rooms deal (rev 24, on its own spec)");
   const help = SWING_V20_HELP;
   const text = help.how.map((h) => `${h.action} ${h.detail}`).join(" ");
   // The jungle canopy (3 Nov 2026): hooks are vines, ledges tree platforms, the dragon a pterodactyl; the same rules.
@@ -541,7 +541,8 @@ console.log(`witness: ${playSeeds.length} courses cleared by their own planned r
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): the demo rule names swingRev 19.
-  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_FLOW\) return null/.test(demo), "Grappler's intro demo stays stopped (a swingRev 15 one too) until one is recorded on swingRev 23");
+  // Changed 2 Jan 2027 (routine consequence of swingRev 24, the race through the forest: rooms deal 24). Was: swingRev 23, SWING_REV_FLOW.
+  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_FOREST\) return null/.test(demo), "Grappler's intro demo stays stopped (a swingRev 15 one too) until one is recorded on swingRev 24");
   const introSrc = readFileSync("src/components/duel/RoundIntro.tsx", "utf8");
   // Changed with Joe's approval, 16 Nov 2026 (follows approved overhaul): the intro also passes the stored level.
   ok(/puzzle\?\.type !== "swing"\) return;[\s\S]{0,200}setTimeout\(\(\) => prepareSwingCourse\(seed, swingRev(?:, level)?\)/.test(introSrc), "the round's intro builds the course ahead (the round's own init is a cache hit)");

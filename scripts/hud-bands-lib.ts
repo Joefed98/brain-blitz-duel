@@ -71,6 +71,12 @@ export async function artFor(type: string, puzzle: Any): Promise<Art> {
       return { draw: r.flipArtGameFor(puzzle.flipRev, level).draw, world: () => ({ width: g.FLIP_WORLD_W, height: g.flipWorldHFor(puzzle.flipRev) }) };
     }
     case "swing": {
+      if (puzzle.swingRev >= 24) {
+        // The race through the forest (swingRev 24, 2 Jan 2027).
+        const race = await m("grapplerRace");
+        const r = await m("grapplerRaceEnd.renderer");
+        return { draw: (ctx, state, size) => r.drawGrapplerRace(ctx, state, size, false), world: () => ({ width: race.GR_WORLD_W, height: race.GR_WORLD_H }) };
+      }
       const g = await m("swing");
       const r = await m("swing.renderer");
       return { draw: r.swingArtGameFor(puzzle.swingRev, level).draw, world: () => ({ width: g.swingWorldWFor(puzzle.swingRev), height: g.swingWorldHFor(puzzle.swingRev) }) };

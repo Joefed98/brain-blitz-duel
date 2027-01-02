@@ -1,6 +1,8 @@
 import { speedPreRedesignPinned } from "@/lib/duel/speedRedesign";
 import { ASCEND_ROW_CLOCKS, ASCEND_ROW_LEVELS } from "@/lib/duel/ascendRows";
 import { puzzlesALive } from "@/lib/duel/puzzlesA";
+import { levelPaceLive } from "@/lib/duel/levelPace";
+import { LEVEL_PACE } from "@/lib/duel/levelPace.data";
 import { speedPreAgreedPinned } from "@/lib/duel/speedGameplay";
 /**
  * The Speed games' levels (the Speed overhaul, stage 3, 15 Nov 2026; docs/design/speed-art/README.md "Levels"): each
@@ -319,6 +321,9 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
 /** A Speed game's line for a level (null at Normal, or for any other game). */
 export function speedLevelLine(type: string, level: string): string | null {
   if (level !== "easy" && level !== "hard" && level !== "expert") return null;
+  // The level pace (2 Jan 2027): the games whose own settings it changes.
+  const paced = levelPaceLive() ? PACE_LEVEL_LINES[type]?.[level] : undefined;
+  if (paced) return paced;
   // whackRev 7 (the Speed redesign, 14 Dec 2026): Bonk's portrait lawns (the pinned stamp keeps the square lawns' lines).
   if (type === "whack" && !speedPreRedesignPinned()) return WHACK_LAWN_LEVEL_LINES[level];
   // clayRev 14 (the agreed gameplay, 22 Dec 2026): Pull!'s mixed launches.
@@ -379,7 +384,9 @@ interface HowLine {
  */
 export function speedLevelInstructions<T extends { goal: string; how: readonly HowLine[]; score?: string }>(type: string, level: string, base: T): T {
   if (level !== "easy" && level !== "hard" && level !== "expert") return base;
-  const edit = type === "numhunt" && puzzlesALive() ? ASCEND_ROW_EDITS[level] : SPEED_LEVEL_EDITS[type]?.[level];
+  const paced = levelPaceLive() ? PACE_LEVEL_EDITS[type]?.[level] : undefined;
+  const old = type === "numhunt" && puzzlesALive() ? ASCEND_ROW_EDITS[level] : SPEED_LEVEL_EDITS[type]?.[level];
+  const edit = paced ? { ...old, ...paced, how: { ...old?.how, ...paced.how } } : old;
   if (!edit) return base;
   // The score text names Normal's own count and time: the level's go in their place.
   const score = (edit.score ?? []).reduce((text, [normal, own]) => text?.replace(normal, own), base.score);
@@ -483,5 +490,88 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
     easy: { goal: "Shoot all 20 clays. Miss the birds.", how: { "Don’t shoot": { detail: "the 6 white birds." }, "Singles and pairs": { detail: "come mixed: 14 clays alone and 3 gentle pairs." } } },
     hard: { goal: "Shoot all 30 clays. Miss the birds.", how: { "Don’t shoot": { detail: "the 24 white birds." }, "Singles and pairs": { action: "Every clay", detail: "flies in a crossing pair, one high and one low." }, "Marks at the sides": { detail: "show where the next pair comes from. Reload in time to have both shells." }, "Later on, two fly at once": { action: "From the first pull, two fly at once" } } },
     expert: { goal: "Shoot all 36 clays. Miss the birds.", how: { "Don’t shoot": { detail: "the 32 white birds." }, "Singles and pairs": { action: "Pairs and triples", detail: "come mixed: 9 pairs and 6 triples. A triple’s third clay comes late enough to reload first." }, "Marks at the sides": { detail: "show the next clays: one mark for each." }, "Later on, two fly at once": { action: "From the first pull, three fly at once" } } },
+  },
+};
+
+/* ================================ The level pace (2 Jan 2027) ================================ */
+
+/**
+ * The level pace's settings (src/lib/duel/levelPace.ts, `paceRev` 1): each level a real step, from the measured people
+ * (scripts/difficulty/). Dealt in place of the tables above when no era is pinned; the deal stores what its round is
+ * played on, as ever. A game or level not here deals its own settings above.
+ */
+export const CHAIN_PACE_LEVELS: Readonly<Record<"easy" | "normal" | "hard" | "expert", ChainLevel>> = {
+  easy: { ...CHAIN_LEVELS.easy },
+  normal: { links: 40, bands: [{ upTo: 13, ms: 3_600 }, { upTo: 26, ms: 3_200 }, { upTo: 40, ms: 2_800 }], reverse: [[21, 25]], cycle: 5, block: 5, timeLimitMs: 80_000, fullByS: 45 },
+  hard: { ...CHAIN_LEVELS.hard, bands: [{ upTo: 16, ms: 2_900 }, { upTo: 32, ms: 2_600 }, { upTo: 48, ms: 2_300 }], timeLimitMs: 90_000, fullByS: 52 },
+  expert: { ...CHAIN_LEVELS.expert, bands: [{ upTo: 19, ms: 2_700 }, { upTo: 38, ms: 2_400 }, { upTo: 56, ms: 2_100 }], timeLimitMs: 95_000, fullByS: 58 },
+};
+
+export const BONK_PACE_LEVELS: Readonly<Record<"easy" | "hard" | "expert", BonkLevel>> = {
+  easy: { ...BONK_LEVELS.easy, lifeStart: 110, lifeEnd: 90, gapPct: 165 },
+  hard: BONK_LEVELS.hard,
+  expert: { ...BONK_LEVELS.expert, gapPct: 85 },
+};
+
+export const TENFALL_PACE_LEVELS: Readonly<Record<"easy" | "hard" | "expert", TenfallLevel>> = {
+  easy: { ...TENFALL_LEVELS.easy, maxTarget: 80, speedPct: 95 },
+  hard: { ...TENFALL_LEVELS.hard, maxTarget: 145, speedPct: 105 },
+  expert: { ...TENFALL_LEVELS.expert, minTarget: 62, maxTarget: 222, speedPct: 110 },
+};
+/** The full-speed seconds that go with them (the operators stay TENFALL_AGREED's). */
+export const TENFALL_PACE_FULL_BY_S = { easy: 46, normal: 55, hard: 68, expert: 74 } as const;
+
+export const PULL_PACE_LEVELS: typeof PULL_AGREED_LEVELS = {
+  ...PULL_AGREED_LEVELS,
+  easy: { ...PULL_AGREED_LEVELS.easy, clays: 12, singles: 10, groups: [2], birds: 2, speedPct: 80 },
+};
+
+/** Each level's line on the level pace, for the games whose own settings it changes (the others keep theirs). */
+const PACE_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<"easy" | "hard" | "expert", string>>>>> = {
+  numhunt: {
+    hard: `Hard: 32 numbers in ${LEVEL_PACE.numhunt!.hard.timeS} seconds, three or four rows sliding every ${every(32)} seconds.`,
+    expert: `Expert: Highest to Lowest. 40 numbers in ${LEVEL_PACE.numhunt!.expert.timeS} seconds, four or five rows sliding every ${every(40)} seconds.`,
+  },
+  chain: {
+    hard: "Hard: 6 charms to a cycle, 48 links, shorter windows and two reversed boards.",
+    expert: `Expert: 7 charms to a cycle, 56 links in ${LEVEL_PACE.chain!.expert.timeS} seconds and three reversed boards.`,
+  },
+  tendrop: {
+    easy: `Easy: 8 targets up to ${TENFALL_PACE_LEVELS.easy.maxTarget}, plus and minus tiles only.`,
+    hard: `Hard: 10 targets from 40 up to ${TENFALL_PACE_LEVELS.hard.maxTarget}, falling faster, with lots of ×2 tiles.`,
+    expert: `Expert: 8 targets climbing to ${TENFALL_PACE_LEVELS.expert.maxTarget}, every operator, falling faster.`,
+  },
+  truecolours: {
+    easy: "Easy: 5 objects, two on a card, and 4.3 seconds a card.",
+    expert: "Expert: 7 objects, 1.8 seconds a card, upside-down cards and word cards.",
+  },
+  clayshoot: { easy: "Easy: 12 slower clays, 10 alone and one gentle pair, and 2 birds." },
+};
+
+/** "– 3.6 s for links 1–13, 3.2 s for 14–26, 2.8 s for 27–40. The first tap is untimed." */
+export function chainWindowsText(level: "easy" | "normal" | "hard" | "expert"): string {
+  const bands = CHAIN_PACE_LEVELS[level].bands;
+  return `– ${bands.map((b, i) => `${b.ms / 1000} s for ${i ? "" : "links "}${(bands[i - 1]?.upTo ?? 0) + 1}–${b.upTo}`).join(", ")}. The first tap is untimed.`;
+}
+
+/** The level pace's own goal, score and how lines; what it leaves out stays the level's earlier edit. */
+const PACE_LEVEL_EDITS: Readonly<Record<string, Partial<Record<"easy" | "hard" | "expert", LevelEdit>>>> = {
+  numhunt: {
+    easy: { score: [[`within ${LEVEL_PACE.numhunt!.normal.fullByS} s`, `within ${LEVEL_PACE.numhunt!.easy.fullByS} s`]] },
+    hard: {
+      goal: `Tap all 32 numbers from lowest to highest in ${LEVEL_PACE.numhunt!.hard.timeS} s.`,
+      score: [[`within ${LEVEL_PACE.numhunt!.normal.fullByS} s`, `within ${LEVEL_PACE.numhunt!.hard.fullByS} s`]],
+    },
+    expert: {
+      goal: `Highest to Lowest: tap all 40 numbers in ${LEVEL_PACE.numhunt!.expert.timeS} s, largest first.`,
+      score: [[`within ${LEVEL_PACE.numhunt!.normal.fullByS} s`, `within ${LEVEL_PACE.numhunt!.expert.fullByS} s`]],
+    },
+  },
+  chain: {
+    hard: { how: { "Keep momentum": { detail: chainWindowsText("hard") } } },
+    expert: { how: { "Keep momentum": { detail: chainWindowsText("expert") } } },
+  },
+  clayshoot: {
+    easy: { goal: "Shoot all 12 clays. Miss the birds.", how: { "Don’t shoot": { detail: "the 2 white birds." }, "Singles and pairs": { detail: "come mixed: 10 clays alone and one gentle pair." } } },
   },
 };

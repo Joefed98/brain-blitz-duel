@@ -385,7 +385,7 @@ const extra = Array.from({ length: FULL ? 3000 : 1500 }, (_, n) => roomSeed(2000
   // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic (no arcade group); Mahjong stays in Cards & Board.
   ok(typesInCategory("arcade").includes("mahjong") && arcadeGroupOf("mahjong") === "cards", "rooms deal Mahjong, in the Cards & Board group");
   ok(typesInCategory("logic").includes("minesweeper") && arcadeGroupOf("minesweeper") === null, "rooms deal Minefield in Logic, in no arcade group");
-  ok(puzzleTimeLimitMs(generatePuzzle("minesweeper")) === 93_000 && puzzleTimeLimitMs(withDealOptions({ pins: ["arcadePreB"] }, () => generatePuzzle("mahjong"))) === 123_000, "Minesweeper's 90 s and Mahjong's 120 s runs on 93 s and 123 s clocks");
+  ok(/* Changed 2 Jan 2027: minesRev 13 runs 70 s; the 90 s deal before it is pinned */ puzzleTimeLimitMs(withDealOptions({ pins: ["preLevelPace"] }, () => generatePuzzle("minesweeper"))) === 93_000 && puzzleTimeLimitMs(withDealOptions({ pins: ["arcadePreB"] }, () => generatePuzzle("mahjong"))) === 123_000, "Minesweeper's 90 s and Mahjong's 120 s runs on 93 s and 123 s clocks");
   ok(puzzleTimeLimitMs(generatePuzzle("mahjong")) === 93_000, "Mahjong's mahjongRev 8 runs 90 s on a 93 s clock");
   void MINES_REV_STD;
 }

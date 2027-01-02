@@ -45,6 +45,8 @@ import { replayInkBridgeRun } from "../src/lib/duel/inkBridge";
 import { replayBurstRun } from "../src/lib/duel/burst";
 import { replayOrbitRun } from "../src/lib/duel/orbit";
 import { replaySwingRun } from "../src/lib/duel/swing";
+import { replayGrapplerRun } from "../src/lib/duel/grapplerRace";
+import { SWING_REV_FOREST } from "../src/lib/arcade/grapplerRace";
 import { replaySnipRun } from "../src/lib/duel/snip";
 import { replayTiltRun } from "../src/lib/duel/tilt";
 import { replayBallTrackRun } from "../src/lib/duel/ballTrack";
@@ -81,11 +83,13 @@ import { replayDivideRun } from "../src/lib/duel/divide";
 import { replayOneMatchRun } from "../src/lib/duel/onematch";
 import { replayTightFitRun } from "../src/lib/duel/tightfit";
 import { replayHitmeRun } from "../src/lib/duel/hitme";
+import { replayRounderRun } from "../src/lib/duel/allrounder";
 import { replayOneboltRun } from "../src/lib/duel/onebolt";
 import { replayLandingRun } from "../src/lib/duel/landing";
 import { replayPuckRushRun } from "../src/lib/duel/puckrush";
 import { replayVertigoRun } from "../src/lib/duel/vertigo";
 import { replayOutpostRun } from "../src/lib/duel/outpost";
+import { replayValleysRun } from "../src/lib/duel/outpostValleys";
 import { puzzleLevel } from "../src/lib/levels/levels";
 
 export interface ServerReplay {
@@ -142,6 +146,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   divide: (p, a) => replayDivideRun(p.seed, a, p.level, undefined, p.divideRev),
   onebolt: (p, a) => replayOneboltRun(p.seed, a, p.level, undefined, p.boltRev),
   hitme: (p, a) => replayHitmeRun(p.seed, a, p.level, undefined, p.hitRev),
+  allrounder: (p, a) => replayRounderRun(p.seed, a, p.level),
   landing: (p, a) => replayLandingRun(p, a),
   onematch: (p, a) => replayOneMatchRun(p, a),
   tightfit: (p, a) => replayTightFitRun(p, a),
@@ -159,7 +164,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   inkbridge: (p, a) => replayInkBridgeRun(p.seed, a, p.inkRev, p.level),
   burst: (p, a) => replayBurstRun(p.seed, a, p.burstRev),
   orbit: (p, a) => replayOrbitRun(p.seed, a, p.orbitRev, p.planets, p.holes, p.extras, undefined, p.level),
-  swing: (p, a) => replaySwingRun(p.seed, a, p.swingRev, undefined, p.level),
+  swing: (p, a) => (p.swingRev ?? 0) >= SWING_REV_FOREST ? replayGrapplerRun(p.seed, a, puzzleLevel(p), p.best) : replaySwingRun(p.seed, a, p.swingRev, undefined, p.level),
   snip: (p, a) => replaySnipRun(p.seed, a, p.snipRev),
   tilt: (p, a) => replayTiltRun(p.seed, a, p.tiltRev, p.level),
   balltrack: (p, a) => replayBallTrackRun(p.course, p.seed, a, p.btRev),
@@ -179,7 +184,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   // Vertigo (vertigoRev 1, Dec 2026): on the stored level.
   vertigo: (p, a) => replayVertigoRun(p.seed, a, p.vertigoRev, p.level),
   // Outpost (outpostRev 1, Dec 2026): on the stored level.
-  outpost: (p, a) => replayOutpostRun(p.seed, a, p.outpostRev, p.level),
+  outpost: (p, a) => (p.outpostRev === 3 ? replayValleysRun(p.seed, a, p.level) : replayOutpostRun(p.seed, a, p.outpostRev, p.level)),
 };
 
 export function serverReplay(puzzle: PuzzleData, answer: string): ServerReplay {

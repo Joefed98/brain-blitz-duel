@@ -16,7 +16,7 @@ import { prefersMoreContrast } from "@/lib/motion";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 import { actionCanvas, actionGlow, actionHash, actionImage, clamp01, ramp, type ActionArtName } from "./actionArt";
 import {
-  FR_FLOOR_Y, FR_FP, FR_H, FR_JUGGLE_OF, FR_KEEP_TICKS, FR_LOAD_TICKS, FR_MOUTH_Y, FR_POP, FR_RACK_X, FR_RACK_Y, FR_RING_Y, FR_SHIELDS, FR_W, FRAGILE_LEVELS, fragileFull, fragileInit, fragileRingX, fragileStep, fragileWon,
+  FR_FLOOR_Y, FR_FP, FR_H, FR_JUGGLE_OF, FR_KEEP_TICKS, FR_LOAD_TICKS, FR_MOUTH_Y, FR_POP, FR_RACK_X, FR_RACK_Y, FR_RING_Y, FR_SHIELDS, FR_W, fragileLevelFor, fragileFull, fragileInit, fragileRingX, fragileStep, fragileWon,
   type FragileFlyer, type FragileGlobe, type FragileState,
 } from "./fragile";
 import type { ArenaSceneView } from "./arenaScene.renderer";
@@ -592,7 +592,7 @@ const juggling = (s: FragileState): number => s.up.filter((e) => e.saved && e.f 
 function drawHud(ctx: CanvasRenderingContext2D, s: FragileState, size: CanvasSize, left: number, right: number): void {
   const lives = Math.max(0, FR_SHIELDS - s.smashed);
   const onCanvas = livesOnCanvas(lives);
-  const need = FRAGILE_LEVELS[s.level].up;
+  const need = fragileLevelFor(s).up;
   const up = juggling(s);
   const kept = Math.min(FR_JUGGLE_OF, s.juggled);
   noteHud({ label: "Kept up", value: `${up} of ${need}`, gold: up >= need });
@@ -630,7 +630,7 @@ export interface FragileEnd {
 
 /** Where a globe still up when the round is lost has dropped to, or when it broke. */
 function dropped(s: FragileState, e: FragileFlyer, t: number): { x: number; y: number; since: number } {
-  const g = (FRAGILE_LEVELS[s.level].g / FR_FP) * 3600;
+  const g = (fragileLevelFor(s).g / FR_FP) * 3600;
   const r = s.rack[e.id]!.r;
   const vy = (e.vy / FR_FP) * 60;
   const y0 = e.y / FR_FP;
@@ -711,7 +711,7 @@ function finishLight(ctx: CanvasRenderingContext2D, v: FragileView, result: "win
 /** Ticks until a globe reaches the floor, nobody touching it. */
 function fallTicks(s: FragileState, e: FragileFlyer): number {
   const g = s.rack[e.id]!;
-  const lv = FRAGILE_LEVELS[s.level];
+  const lv = fragileLevelFor(s);
   const grav = g.heavy ? lv.heavyG : lv.g;
   const drop = Math.max(0, FR_FLOOR_Y * FR_FP - g.r * FR_FP - e.y);
   return (-e.vy + Math.sqrt(e.vy * e.vy + 2 * grav * drop)) / grav;
@@ -826,7 +826,7 @@ function drawFinger(ctx: CanvasRenderingContext2D, s: FragileState): void {
 
 /** One frame of the game in its own world: the stage's, the reveal's replay and the pictures of the checks. */
 export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState, v: FragileView, end: FragileEnd | null): void {
-  const lv = FRAGILE_LEVELS[s.level];
+  const lv = fragileLevelFor(s);
   const full = fragileFull(s);
   const rx = fragileRingX(s, s.tick) / FR_FP;
   const lost = end?.result === "loss";

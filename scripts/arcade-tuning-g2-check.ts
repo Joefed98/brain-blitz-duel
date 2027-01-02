@@ -222,7 +222,7 @@ section("New rounds: stamps, start states, checksums, worlds by revision");
   // Phone notes (27 Oct 2026): bubbleRev 10 (bubbleRev 9 with the mine's bigger blast); e6-check covers it.
   // The arcade scoring standard (29 Oct 2026): bubbleRev 11 (the mine pops its 4 nearest); bubble-standard-check covers it.
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): rooms deal bubbleRev 12.
-ok(generateBubble().bubbleRev === BUB_REV_TALL + 11, "rooms deal bubbleRev 16 (coral roots, after bubbleRev 5)"); // Changed 22 Dec 2026 (routine consequence of bubbleRev 16) // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+ok(generateBubble().bubbleRev === BUB_REV_TALL + 12, "rooms deal bubbleRev 17 (the earned shots, after bubbleRev 5)"); // Changed 2 Jan 2027 (routine consequence of bubbleRev 17); Changed 22 Dec 2026 (routine consequence of bubbleRev 16) // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   // Rooms deal the score-bands stamps after these (clashRev 6, clayRev 7: the same play, scoring-bands-check), and since
   // 20 Oct 2026 scoring report batch 2's (clashRev 7, clayRev 8: the same play again, scoring-batch2-check).
   // Depth to 200 (25 Oct 2026): clashRev 8 (clashRev 5 play on the taller board plus the streak, "don't sort" and gold
@@ -557,7 +557,7 @@ section("Intro demos stay stopped until re-recorded on the taller revision");
   // Expansion E6: Coral Pop's demo now plays only on bubbleRev 8 (e6-check).
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bubbleRev 13 plays bubbleRev 12 with one Overcharge window, so the rule names both.
   // Changed 25 Dec 2026 (Joe's standing rule): rooms deal bubbleRev 16 (the reef's roots, 22 Dec 2026), another game, so the rule names it alone; before: bubbleRev !== BUB_REV_FAST && bubbleRev !== BUB_REV_OC.
-  ok(/data\.type === "bubble" && demo\?\.puzzle\.type === "bubble" && demo\.puzzle\.bubbleRev !== BUB_REV_ROOTS\) return null/.test(src), "Coral Pop's demo plays only on bubbleRev 16 (bubbleRev 8 and 10 to 13 before it)");
+  ok(/data\.type === "bubble" && demo\?\.puzzle\.type === "bubble" && demo\.puzzle\.bubbleRev !== BUB_REV_SHOTS\) return null/.test(src), "Coral Pop's demo plays only on bubbleRev 17 (bubbleRev 8, 10 to 13 and 16 before it)"); // Changed 2 Jan 2027 (routine consequence of bubbleRev 17)
   ok(/data\.type === "stroop" && demo\?\.puzzle\.type === "stroop" && demo\.puzzle\.clashRev !== CLASH_REV_DEPTH\) return null/.test(src), "Mixed Signals' demo plays only on clashRev 8 (depth to 200)");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Speed overhaul): the demo rule follows the dealt clayRev 10.
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): clayRev 12 plays clayRev 10 with one Overcharge window, so the rule names both.

@@ -11,8 +11,10 @@
  *   extra:veto        8 games shown, everyone vetoes one, the most-vetoed drop out (veto.ts)
  *   extra:underdog    last place chooses the final round from three (underdog.ts)
  *   extra:mystery     one middle round's game kept secret till its round title (mystery.ts)
- *   extra:draft       a room of two drafts its games instead (draft.ts)
+ *   extra:draft       the players ban and pick the games first (draft.ts; groupDraft.ts for three or more). Behind its own
+ *                     switch (roomDraftConfig.ts); before it, only a room of two drafted, from a pool of six
  */
+import { ROOM_DRAFT_ON } from "@/config/roomDraftConfig";
 import { ROOM_FORMATS_ON } from "@/config/roomFormatsConfig";
 import { checkOverride } from "@/lib/checkOverride";
 
@@ -37,8 +39,18 @@ export const VETO_MIN_ROUNDS = 3;
 export const VETO_MAX_ROUNDS = 8;
 /** The underdog chooses from this many games. */
 export const UNDERDOG_OPTIONS = 3;
-/** The draft's pool. */
+/** The draft's pool before bans and picks came to every room (the `roomPreDraft` era, dealEra.ts). */
 export const DRAFT_POOL = 6;
+/** A room of two's pool since: seven, as signed. */
+export const DUEL_DRAFT_POOL = 7;
+/** Three or more players ban and pick from this many games (fewer when the picks hold fewer). */
+export const GROUP_DRAFT_SHOWN = 12;
+/** The most games their bans take out. */
+export const GROUP_DRAFT_BANS = 3;
+/** The draft sets this many rounds at most; a longer room's first rounds are the room's own draw. */
+export const GROUP_DRAFT_ROUNDS = 6;
+/** Which draft a room deals: 1 the pool of six for two players, 2 bans and picks for any room. */
+export type DraftRev = 1 | 2;
 
 const MODE_TOKEN = "format:";
 const EXTRA_TOKEN = "extra:";
@@ -48,6 +60,27 @@ export function roomFormatsOn(): boolean {
   const stand = checkOverride<boolean>("__DUELZ_ROOM_FORMATS__");
   return typeof stand === "boolean" ? stand : ROOM_FORMATS_ON;
 }
+
+/** Bans and picks on for this device or server: its own switch, or a check's stand-in (never in production). */
+export function roomDraftOn(): boolean {
+  const stand = checkOverride<boolean>("__DUELZ_ROOM_DRAFT__");
+  return typeof stand === "boolean" ? stand : ROOM_DRAFT_ON;
+}
+
+/** What of a format the switches allow: everything with the formats on, the draft alone with only its own switch on. */
+export function offeredFormat(format: RoomFormat): RoomFormat {
+  if (roomFormatsOn()) return format;
+  return { mode: "classic", extras: roomDraftOn() ? format.extras.filter((e) => e === "draft") : [] };
+}
+
+/** True when the switches allow every part of a format. */
+export function formatOffered(format: RoomFormat): boolean {
+  const offered = offeredFormat(format);
+  return offered.mode === format.mode && offered.extras.length === format.extras.length;
+}
+
+/** The extras the settings sheet shows: all four, or the draft alone with only its own switch on. */
+export const offeredExtras = (): RoomExtra[] => offeredFormat({ mode: "classic", extras: [...EXTRAS] }).extras;
 
 export const isRoomMode = (v: unknown): v is RoomMode => typeof v === "string" && (ROOM_MODES as readonly string[]).includes(v);
 export const isRoomExtra = (v: unknown): v is RoomExtra => typeof v === "string" && (EXTRAS as readonly string[]).includes(v);
@@ -101,6 +134,17 @@ export function vetoDrops(format: RoomFormat, rounds: number, eligible: number):
   return vetoShown(eligible) - roundsBeforeFinal(format, rounds);
 }
 
+/**
+ * A draft of three or more over `rounds` rounds: how many it sets, how many the room draws for itself, how many games are
+ * shown and the most the bans take out (at least one game more than the draft needs is always left to pick from).
+ */
+export function groupDraftPlan(rounds: number, eligible: number): { drafted: number; drawn: number; shown: number; bans: number } {
+  const drafted = Math.min(GROUP_DRAFT_ROUNDS, rounds);
+  const drawn = rounds - drafted;
+  const shown = Math.min(GROUP_DRAFT_SHOWN, eligible - drawn);
+  return { drafted, drawn, shown, bans: Math.min(GROUP_DRAFT_BANS, shown - drafted - 1) };
+}
+
 export type FormatCheck = { ok: true } | { ok: false; message: string };
 
 /**
@@ -109,6 +153,13 @@ export type FormatCheck = { ok: true } | { ok: false; message: string };
  */
 export function checkFormat(format: RoomFormat, rounds: number, eligible: number): FormatCheck {
   const extras = new Set(format.extras);
+  if (extras.has("draft") && roomDraftOn()) {
+    if (extras.size > 1) return { ok: false, message: "The draft chooses the games, so it plays without the other extras." };
+    // Whoever turns up: two players need their pool of seven, more need a ban and a spare game.
+    if (eligible < DUEL_DRAFT_POOL || groupDraftPlan(rounds, eligible).bans < 1)
+      return { ok: false, message: "Not enough games in your picks for a draft. Add a category." };
+    return { ok: true };
+  }
   if (format.mode === "knockout" && extras.has("underdog"))
     return { ok: false, message: "Knockout rooms have no underdog’s pick: last place is already out." };
   if (extras.has("veto")) {
@@ -136,6 +187,8 @@ export function checkFormat(format: RoomFormat, rounds: number, eligible: number
 export function extraUnavailable(format: RoomFormat, extra: RoomExtra, rounds: number, eligible: number): string | null {
   const others = fittingExtras({ mode: format.mode, extras: format.extras.filter((e) => e !== extra) }, rounds, eligible);
   if (checkFormat({ mode: format.mode, extras: [...others, extra] }, rounds, eligible).ok) return null;
+  if (roomDraftOn() && (extra === "draft" ? others.length > 0 : others.includes("draft")))
+    return extra === "draft" ? "Turn the other extras off first" : "Not with the draft";
   if (extra === "underdog" && format.mode === "knockout") return "Not in knockout rooms";
   if (extra === "veto" && (rounds < VETO_MIN_ROUNDS || rounds > VETO_MAX_ROUNDS)) return `For ${VETO_MIN_ROUNDS} to ${VETO_MAX_ROUNDS} rounds`;
   if (extra === "veto" && eligible >= VETO_SHOWN && rounds === VETO_MAX_ROUNDS && !others.includes("underdog"))
@@ -169,11 +222,13 @@ export function validateFormat(
 
 /**
  * What the room actually plays with this many players at the start (open questions 8 and 11): a room of two with the
- * draft on drafts and nothing else; knockout needs three or more players and is Classic below that.
+ * draft on drafts and nothing else; knockout needs three or more players and is Classic below that. Since bans and picks
+ * (`draftRev` 2) a bigger room drafts too, and the draft stands in for the other extras.
  */
-export function formatAtStart(format: RoomFormat, players: number): RoomFormat {
+export function formatAtStart(format: RoomFormat, players: number, draftRev: DraftRev = 1): RoomFormat {
   if (players === 2 && hasExtra(format, "draft")) return { mode: "classic", extras: ["draft"] };
   const mode = format.mode === "knockout" && players < 3 ? "classic" : format.mode;
+  if (draftRev === 2 && players > 2 && hasExtra(format, "draft")) return { mode, extras: ["draft"] };
   return { mode, extras: format.extras.filter((e) => e !== "draft") };
 }
 
@@ -191,15 +246,15 @@ const EXTRA_DETAIL: Record<RoomExtra, string> = {
   draft: "Rooms of two ban and pick their games",
 };
 export const modeLabel = (m: RoomMode) => MODE_LABEL[m];
-export const extraLabel = (e: RoomExtra) => EXTRA_LABEL[e];
-export const extraDetail = (e: RoomExtra) => EXTRA_DETAIL[e];
+export const extraLabel = (e: RoomExtra) => (e === "draft" && roomDraftOn() ? "Draft" : EXTRA_LABEL[e]);
+export const extraDetail = (e: RoomExtra) => (e === "draft" && roomDraftOn() ? "Everyone bans a game, then picks one" : EXTRA_DETAIL[e]);
 
 /** The lobby's line: null for Classic with no extras, else "Knockout, veto, mystery round". */
 export function formatFact(format: RoomFormat | undefined): string | null {
   if (!format || isClassic(format)) return null;
   const parts = [
     ...(format.mode === "knockout" ? [MODE_LABEL.knockout] : []),
-    ...orderExtras(format.extras).map((e) => EXTRA_LABEL[e]),
+    ...orderExtras(format.extras).map(extraLabel),
   ];
   return parts.map((p, i) => (i === 0 ? p : p.charAt(0).toLowerCase() + p.slice(1))).join(", ");
 }

@@ -8,9 +8,11 @@ import { personEntrySeconds, PERSON_TRIAL_S, solveTentsCamp } from "../logicHuma
 import { countTentSolutions, lineCounts, orthNeighbours, tentsAllReach, tentsMatchTrees, tentsOpenGround, tentsTouch, TENTS_SIZE, type TentsGate } from "../tents";
 import type { TentsPuzzleData } from "../types";
 import BANK from "./tentsBank.server.json";
+import PACE_BANK from "./tentsPaceBank.server.json";
+import { levelPaceLive } from "../levelPace";
 import type { LogicDec22Context } from "./deal.server";
 import type { LogicDec22Level } from "./live";
-import { TENTS_CAMP_LEVELS, TENTS_REV_CAMP, type TentsCampLevel } from "./tentsRules";
+import { TENTS_CAMP_LEVELS, TENTS_PACE_LEVELS, TENTS_REV_CAMP, type TentsCampLevel } from "./tentsRules";
 
 /** A bank entry: trees, tents, row and column counts, gates and hedges. */
 export interface TentsCampEntry {
@@ -23,9 +25,13 @@ export interface TentsCampEntry {
 }
 
 export const TENTS_CAMP_BANK = BANK as unknown as Record<LogicDec22Level, TentsCampEntry[]>;
+/** The level pace's own boards (scripts/logic-dec22-bank.ts tentsPace); a level without any keeps the bank above. */
+const PACE: Partial<Record<LogicDec22Level, TentsCampEntry[]>> = PACE_BANK as unknown as Partial<Record<LogicDec22Level, TentsCampEntry[]>>;
+const bankOf = (level: LogicDec22Level) => (levelPaceLive() && PACE[level]?.length ? PACE[level]! : TENTS_CAMP_BANK[level]);
+const levels = () => (levelPaceLive() ? TENTS_PACE_LEVELS : TENTS_CAMP_LEVELS);
 
 export function tentsCampPuzzle(level: LogicDec22Level, e: TentsCampEntry): TentsPuzzleData {
-  const set = TENTS_CAMP_LEVELS[level];
+  const set = levels()[level];
   return {
     type: "tents",
     tentsRev: TENTS_REV_CAMP,
@@ -44,7 +50,7 @@ export function tentsCampPuzzle(level: LogicDec22Level, e: TentsCampEntry): Tent
 
 export function dealTentsCamp(base: Record<string, unknown>, context: LogicDec22Context): Record<string, unknown> {
   const { trees: _t, rowCounts: _r, colCounts: _c, solution: _s, height: _h, timeLimitMs: _l, ...stamps } = base;
-  const pool = TENTS_CAMP_BANK[context.level];
+  const pool = bankOf(context.level);
   return { ...stamps, ...tentsCampPuzzle(context.level, pool[context.pick(pool.length)]!) };
 }
 
@@ -96,7 +102,7 @@ export function provesTentsCamp(level: TentsCampLevel, p: TentsPuzzleData): bool
 
 /** One try at a level's field under the caller's seeded randomness. */
 export function tryTentsCamp(name: LogicDec22Level): TentsCampEntry | null {
-  const level = TENTS_CAMP_LEVELS[name];
+  const level = levels()[name];
   const size = TENTS_SIZE;
   const { height } = level;
   const made = layout(height, randInt(level.pairs[0], level.pairs[1]));

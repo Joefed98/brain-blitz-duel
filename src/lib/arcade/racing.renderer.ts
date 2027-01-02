@@ -81,6 +81,7 @@ import {
 import { drawRacing6Finish, racing6Finish } from "./racing6Finish.renderer";
 import { drawRacing6Hud } from "./racing6Hud.renderer";
 import { onlyBelowShows, type ArenaAmbient, type ArenaSceneView } from "./arenaScene.renderer";
+import { rivalGhostNow, rivalLookNow } from "./courseGhosts.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
   racingGame,
@@ -264,11 +265,15 @@ export interface RacingGhostView {
   x: number;
   /** The ghost's own car paint (its owner's equipped `game-skin.apex.*`; wave 2 skins), or none. */
   skin?: string | null;
+  /** The opponent in a ranked race (src/lib/live/rival/): see-through in their colour throughout, and no name. */
+  rival?: true;
 }
 let ghosts: readonly RacingGhostView[] = [];
-/** The ghost cars as the stage set them (the 3D view draws them too). */
+/** The ghost cars to draw this frame (the 3D view draws them too): a ranked race's opponent, where they are now, else the ones the stage set. */
 export function racingGhostsNow(): readonly RacingGhostView[] {
-  return ghosts;
+  if (!rivalLookNow()) return ghosts;
+  const g = rivalGhostNow();
+  return g ? [{ name: "", colour: g.colour, s: g.gx, x: g.gy, rival: true }] : [];
 }
 /** Display only: the other players' cars to draw this frame. */
 export function setRacingGhosts(list: readonly RacingGhostView[] | null | undefined): void {
@@ -1299,7 +1304,7 @@ function drawWorld(ctx: Ctx2D, state: RacingState, L: Layers, B: Bounds = WORLD_
 
   // Roadside, back to front: per segment its sprites, then its tyre walls (the trees stand behind them).
   const ghostAt = new Map<number, RacingGhostView[]>();
-  for (const g of nearestRacingGhosts(ghosts, state.s, state.x)) {
+  for (const g of nearestRacingGhosts(racingGhostsNow(), state.s, state.x)) {
     const z = ((g.s - state.s) / RACING_SEG) * SL + ZC;
     if (z < ZC * 0.55 || z > (DRAW_SEGS - 2) * SL) continue;
     const i = Math.floor((z + frac * SL) / SL);
@@ -1453,7 +1458,7 @@ function drawWorld(ctx: Ctx2D, state: RacingState, L: Layers, B: Bounds = WORLD_
       if (!drawRacingCarSprite(ctx, { cx: gx, contactY: gy, width: gw, yawDeg: 0, braking: false, paint: gPaint, ghost: gPaint ? null : g.colour }))
         paintRacingCar(ctx, gx, gy, gw, false, g.colour, g.skin);
       ctx.restore();
-      if (gw > 14) {
+      if (gw > 14 && g.name) {
         ctx.font = `700 ${Math.max(8, Math.min(12, gw * 0.18))}px ${ARCADE_FX_DISPLAY_FONT}`;
         const label = g.name.slice(0, 12);
         const tw = ctx.measureText(label).width + 12;
@@ -1960,10 +1965,11 @@ function drawFlat6(ctx: Ctx2D, run: RacingState, fin: ReturnType<typeof racing6F
     if (!g) return false;
     const lay = (x: number, y: number): void => (here ? g.setTransform(m.a, m.b, m.c, m.d, m.e + x * m.a, m.f + y * m.d) : g.setTransform(k, 0, 0, k, x * k, y * k));
     const shake = racingKerbShake(state), lanes = state.lv ? state.lv.road : RACING_ROAD_X;
-    const near = fin ? [] : nearestRacingGhosts(ghosts, state.s, state.x);
+    const near = fin ? [] : nearestRacingGhosts(racingGhostsNow(), state.s, state.x);
     const rivals: FlatRival[] = near.map((q) => {
       // Cars of other players never collide: one that shares the player's place is drawn through.
       const dz = Math.abs(q.s - state.s) * S_M, dx = Math.abs(q.x - state.x) * LAT_M, up = (a: number, z: number, u: number) => Math.max(0, Math.min(1, (u - a) / (z - a)));
+      if (q.rival) return { s: q.s, x: q.x, alpha: 1, ghost: { key: "rival", name: "", colour: q.colour, gx: q.s, gy: q.x, recorded: false, clear: Math.max(up(1, 4.5, dz), up(0.6, 2, dx)) } };
       return { s: q.s, x: q.x, alpha: 0.45 + 0.55 * Math.max(up(3.4, 6.4, dz), up(1.9, 2.5, dx)), paint: racingCarPaint({ skin: q.skin ?? null, world: null }) };
     });
     if (fin) {
@@ -1978,7 +1984,7 @@ function drawFlat6(ctx: Ctx2D, run: RacingState, fin: ReturnType<typeof racing6F
     lay(0, 0);
     // Its smoke, sparks and tail light are at the rear wheels, this far down the picture from its middle.
     if (fin) drawRacing6Finish(g, fin, v.w, v.h, out.horizon, out.carY + out.carW * 0.72, out.carW, out.carX);
-    const tags = near.flatMap((q, n) => (out.tags[n] && out.tags[n].x > -90 ? [{ name: q.name, colour: q.colour, ...out.tags[n] }] : []));
+    const tags = near.flatMap((q, n) => (q.name && out.tags[n] && out.tags[n].x > -90 ? [{ name: q.name, colour: q.colour, ...out.tags[n] }] : []));
     drawRacing6Hud(g, { width: v.w, height: v.h, ox: v.ox, oy: v.oy, k: 1 }, fin ? { ...run, steer: 0, pedal: 0 } : run, { kmh: racingKmh(run.v), tags, racing: !fin && stickShown, shade: fin?.shade ?? 0 });
     if (here) return true;
     flat6 = { c, key, state, wide: !!b };

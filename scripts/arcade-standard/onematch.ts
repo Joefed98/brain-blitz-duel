@@ -34,7 +34,7 @@ const coreOnly = (v: number): OneMatchState => {
 export const entry: StdEntry = {
   type: "onematch",
   field: "oneMatchRev",
-  rev: 2,
+  rev: 3,
   parts: OM_STD_SPEC.parts,
   spec: OM_STD_SPEC,
   liveSpec: true,
@@ -63,7 +63,7 @@ export const entry: StdEntry = {
   extra(ok) {
     for (const level of ONE_MATCH_LEVELS) {
       const p = deal(0, level);
-      ok((p.level ?? "normal") === level && p.oneMatchRev === 2 && p.boards.length === OM_BOARDS, `onematch: ${level} deals oneMatchRev 2 at its level, five boards`);
+      ok((p.level ?? "normal") === level && p.oneMatchRev === 3 && p.boards.length === OM_BOARDS, `onematch: ${level} deals oneMatchRev 3 at its level, five boards`);
       ok(p.boards.every((b) => b.cells.some((c) => c & OM_LOOSE) === (level === "hard" || level === "expert")), `onematch: ${level}: a loose bomb on Hard and Expert only`);
     }
     // Match left is full with half the match in hand, half of it with a quarter, and pays only on a clean board.

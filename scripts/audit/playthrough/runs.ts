@@ -63,7 +63,7 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   snake: async (_p, l, s) => ({ events: full((await import("../../meteor-rush-deal")).readRushWitnesses().witnesses.find((w: any) => w.level === l && w.seed === s)!.events) }),
   blockfall: async (_p, l, s) => { const r: any = (await import("../../blockzone6-oracle")).blockzone6OracleRun(s, l); return { events: full(r.events) }; },
   goldrush: async (_p, l, s) => { const r: any = (await import("../../goldrush2-oracle")).goldrush2OracleRun(s, l, 3 as never); return { events: full(r.events) }; },
-  fragile: async (p, l, s) => ({ events: full((await import("../../fragile-player")).fragileOracle(s, l, (p as { fragileRev?: 1 | 2 }).fragileRev)!.events) }),
+  fragile: async (p, l, s) => ({ events: full((await import("../../fragile-player")).fragileOracle(s, l, (p as { fragileRev?: 1 | 2 | 3 }).fragileRev)!.events) }),
   bringdown: async (p, l, s) => ({ events: full((await import("../../bringdown-player")).bringdownOracle(s, l, (p as { bringdownRev?: 1 | 2 }).bringdownRev)!.events) }),
   touchdown: async (_p, l, s) => { const r: any = (await import("../../touchdown2-oracle")).touchdown2OracleRun(s, l); return { events: full(r.events) }; },
   pastlives: async (p, l, s) => ({ events: full((await import("../../pastlives-oracle")).pastOracleEvents(s, l, 6, p.pastRev).events) }),
@@ -102,10 +102,7 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   fivehands: (p) => recipe("fivehands", p),
   rummy: (p) => recipe("rummy", p),
   flip: async (_p, l, s) => ({ events: full((await import("../../flip-race/best")).bestRun(l as never, s)) }),
-  swing: async (p) => {
-    const { swingRaceInit, SWING_REV_HERO } = await import("../../../src/lib/arcade/swingRace");
-    return { events: full((await import("../../swing-race-oracle")).swingRacePlan(swingRaceInit(p.seed, puzzleLevel(p) as never, SWING_REV_HERO)).events) };
-  },
+  swing: async (_p, l, s) => ({ events: full((await import("../../grappler/proofs")).proofRun(l as never, s)) }),
   ricochet: async (p, l, s) => ({ events: full((await import("../../moon-race-oracle")).moonRacePlan(s, l, 40, 12, p.ricoRev).events) }),
   bastion: async (_p, l, s) => { const b = await import("../../bastion-valley-oracle"); return { events: full(b.valleyRun(s, l, b.PROOF_HANDS).events) }; },
   skyline: async (_p, l, s) => ({ taps: [...(await import("../../skyline-pairs-deal")).pairsOracle(s, l).taps] }),
@@ -121,11 +118,12 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   divide: async (_p, l, s) => ({ events: full((await import("../../divide3-deal")).divide3Proof(s, l).events) }),
   onebolt: async (_p, l, s) => ({ events: full((await import("../../onebolt-lib")).proveRun(s, l)!.events) }),
   hitme: async (_p, l, s) => ({ events: full((await import("../../hitme-lib")).proveRun(s, l).events) }),
+  allrounder: async (_p, l, s) => ({ events: full((await import("../../allrounder-lib")).proveRun(s, l)!.events) }),
   reactor: async (p, l, s) => ({ events: full((await import("../../reactor2-lib")).provedRun(s, l, 400, p.reactorRev).events) }),
   tilt: (_p, l, s) => bank("../../tilt-plates-deal", "TILT_PLATES_BANK", l, s),
   matchup: (_p, l, s) => bank("../../gemstone-queue-deal", "GEM_BANK", l, s),
   bubble: (_p, l, s) => bank("../../coral-roots-deal", "CORAL_BANK", l, s),
-  outpost: (_p, l, s) => bank("../../outpost-crossing-deal", "OUTPOST_CROSSING_BANK", l, s),
+  outpost: (_p, l, s) => bank("../../outpost-valleys-deal", "OUTPOST_VALLEYS_BANK", l, s),
   inkbridge: async (_p, l, s) => {
     const { INK_PLUCK_WITNESS } = await import("../../ink-pluck-deal");
     const { readFeelWitness, unpackEvents } = await import("../../feel-deal-lib");

@@ -1,3 +1,5 @@
+import { levelPaceLive } from "./levelPace";
+import { withPaceHelp } from "./levelPaceText";
 import { FR_RUN } from "@/lib/arcade/flipRace";
 import { FR_LEVELS } from "@/lib/arcade/flipRaceLevels";
 import { speedPreRedesignPinned } from "./speedRedesign";
@@ -12,6 +14,7 @@ import { MINIGOLF_STD_SPEC_V5, MINIGOLF_STD_SPEC_V8 } from "@/lib/arcade/minigol
 import { poolStdSpecFor } from "@/lib/arcade/pool";
 import { PR_STD_SPEC, PR_STD_SPEC_V2 } from "@/lib/arcade/puckrush";
 import { SVR_FLY, SVR_RUN_TICKS } from "@/lib/arcade/swerveRace";
+import { GR_MOVE, GR_RUN_TICKS } from "@/lib/arcade/grapplerRace";
 import { clayQuickWindowText } from "./speedOverhaul";
 import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
@@ -37,7 +40,7 @@ import { CODEWORD_OVERHAUL_HELP, LOOKOUT_OVERHAUL_HELP, STD_ROUNDABOUT, STD_STRI
 import { wordOverhaulDealt } from "./wordOverhaul";
 import { wordNov7Dealt } from "./wordNov7";
 import { preStandardPinned } from "./standard/stamps";
-import { MINES_HIT_COST } from "@/lib/arcade/minesweeper";
+import { MINES_BLAST_COST, MINES_HIT_COST } from "@/lib/arcade/minesweeper";
 import { MAHJONG_SHUFFLE_COST } from "@/lib/arcade/mahjong";
 import { puzzleNotesDealt } from "./puzzleNotes";
 import { PAR_MOVES_MAZE_HELP, STANDARD_ATTENTION_HELP } from "./standard/attentionTexts";
@@ -108,10 +111,7 @@ const RANGE_0_200 = Array.from({ length: 201 }, (_, i) => i);
 const RANGE_0_80 = Array.from({ length: 81 }, (_, i) => i);
 import { CLASH_QUEUE } from "@/lib/arcade/colourClash";
 import { BASTION_REV_ARMOUR, VALLEY, VALLEY_V10, valleyTankCount } from "@/lib/arcade/bastionValley";
-import {
-  SKY15,
-  SKYLINE_PAIR_RULES,
-} from "@/lib/arcade/skyline";
+import { THROW_RULES } from "@/lib/arcade/skylineThrow";
 import { JUNC_V2_BUS_POINTS, JUNC_V2_CAR_POINTS, JUNC_V2_SURVIVE_BONUS } from "@/lib/arcade/junction";
 import {
   TILT_V2_FINISH_BONUS,
@@ -145,7 +145,7 @@ import { regionsAgreedInstructions } from "./agreed/regions";
 import { towerAgreedInstructions } from "./agreed/tower";
 import { fiveHands128Dealt, tiltThreeDealt, tripeaksEaseDealt } from "./d6Normal";
 import { FH_CORE_FULL_V4 } from "@/lib/arcade/cards/fiveHands";
-import { BUB_V8_CHESTS, BUB_V16_LEVELS } from "@/lib/arcade/bubble";
+import { BUB_V17_EARN, BUB_V17_LEVELS, BUB_V17_SWING, BUB_V17_TORPEDO_HITS, BUB_V8_CHESTS } from "@/lib/arcade/bubble";
 import {
   MATCHUP_V3_PAR_RAW,
   MATCHUP_V9_FEATURE_MAX,
@@ -1242,27 +1242,30 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("swerve"),
     },
     skyline: {
-      goal: "Stack 40 floors in 60 seconds.",
+      goal: "Build a tall tower in 60 seconds.",
       how: [
-        { action: "Tap to drop", detail: "each floor on the tower." },
-        { action: "Narrow floors:", detail: "land away from the steel." },
-        { action: "The steel", detail: "then holds up the next wide floor." },
-        // skylineRev 15 (22 Dec 2026, docs/gameplay/games/skyline.md): the planned pairs.
-        { action: "Pairs of floors:", detail: "a narrow floor carries folded orange steel on one side, and a wide floor always follows it. The sides take turns.", helpOnly: true },
-        { action: "Land it to the far side:", detail: "with steel on the left, put the narrow floor flush with the roof’s right edge. The steel covers all the bare roof, so an accurate wide floor keeps the tower’s full width. In the middle, only the marked side is covered and you lose the rest. Past the edge, what hangs over breaks off.", helpOnly: true },
-        { action: "Overhang is cut", detail: "so the next floor is narrower. An edge that lands within a few pixels of the one below counts as flush, on a wide roof or a thin one.", helpOnly: true },
-        { action: "Perfect drops", detail: "win width back: line an ordinary floor up on both sides and the tower grows a little, up to the width it started at. They don’t score on their own.", helpOnly: true },
-        { action: "Lives:", detail: `you have ${SKY15.lives} at every level, shown as the red lamps on the crane. A floor that misses falls away and costs a life; the tower and its steel stay, and the same floor comes again. Losing the last life ends the run. A tap just after a lost life is ignored, so a double tap can’t cost two.`, helpOnly: true },
-        { action: "Next floors:", detail: "the two to come hang small under the left end of the crane. A narrow one shows which side its steel is on.", helpOnly: true },
-        { action: "Wind:", detail: "the windsock on the crane fills and points the way a second before each gust. While it blows, it pushes the sliding floor that way.", helpOnly: true },
-        { action: "The end:", detail: `the run ends at ${SKY15.floors} floors, on your last life or at 60 seconds. A drop made before the buzzer counts.`, helpOnly: true },
+        { action: "Tap to let go.", detail: "The floor flies and slides." },
+        { action: "Hang one over", detail: "and the tower tips." },
+        { action: "Hang the next", detail: "the other way to balance." },
+        // skylineRev 16 (1 Jan 2027, docs/arcade-standard/skyline.md "skylineRev 16"): the thrown floor.
+        { action: "A drop is a throw:", detail: "the floor keeps the crane’s swing, lands and slides until it grips. Let go early at full swing for pace, or wait for the crane to slow.", helpOnly: true },
+        { action: "Weights:", detail: "a light floor is glass on one cable. It slides furthest and the wind pushes it most. A heavy floor is stone on four cables. It stops short, and hung over an edge it tips the tower hardest.", helpOnly: true },
+        { action: "Overhangs:", detail: "a floor left hanging over stays up, but the tower tips that way. Hang the next one over the other side and both stay: the steel fills in and the roof is wider. Leave it too long and it snaps off at the edge.", helpOnly: true },
+        { action: "Read the strain:", detail: "the tower leans further, the crack grows and the sparks come faster until it snaps. The further and heavier it hangs, the less time you have.", helpOnly: true },
+        { action: "Level floors", detail: "score extra: wholly on the roof, evenly over both edges, or both floors of a pair that balances.", helpOnly: true },
+        { action: "A miss", detail: `puts out a red lamp on the crane, and you wait ${THROW_RULES.normal.miss / 60} seconds for the next floor (${THROW_RULES.easy.miss / 60} on Easy). The third miss ends the run.`, helpOnly: true },
+        { action: "Next floors:", detail: "the two to come hang small under the left end of the crane, so you can see how wide and how heavy they are.", helpOnly: true },
+        { action: "Wind:", detail: "the windsock turns just before a gust and white lines cross the sky while it blows. It pushes a floor in the air, harder the higher you are, so aim into it.", helpOnly: true },
+        { action: "Setbacks:", detail: "now and then the building steps in, and you carry on from a new, narrower roof.", helpOnly: true },
+        { action: "Higher up", detail: "the crane swings faster, the tower sways and an overhang snaps sooner. A pair that balances steadies the sway for a while.", helpOnly: true },
+        { action: "The end:", detail: "the tower never falls. The run ends at 60 seconds, and a floor let go before the buzzer counts.", helpOnly: true },
         {
           action: "Levels:",
-          detail: `Easy starts wide and slow, with few pairs and no wind. Normal has more pairs and wind from floor ${SKYLINE_PAIR_RULES.normal.windFrom}. Hard starts narrower, with pairs closer together and wind from floor ${SKYLINE_PAIR_RULES.hard.windFrom}. Expert is fast, with strong gusts from floor ${SKYLINE_PAIR_RULES.expert.windFrom} and pairs almost back to back.`,
+          detail: `Easy has a wider first roof, more time to balance and wind from floor ${THROW_RULES.easy.gustFrom}. Normal has wind from floor ${THROW_RULES.normal.gustFrom}. Hard has wind from floor ${THROW_RULES.hard.gustFrom}, more sway and less time. Expert has strong wind from floor ${THROW_RULES.expert.gustFrom} and the least time to balance.`,
           helpOnly: true,
         },
         { action: "On a computer:", detail: "Space, Down or S drops the floor.", helpOnly: true },
-        { action: "Everyone", detail: "gets the same floors, steel sides and gusts.", helpOnly: true },
+        { action: "Everyone", detail: "gets the same floors, setbacks and gusts.", helpOnly: true },
       ],
       score: liveStdHelp("skyline"),
     },
@@ -1413,7 +1416,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "One board for everyone,", detail: "on Normal 16 mines on 10 × 16, 90 seconds.", helpOnly: true },
         { action: "Levels:", detail: "Easy is 8 × 12 with 9 mines; Hard 26 mines, 90 seconds; Expert 40 mines on the same 10 × 16 with a small opening, 105 seconds. Never a guess on any level.", helpOnly: true },
       ],
-      score: liveStdHelp("minesweeper", `Each mine hit costs ${MINES_HIT_COST}.`),
+      score: liveStdHelp("minesweeper", `Each mine hit costs ${levelPaceLive() ? MINES_BLAST_COST : MINES_HIT_COST}.`),
     },
     // mahjongRev 7 (26 Dec 2026, docs/arcade-standard/mahjong.md): 24 pairs round two bridges in 75 s.
     mahjong: !(["arcadePreB", "mahjongPreBridges", "mahjongPreTurtle", "mahjongPreOvercharge", "d6PreLevels"] as const).some((pin) => dealPinned(pin)) ? {
@@ -2065,6 +2068,25 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("hitme"),
     },
+    // All-Rounder (rounderRev 1, Sports, 2 Jan 2027; docs/arcade-standard/allrounder.md).
+    allrounder: {
+      goal: "Five events, one meeting. Make your best mark in each.",
+      how: [
+        { action: "Sprint, long jump:", detail: "tap as each boot lands. Hold while you run on gold, then one last hold, let go at the red line." },
+        { action: "High jump, hammer:", detail: "slide with the light and over the bar. Circle ahead of the ball and let go on the gold." },
+        { action: "Pole vault, always last:", detail: "slide up to raise the bar, pull down at the box, let go as the pole springs straight." },
+        { action: "In the sprint,", detail: "the lights on the track show where each boot lands. Two taps to a stride trip you, so tapping fast is slow. Tap once more on the line to lean.", helpOnly: true },
+        { action: "In the long jump,", detail: "let go whenever you run off the gold. The longer the last hold, the higher you go: about half a second is right, less into a headwind, more with a tailwind. Past the red line is a foul. Two jumps.", helpOnly: true },
+        { action: "In the high jump,", detail: "the closer your thumb stays to the light, the higher you go. The bar then goes just under that height. Three jumps.", helpOnly: true },
+        { action: "With the hammer,", detail: "every turn is faster and its gold shorter. Hold on past six seconds and you get dizzy. Two throws.", helpOnly: true },
+        { action: "In the pole vault,", detail: "a higher bar is worth more, and asks for a closer plant and release. Three vaults.", helpOnly: true },
+        { action: "Your best try counts", detail: "in every event. The first four events come in a new order each round.", helpOnly: true },
+        { action: "On a computer:", detail: "the mouse does what a thumb does. Space taps and holds in the sprint and the long jump. The arrows slide, circle and pull in the other three, and Space lets the hammer go.", helpOnly: true },
+        { action: "The same order, wind and bars", detail: "for everyone in the room.", helpOnly: true },
+        { action: "Levels:", detail: "Easy forgives the most on every moment. Hard and Expert run a quicker beat with more gold stretches, a stronger wind, a narrower light to follow, a smaller gold for the hammer and a stricter pole.", helpOnly: true },
+      ],
+      score: liveStdHelp("allrounder"),
+    },
     // The Divide (divideRev 3, 1 Jan 2027; docs/arcade-standard/divide.md).
     divide: {
       goal: "Cut the board away, cage the sparks and claim three quarters of it.",
@@ -2458,20 +2480,23 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("reactor"),
     },
     outpost: {
-      goal: "Hold the outpost through every wave.",
+      goal: "Hold the base through six waves.",
       how: [
-        { action: "Tap a socket,", detail: "then a tower in the tray: Bolt (quick, long range), Frost (slows what’s near) or Mortar (blasts packs, can’t reach flyers)." },
-        { action: "Tap a glowing tower", detail: "to fire its special when its ring is full: Chain, Freeze or Barrage." },
-        { action: "Hold a tower", detail: "from wave 2 to pick one of its two upgrades, for good. Bolt’s cost 80 coins, Frost’s 90, Mortar’s 100." },
-        { action: "Bolt’s upgrades:", detail: "Arc jumps from its target to three more enemies close by, for packs. Lance goes straight through armour.", helpOnly: true },
-        { action: "Frost’s upgrades:", detail: "Glacier slows more, and its Freeze holds more enemies for longer. Anything Shatter freezes takes double damage and its armour counts for nothing.", helpOnly: true },
-        { action: "Mortar’s upgrades:", detail: "Cluster drops three smaller blasts along the road. Skyburst can hit flyers.", helpOnly: true },
-        { action: "The Crossing:", detail: "two roads meet at a junction and run on to the core as one. Cover the junction, or wear enemies down on each road first.", helpOnly: true },
-        { action: "The top left", detail: "shows the next three waves, so you can choose towers and upgrades for what’s coming.", helpOnly: true },
-        { action: "Send early", detail: "calls the next wave now and gives you 20 coins. It scores only if at least 35 % of the last wave is still on the road and you then destroy every enemy in the wave you called. Four such waves score, one gem each at the top right; you don’t have to call them all.", helpOnly: true },
-        { action: "Hearts:", detail: "the core has four. Each enemy that reaches it costs one, and losing the fourth ends the run.", helpOnly: true },
-        { action: "Levels:", detail: "Easy is six waves of grunts and runners, one road at a time; Normal eight on both roads, with armour; Hard ten, with flyers that cut across; Expert twelve, with shields and a branch that misses the junction.", helpOnly: true },
-        { action: "The same sockets and waves", detail: "for everyone.", helpOnly: true },
+        { action: "Read the strip", detail: "at the top: what comes next and how many. Each kind has a colour, and its line on the map is the way it will take. Tap a card to see its line alone." },
+        { action: "Tap a spot,", detail: "then a tower. Tap a tower to upgrade it down one of two paths, or to sell it." },
+        { action: "The big button", detail: "starts the wave. Going early pays coins. Then it raises the bridge, and lowers it again." },
+        { action: "Bridge up:", detail: "troops and bikes turn back to the ford, the longer way round. Tanks, shields and medics wait at the gate, under your towers. Anything on the bridge as it rises tips into the river." },
+        { action: "A dashed line", detail: "is the way round troops and bikes would take if the bridge were up.", helpOnly: true },
+        { action: "Flyers", detail: "go straight over everything. Mortar, Tar and Flame can’t reach them.", helpOnly: true },
+        { action: "Armour", detail: "on tanks turns small shots. Lance and Flame get through it.", helpOnly: true },
+        { action: "Shields", detail: "halve every hit on the others near them, and medics heal them. Stop those first.", helpOnly: true },
+        { action: "High ground,", detail: "the spots on a hill, lets a tower reach further.", helpOnly: true },
+        { action: "Towers that work together:", detail: "the gold words under the map say what each goes well with, such as Flame on enemies Tar has slowed.", helpOnly: true },
+        { action: "The bridge holds", detail: "for only so long each wave. Its time is on the button and comes back with the next wave.", helpOnly: true },
+        { action: "The base has 100 health.", detail: "Bigger enemies take more of it, and at nothing the run ends.", helpOnly: true },
+        { action: "On a computer:", detail: "1 to 5 pick a tower, 1 and 2 an upgrade, Space works the big button, Backspace sells and Escape lets go.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has troops, bikes and tanks and four towers; Normal adds flyers and a fifth tower; Hard adds shields and mostly two kinds a wave; Expert adds medics, tougher enemies and shorter pauses.", helpOnly: true },
+        { action: "The same valley, shop and waves", detail: "for everyone.", helpOnly: true },
       ],
       score: liveStdHelp("outpost"),
     },
@@ -2616,22 +2641,27 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { label: "Dodges", how: "let the chillies pass", max: SLICE_V11_DODGE_CAP },
       ], { penalties: [`Each chilli you slice costs ${SLICE_V11_CHILLI} and ends the combo`], total: SLICE_V9_MAX }),
     },
-    // bubbleRev 16 (coral roots, Stage 1, 22 Dec 2026; docs/gameplay/games/bubble.md).
+    // bubbleRev 17 (the earned shots and swinging clusters, Stage 2, 2 Jan 2027; docs/gameplay/games/bubble.md).
     bubble: {
       goal: "Cut coral roots to free treasure.",
       how: [
         { action: "Drag to aim,", detail: "further for speed; lift to shoot." },
-        { action: "Pop a root bubble", detail: "and all it holds falls." },
-        { action: "Tap the next bubble", detail: "to swap it in." },
+        { action: "Pop a root bubble", detail: "and it all swings or falls." },
+        { action: "Good shots", detail: "fill a seat; tap it to load it." },
         { action: "Three of a colour pop", detail: "when they touch. Bounce shots off the walls to reach round the reef.", helpOnly: true },
         { action: "Coral roots", detail: "on the ceiling hold the reef up. A bubble stays only while touching bubbles join it to a standing root; the rest falls at once. A cut root never grows back, and a shot that sticks where no root holds it falls away.", helpOnly: true },
-        { action: "While you aim,", detail: "the bubbles your shot would pop light up warm white, and those that would fall with them light up pale blue.", helpOnly: true },
+        { action: "Swinging clusters:", detail: `most clusters hang from two roots. Cut one and what is left swings up to ${BUB_V17_SWING} bubbles across, towards the root that still holds it, until it meets the wall or another cluster. Three of a colour that meet there pop too, and can cut the next root. Cut both roots and it all falls.`, helpOnly: true },
+        { action: "While you aim,", detail: "the bubbles your shot would pop light up warm white, and those that would fall with them light up pale blue. Faint bubbles show where a cluster would swing to, and the seats show what the shot would earn.", helpOnly: true },
+        { action: "Three earned shots", detail: "sit beside the gun. The ring round each seat fills as you get closer. Tap a full seat to load its shot, tap it again to put it back, and keep it as long as you like. A seat holds one, and earns nothing while it is full. Firing one costs no shot and never breaks your run of matches.", helpOnly: true },
+        { action: "The Joker (crown):", detail: `make ${BUB_V17_EARN[0]} matches in a row. It counts as every colour at once, so every pair it touches pops.`, helpOnly: true },
+        { action: "The Mine (spikes):", detail: `drop ${BUB_V17_EARN[1]} bubbles with one shot. It blows away every bubble near where it lands, but never a chest.`, helpOnly: true },
+        { action: "The Torpedo:", detail: `free ${BUB_V17_EARN[2]} chests. It bores straight through ${BUB_V17_TORPEDO_HITS} bubbles of any colour; a chest stops it.`, helpOnly: true },
         { action: `${BUB_V8_CHESTS} treasure chests`, detail: "sit in the reef. Nothing matches a chest: cut what holds it up so it falls.", helpOnly: true },
-        { action: "Swap", detail: "as often as you like while no shot is in the air: tap the next bubble or the loaded one, or press X on a keyboard.", helpOnly: true },
+        { action: "Swap", detail: "as often as you like while no shot is in the air: tap the next bubble or the loaded one. On a keyboard X swaps, and 1, 2 and 3 load the Joker, the Mine and the Torpedo.", helpOnly: true },
         { action: "Let go to shoot.", detail: "A faster shot follows exactly the same path, only quicker.", helpOnly: true },
         { action: "The reef comes down", detail: "a row after a set number of shots. If it reaches the red rope the run ends, and you keep the bubbles and chests you have cleared.", helpOnly: true },
         { action: "Ninety seconds", detail: "on the same reef and the same bubbles for everyone. Clear the reef to finish early; a shot in the air as time runs out still counts.", helpOnly: true },
-        { action: "Levels:", detail: `Easy deals three colours, a root for each section, an aim line that shows two bounces and the reef coming down every ${BUB_V16_LEVELS.easy.every} shots; Normal five colours, every ${BUB_V16_LEVELS.normal.every} shots; Hard joins the sections, so one can hold up another, with an aim line to one bounce, every ${BUB_V16_LEVELS.hard.every} shots; Expert six colours (the pearl white seahorse is the sixth), a section with no root of its own and a short aim line, every ${BUB_V16_LEVELS.expert.every} shots. All the shot points take ${BUB_V16_LEVELS.easy.par} shots on Easy, ${BUB_V16_LEVELS.hard.par} on Hard and ${BUB_V16_LEVELS.expert.par} on Expert.`, helpOnly: true },
+        { action: "Levels:", detail: `Easy deals three colours, a root for each section, an aim line that shows two bounces and the reef coming down every ${BUB_V17_LEVELS.easy.every} shots; Normal five colours and two clusters on two roots each, every ${BUB_V17_LEVELS.normal.every} shots; Hard joins the clusters, so one can hold up another, with an aim line to one bounce, every ${BUB_V17_LEVELS.hard.every} shots; Expert six colours (the pearl white seahorse is the sixth), clusters joined twice and a short aim line, every ${BUB_V17_LEVELS.expert.every} shots. All the shot points take ${BUB_V17_LEVELS.easy.par} shots on Easy, ${BUB_V17_LEVELS.hard.par} on Hard and ${BUB_V17_LEVELS.expert.par} on Expert.`, helpOnly: true },
       ],
       // bubbleRev 11 (the arcade scoring standard): every part, its maximum and how it pays, 200 in all.
       score: liveStdHelp("bubble"),
@@ -2998,26 +3028,28 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveBandHelp("snip", `Each level’s fruit count ${SNIP_X_FEED_UNITS} between them and a leaf ${SNIP_X_STAR_UNITS}.`, { more: "More fruit and leaves", good: (u) => `counts ${u} – about ${Math.round(u / 20)} levels fed`, finish: `Feeding every fruit adds up to 10 for speed: the full 10 by 48 s. Skill adds up to ${SNIP_X_FEATURE_MAX} more: ${SNIP_X_GOLD_RAW / 10} a golden apple fed while golden, ${SNIP_X_PAR_RAW / 10} a level at par cuts, ${SNIP_X_STAR2_RAW / 10} a second leaf, up to ${SNIP_X_QUICK_RAW / 10} a level under its par time and ${SNIP_X_PERFECT_RAW / 10} for a perfect run (${SNIP_X_RAW_TOP / 10} in all). ${skillPayLine(bandCurve(SNIP_X_SKILL_PAY.units.map((u) => u / 10), SNIP_X_SKILL_PAY.points))}` }),
     },
     swing: {
-      goal: "First through the jungle wins.",
+      // The race through the forest (swingRev 24, 2 Jan 2027; docs/arcade-standard/swing.md "swingRev 24").
+      goal: "Reach the flag in 90 seconds.",
       how: [
-        { action: "Hold", detail: "to catch the nearest vine. Let go to fly." },
-        { action: "Swipe up or down", detail: "for a shorter or longer vine." },
-        { action: "The low ring", detail: "is safe; flying past is faster." },
-        { action: "Momentum:", detail: "you keep your speed when you catch. Swinging back and forth builds more, and a shorter vine swings quicker.", helpOnly: true },
-        { action: "The green ring", detail: "closes on the vine you would reach if you let go now. Let go a touch late and it still counts.", helpOnly: true },
-        { action: "When to let go:", detail: "early gives a low, flat flight. Late, on the way up, gives a high one.", helpOnly: true },
-        { action: "The brightest gold ring", detail: "is the one you would catch now. That is the nearest in front of you, or the nearest behind when nothing in front is in reach.", helpOnly: true },
-        { action: "Long crossings:", detail: "build speed first, then let go.", helpOnly: true },
-        { action: "Rocks and fallen trunks:", detail: "fly over a rock and under a trunk.", helpOnly: true },
-        { action: "Shortcuts:", detail: "a low vine waits before some long flights. Catch it early to be safe, or wait until you are past it and fly straight to the next one.", helpOnly: true },
-        { action: "Moving vines", detail: "slide along a short rail and stop where you catch them.", helpOnly: true },
-        { action: "Platforms:", detail: "land on top, then hold to swing off again. Some are narrow.", helpOnly: true },
-        { action: "A fall", detail: "into the river, a rock or a trunk puts you back on the last vine you held, or on the platform you set off from. You are never out, and the clock keeps running.", helpOnly: true },
-        { action: "The pterodactyl", detail: "follows you. If it catches you, it counts as a fall, and it waits a moment before it comes after you again.", helpOnly: true },
-        { action: "The streak", detail: "counts new vines caught without a fall. You see your best one at the end. It scores nothing.", helpOnly: true },
-        { action: "The run lasts 90 seconds.", detail: "If nobody crosses the line, the furthest vine or platform held wins.", helpOnly: true },
-        { action: "On a computer:", detail: "hold Space to catch and let go to fly. Up and Down shorten and lengthen the vine.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has a long reach, wide platforms, and no rocks, trunks, moving vines or pterodactyl. Normal has every challenge and a pterodactyl over the last quarter. Hard has more moving vines, narrower platforms and the pterodactyl from the start. Expert has a shorter reach, longer crossings and a faster pterodactyl.", helpOnly: true },
+        { action: "Hold", detail: "to catch the lit ring." },
+        { action: "Drag down", detail: "to pull the rope in for speed." },
+        { action: "Lift", detail: "to fly. Tap to kick or leap." },
+        { action: "The lit ring", detail: "is the one a hold catches now. Hold early and the Captain takes it as soon as he can reach.", helpOnly: true },
+        { action: "The pull:", detail: "your speed comes from it. All of it counts as he passes the bottom of the swing, and less the further up he is. Your thumb’s gauge shows how much rope is in. Drag up to let a little out.", helpOnly: true },
+        { action: "The dotted line", detail: "shows where he would fly if you let go now. Gold marks a good place to end up.", helpOnly: true },
+        { action: "Three heights:", detail: "the treetops are the fastest way, the middle is steady, and the ground is slow. Get thrown up, or kick up a trunk, to reach the top.", helpOnly: true },
+        { action: "Over the top:", detail: "pull in hard on a brass wheel and keep holding to go right round it. Every turn throws you further, and there are three.", helpOnly: true },
+        { action: "When to let go of a wheel:", detail: "a part of the circle turns gold, with a chime. Lift anywhere in the gold and the wheel throws you on. After the third turn you run out of rope.", helpOnly: true },
+        { action: "Kicks:", detail: "a trunk in your way is a wall to kick off. The sooner you tap as his feet land, the higher and faster he goes.", helpOnly: true },
+        { action: "Branches and ground:", detail: "he runs by himself. Tap at the very end for the longest leap.", helpOnly: true },
+        { action: "Gates:", detail: "fly through the gap. The brambles only knock you back.", helpOnly: true },
+        { action: "The forest floor", detail: "is safe but slow. Low vines lift you off it again.", helpOnly: true },
+        { action: "The river", detail: `costs all your speed and ${GR_MOVE.hold / 60} seconds on the far bank, a little longer each time, up to ${GR_MOVE.holdMost / 60}.`, helpOnly: true },
+        { action: "Moving vines", detail: "stop where you catch them.", helpOnly: true },
+        { action: "The pterodactyl", detail: "follows the second part of the race. If it catches you, you drop with no speed.", helpOnly: true },
+        { action: "The course", detail: `is the same for everyone in the room, and a new one every round. You have ${GR_RUN_TICKS / 60} seconds.`, helpOnly: true },
+        { action: "On a computer:", detail: "hold Space to catch and let go to fly. Down pulls the rope in, Up lets it out.", helpOnly: true },
+        { action: "Levels:", detail: "each level up has longer gaps, tighter gates, wider rivers, faster moving vines and an earlier, quicker pterodactyl. The controls never change.", helpOnly: true },
       ],
       score: liveStdHelp("swing"),
     },
@@ -3590,7 +3622,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
  * game's round maximum (roundMax.ts), so the "?" help states a raised game's own top.
  */
 export const PUZZLE_INSTRUCTIONS: Record<PuzzleType, PuzzleInstructions> = liveRecord(() => {
-  const templates = withLogicDec22Help(instructionTemplates());
+  const templates = withPaceHelp(withLogicDec22Help(instructionTemplates()));
   for (const type of Object.keys(templates) as PuzzleType[]) templates[type].score = fillMax(templates[type].score, type);
   return templates;
 });
@@ -3652,7 +3684,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   sender: { goal: "Send the ships’ own missiles back to them.", how: dealPinned("senderPreVolley") ? "Hold to catch, lift to let go." : "Hold to catch. Blink to throw one, lift to throw all." },
   swallow: { goal: "Eat your way up until you can swallow the sun.", how: "Drag to steer. Eat smaller worlds, fly round bigger ones." },
   flail: { goal: "Throw the spiked ball through all six waves and call it home.", how: "Circle to swing, let go to throw, touch to call it home." },
-  outpost: { goal: "Hold the outpost through every wave.", how: "Tap a socket, then pick a tower." },
+  outpost: { goal: "Hold the base through six waves.", how: "Tap a spot, then pick a tower." },
   cross: { goal: "Deliver five cargoes before time runs out.", how: "Swipe to hop. Board a ship to take its cargo." },
   ricochet: { goal: "Climb the temple. First to the summit wins.", how: "Tap to leap. Tap mid-air to flip higher." },
   shikaku: { how: "Drag corner to corner." },
@@ -3663,7 +3695,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   bastion: { goal: "Hold the wall against five waves of tanks.", how: "Drag to aim; lift to fire." },
   nightshift: { goal: "Take the gold from three floors and reach the van.", how: "Tap a tile to walk there; keep out of the light." },
   flip: { goal: "Get out of the cave in 90 seconds.", how: "Tap a surface to leap to it. Hold his own to slide." },
-  swing: { how: "Hold to grab, let go to fly." },
+  swing: { how: "Hold to catch, drag down to pull, lift to fly." },
   // Ball Tracker btRev 11 (the Logic puzzle, comebacks build 2): the arcade run's short lines went with it.
   balltrack: { how: "Tap paddles, then press Go." },
   wordsearch: { goal: "Find every hidden word and read the leftover message.", how: "Drag in a straight line through a word." },
@@ -3692,6 +3724,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   bullseye: { how: "Drag the dot to gold. Lift on green." },
   divide: { how: "Swipe to steer. Loop back to your land." },
   onebolt: { how: "Draw a line through the robots. Let go to strike." },
+  allrounder: { goal: "Make your best mark in five events.", how: "Tap, hold, slide, circle, pull: one each." },
   hitme: { how: "Flick cards to a gun. Tap to fire at 12–21." },
   flood: { how: "Tap paints to spread colour from both corners." },
   inkbridge: { goal: "Draw a bridge and throw the coin into the pot.", how: "Draw a line, drop the coin, pull and let go." },

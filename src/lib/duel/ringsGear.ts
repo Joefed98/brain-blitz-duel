@@ -52,6 +52,9 @@ export const GEAR_KIND = {
   P: { R: 0.5, teeth: 12, steps: 4 },
 } as const;
 
+/** The level pace (paceRev 1, 2 Jan 2027): how many turns from home a deal starts (3, 4, 6 and 8 before it). */
+export const GEAR_PACE_PAR: Readonly<Record<GearLevel, number>> = { easy: 4, normal: 6, hard: 8, expert: 10 };
+
 /** One ring of a train: its kind, the ring it meshes with when placed (-1 for the first) and the angle from it (deg). */
 export type GearSpec = readonly [kind: GearKind, parent: number, angle: number];
 

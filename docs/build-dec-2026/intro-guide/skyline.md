@@ -2,6 +2,10 @@
 
 Action · 60 s clock · Easy, Normal, Hard, Expert · written for `skylineRev` 15 and the signed December look
 
+> **1 Jan 2027:** rooms deal `skylineRev` 16, the thrown floor. Its words are in `src/lib/duel/instructions.ts` and its demo
+> is `scripts/staged-demos/games/skyline.ts`: let a floor go (3.3 s), hang one over and the tower tips (2.3 s), hang the next
+> the other way (3.9 s), a miss puts a lamp out (5.2 s). Everything below is the record for `skylineRev` 15.
+
 ## 1. How to play
 
 **Goal:** Stack 40 floors in 60 seconds.

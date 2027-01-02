@@ -6,7 +6,8 @@ import type { WordHuntPuzzleData } from "../types";
 import { WORDHUNT_PAR_SHARE, wordHuntMinLength } from "../types";
 import { checkWordHuntPath, solveBoard, WORDHUNT_ANSWER_CAP } from "../wordHunt.server";
 import { rngBelow, seededRng, wordGameSeed } from "../wordSeed.server";
-import { FORAGE_PLAY, forageCoverage, forageTally, forageWorth } from "./forage";
+import { levelPaceLive } from "../levelPace";
+import { FORAGE_PACE_TARGET, FORAGE_PLAY, forageCoverage, forageTally, forageWorth } from "./forage";
 import { FORAGE_PLAY_BANK, type ForageBankEntry } from "./forageBank.server";
 import type { PlayInput } from "./grade.server";
 import { playFinish, playSpeed, playUnfinished } from "./score";
@@ -35,7 +36,8 @@ export function foragePuzzle(level: Level, [text, golden, target]: ForageBankEnt
 
 export function dealForagePlay(level: Level, seed: number | undefined): WordHuntPuzzleData {
   const bank = FORAGE_PLAY_BANK[level];
-  return foragePuzzle(level, bank[rngBelow(seededRng(wordGameSeed(`wordhunt:play:${level}`, seed)), bank.length)]!);
+  const p = foragePuzzle(level, bank[rngBelow(seededRng(wordGameSeed(`wordhunt:play:${level}`, seed)), bank.length)]!);
+  return levelPaceLive() ? { ...p, target: Math.round((p.target! * FORAGE_PACE_TARGET[level]) / 5) * 5 } : p;
 }
 
 /** The words an answer really holds, oldest first, each spelling once (the first trace of it counts). */

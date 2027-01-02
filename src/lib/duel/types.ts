@@ -172,6 +172,7 @@ export type PuzzleType =
   | "divide"
   | "onebolt"
   | "hitme"
+  | "allrounder"
   | "pastlives"
   | "sender"
   | "swallow"
@@ -664,6 +665,7 @@ export type PuzzleData =
   | DividePuzzleData
   | OneboltPuzzleData
   | HitmePuzzleData
+  | AllrounderPuzzleData
   | ReactorPuzzleData
   | OutpostPuzzleData
   | SwallowPuzzleData
@@ -2507,7 +2509,7 @@ export interface SkylinePuzzleData {
   type: "skyline";
   /** Decides which side the first block slides in from. */
   seed: number;
-  /** Rules revision (2 = wind gusts from block 20 and the perfect-streak bonus; 15 = the planned pairs of floors, 22 Dec 2026); absent = original rules. */
+  /** Rules revision (2 = wind gusts from block 20 and the perfect-streak bonus; 15 = the planned pairs of floors, 22 Dec 2026; 16 = the thrown floor, 1 Jan 2027); absent = original rules. */
   skylineRev?: number;
 }
 
@@ -2897,6 +2899,18 @@ export interface OneboltPuzzleData {
   level?: Level;
 }
 
+/** All-Rounder's round clock: the meeting's 90 s at the slowest + 3 s (rounderRev 1). */
+export const ALLROUNDER_TIME_MS = 93_000;
+/** All-Rounder (2 Jan 2027; docs/arcade-standard/allrounder.md): a seed from the level's proved deal (allrounderDeal.server.ts). */
+export interface AllrounderPuzzleData {
+  type: "allrounder";
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
+  rounderRev: 1;
+  /** Absent = Normal. */
+  level?: Level;
+}
+
 /** Hit Me's round clock: the 75 s run + 3 s (hitRev 1). */
 export const HITME_TIME_MS = 78_000;
 /** Hit Me (27 Dec 2026; docs/arcade-standard/hitme.md): a seed from the level's proved deal (hitmeDeal.server.ts). */
@@ -2929,9 +2943,9 @@ export interface OutpostPuzzleData {
   type: "outpost";
   /** The run's seed: the waves' orbs, their order, spacing and paths (each deal proved at 200 by the oracle). */
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard: Waves held 110, Outpost intact 40, Coins 25, Sent early 25; 2 = The Crossing: Enemies destroyed 120, Hearts kept 40, Early waves defended 40). */
+  /** Rules revision (1 = the first rules, on the arcade scoring standard: Waves held 110, Outpost intact 40, Coins 25, Sent early 25; 2 = The Crossing: Enemies destroyed 120, Hearts kept 40, Early waves defended 40; 3 = the forked valleys: Base health 100, Enemies stopped 60, Coins left 20, Sent early 20). */
   outpostRev?: number;
-  /** The level it was dealt at (none: Normal); the sim plays this level's map and waves (src/lib/arcade/outpost.ts OP_LEVEL_RULES; outpostRev 2: outpostCrossing.ts OP_X_LEVELS). */
+  /** The level it was dealt at (none: Normal); the sim plays this level's map and waves (src/lib/arcade/outpost.ts OP_LEVEL_RULES; outpostRev 2: outpostCrossing.ts OP_X_LEVELS; outpostRev 3: outpostValleys.ts). */
   level?: "easy" | "hard" | "expert";
 }
 
@@ -3366,10 +3380,14 @@ export interface OrbitPuzzleData {
 
 export interface SwingPuzzleData {
   type: "swing";
-  /** 23 = the swing that flows, 30 Dec 2026; 4 = dragon chase; 5 = score bands; 6 = touch stars (Tuning A); 7 = about 10% lower (Tuning C); 8 = stars spread evenly (Tuning F); 9 = the taller 390 × 730 cavern; 13 = the 200 expansion; 14 = the assault course (sections of ledges, hooks and squeezes); 15 = the swinging course (mostly hook-to-hook swinging, short ledge runs); 16 = its dark ledge runs over 90 s (a longer course); 17 = sliding hooks and the clean-swing streak (no gems or stars); 21 = the race through the jungle, 22 Dec 2026 (swingRace.ts). */
+  /** 24 = the race through the forest, 2 Jan 2027 (grapplerRace.ts); 23 = the swing that flows, 30 Dec 2026; 4 = dragon chase; 5 = score bands; 6 = touch stars (Tuning A); 7 = about 10% lower (Tuning C); 8 = stars spread evenly (Tuning F); 9 = the taller 390 × 730 cavern; 13 = the 200 expansion; 14 = the assault course (sections of ledges, hooks and squeezes); 15 = the swinging course (mostly hook-to-hook swinging, short ledge runs); 16 = its dark ledge runs over 90 s (a longer course); 17 = sliding hooks and the clean-swing streak (no gems or stars); 21 = the race through the jungle, 22 Dec 2026 (swingRace.ts). */
   swingRev?: number;
   /** Draws the cavern — identical for everyone. */
   seed: number;
+  /** swingRev 24: the course's proved best run (ticks), which the time points are measured against. */
+  best?: number;
+  /** The level the course was dealt at (stamped by the deal; absent = Normal). */
+  level?: "easy" | "hard" | "expert";
 }
 
 /** Tilt and Hot Floor: fixed 90-second runs. The round clock adds three seconds of slack. */
@@ -4188,7 +4206,7 @@ export interface FragilePuzzleData {
   type: "fragile";
   seed: number;
   /** 2 since 30 Dec 2026 (the kinder touch); a stored 1 replays as it was. */
-  fragileRev: 1 | 2;
+  fragileRev: 1 | 2 | 3;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

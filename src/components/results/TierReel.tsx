@@ -9,6 +9,8 @@ import { REEL_BEAT_MS, REEL_ROLL_MS, REEL_STOPS, REEL_TICK_SLOT, reelIndexFor, r
 
 import "./results.css";
 
+/** The narrowest its letters go, percent (the font's own widths: tokens.css). */
+const REEL_MIN_STRETCH = 75;
 /** The reel's smallest size (Joe's rule: never under 10 px, no "…"). */
 const REEL_MIN_PX = 10;
 
@@ -60,29 +62,40 @@ export function TierReel({
       if (el.clientWidth === width) return;
       width = el.clientWidth;
       el.style.removeProperty("font-size");
+      el.style.removeProperty("font-stretch");
       const cs = getComputedStyle(el);
       const natural = parseFloat(cs.fontSize) || 16;
       // The widest word in its own look (a tier word in its in-game face), at this size.
-      let longest = 0;
-      for (const stop of REEL_STOPS) {
-        const probe = document.createElement("span");
-        probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;left:0;top:0";
-        const level = reelLevelFor(stop);
-        if (level) {
-          probe.className = "feel-callout-host";
-          probe.dataset["level"] = String(level);
-          const inner = document.createElement("span");
-          inner.className = "feel-callout-word";
-          inner.textContent = stop.word;
-          probe.appendChild(inner);
-        } else probe.textContent = stop.word;
-        el.appendChild(probe);
-        longest = Math.max(longest, probe.getBoundingClientRect().width);
-        probe.remove();
-      }
+      const widest = () => {
+        let longest = 0;
+        for (const stop of REEL_STOPS) {
+          const probe = document.createElement("span");
+          probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;left:0;top:0";
+          const level = reelLevelFor(stop);
+          if (level) {
+            probe.className = "feel-callout-host";
+            probe.dataset["level"] = String(level);
+            const inner = document.createElement("span");
+            inner.className = "feel-callout-word";
+            inner.textContent = stop.word;
+            probe.appendChild(inner);
+          } else probe.textContent = stop.word;
+          el.appendChild(probe);
+          longest = Math.max(longest, probe.getBoundingClientRect().width);
+          probe.remove();
+        }
+        return longest;
+      };
+      const longest = widest();
       let size = natural;
       while (size > REEL_MIN_PX && longest * (size / natural) > width) size -= 1;
       if (size !== natural) el.style.fontSize = `${size}px`;
+      // Still too long at 10 px (a three-figure score on a 375 px phone, 2 Jan 2027: "Supercharge"): narrower letters, never smaller.
+      if (longest * (size / natural) > width)
+        for (let stretch = (parseFloat(cs.fontStretch) || 100) - 5; stretch >= REEL_MIN_STRETCH; stretch -= 5) {
+          el.style.fontStretch = `${stretch}%`;
+          if (widest() <= width) break;
+        }
       setLine(el.clientHeight);
     };
     fit();

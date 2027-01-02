@@ -1,5 +1,6 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import { RouteWait } from "@/components/nav/RouteWait";
+import { FirstChoice } from "@/components/nav/FirstChoice";
 import { LaunchSplash } from "@/components/nav/LaunchSplash";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -13,7 +14,7 @@ import {
 import { installGameLookSource } from "@/lib/identity/gameLooks";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import openingCss from "../opening.css?url";
+import "../opening.css";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ensureSession } from "../lib/duel/session";
@@ -22,7 +23,7 @@ import { PLAY_CARDS_BOOT } from "../lib/playCards";
 import { installSoundCueBridge, installSoundUnlock } from "../lib/sound";
 import { installPressFeel } from "../lib/pressFeel";
 import { installPageMotion } from "../design/motion";
-import { installTabPreload } from "../lib/nav/tabPreload";
+import { installTabPreload, preloadTab } from "../lib/nav/tabPreload";
 import { batterySaverOn } from "../lib/battery";
 import { BRAND_INK } from "../components/brand/logoGeometry";
 import { APP_DESCRIPTION, APP_ICONS, APP_NAME, APP_SPLASHES, APP_TITLE, canonicalUrl, LINK_PREVIEW } from "../lib/brand";
@@ -41,7 +42,7 @@ import { OFFLINE_BOOT } from "../lib/offline/online";
 import { APPEARANCE_BOOT, installAppearance } from "../lib/appearance";
 import { installContrast } from "../lib/motion";
 import { keepGuestForLink } from "../lib/account/keptGuest";
-import { decideWelcome, holdOpeningForWelcome, welcomeDrawn } from "../lib/firstOpen";
+import { decideWelcome, holdOpeningForWelcome, welcomeDrawn, whenHomeStarted } from "../lib/firstOpen";
 
 /** The 404 page (wave 1, X2): AppErrorScreen.tsx's NotFoundPage on its own light page frame. */
 function NotFoundComponent() {
@@ -103,11 +104,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "mobile-web-app-capable", content: "yes" },
     ],
     links: [
-      // Fetch both immediately. Only the dial's sheet blocks the first paint. APPEARANCE_BOOT
+      // The dial is inline in production. Start the app stylesheet immediately. APPEARANCE_BOOT
       // activates the full sheet in its original position, preserving the route styles' precedence.
       ...(import.meta.env.PROD
         ? [
-            { rel: "stylesheet", href: openingCss },
             { rel: "preload", as: "style", href: appCss },
             { rel: "stylesheet", href: appCss, media: "print, (scripting: none)", id: "app-styles" },
           ]
@@ -267,6 +267,7 @@ function RootComponent() {
   const [celebrate, setCelebrate] = useState(false);
   useEffect(() => setCelebrate(celebrationsOn()), []);
 
+  const frontDoor = useRef(router.state.location.pathname === "/");
   // The first-time welcome (lib/firstOpen.ts): decided on the first render in the browser, before any page marks the
   // device as having seen the app. The opening stays up until the choice is drawn, so Home never shows under it.
   const welcomeWanted = useRef<boolean | null>(null);
@@ -276,19 +277,27 @@ function RootComponent() {
     welcomeWanted.current = decideWelcome(window.location);
   }
   useEffect(() => {
-    if (!welcomeWanted.current) return;
+    if (!welcomeWanted.current) {
+      document.documentElement.removeAttribute("data-first-choice-ready");
+      document.documentElement.removeAttribute("data-first-pick");
+      return;
+    }
     welcomeWanted.current = false;
     holdOpeningForWelcome();
+    void preloadTab(router, "/practice");
     void import("../components/welcome/welcomeScreens").then((m) => m.loadWelcome()).catch(() => undefined);
-    router.navigate({ to: "/practice", search: { first: "1" } as never, replace: true }).catch(welcomeDrawn);
+    whenHomeStarted(window.location.pathname, () => {
+      router.navigate({ to: "/practice", search: { first: "1" } as never, replace: true }).catch(welcomeDrawn);
+    });
   }, [router]);
 
   return (
     <QueryClientProvider client={queryClient}>
+      {/* Put the cover before the route in the HTML stream. A partial page must never show bare Home controls. */}
+      <LaunchSplash />
+      {import.meta.env.PROD && frontDoor.current && <FirstChoice />}
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
-      {/* The launch screen: only until the app has started here (src/components/nav/LaunchSplash.tsx). */}
-      <LaunchSplash />
       <RouteWait />
       <AppUpdateOverlay />
       {celebrate ? <CelebrationLayer /> : null}

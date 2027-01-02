@@ -153,3 +153,70 @@ export async function closeRoomDraft(
   });
   return { data: (data as boolean | null) ?? null, error };
 }
+
+/** A ban or a pick in a draft of three or more (changeable until locked), on its own step and inside its window. */
+export async function castRoomDraft(
+  client: Db,
+  input: { roomId: string; userId: string; choice: string; lock: boolean; windowMs: number },
+): Promise<Result<VetoCast | null>> {
+  const { data, error } = await client.rpc("cast_room_draft", {
+    p_room_id: input.roomId,
+    p_user_id: input.userId,
+    p_choice: input.choice,
+    p_lock: input.lock,
+    p_window_ms: input.windowMs,
+  });
+  return { data: (data as VetoCast | null) ?? null, error };
+}
+
+/** The room's bans or picks in this game (each player's latest choice). */
+export async function readRoomDraftChoices(
+  client: Db,
+  roomId: string,
+  gameIndex: number,
+  kind: "ban" | "pick",
+): Promise<Result<{ user_id: string; choice: string }[]>> {
+  const { data, error } = await client
+    .from("room_choices")
+    .select("user_id, choice")
+    .eq("duel_id", roomId)
+    .eq("game_index", gameIndex)
+    .eq("kind", kind);
+  return { data: (data ?? []) as { user_id: string; choice: string }[], error };
+}
+
+/** A draft of three or more, one step on (the bans' close, the picks' start), written once. True when this call wrote it. */
+export async function roomDraftNext(
+  client: Db,
+  input: { roomId: string; from: "ban" | "out"; next: Json; at: string },
+): Promise<Result<boolean | null>> {
+  const { data, error } = await client.rpc("room_draft_next", { p_room_id: input.roomId, p_from: input.from, p_next: input.next, p_at: input.at });
+  return { data: (data as boolean | null) ?? null, error };
+}
+
+/**
+ * A draft's close, for a room of any size: the built games at `keep` become the rounds, in playing order, the result joins
+ * the draft and the line-up begins. `from`: a room of two's steps taken, null for a bigger room. False when already closed.
+ */
+export async function closeRoomLineup(
+  client: Db,
+  input: { roomId: string; from: number | null; keep: number[]; result: Json; at: string },
+): Promise<Result<boolean | null>> {
+  const { data, error } = await client.rpc("close_room_lineup", {
+    p_room_id: input.roomId,
+    p_from: input.from,
+    p_keep: input.keep,
+    p_result: input.result,
+    p_at: input.at,
+  });
+  return { data: (data as boolean | null) ?? null, error };
+}
+
+/** What each player averages at each game (`games`: game to level), from `least` scores up. Averages only, never a score. */
+export async function readDraftScout(
+  client: Db,
+  input: { users: string[]; games: Record<string, string>; least: number; at: string },
+): Promise<Result<{ user: string; type: string; average: number }[]>> {
+  const { data, error } = await client.rpc("room_draft_scout", { p_users: input.users, p_games: input.games, p_least: input.least, p_now: input.at });
+  return { data: (Array.isArray(data) ? data : []) as { user: string; type: string; average: number }[], error };
+}

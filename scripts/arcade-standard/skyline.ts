@@ -24,6 +24,8 @@ import {
   type SkylineState,
 } from "../../src/lib/arcade/skyline";
 
+import { SKYLINE_REV_THROW, THROW_RULES } from "../../src/lib/arcade/skylineThrow";
+
 const SEED = 4242;
 
 function run(over: Partial<SkylineState>): SkylineState {
@@ -48,14 +50,28 @@ function runPairs(over: Partial<SkylineState>): SkylineState {
   return { ...pairsGame.init(SEED), acted: 1, ...over };
 }
 
+/** skylineRev 16 (1 Jan 2027, the thrown floor): the dealt stamp's states, from its own init; `flush` floors sat level. */
+const throwGame = skylineGameFor(SKYLINE_REV_THROW);
+function runThrow(over: Partial<SkylineState>, flush = 0): SkylineState {
+  const s = throwGame.init(SEED);
+  return { ...s, acted: 1, perfects: flush, thr: { ...s.thr!, flush }, ...over };
+}
+const FULL = THROW_RULES.normal;
+
 export const stdCase: StdCase = {
-  game: pairsGame,
-  fullAt: SKY15.floors,
-  perfect: () => runPairs({ placed: SKY15.floors, perfects: SKY15.floors }),
-  idle: () => runPairs({}),
-  core: (value) => runPairs({ placed: value }),
+  game: throwGame,
+  fullAt: FULL.fullFloors,
+  perfect: () => runThrow({ placed: FULL.fullFloors }, FULL.fullLevel),
+  idle: () => runThrow({}),
+  core: (value) => runThrow({ placed: value }),
   older: () => skylineGameFor(SKYLINE_REV_LIFT).init(SEED),
   extra(ok) {
+    // skylineRev 16: a pair is two level floors, a floor balanced over both edges one; lives and snaps score nothing.
+    const pair = runThrow({ placed: 20 });
+    const t = { ...pair.thr!, flush: 5, both: 1, pairs: 3, snaps: 4 };
+    ok(points({ ...pair, thr: t }, "level") === Math.floor((40 * 12) / FULL.fullLevel), "rev 16: 5 flush, 1 over both edges and 3 pairs are 12 level floors");
+    ok(throwGame.score({ ...pair, thr: t, livesLost: 2 }) === Math.floor((160 * 20) / FULL.fullFloors) + Math.floor((40 * 12) / FULL.fullLevel), "rev 16: misses and snaps score nothing by themselves");
+    ok(throwGame.score(runThrow({ placed: 90 }, 90)) === 200, "rev 16: past both full lines is still 200");
     // skylineRev 15: the floors are the whole score, whatever else happened.
     ok(skylineStdParts(runPairs({ placed: 17 }))!.length === 1 && points(runPairs({ placed: 17 }), "core") === 85, "rev 15: 17 floors → 85, the only part");
     ok(pairsGame.score(runPairs({ placed: 17, perfects: 17, bestStreak: 17, livesLost: 2 })) === 85, "rev 15: perfect drops and lives lost score nothing");
