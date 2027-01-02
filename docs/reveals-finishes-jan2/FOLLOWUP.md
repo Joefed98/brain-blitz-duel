@@ -140,3 +140,77 @@ For the 58 puzzle sequences, a separate mounted Chromium run at 375 × 667 signa
 | [One Bolt](index.html#onebolt) | 3400 | 2800 | 600 ms clear |
 | [Hit Me](index.html#hitme) | 3400 | 2900 | 600 ms clear |
 | [All-Rounder](index.html#allrounder) | 3600 | 2800 | 600 ms clear |
+
+## Frame times
+
+Chromium at 390 × 844, 4× CPU throttling through the DevTools Protocol. A temporary Vite harness mounted seeded Practice games. The control replaces the sampled game and round-end changes with their pre-edit versions. Both sides retain the same batch, premium art and one-style frame. Each build ran twice in the order before, after, after, before. The second pair reversed game order. No concurrent checks. Puzzle drivers solved the boards and the arcade harness replayed loss inputs up to 55 ticks from the end, then let the game finish.
+
+The table shows mean / median / 95th percentile requestAnimationFrame gaps in ms. Lower is faster. The live window runs from 0.9 to 5.1 seconds after starting the probe. Finish samples cover the signed motion and exclude the additional card hold. [Individual intervals](frame-times.csv) include both passes. A gap can include work from the preceding frame. These are small desktop samples with software rendering, especially sparse for Vertigo. They do not establish a phone frame rate or isolate causes of small differences.
+
+| Game | Window | Before | After | Frames before / after |
+| --- | --- | --- | --- | --- |
+| Exact | live | 18.8 / 16.7 / 16.8 | 18.7 / 16.7 / 16.8 | 446 / 443 |
+| Exact | finish | 56.7 / 33.4 / 133.3 | 56.9 / 33.4 / 133.3 | 115 / 119 |
+| Counterweight | live | 19.9 / 16.7 / 16.8 | 22.7 / 16.7 / 33.4 | 422 / 378 |
+| Counterweight | finish | 86.6 / 66.7 / 200.1 | 94.0 / 66.7 / 266.7 | 87 / 80 |
+| Kakuro | live | 19.0 / 16.7 / 16.8 | 19.4 / 16.7 / 33.3 | 443 / 421 |
+| Kakuro | finish | 91.2 / 83.3 / 183.3 | 95.8 / 100.0 / 166.7 | 78 / 75 |
+| Vertigo | live | 246.6 / 216.6 / 466.7 | 200.4 / 200.0 / 283.3 | 34 / 42 |
+| Vertigo | finish | 123.0 / 100.0 / 250.0 | 125.0 / 100.1 / 250.0 | 58 / 54 |
+| The Storm | live | 35.7 / 16.8 / 83.3 | 38.2 / 33.3 / 83.3 | 236 / 221 |
+| The Storm | finish | 22.7 / 16.7 / 49.9 | 25.5 / 16.7 / 50.0 | 285 / 254 |
+| The Divide | live | 46.1 / 33.4 / 83.3 | 40.9 / 33.3 / 100.0 | 182 / 205 |
+| The Divide | finish | 33.2 / 33.3 / 66.7 | 32.7 / 16.8 / 66.7 | 207 / 211 |
+
+The shorter first pass found higher mean finish gaps in Vertigo, The Storm, Kakuro and Counterweight. The second pass follows the drawing changes in 59d43ffde7. Vertigo reuses the course layout and switches to lighter scenery on an already slow canvas. Storm stops drawing fully transparent lanes, thins the rain as the arena settles and batches the forks on a strike. Kakuro reuses the paths behind a rising tile. Counterweight scales the pivot rays as a group instead of rebuilding their coordinates through the burst.
+
+**Performance remains open.** Five of six finish means were higher, by 0.2 to 7.4 ms. The Divide was 0.5 ms lower. The largest increase was Counterweight, whose median stayed at 66.7 ms but whose 95th percentile rose by 66.6 ms. In Kakuro the mean rose 4.6 ms and the 95th percentile fell by 16.6 ms. The live means split three ways each. These samples cannot establish zero cost. The newer premium branch still reported ongoing measurements at 784120b0dc and was held back.
+
+## Checks on the second pass
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| `allrounder-3d-check` | PASS |  |
+| `allrounder-check` | PASS |  |
+| `arcade-fx-check` | PASS | 323,166 assertions across 66 games |
+| `arcade-fx-check --part=103/132` | PASS |  |
+| `arcade-fx-check --part=104/132` | PASS |  |
+| `arcade-fx-check --part=105/132` | PASS |  |
+| `arcade-fx-check --part=106/132` | PASS |  |
+| `arcade-fx-check --part=95/132` | PASS |  |
+| `arcade-fx-check --part=96/132` | PASS |  |
+| `arcade-play-check` | PASS | Six rebuilt games passed. Reran Grappler and All-Rounder with the updated batch checks, plus Vertigo and The Storm. All four passed. |
+| `arcade-self-replay-check` | PASS | All six rebuilt Normal entries passed 40/40. Outpost initially failed on both branches at checkpoint 120. The batch fixed the test interval in 46283ceeeb. |
+| `beat-hold-browser-check` | PASS | Chromium Practice and room screens |
+| `bubble-standard-check` | PASS |  |
+| `ci-shards-check` | PASS | 5,083 checks |
+| `design-lint-check` | PASS |  |
+| `finish-visibility-check` | PASS | 110 games |
+| `gallery (220 game and size pairs)` | PASS |  |
+| `game-catalogue-check` | PASS |  |
+| `game-page-poster-check` | PASS |  |
+| `ghosts-check` | PASS |  |
+| `grappler-race-check` | PASS |  |
+| `gravity-maze-check` | PASS |  |
+| `laser-tower-maze-check` | PASS |  |
+| `number-overhaul-balance-target-check` | PASS |  |
+| `number-overhaul-checkout-kakuro-check` | PASS |  |
+| `outpost-crossing-check` | PASS |  |
+| `pattern-overhaul-push-check` | PASS |  |
+| `puzzle-finish-check` | PASS |  |
+| `ranked-ghost-check` | PASS |  |
+| `reduced-motion-end-check` | PASS |  |
+| `repeat-check finish-visibility-check 10` | PASS |  |
+| `reveal-score-check` | PASS | 2,217 stored rows, including archived games |
+| `round-end-check` | PASS | 111,473 assertions |
+| `signed-finish-check` | PASS | Five games with dedicated browser drivers, including reduced motion |
+| `signed-finish-check kakuro` | PASS |  |
+| `skyline-overhaul-check` | PASS |  |
+| `skyline-throw-check` | PASS |  |
+| `storm-three-check` | PASS |  |
+| `swerve-sight-check` | PASS |  |
+| `tile-scenes-check` | PASS | Rerun after restoring the hash for the large Grappler tile from the batch |
+| `tsc` | PASS | Full project, no emit. Rerun after fixing dataset indexing and the race course revision. |
+| `vertigo-race-check` | PASS |  |
+
+The earlier `cast-check` failure was reproduced on the batch and left alone. The branch-wide `git diff --check` flags two inherited whitespace-only lines in the shared duel route. The finish, reveal and gallery changes pass the whitespace check. The lockfile matches the batch. No thresholds or assertions changed. All browser results are desktop Chromium.
