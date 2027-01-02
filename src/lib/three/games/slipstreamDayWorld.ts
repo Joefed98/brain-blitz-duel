@@ -290,9 +290,9 @@ export class DayVelodrome {
 
     // The hall: ribs from behind the seats to the ridge, hoops between them, and long banners.
     const steel = both(mat("#b7936c", 0.6, 0.05)), ribs: BufferGeometry[] = [], hoops: BufferGeometry[] = []; // design-lint-ignore: 3D game art (the timber ribs)
-    for (let q = 0; q < LAP - 1; q += 6.25) ribs.push(tube([dayFlat(q, OUT, 0), dayFlat(q, OUT, 6), ...Array.from({ length: 9 }, (_, i) => arch(q, i / 8))], 0.15, 22, 6));
-    for (const t of [0, 0.17, 0.34, 0.52, 0.7, 0.86, 1]) hoops.push(tube(Array.from({ length: 50 }, (_, i) => arch(i * 5, t)), t === 0 ? 0.3 : 0.075, 150, 5, true));
-    for (const y of [4.2, 7.8]) hoops.push(tube(Array.from({ length: 50 }, (_, i) => dayFlat(i * 5, OUT, y)), 0.09, 150, 4, true));
+    for (let q = 0; q < LAP - 1; q += 6.25) ribs.push(tube([dayFlat(q, OUT, 0), dayFlat(q, OUT, 6), ...Array.from({ length: 9 }, (_, i) => arch(q, i / 8))], 0.15, full ? 22 : 14, full ? 6 : 4));
+    for (const t of [0, 0.17, 0.34, 0.52, 0.7, 0.86, 1]) hoops.push(tube(Array.from({ length: 50 }, (_, i) => arch(i * 5, t)), t === 0 ? 0.3 : 0.075, full ? 150 : 100, full ? 5 : 4, true));
+    for (const y of [4.2, 7.8]) hoops.push(tube(Array.from({ length: 50 }, (_, i) => dayFlat(i * 5, OUT, y)), 0.09, full ? 150 : 100, 4, true));
     add(merge(ribs), steel, true);
     add(merge(hoops), steel, true);
     const flags = ([["#c23342", "#f3f6fb"], [NAVY, GOLD], ["#f3f6fb", NAVY], ["#1f8fa8", "#f3f6fb"]] as const).map(([a, b]) => canvasTex(128, 384, (g) => { // design-lint-ignore: 3D game art (banners)
@@ -476,6 +476,8 @@ export class Chevrons {
       }
     }));
     this.inks = [1, 0].map(() => new MeshStandardMaterial({ map: t, color: "#ffc53d", roughness: 0.5, transparent: true, depthWrite: false, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); // design-lint-ignore: 3D game art (arrows)
+    // Each painted strip lies flat on the track. There is no second layer to sort.
+    for (const ink of this.inks) ink.forceSinglePass = true;
     const add = (s0: number, s1: number, perfect: boolean) => {
       // One arrow every 1.8 m along; four across the band.
       const m = new Mesh(lap((q) => [0, 1].map((k) => dayOn(q, lerp(SS3D.chevE1, SS3D.chevE0, k), 0.02)), [0, 1], 1.8, { s0, s1, step: 0.5 }), this.inks[perfect ? 0 : 1]!);

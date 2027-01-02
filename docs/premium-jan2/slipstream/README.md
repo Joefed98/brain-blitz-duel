@@ -68,3 +68,35 @@ Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b
 ## Rendering cost
 
 Halve low-end wind segments around the bike.
+
+## Before the final rendering changes
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build with the revised drawing. Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 198.0 → 190.2 → 200.8
+- Median — 183.3 → 183.3 → 183.3
+- 95th percentile — 333.2 → 283.4 → 350.0
+- Compared with the original, the combined build was slower in 7 of 12 pairs. Mean paired difference when the combined build ran first +11.2 ms, when it ran second -5.5 ms.
+- Compared with the frame-rate branch, the combined build was slower in 8 of 12 pairs. Mean paired difference when the combined build ran first +15.9 ms, when it ran second +6.5 ms.
+
+### 375 × 667
+
+- Mean — 186.0 → 176.7 → 187.2
+- Intervals — 441 → 432 → 434
+- Original run means — 180.3, 197.4, 192.1, 170.8, 164.8, 211.7
+- Frame-rate branch run means — 158.7, 167.1, 168.5, 166.7, 194.5, 203.5
+- Combined run means — 184.2, 169.5, 179.1, 190.3, 172.9, 227.9
+
+### 390 × 844
+
+- Mean — 210.4 → 203.7 → 214.8
+- Intervals — 429 → 435 → 420
+- Original run means — 179.7, 206.9, 239.0, 207.4, 227.7, 203.2
+- Frame-rate branch run means — 195.8, 216.4, 192.2, 208.4, 208.1, 201.4
+- Combined run means — 191.8, 201.8, 212.6, 222.7, 186.7, 275.9
+
+## Final rendering changes
+
+Draw each track chevron in one pass. Use fewer faces on the distant roof ribs on software WebGL. Let the current race switch to the existing 2D view when the slow-frame detector trips.
+
+PASS three-slipstream-check, slipstream-looks-check, arcade-play-check.

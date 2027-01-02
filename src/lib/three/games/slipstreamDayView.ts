@@ -1,3 +1,4 @@
+import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { diveRails } from "@/lib/arcade/slipstreamDive.renderer";
 /**
@@ -116,6 +117,7 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
   }
 
   draw(state: Readonly<SlipstreamState>, size: CanvasSize, ratio: number, nowMs: number): void {
+    leave3dIfSlow(this.host);
     const jump = this.lastTick < 0 || state.tick < this.lastTick || state.tick > this.lastTick + 90;
     const dt = this.lastNow === null ? 16 : Math.max(0, Math.min(100, nowMs - this.lastNow));
     this.lastNow = nowMs;
