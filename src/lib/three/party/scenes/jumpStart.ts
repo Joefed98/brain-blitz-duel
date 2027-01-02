@@ -13,13 +13,14 @@ const TAU = Math.PI * 2;
 const ringOf = (n: number): number => 4.7 + Math.max(0, n - 4) * 0.36;
 
 export const scene: PartyScene<JumpState> = {
+  frameCast: true,
   light: "night",
   air: { colour: PAINT.reactorDark, near: 30, far: 76 },
   make(kit) {
     const { scene: world, lite } = kit;
     const stand = ringOf(kit.n);
     const R = stand + 2.1;
-    const BIG = kit.n > 10 ? 1.28 : 1.5;
+    const BIG = kit.n > 10 ? 1.46 : 1.68;
 
     const pool = new Mesh(new CircleGeometry(70, 64).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: PAINT.white, map: painted(512, 512, (c) => {
       const g = c.createRadialGradient(256, 256, 10, 256, 256, 256);
@@ -45,9 +46,21 @@ export const scene: PartyScene<JumpState> = {
 
     // The floor: dark plates in rings, a lit edge.
     const plates = painted(1024, 1024, (c) => {
-      c.fillStyle = PAINT.reactorFloor;
+      const glow = c.createRadialGradient(512, 512, 94, 512, 512, 512);
+      glow.addColorStop(0, PAINT.reactorEdge);
+      glow.addColorStop(0.22, PAINT.reactorDeep);
+      glow.addColorStop(0.66, PAINT.reactorFloor);
+      glow.addColorStop(1, PAINT.reactorBlue);
+      c.fillStyle = glow;
       c.fillRect(0, 0, 1024, 1024);
       c.translate(512, 512);
+      c.save();
+      c.fillStyle = PAINT.reactorHot;
+      for (let i = 0; i < 96; i++) {
+        c.rotate(TAU / 96);
+        c.fillRect(-3, 470, 6, i % 4 ? 10 : 26);
+      }
+      c.restore();
       c.strokeStyle = PAINT.night;
       c.lineWidth = 5;
       for (const r of [190, 300, 400, 505]) {
@@ -80,7 +93,7 @@ export const scene: PartyScene<JumpState> = {
     }
     const drum = new Mesh(new CylinderGeometry(1.42, 1.5, 1.3, 40), matt(PAINT.iron, { rough: 0.3, metal: 0.75 }));
     drum.position.y = 0.72;
-    const glass = new Mesh(new SphereGeometry(1.24, 36, 20, 0, TAU, 0, Math.PI / 2), lite ? matt(PAINT.reactorEdge, { rough: 0.2, glow: PAINT.reactorBlue, glowK: 0.6 }) : new MeshPhysicalMaterial({ color: PAINT.reactorEdge, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.36, envMapIntensity: 2 }));
+    const glass = new Mesh(new SphereGeometry(1.24, lite ? 20 : 36, lite ? 12 : 20, 0, TAU, 0, Math.PI / 2), lite ? matt(PAINT.reactorEdge, { rough: 0.2, glow: PAINT.reactorBlue, glowK: 0.6 }) : new MeshPhysicalMaterial({ color: PAINT.reactorEdge, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.36, envMapIntensity: 2 }));
     glass.position.y = 1.36;
     const heart = new Mesh(new IcosahedronGeometry(0.42, 2), new MeshBasicMaterial({ color: PAINT.white, toneMapped: false }));
     heart.position.y = 1.8;
@@ -158,9 +171,9 @@ export const scene: PartyScene<JumpState> = {
         const [x, z] = [Math.cos(a) * stand, Math.sin(a) * stand];
         if (kind === JUMP_EVENT.hit) {
           jolts.set(seat, kit.time);
-          kit.star([x, 1.3, z], 1.5, kit.ink(seat));
+          kit.star([x, 1.3, z], 1.9, kit.ink(seat));
           kit.burst([x, 0.8, z], { ink: PAINT.yellow, n: 20, speed: 6, up: 6, size: 0.11 });
-          kit.shake(0.5);
+          kit.shake(0.72);
         } else if (kind === JUMP_EVENT.back || kind === JUMP_EVENT.lamp) kit.burst([x, 0.3, z], { ink: kit.ink(seat), n: 18, speed: 3.5, up: 7 });
         else if (kind === JUMP_EVENT.arm || kind === JUMP_EVENT.turn) zap = 1;
       },
