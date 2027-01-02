@@ -78,7 +78,7 @@ import {
 import { golfClubPose } from "@/lib/arcade/golfClub";
 import { pierOutline } from "@/lib/arcade/minigolfPier.renderer";
 import { V3_SAIL_W } from "@/lib/arcade/minigolfHolesV3";
-import { MG_PRESENT, MG_PRESENT_TIP, MG5_FOOT_CSS, MG5_SIGN_CSS, mg5Finish, mg5Hole, mg5Preview, mg5Sweep, mg5Track } from "@/lib/arcade/minigolfV5.renderer";
+import { MG_PRESENT, MG_PRESENT_TIP, MG5_FOOT_CSS, MG5_SIGN_CSS, mg5Aim, mg5Finish, mg5Hole, mg5Preview, mg5Sweep, mg5Track } from "@/lib/arcade/minigolfV5.renderer";
 import { createHost, type ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
 import type { GameLook } from "@/lib/arcade/skins/look";
@@ -1188,7 +1188,7 @@ class MinigolfView implements ThreeView<MinigolfState> {
     const aiming = s.phase === MG_AIM && !s.over && settled;
     const fwd = mg3dViewDir(h, s.x, s.y);
     MG_PRESENT.forward = fwd;
-    const aim = aiming ? MG_PRESENT.aim : null;
+    const aim = aiming ? mg5Aim(s, nowMs) : null;
     const chip = aim ? aim.chip : MG_PRESENT_TIP.chip;
     const looking = MG_PRESENT.mapOpen && !s.over;
     const face = aim ?? { dx: fwd.x, dy: fwd.y, power: 0, chip };

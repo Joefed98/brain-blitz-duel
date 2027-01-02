@@ -23,6 +23,8 @@ export interface Proof {
   holds: (level: Level, puzzle: any) => boolean;
   /** The sim's settings off Normal, where gameLevels.ts keeps a copy of them (compared exactly). */
   levels?: Readonly<Record<Level, unknown>>;
+  /** What else the stamp promises (a touch kept, say), on built states. */
+  also?: (ok: (cond: boolean, label: string) => void) => void;
 }
 
 /** The puzzle a room holds at a level, with another seed of the same list. */

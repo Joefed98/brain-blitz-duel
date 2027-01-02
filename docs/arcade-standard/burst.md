@@ -29,6 +29,11 @@ the sim's own flight, drawn and never written back (`fusionAim`, `fusionSplitPat
 | Par for full speed, ticks a hit (at least) | 42 (370) | 65 (420) | 55 (420) | 50 (420) |
 | Speed gone at, per cent of par | 205 | 220 | 220 | 220 |
 
+**A shot asked for as the last beam ends.** One beam at a time is still the game. A tap in the last 10 ticks of a beam's climb
+(`FUSION_ASK_TICKS`, a sixth of a second) fires the tick after it ends, from where the cannon stood at the tap. A tap sooner is lost, and two
+taps in one climb keep nothing, so hammering gains nothing: standing still and tapping as fast as the sim allows scores 105 on Normal with it and
+without it, and no slower tapping scores more.
+
 Accuracy is full at 80 per cent of a wave's beams and nothing at 40, at every level.
 
 | Part | Points |

@@ -28,7 +28,7 @@ import {
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import type { ArenaSceneView } from "@/lib/arcade/arenaScene.renderer";
-import { MG5_END_HOLD_MS, MG5_FINISH_MS, MG_PRESENT, MG_PRESENT_TIP, drawMinigolfV5, mg5OnMapButton, mg5Outcome, mg5PlanRect, mg5Reset, mg5SceneDusk, mg5SkipSweep, mg5SweepHolds } from "@/lib/arcade/minigolfV5.renderer";
+import { MG5_END_HOLD_MS, MG5_FINISH_MS, MG_PRESENT, MG_PRESENT_TIP, drawMinigolfV5, mg5Aims, mg5OnMapButton, mg5Outcome, mg5PlanRect, mg5Reset, mg5SceneDusk, mg5SkipSweep, mg5SweepHolds } from "@/lib/arcade/minigolfV5.renderer";
 import { drawMinigolfCourse, drawMinigolfFinish, drawMinigolfPlay, minigolfShowsFinish, minigolfCamera, minigolfSceneFor, noteMinigolfHud, MINIGOLF_BG, MINIGOLF_VIEW_H, type MinigolfAim } from "@/lib/arcade/minigolf.renderer";
 import { courseArtKey } from "@/lib/arcade/skins/minigolfCourse";
 import { SPORTS_CHECKPOINT_INTERVAL } from "@/lib/arcade/sportsKit";
@@ -215,11 +215,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     setMapOpen(open);
   };
 
+  /** The finger is off the ball: nothing is held, nothing is drawn. */
+  const letDown = () => {
+    anchor.current = null;
+    aim.current = null;
+    MG_PRESENT.aim = null;
+    MG_PRESENT.pull = null;
+    toneFor(null);
+  };
+
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     if (kind === "down") {
-      anchor.current = null;
-      aim.current = null;
-      MG_PRESENT.aim = null;
+      letDown();
       const st = MG_PRESENT.state;
       if (v5 && MG_PRESENT.mapOpen) {
         setMap(false);
@@ -234,18 +241,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       anchor.current = { x, y, three: MG_PRESENT.three };
       return null;
     }
-    const pull = pullOf(...viewPoint(x, y));
+    const held = () => pullOf(...viewPoint(x, y));
+    const pull = held();
+    // golfRev 5 on: what is drawn is what is played. A finger already down pulls from the moment the ball lies still.
+    const aims = !v5 || !MG_PRESENT.state || mg5Aims(MG_PRESENT.state, performance.now());
     if (kind === "move") {
       aim.current = pull;
-      MG_PRESENT.aim = pull ? { dx: pull.dx, dy: pull.dy, power: pull.power, chip: pull.chip } : null;
-      toneFor(pull?.power ?? null);
+      if (v5 && anchor.current) MG_PRESENT.pull = held;
+      toneFor(aims ? (pull?.power ?? null) : null);
       return null;
     }
-    anchor.current = null;
-    aim.current = null;
-    MG_PRESENT.aim = null;
-    toneFor(null);
-    if (!pull) return null;
+    letDown();
+    if (!pull || !aims) return null;
     if (!pull.chip) MG_PRESENT.lastPower = pull.power;
     return shotPayload(pull);
   };
@@ -281,12 +288,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         inputKind={MG_INPUT_PUTT}
         pointer={(kind, x, y) => pointer(kind, x, y)}
         // The phone took the touch: the pull is let down, never played.
-        cancelPointer={() => {
-          anchor.current = null;
-          aim.current = null;
-          MG_PRESENT.aim = null;
-          toneFor(null);
-        }}
+        cancelPointer={letDown}
         keys={(kind, key, send, state) => {
           // Desktop: Left / Right turn the aim, Up / Down set the power, Space plays the shot; golfRev 3: C switches putt / chip.
           if (state.phase !== MG_AIM) return false;

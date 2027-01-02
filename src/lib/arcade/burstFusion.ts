@@ -62,7 +62,12 @@ export interface BurstFusion {
   fuseY: number;
   side: number;
   shieldBroke: number;
+  /** burstRev 19: the shot asked for while the last beam was still up: the tick (0: none, -1: asked twice) and where the cannon stood. */
+  askAt?: number;
+  askX?: number;
 }
+/** burstRev 19: a shot asked for this many ticks before the beam ends goes as it ends; an earlier one is lost, as it always was, and so are two in one beam's climb: hammering keeps nothing. */
+export const FUSION_ASK_TICKS = 10;
 
 export const BURST_FUSION_STD: StdSpec = {
   field: "burstRev",
@@ -237,7 +242,7 @@ function fusionInit(seed: number, level: Level, rev: number): BurstState {
     worldH: FLOOR, exp: 1, small: rev === BURST_REV_STEPS ? 2 : 1, retro: 1, waveAt: 0, done: 0, heldDir: 0, fireBit: 0,
     lv: { lives: lv.lives, sizePct: lv.sizePct, quickPct: 100, freeWhiffs: 0 },
     fu: {
-      ...(rev === BURST_REV_FUSION ? {} : { rev }), lv, spawns, worth, unstable, done: none(), landed: none(), missed: none(), took: none(), fusions: 0, shieldWave: 0, shields: 0, fuseAt: -100,
+      ...(rev === BURST_REV_FUSION ? {} : { rev, askAt: 0, askX: 0 }), lv, spawns, worth, unstable, done: none(), landed: none(), missed: none(), took: none(), fusions: 0, shieldWave: 0, shields: 0, fuseAt: -100,
       fuseX: 0, fuseY: 0, side: 0, shieldBroke: -100,
     },
   };
@@ -332,7 +337,13 @@ function fusionStep(state: BurstState, input: ArcadeInputEvent | null): BurstSta
   const s: BurstState = { ...state, tick, fu, balls: state.balls.map((b) => ({ ...b })), shots: state.shots.map((shot) => ({ ...shot })) };
   const body = fusionBody(state);
   if (input?.k === BURST_INPUT_MOVE) s.targetX = clampInt(input.a * FP, body.half * FP, (BURST_WORLD_W - body.half) * FP);
-  if (input?.k === BURST_INPUT_FIRE && s.shots.length === 0) s.shots.push({ x: s.x, top: FLOOR * FP, short: 0 });
+  const ask = input?.k === BURST_INPUT_FIRE;
+  const keeps = was.rev === BURST_REV_STEPS;
+  if (s.shots.length === 0) {
+    const kept = keeps && was.askAt! > 0 && tick - was.askAt <= FUSION_ASK_TICKS;
+    if (ask || kept) s.shots.push({ x: ask ? s.x : was.askX!, top: FLOOR * FP, short: 0 });
+    if (keeps) fu.askAt = 0;
+  } else if (ask && keeps) Object.assign(fu, { askAt: was.askAt ? -1 : tick, askX: s.x });
   s.x += clampInt(s.targetX - s.x, -body.walk * FP, body.walk * FP);
   if (s.invuln > 0) s.invuln -= 1;
 
@@ -420,6 +431,7 @@ function fusionStep(state: BurstState, input: ArcadeInputEvent | null): BurstSta
     fu.took[w] = tick - s.waveAt!;
     s.nextWaveAt = tick + T.gapTicks;
     s.shots = [];
+    if (keeps) fu.askAt = 0;
   }
   if (s.lives <= 0) Object.assign(s, { ended: 2, endedTick: tick });
   else if (s.cleared >= FUSION_WAVES) Object.assign(s, { done: 1, ended: 1, endedTick: tick });
@@ -431,7 +443,7 @@ function fusionStep(state: BurstState, input: ArcadeInputEvent | null): BurstSta
 export function burstFusionSums(state: BurstState): number[] {
   const fu = state.fu!;
   return [
-    fu.rev ?? BURST_REV_FUSION, fu.fusions, fu.shieldWave, fu.shields, state.done ?? 0, state.whiffs ?? 0,
+    fu.rev ?? BURST_REV_FUSION, fu.fusions, fu.shieldWave, fu.shields, state.done ?? 0, state.whiffs ?? 0, ...(fu.askAt ? [fu.askAt, fu.askX!] : []),
     ...fu.done, ...fu.landed, ...fu.missed, ...fu.took, ...fu.unstable.flat(),
     ...state.balls.flatMap((b) => [b.id ?? 0, b.bounce ?? 0, b.unstable ?? 0, b.ring ?? -1]),
   ];
