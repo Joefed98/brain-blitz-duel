@@ -198,7 +198,7 @@ import {
   SLICE_V11_TICKET_CAP,
 } from "@/lib/arcade/slice";
 import { BINTOSS_FAR_THROWS, BINTOSS_V9_FAR, BINTOSS_V9_FAR_MAX, BINTOSS_V9_HOOP, BINTOSS_FAR_CAP, BINTOSS_FAR_POINTS, BINTOSS_V7_BAND_CURVE } from "@/lib/arcade/binToss";
-import { PIN_BUILD_LEVELS, PIN_BUILD_TUNING } from "@/lib/arcade/pinballCallTuning";
+import { PIN_BUILD_KEPT, PIN_BUILD_LEVELS, PIN_BUILD_TUNING } from "@/lib/arcade/pinballCallTuning";
 import {
   BULLSEYE_INNER_BULL_POINTS,
   BULLSEYE_RING_VALUES,
@@ -1836,12 +1836,13 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Calls:", detail: "pull on the left half of the table to light the left ramp, on the right half to light the right one. A second thumb on the other half launches without a call. The lit ramp has a green lamp by it: make that ramp for a called ramp, and then the other one lights.", helpOnly: true },
         { action: "Combinations:", detail: `follow one ramp with the other while the bar under the lamp lasts (${PIN_BUILD_LEVELS.easy.comboS} seconds on Easy, ${PIN_BUILD_LEVELS.normal.comboS} on Normal, ${PIN_BUILD_LEVELS.hard.comboS} on Hard, ${PIN_BUILD_LEVELS.expert.comboS} on Expert). The first one you make pays the most, and the other way round pays once more. Locking a ball keeps your call and its time; losing the ball ends them.`, helpOnly: true },
         { action: "Multiball:", detail: `a ramp lights the lock; with it lit, each ramp sinks the ball in the lock hole and a new one comes up. The third releases all three for ${PIN_BUILD_LEVELS.normal.multiS} seconds. Calls rest until it ends. A ball lost while another is in play costs nothing.`, helpOnly: true },
-        { action: "Jackpots:", detail: "in multiball, hit the target behind the drop targets from below. The first is worth the most of anything on the table.", helpOnly: true },
+        { action: "Jackpots:", detail: "in multiball, hit the target behind the drop targets from below. One is enough to light the goal.", helpOnly: true },
         { action: "J-O-U-L-Z lanes:", detail: "a ball through a lane lights its letter, and letters stay lit from ball to ball. Each flipper press shifts them, so line a dark one up under the ball.", helpOnly: true },
         { action: "The rest of the table", detail: `counts too: pink bumpers, yellow slingshots, the spinner in the left lane and locked balls, up to ${PIN_BUILD_TUNING.tableEach} points from any one of them. The orange drop targets each pay once.`, helpOnly: true },
+        { action: "Ball bonus:", detail: `when the run ends, a run that lost no ball earns ${PIN_BUILD_KEPT[0]} points, ${PIN_BUILD_KEPT[1]} if you lost one and ${PIN_BUILD_KEPT[2]} if you lost two. A ball that comes back on the ball save is not lost.`, helpOnly: true },
         { action: "A ball between the flippers drains.", detail: "Hold a flipper up to catch the ball on it, then let go and flip again to aim.", helpOnly: true },
         { action: "The run ends", detail: "when every goal is lit, your last ball drains or 115 seconds are up. The eight lights in the middle of the table show how far each goal has got.", helpOnly: true },
-        { action: "Levels:", detail: `Easy has the longest flippers and the most time for a combination; Hard shorter flippers and a steeper table; Expert shorter still, steeper again and the least time. Every level has ${PIN_BUILD_LEVELS.normal.balls} balls, and a ball lost in its first ${PIN_BUILD_LEVELS.expert.saveS} seconds comes back.`, helpOnly: true },
+        { action: "Levels:", detail: `Easy has the longest flippers and the most time for a combination; Hard shorter flippers and a steeper table; Expert shorter still and the least time. Every level has ${PIN_BUILD_LEVELS.normal.balls} balls. A ball lost in its first ${PIN_BUILD_LEVELS.normal.saveS} seconds comes back (${PIN_BUILD_LEVELS.easy.saveS} on Easy, ${PIN_BUILD_LEVELS.hard.saveS} on Hard, ${PIN_BUILD_LEVELS.expert.saveS} on Expert).`, helpOnly: true },
       ],
       score: liveStdHelp("pinball"),
     },
@@ -2185,7 +2186,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Slide the stick with your thumb", detail: "and strike the puck. The faster the stick is moving, the harder it goes." },
         { action: "Where you hit it is where it goes:", detail: "strike it on its left side to send it right, square behind to send it straight." },
-        { action: "The keeper glides across its goal:", detail: "shoot for the side it has left open, or bank the puck off a side rail." },
+        { action: "The keeper glides across its goal:", detail: "it waits a moment at each side, so shoot for the side it has left open, or bank the puck off a side rail." },
+        { action: "The puck drops to one side:", detail: "straight up the table misses from there, so every shot has to be aimed.", helpOnly: true },
         { action: "The keeper reacts after the hit:", detail: "a moment later it goes for where the puck is heading. A hard shot gets there first.", helpOnly: true },
         { action: "It builds:", detail: "every few goals the keeper gets quicker, and from Normal up the pillars and the sliding bar come out.", helpOnly: true },
         { action: "Soft hands:", detail: "nudge the puck to line it up, or hold the stick still to stop it. Only a strike that sends it over halfway counts as a shot.", helpOnly: true },
@@ -2817,7 +2819,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "A saucer brings more ships", detail: `unless you shoot it down first. Then it drops what it shows: S is Spread (${FLEET_TUNING.spreadVolleys} wider volleys), + is a Shield that takes one hit. Neither the saucer nor its ships score.`, helpOnly: true },
         { action: "The gunship comes after wave 3.", detail: "Shoot off its two cannons, and hit the core while it is bright. The core alone brings it down.", helpOnly: true },
         { action: "The mothership comes after wave 5.", detail: "Clear its escorts and both green generators, then its weapons, then the core. A part you destroy stops attacking.", helpOnly: true },
-        { action: "A hit costs a life, never points.", detail: "The run ends when the mothership falls, a formation reaches your line, your last life goes or the 90 seconds are up. You keep the points for everything you hit.", helpOnly: true },
+        { action: dealPinned("arcadePreDifficulty") ? "A hit costs a life, never points." : "A hit costs a life, never points you have.", detail: `${dealPinned("arcadePreDifficulty") ? "" : "Every life you still have when the mothership falls is worth points. "}The run ends when the mothership falls, a formation reaches your line, your last life goes or the 90 seconds are up. You keep the points for everything you hit.`, helpOnly: true },
         { action: "Levels:", detail: `${dealPinned("arcadePreDifficulty") ? "h" : "every run opens calm and builds to the mothership. H"}igher levels attack more often, warn you later and have tougher ${dealPinned("arcadePreDifficulty") ? "leaders and " : ""}bosses. ${fleetLives(dealPinned("arcadePreDifficulty") ? FLEET_LEVELS : FLEET20_LEVELS)}`, helpOnly: true },
       ],
       score: stdHelp(dealPinned("arcadePreDifficulty") ? FLEET_STD : FLEET20_STD),

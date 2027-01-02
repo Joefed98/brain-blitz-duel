@@ -365,12 +365,12 @@ export const pinballPuzzle: PuzzleDefinition = {
     outcome: (s) => (s.plunge ? pinballOutcome(s) : null),
     finishMs: PINBALL_FINISH_MS,
     Box: PinballBox,
-    // The eight stored parts in the signed picture's four pairs, so the bumpers add up to the stored score.
+    // The stored parts in the signed picture's four pairs (pinRev 14's ball bonus beside multiball and the jackpots), so the bumpers add up to the stored score.
     boxParts: [
       { name: "Table + skill", of: ["General table", "Skill shots"] },
       { name: "Letters + drops", of: ["Letters", "Drop targets"] },
       { name: "Ramps + combos", of: ["Called ramps", "Combinations"] },
-      { name: "Multi + jackpots", of: ["Multiball", "Jackpots"] },
+      { name: "Multi + bonus", of: ["Multiball", "Jackpots", "Ball bonus"] },
     ],
     marquee: true,
     line: pinballBoxLine,

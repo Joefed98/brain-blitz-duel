@@ -1113,14 +1113,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   },
   // Puck Rush (puckRev 4, 2 Jan 2027; docs/arcade-standard/puckrush.md "Levels"): plain data mirroring PR4_LEVELS
   // (arcade-difficulty-check proves they agree). A run in quarters by the goals made, each: what stands on the table, how far
-  // the keeper glides either side of the middle and how fast, its dash, how many ticks late it reacts, how far it dashes, and
+  // the keeper glides either side of the middle, how much further it would have gone while it waits there, how fast, its dash, how many ticks late it reacts, how far it dashes, and
   // the degrees either way a serve's proved strike still scores. Distances in table units (the table is 2 wide, 3.6 long),
   // speeds in table units a tick. Every serve of every deal is proved (the deal re-rolls a serve until a strike scores on it).
   puckrush: {
     levels: {
-      easy: { settings: { target: 10, quarters: [["open", 0.52, 0.005, 0.01, 36, 0.06, 3], ["open", 0.52, 0.006, 0.013, 33, 0.08, 3], ["open", 0.5, 0.007, 0.015, 30, 0.1, 2.8], ["open", 0.5, 0.009, 0.017, 28, 0.12, 2.5]] } },
-      hard: { settings: { target: 10, quarters: [["pillar", 0.47, 0.01, 0.017, 26, 0.15, 2.2], ["bar", 0.45, 0.012, 0.02, 23, 0.18, 2], ["both", 0.43, 0.013, 0.022, 21, 0.2, 1.8], ["both", 0.42, 0.015, 0.025, 19, 0.22, 1.5]] } },
-      expert: { settings: { target: 10, quarters: [["pillar", 0.45, 0.011, 0.02, 23, 0.18, 2], ["bar", 0.43, 0.0125, 0.022, 21, 0.2, 1.8], ["both", 0.42, 0.014, 0.025, 19, 0.22, 1.5], ["both", 0.4, 0.016, 0.028, 17, 0.24, 1.3]] } },
+      easy: { settings: { target: 10, quarters: [["open", 0.38, 0.4, 0.0065, 0.01, 36, 0.06, 3.3], ["open", 0.38, 0.4, 0.0078, 0.013, 33, 0.08, 3.3], ["open", 0.38, 0.4, 0.0091, 0.015, 30, 0.1, 3.1], ["open", 0.38, 0.4, 0.0117, 0.017, 28, 0.12, 2.8]] } },
+      hard: { settings: { target: 10, quarters: [["pillar", 0.36, 0.25, 0.01, 0.017, 26, 0.15, 2.2], ["bar", 0.36, 0.25, 0.012, 0.02, 23, 0.18, 2], ["both", 0.36, 0.25, 0.013, 0.022, 21, 0.2, 1.8], ["both", 0.36, 0.25, 0.015, 0.025, 19, 0.22, 1.5]] } },
+      expert: { settings: { target: 10, quarters: [["pillar", 0.36, 0.25, 0.011, 0.02, 23, 0.18, 2], ["bar", 0.36, 0.25, 0.0125, 0.022, 21, 0.2, 1.8], ["both", 0.36, 0.25, 0.014, 0.025, 19, 0.22, 1.5], ["both", 0.36, 0.25, 0.016, 0.028, 17, 0.24, 1.3]] } },
     },
   },
   // Vertigo (vertigoRev 1, Dec 2026; docs/arcade-standard/vertigo.md "Levels"): plain data mirroring the sim's

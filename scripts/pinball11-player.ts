@@ -69,7 +69,9 @@ export function worth(s: S): number {
   for (const k of Object.keys(max) as (keyof typeof max)[]) v += p[k];
   // Progress inside the general table, between whole points.
   const near = (got: number, each: number) => Math.min(T.tableEach, got / each);
-  const rest = 200 - v - (max.table - p.table);
+  // All the goals' points: 200 to pinRev 13; pinRev 14 pays its ball bonus beside them.
+  const all = Object.values(max).reduce((a: number, b) => a + b, 0);
+  const rest = all - v - (max.table - p.table);
   if (p.table < max.table) v += (rest === 0 ? 3 : 1) * (near(s.bumps, T.bumpsAPoint) + near(s.slings, T.slingsAPoint) + near(s.spins, T.spinsAPoint));
   // With the jackpots made, another multiball still fills the table: three balls hit more of it.
   if (p.table < max.table && p.jackpots >= max.jackpots) v += p4Multiball(s) ? 24 + 5.6 * s.extras.length : 8 * s.locks + 4 * s.lockLit;

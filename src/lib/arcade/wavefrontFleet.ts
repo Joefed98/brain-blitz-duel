@@ -63,17 +63,18 @@ export const FLEET_STD: StdSpec = {
     { key: "speed", label: "Completion speed", max: FLEET_SPEED_POINTS, how: "for defeating the mothership, less the longer you take" },
   ],
 };
-/** wavRev 20's points: less for the calm early waves, more for the mothership at the end. */
-export const FLEET20_POINTS = { waves: [15, 20, 25, 35, 35], gunship: 20, mothership: 40, speed: 10 } as const;
+/** wavRev 20's points: less for the calm early waves, more for the mothership, and the last of it for how cleanly it fell. */
+export const FLEET20_POINTS = { waves: [20, 20, 25, 30, 35], gunship: 20, mothership: 30, speed: 10, lives: 10 } as const;
 const WAVE_TOTAL_20 = 130;
 export const FLEET20_STD: StdSpec = {
   field: "wavRev",
   rev: WAV_REV_BUILD,
   parts: [
-    { key: "core", label: "Waves", max: WAVE_TOTAL_20, how: "15, 20, 25, 35 and 35 for the five waves, by the share of each you destroy" },
+    { key: "core", label: "Waves", max: WAVE_TOTAL_20, how: "20, 20, 25, 30 and 35 for the five waves, by the share of each you destroy" },
     { key: "gunship", label: "Gunship", max: FLEET20_POINTS.gunship, how: "by the share of it you destroy" },
     { key: "mothership", label: "Mothership", max: FLEET20_POINTS.mothership, how: "by the share of it you destroy" },
     { key: "speed", label: "Completion speed", max: FLEET20_POINTS.speed, how: "for defeating the mothership, less the longer you take" },
+    { key: "lives", label: "Lives left", max: FLEET20_POINTS.lives, how: "the same for each life you still have when the mothership falls" },
   ],
 };
 export const WAV_V20_BAND_CURVE = bandCurve([0, WAVE_TOTAL_20], [0, WAVE_TOTAL_20]);
@@ -779,6 +780,7 @@ export function fleetScore(s: WavState): StdBreakdown {
       gunship: at(3, pts.gunship),
       mothership: at(6, pts.mothership),
       speed: s.bossKilled ? stdSpeedInt(pts.speed, s.endedTick, f.lv.parSeconds * 60, FLEET_RUN_TICKS) : 0,
+      ...(s.rev === WAV_REV_BUILD ? { lives: s.bossKilled ? stdLine(FLEET20_POINTS.lives, Math.max(0, s.lives), f.lv.lives) : 0 } : {}),
     },
     penalty: 0,
   };

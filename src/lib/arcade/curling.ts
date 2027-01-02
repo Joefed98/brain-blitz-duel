@@ -1771,6 +1771,23 @@ export function curlGoal(s: Pick<CurlingState, "x" | "y" | "live" | "team" | "th
 }
 
 /**
+ * curlRev 10: where the gold stone waits before the player moves it (cm): always out to one side and short, never on a mark
+ * worth throwing at, so a line has to be chosen for every stone. Seeded, so it is the same for everyone. Older: the button.
+ */
+export const CURL10_GHOST: Readonly<Record<"easy" | "normal" | "hard" | "expert", { side: number; short: number }>> = {
+  easy: { side: 110, short: 50 },
+  normal: { side: 130, short: 60 },
+  hard: { side: 130, short: 60 },
+  expert: { side: 130, short: 60 },
+};
+export function curlGhostStart(s: Pick<CurlingState, "rev" | "seed" | "thrown" | "lvl">): { x: number; y: number } {
+  if (s.rev < 10) return { x: 0, y: 0 };
+  const at = CURL10_GHOST[isCurlLevel(s.lvl) ? s.lvl : "normal"];
+  const turn = Math.imul((s.seed >>> 0) ^ Math.imul(s.thrown + 1, 0x9e3779b1), 0x85ebca6b) >>> 0;
+  return { x: turn & 0x10000 ? at.side : -at.side, y: at.short };
+}
+
+/**
  * curlRev 10: where the next stone is best put, in the sheet's own terms (cm): the free place nearest the button whose way in
  * is clear of the stones in front of it. What the stage marks on the ice; the aim stays the player's.
  */

@@ -1,6 +1,8 @@
 import { CURL_AIM, CURL_INPUT_TAP, CURL_INPUT_THROW, CURL_TRAVEL, curlCall, curlGoal, curlingStdParts, curlOnFrost, curlRunOutlook, curlSpot, curlThrowOutlook, CU, type CurlingState } from "../../../src/lib/arcade/curling";
 import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
+import review from "../../ranked-review/players/curling";
 import { gameOf, play } from "../bands";
+import type { NoSkill } from "../noSkill";
 import { personFor, type Player } from "../lib";
 
 /** Seconds on the aim, centimetres the ghost stone is set out by, ticks the broom is late (frost is seen coming, so a practised
@@ -68,3 +70,6 @@ export const player: Player = (p, strength, level) => {
   }
   return play(p, { events: events.filter((e) => e.t <= s.tick) });
 };
+
+/** The ranked review's players who never move the gold stone: push to the mark from where it waits, and sweep by one rule or another. */
+export const noSkill: NoSkill = Object.fromEntries(Object.entries(review.rules).filter(([name]) => name.startsWith("never aim")));

@@ -33,6 +33,7 @@ import {
   curlAidsFor,
   curlAimPath,
   curlDrawZone,
+  curlGhostStart,
   curlPushWeight,
   curlWeightFromSwipeV3,
   HOG_NEAR,
@@ -179,11 +180,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (rev >= 9) {
         const h = hold9.current;
         if (state.phase === CURL_AIM && state.thrown !== stone9.current) {
-          // Each stone starts from the button, its push from nothing; the turn and the start stay as they were left.
+          // Each stone starts from the button (curlRev 10: out to one side, so a line has to be chosen), its push from nothing;
+          // the turn and the start stay as they were left.
           stone9.current = state.thrown;
-          h.ghost = { x: 0, y: 0 };
-          // curlRev 10's Easy: the gold stone is already on the place marked for it.
-          if (rev >= 10 && level === "easy") h.ghost = { ...guide9.place(state) };
+          h.ghost = curlGhostStart(state);
           h.pushPx = null;
           h.nudge = 0;
         }
