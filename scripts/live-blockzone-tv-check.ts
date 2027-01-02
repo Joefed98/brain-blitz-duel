@@ -83,12 +83,12 @@ await Promise.all([
     await shot(t.page, "way");
     check(/^(One|Two|Four|Five) rows? on (its|their) way to (Priya|Sam)$/.test(way.line), `rows on their way are said, and to whom (${way.line})`);
     check((await fits(t.page)).length === 0, `nothing runs out of its place (${(await fits(t.page)).join(", ") || "all fits"})`);
-    const full = await t.until((s) => /well is full$/.test(s.line) || s.result, 50_000);
+    await t.until((s) => /well is full$/.test(s.line) || s.result, 50_000);
     await shot(t.page, "full");
     const end = await t.until((s) => s.result, 30_000);
     await Bun.sleep(900);
     await shot(t.page, "result");
-    check(full.lines.some((l) => l === "Sam’s well is full") && full.lines.some((l) => /cancelled/.test(l)) && full.lines.some((l) => /landed on/.test(l)) && !full.lines.some((l) => /\byou/i.test(l)), `a cancel, a landing and a full well are said too, and never "you" (${[...new Set(full.lines)].filter((l) => !/Starting|leads|Level/.test(l)).slice(-12).join(" | ")})`);
+    check(end.lines.some((l) => l === "Sam’s well is full") && end.lines.some((l) => /cancelled/.test(l)) && end.lines.some((l) => /landed on/.test(l)) && !end.lines.some((l) => /\byou/i.test(l)), `a cancel, a landing and a full well are said too, and never "you" (${[...new Set(end.lines)].filter((l) => !/Starting|leads|Level/.test(l)).slice(-12).join(" | ")})`);
     check(end.result && /Priya wins/.test(end.text) && /Sam’s well filled up with \d+ seconds left/.test(end.text) && /Rows sent, Priya above and Sam below/.test(end.text) && end.totals[0]! > 503 && end.totals[1]! > 481, `its result: ${end.text.replace(/\s+/g, " ").slice(0, 160)}`);
     check((await fits(t.page)).length === 0, `and nothing of that runs out either (${(await fits(t.page)).join(", ") || "all fits"})`);
     check(end.sent.every((m) => m === "hello"), `the TV only ever said hello (${end.sent.length} times)`);

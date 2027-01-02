@@ -131,7 +131,7 @@ function paintPlates(c: Ctx, L: CtLayout, kind: readonly number[]): void {
 }
 
 /** A gold terminal: a round contact with a bolt in it, set in a crossing of gold wire. */
-function goldArt(c: Ctx, L: CtLayout): void {
+export function goldArt(c: Ctx, L: CtLayout): void {
   const r = L.c * 0.28;
   wirePath(c, CT_CROSS, L.cw, L.ch);
   c.lineCap = "butt";

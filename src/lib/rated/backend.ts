@@ -283,6 +283,8 @@ export interface RatedAborted {
   leaverNames: string[];
   /** You were the one who left (no new search for you): "dropped" when you never pressed Leave and your connection went. */
   youLeft: boolean | "dropped";
+  /** Nobody left: no game of it could be played (docs/rated/live-ranked.md). */
+  unplayed?: true;
 }
 
 export function isAborted(r: RatedResult | RatedAborted | null): r is RatedAborted {

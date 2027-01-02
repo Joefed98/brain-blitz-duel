@@ -55,9 +55,16 @@ export class LiveHud<S extends { tick: number }> {
   protected catchingUp(now: number): boolean {
     return now - this.backAt < CATCH_UP_MS;
   }
+  /** Says something that has happened, but not over "You’re back". */
+  protected news(word: HudWord, now: number, ms = WORD_MS): void {
+    if (now - this.backAt >= CATCH_UP_MS) this.say(word, now, ms);
+  }
 
-  /** `count`: seconds until the match starts or resumes (0 once it runs); null before there is a match to draw. */
-  protected stage(state: MatchLineState, count: number | null, now: number): StageHud {
+  /**
+   * `count`: seconds until the match starts or resumes (0 once it runs); null before there is a match to draw. `unseen`: both are
+   * playing at once and neither may see the other's yet, so no news of theirs is no silence. Only the server saying they are away is.
+   */
+  protected stage(state: MatchLineState, count: number | null, now: number, unseen = false): StageHud {
     const { phone, rival } = this;
     this.waitingSince = phone.phase === "waiting" ? (this.waitingSince ?? now) : null;
     const began = phone.settled !== null;
@@ -82,7 +89,7 @@ export class LiveHud<S extends { tick: number }> {
     if (count !== null && !over && !lost && state !== "elsewhere") {
       // The other player's news: each frame says the tick theirs is known to, or that they are out.
       const tick = phone.known[1 - phone.seat] ?? -1;
-      if (tick > this.heard.tick || hud.mode !== "play" || this.wasLost) this.heard = { tick, at: now };
+      if (tick > this.heard.tick || hud.mode !== "play" || this.wasLost || (unseen && tick >= 0)) this.heard = { tick, at: now };
       const quietFor = now - this.heard.at;
       if (quietFor >= QUIET_AFTER_MS) hud.quiet = Math.max(0, Math.ceil((FIELD_AWAY_MS - quietFor) / 1000));
       if (this.wasQuiet && hud.quiet === null) this.say({ tone: "them", text: `${rival}’s back` }, now);

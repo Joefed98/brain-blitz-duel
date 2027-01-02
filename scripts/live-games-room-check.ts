@@ -11,7 +11,7 @@
  *  5. The room goes on to the result, the standings and the final results, which count it like any other round.
  *  6. A TV in the room is told of the match, and has its picture and its result.
  *
- * The Storm, a Joulz game, is played where it is dealt: in the last round.
+ * The Storm, The Divide and Circuit Duel, Joulz games, are played where they are dealt: in the last round.
  *
  *   bun scripts/live-games-room-check.ts [--part=k/n]
  */
@@ -32,7 +32,8 @@ import { TV_GAMES, TV_RESULTS } from "../src/lib/live/match/tvGames";
 import { liveWordsOf } from "../src/lib/live/match/words";
 import { partOf } from "./theme-screens";
 import { HOSTS_SWITCHES } from "./live-hosts/plugin";
-import { TWO_SEAT, type TwoSeat } from "./live-rehearsal";
+import { PARTY_TYPES } from "../src/lib/party/catalogue";
+import { ROOM_GAMES, TWO_SEAT, type TwoSeat } from "./live-rehearsal";
 import { checker, same } from "./live-field-prove";
 import { playSim, SIM_SECRET, type SimBot } from "./live-field-sim";
 import { ANON_KEY, callServerFn, installServerFnPlugin, postgresBin, SERVICE_KEY, startLocalDb, startRestServer, userToken, type LocalDb } from "./server-fn-harness";
@@ -41,6 +42,8 @@ type AnyBot = SimBot<{ tick: number }>;
 const FROM: Record<TwoSeat, { type: StoredPuzzleType; pick: string }> = {
   rally: { type: "rally", pick: "retro" }, "puck-rush": { type: "puckrush", pick: "sports" }, blockzone: { type: "blockfall", pick: "retro" },
   "cue-ball": { type: "pool", pick: "sports" }, "curl-champ": { type: "curling", pick: "sports" }, storm: { type: "storm", pick: "action" },
+  divide: { type: "divide", pick: "action" }, circuit: { type: "circuit", pick: "action" },
+  commonground: { type: "commonground", pick: "attention" }, trio: { type: "trio", pick: "pattern" }, wordthief: { type: "wordthief", pick: "word" },
 };
 const ALL = (Object.keys(TWO_SEAT) as TwoSeat[]).map((k) => ({ ...FROM[k], key: `${TWO_SEAT[k].id}@${TWO_SEAT[k].rev}`, name: TWO_SEAT[k].name as string, bot: TWO_SEAT[k].bot as (seat: 0 | 1, seed: number) => AnyBot }));
 const NEXT = partOf(ALL, process.argv);
@@ -52,7 +55,7 @@ for (const { key, name } of ALL) {
   check(!LIVE_STAGES.includes(key) && !LIVE_SCREENS[key], `${name}: as the app is, its switch is off: no screen, and not dealt`);
   check([LIVE_STILLS, LIVE_RESULTS, TV_GAMES, TV_RESULTS].every((list) => !!(list as Record<string, unknown>)[key]), `${name}: has its still, its result and replay, and the TV's two`);
 }
-check(Object.keys(HOSTS_SWITCHES).length === ALL.length + 1, `the build for Joe's rooms turns on one switch a game, and the matches' own (${Object.values(HOSTS_SWITCHES).join(", ")})`);
+check(Object.keys(HOSTS_SWITCHES).length === ALL.length + 1 + Object.keys(ROOM_GAMES).length + 1 + PARTY_TYPES.length, `the build for Joe's rooms turns on one switch a game, and the matches' own and the rooms' own (${Object.values(HOSTS_SWITCHES).join(", ")})`);
 
 if (!postgresBin()) {
   check.note("NOTE: no PostgreSQL programs here: no room was played");
@@ -94,7 +97,7 @@ async function room(db: LocalDb, { key, type, name, pick, bot }: (typeof NEXT)[n
     return out.out;
   };
   let people = 0;
-  const uid = (): string => `00000000-0000-4000-800${n}-${String(++people).padStart(12, "0")}`;
+  const uid = (): string => `00000000-0000-4000-800${n.toString(16)}-${String(++people).padStart(12, "0")}`;
   let id = "";
   let users: string[] = [];
   const as = (i: number, fn: Parameters<typeof callServerFn>[0], data: object = {}) => callServerFn(fn, { roomId: id, ...data }, userToken(users[i]!));

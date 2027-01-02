@@ -17,6 +17,8 @@ import { clampInt, TICKS_PER_SECOND, type ArcadeInputEvent } from "@/lib/arcade/
 import { fieldChecksum } from "../field/game";
 import type { FieldTake } from "../field/host";
 import { decodeFieldMessage, FIELD_AHEAD_TICKS, FIELD_HERE_MS, FIELD_AGAIN_MS, FIELD_SHOW_MS, FIELD_STORE_TICKS, type FieldSeatEvent, type FieldWireEvent, type LiveKept } from "../field/protocol";
+import { SecretDraw } from "../match/draw";
+import type { OpenedAt, Opening, OwnSecret } from "../match/secrets";
 import { LiveMatchRows, type LiveRows } from "../field/rows";
 import { CROWD_CHECKPOINT_TICKS, CROWD_SEATS, crowdField, crowdLogCap, crowdNoResult, crowdResult, crowdTick, decodeCrowdRecord, encodeCrowdRecord, replayCrowdRecord, type AnyCrowdGame, type CrowdGameLookup, type CrowdMove, type CrowdResult, type CrowdSetup } from "./game";
 import {
@@ -65,6 +67,8 @@ export interface CrowdRow {
   heard?: number[];
   /** How many of each seat's inputs came too late for the tick they were made on. */
   late?: number[];
+  /** In a game with secrets: what has opened so far. Nothing unopened is ever stored. */
+  opened?: OpenedAt[];
   /** Once over: the stored record, or null for a void match. `bad`: the record did not replay, and nothing is to be believed of it. `noShow`: the seats that never came to a ranked one. */
   done?: { record: string | null; result: CrowdResult | null; bad?: string; why?: string; noShow?: number[] };
 }
@@ -109,12 +113,14 @@ interface Seat {
   againAt: number;
   windowAt: number;
   inWindow: number;
+  /** Its own secrets as it was last told them. */
+  told: string;
   /** Its inputs taken and not yet settled, in order. `i`: which one it was since its `start` (0: from before it). */
   ahead: { i: number; made: number; e: ArcadeInputEvent }[];
 }
 
 const wire = (seat: number, e: ArcadeInputEvent): FieldSeatEvent => [seat, e.t, e.k, e.a, e.b, e.c, e.d];
-const newSeat = (): Seat => ({ in: false, e: 0, got: 0, seq: 0, heardAt: 0, clockAt: 0, showAt: 0, againAt: 0, windowAt: 0, inWindow: 0, ahead: [] });
+const newSeat = (): Seat => ({ in: false, e: 0, got: 0, seq: 0, heardAt: 0, clockAt: 0, showAt: 0, againAt: 0, windowAt: 0, inWindow: 0, told: "", ahead: [] });
 
 export class CrowdHost {
   private game: AnyCrowdGame | null = null;
@@ -129,6 +135,10 @@ export class CrowdHost {
   /** What the next frame carries, and what is taken and not yet stored. */
   private fresh: FieldSeatEvent[] = [];
   private freshMoves: CrowdMove[] = [];
+  private freshOpened: OpenedAt[] = [];
+  /** Draws this match's secrets, in a game that has any. */
+  private draw: SecretDraw | null = null;
+  private justOpened = false;
   private unsaved: { ev: FieldTake[]; mv: CrowdMove[] } = { ev: [], mv: [] };
   private lastFrame = 0;
   private marks = "";
@@ -161,6 +171,8 @@ export class CrowdHost {
     const game = this.o.games(row.game, row.rev);
     if (!game) throw new Error(`no crowd game ${row.game}@${row.rev}`);
     this.game = game;
+    if (game.apart && (game.counts || game.secrets || game.view)) throw new Error("a game whose players are apart keeps nothing back");
+    if (game.secrets && !row.done) this.draw = new SecretDraw(this.o.secret, row);
     this.state = game.init(row.seed, row.setup);
     if (row.done) {
       if (row.done.record) this.state = replayCrowdRecord(game, row.seed, row.setup, row.done.record).state;
@@ -178,6 +190,7 @@ export class CrowdHost {
     row.taken = [];
     while (this.state.tick < through && !this.over()) this.tick();
     this.fresh = [];
+    this.freshOpened = [];
     this.marks = game.marks(this.state).join();
   }
 
@@ -248,8 +261,12 @@ export class CrowdHost {
 
   /** A seat's new connection (it replaces any older one). */
   join(seat: number, now: number): CrowdOut[] {
+    return this.whisper(this.joined(seat, now));
+  }
+
+  private joined(seat: number, now: number): CrowdOut[] {
     // What had run out by now is settled first, on when this seat was last heard and not on its coming back.
-    const out = this.wake(now);
+    const out = this.due(now);
     Object.assign(this.seats[seat]!, { in: true, e: 0, heardAt: now });
     if (this.done) return [...out, { to: seat, msg: this.doneMessage() }];
     if (!this.clock) {
@@ -281,6 +298,11 @@ export class CrowdHost {
 
   /** A message from a seat that has said hello. "flood" asks for its socket to be closed. */
   receive(seat: number, raw: unknown, now: number): CrowdOut[] | "flood" {
+    const out = this.heard(seat, raw, now);
+    return out === "flood" ? out : this.whisper(out);
+  }
+
+  private heard(seat: number, raw: unknown, now: number): CrowdOut[] | "flood" {
     const s = this.seats[seat]!;
     if (now - s.windowAt >= 1000) Object.assign(s, { windowAt: now, inWindow: 0 });
     if (++s.inWindow > CROWD_MSG_RATE) return "flood";
@@ -288,7 +310,7 @@ export class CrowdHost {
     const decoded = decodeFieldMessage(raw);
     if (!decoded.ok) return [{ to: seat, msg: { v: 1, m: "err", why: decoded.why } }];
     const { msg } = decoded;
-    const out = this.wake(now);
+    const out = this.due(now);
     if (this.done) return out;
     s.heardAt = now;
     if (!this.clock) {
@@ -298,6 +320,7 @@ export class CrowdHost {
     if (msg.m === "show") {
       if (now - s.showAt < FIELD_SHOW_MS || !this.playing(seat)) return out;
       s.showAt = now;
+      if (this.game!.view) return out;
       return [...out, { to: "all", msg: { v: 1, m: "show", seat, d: msg.d } }];
     }
     if (now - s.clockAt >= CROWD_CLOCK_MS) {
@@ -319,6 +342,7 @@ export class CrowdHost {
       s.seq = msg.n === undefined ? s.seq + 1 : msg.n + i;
       if (this.playing(seat)) this.take(seat, e, now);
     });
+    this.mind(now);
     return [...out, ...this.frame(now)];
   }
 
@@ -328,15 +352,32 @@ export class CrowdHost {
   }
 
   private lastMove(seat: number): CrowdMove | undefined {
-    return this.row!.moves.filter(([, s]) => s === seat).at(-1);
+    return this.row!.moves.filter(([, s, kind]) => s === seat && kind < 2).at(-1);
+  }
+
+  /** In a game that `minds`: says so when somebody in the field has gone quiet, or is heard again. */
+  private mind(now: number): void {
+    if (!this.game!.minds || !this.clock || this.done) return;
+    this.seats.forEach((s, seat) => {
+      if (!this.playing(seat)) return;
+      const last = this.row!.moves.filter(([, who]) => who === seat).at(-1)!;
+      const quiet = !s.in || now - s.heardAt >= FIELD_HERE_MS;
+      if (quiet === (last[2] === 2)) return;
+      this.move([Math.max(this.state.tick + 1, this.wallTick(now) + 1, last[0] + 1), seat, quiet ? 2 : 3]);
+    });
   }
 
   /** Puts a seat in the field on the next tick, if it is out and may come in. */
   private come(seat: number, now: number): void {
     const last = this.lastMove(seat);
-    const tick = Math.max(this.state.tick + 1, this.wallTick(now) + 1, (last?.[0] ?? 0) + 1);
+    const tick = this.after(seat, Math.max(this.state.tick + 1, this.wallTick(now) + 1, (last?.[0] ?? 0) + 1));
     if (last?.[2] === 1 || (!last && tick > this.game!.enterTicks) || tick > this.game!.runTicks) return;
     this.move([tick, seat, 1]);
+  }
+
+  /** Tick `tick`, or the one after the seat's last news if that is still to come: one thing a tick. */
+  private after(seat: number, tick: number): number {
+    return this.game!.minds ? Math.max(tick, 1 + Math.max(0, ...this.row!.moves.filter(([, who]) => who === seat).map(([t]) => t))) : tick;
   }
 
   private move(move: CrowdMove): void {
@@ -392,14 +433,26 @@ export class CrowdHost {
     this.state = crowdTick(game, this.state, (seat, tick) => {
       const { ahead } = this.seats[seat]!;
       if (ahead[0]?.e.t !== tick) return null;
-      const { e } = ahead.shift()!;
+      const { e, made } = ahead.shift()!;
       // From before it came in, or after it left: not played, and not in the record either.
-      if (!this.field.has(seat)) return null;
+      if (!this.field.has(seat) || (game.counts && !game.counts(this.state, seat, e, made))) return null;
       row.logs[seat]!.push(e);
       if (!game.apart) this.fresh.push(wire(seat, e));
       return e;
-    }, row.moves);
+    }, row.moves, this.opening(this.state.tick + 1));
     if (this.state.tick % CROWD_CHECKPOINT_TICKS === 0) this.checkpoints.push([this.state.tick, fieldChecksum(game.sums(this.state))]);
+  }
+
+  /** What opens on tick `t`, or null: drawn, or as it was stored before a restart. */
+  private opening(t: number): Opening | null {
+    const asks = this.game!.secrets?.opens(this.state) ?? [];
+    if (!asks.length) return null;
+    const opened = (this.row!.opened ??= []);
+    let at = opened.find(([tick]) => tick === t);
+    if (!at) opened.push((at = [t, this.draw!.open(asks)]));
+    this.freshOpened.push(at);
+    this.justOpened = true;
+    return at[1];
   }
 
   /** Settles every tick that is due, storing as it goes. */
@@ -410,7 +463,7 @@ export class CrowdHost {
     while (this.state.tick < target && !this.over()) this.tick();
     if (this.over()) return this.finish(false);
     const marks = game.marks(this.state).join();
-    if (marks === this.marks && this.state.tick - row.through < FIELD_STORE_TICKS) return;
+    if (marks === this.marks && !this.justOpened && this.state.tick - row.through < FIELD_STORE_TICKS) return;
     this.marks = marks;
     this.save();
   }
@@ -419,6 +472,7 @@ export class CrowdHost {
     const row = this.row!;
     this.flush();
     row.through = this.state.tick;
+    this.justOpened = false;
     row.heard = this.seats.map((s) => s.heardAt);
     this.o.store.save(row);
   }
@@ -441,7 +495,7 @@ export class CrowdHost {
     const why = crowdNoResult(game, row.setup, !!row.ranked, this.state, stopped, result, row.moves, row.logs);
     if (why) return this.void(why);
     const final = { checksum: fieldChecksum(game.sums(this.state)), places: result.places };
-    const record = encodeCrowdRecord({ seed: row.seed, endTick, stopped, moves: row.moves, logs: row.logs, checkpoints: this.checkpoints, final });
+    const record = encodeCrowdRecord({ seed: row.seed, endTick, stopped, moves: row.moves, logs: row.logs, checkpoints: this.checkpoints, final, ...(game.secrets ? { opened: (row.opened ?? []).map(([, values]) => values) } : {}) });
     const replay = replayCrowdRecord(game, row.seed, row.setup, record);
     // The replay is the arbiter. A difference would be a bug in this file: nobody is told a result, and the main app keeps
     // the record to be looked at.
@@ -510,17 +564,40 @@ export class CrowdHost {
   private startAll(now: number): CrowdOut[] {
     this.fresh = [];
     this.freshMoves = [];
+    this.freshOpened = [];
     return [...this.seats.flatMap((s, seat): CrowdOut[] => (s.in ? [{ to: seat, msg: this.startMessage(seat, now) }] : [])), { to: "tv", msg: this.startMessage(-1, now) }];
   }
 
-  /** Whatever is due now: the alarm's call, and the first step of every message. */
+  /** Whatever is due now: the alarm's call. */
   wake(now: number): CrowdOut[] {
+    return this.whisper(this.due(now));
+  }
+
+  /** Each phone's own secrets, when they aren't what it was last told. A new `start` has made it forget. */
+  private whisper(out: CrowdOut[]): CrowdOut[] {
+    const { secrets, view } = this.game ?? {};
+    if (!secrets || view || !this.clock || this.done) return out;
+    for (const { to, msg } of out) if (msg.m === "start" && typeof to === "number") this.seats[to]!.told = "[]";
+    const held = secrets.held(this.state);
+    return [...out, ...this.seats.flatMap((s, seat): CrowdOut[] => {
+      if (!s.in || !s.e) return [];
+      const own = held.filter((ask) => ask.seat === seat).map((ask): OwnSecret => [ask.hand, this.draw!.draw(ask)]);
+      const told = JSON.stringify(own);
+      if (told === s.told) return [];
+      s.told = told;
+      return [{ to: seat, msg: { v: 1, m: "own", own } }];
+    })];
+  }
+
+  /** Whatever is due now: the first step of every message too. */
+  private due(now: number): CrowdOut[] {
     if (!this.row || this.done) return [];
     const { playBy = Infinity } = this.row;
     if (this.clock) {
       this.play(now);
       if (!this.done && now >= playBy) this.void("it ran out of time");
       if (this.done) return this.endAll();
+      this.mind(now);
       if (!this.stale) return [];
       this.stale = false;
       return this.startAll(now);
@@ -547,7 +624,7 @@ export class CrowdHost {
       if (!this.playing(seat)) continue;
       this.advance(at);
       if (this.done) return;
-      this.move([Math.max(this.state.tick + 1, this.wallTick(at) + 1), seat, 0]);
+      this.move([this.after(seat, Math.max(this.state.tick + 1, this.wallTick(at) + 1)), seat, 0]);
     }
     const last = out[out.length - 1]!.at;
     this.advance(Math.min(stop, last));
@@ -575,16 +652,21 @@ export class CrowdHost {
     if (now - this.lastFrame < CROWD_FRAME_MS) return [];
     this.lastFrame = now;
     this.flush();
-    const [ev, mv] = [this.fresh, this.freshMoves];
+    const [ev, mv, op] = [this.fresh, this.freshMoves, this.freshOpened];
     this.fresh = [];
     this.freshMoves = [];
-    const { apart } = this.game!;
+    this.freshOpened = [];
+    const { apart, view } = this.game!;
     // A phone goes on playing its own inputs until they are settled: only then does everybody hear of them.
     const ack = this.seats.map((s) => {
       const open = apart ? undefined : s.ahead.find(({ i }) => i > 0);
       return open ? open.i - 1 : s.got;
     });
-    return [{ to: "all", msg: { v: 1, m: "f", g: this.g, thr: this.state.tick, sum: fieldChecksum(this.game!.sums(this.state)), ev, mv, ack, now } }];
+    if (view) {
+      const picture = (seat: number): CrowdServerMessage => ({ v: 1, m: "v", g: this.g, state: view(this.state, seat), ack: ack[seat] ?? 0, playing: seat >= 0 && this.playing(seat), now });
+      return [...this.seats.flatMap((s, seat): CrowdOut[] => (s.in && s.e ? [{ to: seat, msg: picture(seat) }] : [])), { to: "tv", msg: picture(-1) }];
+    }
+    return [{ to: "all", msg: { v: 1, m: "f", g: this.g, thr: this.state.tick, sum: fieldChecksum(this.game!.sums(this.state)), ev, mv, ack, ...(op.length ? { op } : {}), now } }];
   }
 
   private startMessage(seat: number, now: number): CrowdServerMessage {
@@ -599,6 +681,8 @@ export class CrowdHost {
       for (const mine of s.ahead) mine.i = 0;
     }
     const thr = this.state.tick;
+    const { view } = this.game!;
+    if (view) return { v: 1, m: "start", g: this.g, e, seat, playing: seat >= 0 && this.playing(seat), seed: 0, setup, at, tick, thr, state: view(this.state, seat), ev: [], mv: [], seq: s?.seq ?? 0, now };
     const ev = this.seats.flatMap(({ ahead }, i) => (i === seat || this.game!.apart ? ahead.map((x) => wire(i, x.e)) : []));
     return { v: 1, m: "start", g: this.g, e, seat, playing: seat >= 0 && this.playing(seat), seed, setup, at, tick, thr, state: this.state, ev, mv: moves.filter(([t]) => t > thr), seq: s?.seq ?? 0, now };
   }

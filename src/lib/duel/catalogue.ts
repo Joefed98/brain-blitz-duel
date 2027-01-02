@@ -12,10 +12,11 @@
 import { CATALOGUE_DATA } from "./catalogue.data";
 import { DESKTOP_MODES, type DesktopModeInfo } from "./desktopModes";
 import { RANKED_ROSTER } from "./rankedRoster";
-import { REMOVED_GAMES, removedGameName, type RemovedPuzzleType } from "./removedGames";
-import { CURLING8_TIME_MS, DOWNHILL5_TIME_MS, FIVEHANDS_TIME_MS, FLIP_TIME_MS, HOMERUN10_TIME_MS, INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, REVEAL_MS, ROUND_MS, SWERVE_TIME_MS, VERTIGO4_TIME_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
+import { REMOVED_GAMES, removedGameName } from "./removedGames";
+import { CURLING8_TIME_MS, DOWNHILL5_TIME_MS, FIVEHANDS_TIME_MS, FLIP_TIME_MS, HOMERUN10_TIME_MS, INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, REVEAL_MS, ROUND_MS, SWERVE_TIME_MS, VERTIGO4_TIME_MS, type PuzzleCategory, type PuzzleData, type PuzzleType, type StoredPuzzleType } from "./types";
 // A plain path: the build reads this file too (offline/swPlugin.ts), where "@/" means nothing.
 import { gameTheme, type GameTheme } from "../fx/theme";
+import { partyGame } from "../party/catalogue";
 
 /** One game's line as generated from its definition (catalogue.data.ts). */
 export interface CatalogueEntry {
@@ -197,6 +198,23 @@ const REMOVED_INFO = new Map<string, GameInfo>();
 /** The catalogue line a deleted game's id (removedGames.ts) reads as: its name, its clock, nothing to play. */
 function removedInfo(type: string): GameInfo {
   let info = REMOVED_INFO.get(type);
+  // A TV party game (party/catalogue.ts) is never in the catalogue either: it is played only in a room, round a TV.
+  const party = info ? null : partyGame(type);
+  if (party) {
+    info = {
+      key: type as PuzzleType,
+      name: party.name,
+      category: "arcade",
+      timeLimitMs: party.seconds * 1000,
+      showTimer: false,
+      retired: true,
+      revealMs: REVEAL_MS,
+      goal: party.line,
+      theme: gameTheme(undefined, "arcade"),
+      desktop: { mode: "wide", why: "a TV party game: each phone is a controller" },
+    };
+    REMOVED_INFO.set(type, info);
+  }
   if (!info) {
     const known = (REMOVED_GAMES as Record<string, { name: string; accent: PuzzleCategory; timeLimitMs: number } | undefined>)[type];
     const category = known?.accent ?? "pattern";
@@ -220,7 +238,7 @@ function removedInfo(type: string): GameInfo {
  * A type's catalogue line. A deleted game's id, still held by stored rounds, gets a
  * read-only stand-in with its name and clock.
  */
-export function puzzleInfo(type: PuzzleType | RemovedPuzzleType): GameInfo {
+export function puzzleInfo(type: StoredPuzzleType): GameInfo {
   return PUZZLE_CATALOGUE[type as PuzzleType] ?? removedInfo(type);
 }
 
@@ -233,13 +251,13 @@ export const puzzleDef = puzzleInfo;
 export const PUZZLE_REGISTRY = PUZZLE_CATALOGUE;
 
 /** A game's GOAL line as the intro shows it ("" for a deleted game). */
-export function puzzleGoal(type: PuzzleType | RemovedPuzzleType): string {
-  return PUZZLE_CATALOGUE[type as PuzzleType]?.goal ?? "";
+export function puzzleGoal(type: StoredPuzzleType): string {
+  return PUZZLE_CATALOGUE[type as PuzzleType]?.goal ?? partyGame(type)?.line ?? "";
 }
 
 /** A live type's name, or the name a deleted game had (stored history rows still carry its id). */
-export function puzzleName(type: PuzzleType | RemovedPuzzleType): string {
-  return PUZZLE_CATALOGUE[type as PuzzleType]?.name ?? removedGameName(type) ?? type;
+export function puzzleName(type: StoredPuzzleType): string {
+  return PUZZLE_CATALOGUE[type as PuzzleType]?.name ?? partyGame(type)?.name ?? removedGameName(type) ?? type;
 }
 
 /** True for a type the app can still play, reveal and replay; false for deleted ids in stored rounds. */

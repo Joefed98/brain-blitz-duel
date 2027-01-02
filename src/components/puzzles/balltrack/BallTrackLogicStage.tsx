@@ -12,7 +12,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import { PlayActions, PlayButton, PlayCount } from "@/components/frame/Placement";
 import { useLookFinish } from "@/components/puzzles/looksA/play";
 import { serverNow } from "@/lib/duel/clock";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useShownValue, useStageState } from "@/lib/duel/stageState";
 import { useGameKeys } from "@/lib/desktop";
 import { prefersReducedMotion } from "@/lib/motion";
 import {
@@ -75,8 +75,11 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
   const replay = useMemo(() => replayBtl(deal, encoded), [deal, encoded]);
   const solved = replay.solvedAt >= 0;
   const submitted = useRef(false);
-  const [run, setRun] = useState<RunState | null>(null);
-  const [lastRun, setLastRun] = useState<RunState | null>(null);
+  const [own, setRun] = useState<RunState | null>(null);
+  // A watcher's copy rolls the same marbles: its start crosses on the rounds' clock, as each phone's own counts from its page.
+  const told = useShownValue(stateKey, "run", useMemo(() => own && { ...own, startedAt: own.startedAt - performance.now() + serverNow() }, [own]));
+  const run = useMemo(() => own ?? (told && { ...told, startedAt: told.startedAt - serverNow() + performance.now() }), [own, told]);
+  const [lastRun, setLastRun] = useShownState<RunState | null>(stateKey, "lastRun", null);
   const [tick, setTick] = useState(0);
   const end = useLookFinish("balltrack");
   // btRev 12 (agreed/ballTrack.ts): a miss puts the chosen start back at once and names the first wrong cup.

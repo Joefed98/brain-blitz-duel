@@ -13,6 +13,7 @@
  */
 import type { ArcadeInputEvent, InputRange } from "@/lib/arcade/engine";
 import type { Level } from "@/lib/levels/levels";
+import type { Opening, SecretRules } from "../match/secrets";
 import { liveNoResult, type LiveRules } from "../match/rules";
 
 /** How this match is set up, fixed by the server when the round is dealt and the same for both players. */
@@ -71,8 +72,8 @@ export interface FieldGame<S extends { tick: number }> {
   /** The ranges a phone's input may take, as an arcade game declares them. */
   inputRanges: readonly InputRange[];
   init: (seed: number, setup: FieldSetup) => S;
-  /** One tick. `inputs[seat]` is that seat's input on this tick, or null. */
-  step: (state: S, inputs: readonly (ArcadeInputEvent | null)[]) => S;
+  /** One tick. `inputs[seat]` is that seat's input on this tick, or null. `opened`: only in a game with `secrets`, what they said opens on it. */
+  step: (state: S, inputs: readonly (ArcadeInputEvent | null)[], opened?: Opening | null) => S;
   isOver: (state: S) => boolean;
   /** Points are what players notice: each change is stored before anybody hears of it, so it is never undone. */
   standing: (state: S) => FieldStanding;
@@ -90,6 +91,8 @@ export interface FieldGame<S extends { tick: number }> {
   won?: (state: S) => number | null;
   /** While true, neither player may learn what the other has done (an opener both play at once): the server keeps it. */
   sealed?: (state: S) => boolean;
+  /** What one player knows and the other must not (../match/secrets.ts). Never together with `sealed`. Left out: there is nothing of the kind. */
+  secrets?: SecretRules<S>;
 }
 
 /** Any live game, its state opaque to the framework and the wire. */

@@ -80,7 +80,7 @@ export function divide2Scene(ctx: Ctx, view: ArenaSceneView): void {
   ctx.restore();
 }
 
-function paintField(c: Ctx, L: DivideLayout): void {
+export function paintField(c: Ctx, L: DivideLayout): void {
   c.fillStyle = "#060B13";
   c.fillRect(0, 0, L.w, L.h);
   c.strokeStyle = "rgba(30,72,100,0.2)";
@@ -98,7 +98,7 @@ function paintField(c: Ctx, L: DivideLayout): void {
 }
 
 /** The whole field tiled, blue or gold; the land shows it through its own cells. */
-function paintTiles(c: Ctx, L: DivideLayout, gold: boolean): void {
+export function paintTiles(c: Ctx, L: DivideLayout, gold: boolean): void {
   c.fillStyle = gold ? "#6F5832" : "#0B2D3A";
   c.fillRect(0, 0, L.w, L.h);
   for (let r = 0; r < L.g.rows; r++)
@@ -135,7 +135,7 @@ function paintTiles(c: Ctx, L: DivideLayout, gold: boolean): void {
 }
 
 /** Where the bottom rail's line runs: on the rail's inner side, clear of the screen's own edge so no line rules it off. */
-function footY(L: DivideLayout): number {
+export function footY(L: DivideLayout): number {
   const rail = (L.g.edge / DIVIDE_CELL) * L.ch;
   return L.h - (L.w < 300 ? rail : Math.max(rail, 8)) - 1;
 }
@@ -179,7 +179,7 @@ function paintRail(c: Ctx, L: DivideLayout, gold = false): void {
 export type Has = (cell: number) => boolean;
 
 /** Row runs of the cells `on` names, as rectangles on the current path. */
-function cellsPath(c: Ctx, L: DivideLayout, on: Has): void {
+export function cellsPath(c: Ctx, L: DivideLayout, on: Has): void {
   const { cols, rows } = L.g;
   c.beginPath();
   for (let r = 0; r < rows; r++) {
@@ -198,7 +198,7 @@ function cellsPath(c: Ctx, L: DivideLayout, on: Has): void {
 }
 
 /** The line between land and open ground, joined into long runs. */
-function edgePath(c: Ctx, L: DivideLayout, on: Has): void {
+export function edgePath(c: Ctx, L: DivideLayout, on: Has): void {
   const { cols, rows } = L.g;
   c.beginPath();
   for (let r = 1; r < rows; r++) {
@@ -234,7 +234,7 @@ function edgePath(c: Ctx, L: DivideLayout, on: Has): void {
 }
 
 /** The path on the canvas as a crisp line with light that falls off softly either side. */
-function softLine(c: Ctx, rgb: Rgb, core: string, width: number, reach: number, a: number, low: boolean): void {
+export function softLine(c: Ctx, rgb: Rgb, core: string, width: number, reach: number, a: number, low: boolean): void {
   softLight(c, rgb, core, width, reach, a, low ? 4 : 11);
 }
 

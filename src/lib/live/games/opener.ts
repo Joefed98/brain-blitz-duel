@@ -40,7 +40,8 @@ export interface OpenedSpec<T> extends TurnsSpec<T> {
 }
 
 export function openedTurnsGame<O, T>(opener: OpenerSpec<O>, spec: OpenedSpec<T>): FieldGame<OpenedState<O, T>> {
-  const { won, ...game } = turnsGame(spec);
+  // A game of turns has no secrets (../match/secrets.ts), and its type would say it might.
+  const { won, secrets: _none, ...game } = turnsGame(spec);
   return {
     ...game,
     runTicks: opener.maxTicks + opener.showTicks + game.runTicks,

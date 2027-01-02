@@ -7,6 +7,9 @@ of the real screens, played by two scripted players in a browser. Nothing here h
 |---|---|
 | [storm-390.webp](storm-390.webp) | [storm-375.webp](storm-375.webp) |
 
+On the 390 sheet "Time nearly up" was missed: that match had already ended, so its picture is the result. The 375 sheet has it.
+The sheets were made before the last shared code was merged in.
+
 Remade with `bun scripts/live-storm-sheets.ts` (`docs/live/games/storm.md` has the rules).
 
 ## What to look at

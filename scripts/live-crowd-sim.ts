@@ -9,6 +9,7 @@ import { CrowdHost, CrowdRows, type CrowdOut, type CrowdRow } from "../src/lib/l
 import { CrowdPhone } from "../src/lib/live/crowd/phone";
 import { signCrowdTicket, type CrowdTicket } from "../src/lib/live/crowd/protocol";
 import type { FieldClientMessage } from "../src/lib/live/field/protocol";
+import { RecordOpenings } from "../src/lib/live/match/secrets";
 import { MemoryRows } from "../src/lib/live/field/rows";
 import type { Checker } from "./live-field-prove";
 import { SIM_ROOM, SIM_SECRET, simRandom, type Link } from "./live-field-sim";
@@ -56,6 +57,10 @@ export interface SimCrowd<S extends { tick: number }> {
   tvAt?: number;
   tvLink?: Link;
   tamper?: (seat: number, msg: FieldClientMessage) => FieldClientMessage;
+  /** Hears every message as it is sent, and to whom (the seat, or -1 for the TV), ms from the start. */
+  tap?: (to: number, body: string, ms: number) => void;
+  /** The secret the server holds (default: the one the tickets are signed with, which it must be for them to be good). */
+  secret?: string;
 }
 
 export interface CrowdSimResult<S extends { tick: number }> {
@@ -78,15 +83,15 @@ export async function playCrowd<S extends { tick: number }>(m: SimCrowd<S>): Pro
   const TV = n;
   const store = new MemoryCrowd();
   const games = () => m.game as unknown as AnyCrowdGame;
-  const open = (now: number) => new CrowdHost({ secret: SIM_SECRET, store, games, now });
+  const open = (now: number) => new CrowdHost({ secret: m.secret ?? SIM_SECRET, store, games, now });
   let host = open(T0);
   const below = simRandom(m.seed ^ 0x5bd1e995);
   const skew = Array.from({ length: n + 1 }, () => below(8_000_000) - 4_000_000);
   const links = [...m.links, m.tvLink ?? { ms: 30, jitter: 5 }];
   const known = m.bots.map((_, seat) => seat + 1).filter((slot) => !m.newcomers?.includes(slot - 1));
   const tickets = await Promise.all([
-    ...m.bots.map((_, seat) => crowdTicket(m.game, m.seed, m.setup, { slot: seat + 1, slots: m.newcomers?.includes(seat) ? [...known, seat + 1] : known })),
-    crowdTicket(m.game, m.seed, m.setup, { slot: 0, role: "tv", slots: known }),
+    ...m.bots.map((_, seat) => crowdTicket(m.game, m.seed, m.setup, { slot: seat + 1, slots: m.newcomers?.includes(seat) ? [...known, seat + 1] : known }, m.secret)),
+    crowdTicket(m.game, m.seed, m.setup, { slot: 0, role: "tv", slots: known }, m.secret),
   ]);
   const tv = m.tvAt === undefined ? null : new CrowdPhone(m.game);
   const screens = [...m.bots.map((b) => b.phone), ...(tv ? [tv] : [])];
@@ -122,6 +127,7 @@ export async function playCrowd<S extends { tick: number }>(m: SimCrowd<S>): Pro
       for (const i of who) {
         if (!conn[i]) continue;
         counts.out++;
+        m.tap?.(i === TV ? -1 : i, body, now - T0);
         counts.outChars += body.length;
         post(down[i]!, i, body, now);
         if (i === TV && msg.m !== "done") {
@@ -204,7 +210,7 @@ export async function playCrowd<S extends { tick: number }>(m: SimCrowd<S>): Pro
       counts.alarms++;
       deliver(timed(() => host.wake(now)), now);
     }
-    if (host.done && down.every((box) => !box.length) && !events.length && openAt.every((t, who) => conn[who] || t > ms + 60_000)) break;
+    if (host.done && down.every((box) => !box.length) && up.every((box) => !box.length) && !events.length && openAt.every((t, who) => conn[who] || t > ms + 60_000)) break;
   }
   counts.ms = ms;
   const row = store.load()!;
@@ -217,8 +223,9 @@ export async function playCrowd<S extends { tick: number }>(m: SimCrowd<S>): Pro
     const truth = new Map<number, string>();
     const logs = record.logs.map((log) => new Map(log.map((e) => [e.t, e])));
     let s = m.game.init(m.seed, m.setup);
+    const openings = new RecordOpenings(m.game.secrets, record.opened);
     const { crowdTick } = await import("../src/lib/live/crowd/game");
-    for (truth.set(0, m.game.marks(s).join()); s.tick < record.endTick; truth.set(s.tick, m.game.marks(s).join())) s = crowdTick(m.game, s, (seat, t) => logs[seat]!.get(t) ?? null, record.moves);
+    for (truth.set(0, m.game.marks(s).join()); s.tick < record.endTick; truth.set(s.tick, m.game.marks(s).join())) s = crowdTick(m.game, s, (seat, t) => logs[seat]!.get(t) ?? null, record.moves, openings.after(s));
     for (const [who, shown] of seen.entries()) for (const [tick, marks] of shown) if (truth.get(tick) !== marks) undone[who]!++;
   }
   return { row: { ...row, state }, store, phones: m.bots.map((b) => b.phone), tv, undone, counts, tvGap };

@@ -40,6 +40,12 @@ export async function readLiveAttempt(client: Db, { duel_id, game_index, round_n
   return { data: data as unknown as LiveAttemptRow | null, error };
 }
 
+/** The record of a room's whole match, once the round is stored. Null: there is none. */
+export async function readLiveRecord(client: Db, { duel_id, game_index, round_number }: LiveAttemptKey): Promise<Result<string | null>> {
+  const { data, error } = await client.from("live_attempts").select("record").eq("duel_id", duel_id).eq("game_index", game_index).eq("round_number", round_number).eq("state", "stored").maybeSingle();
+  return { data: (data as { record: string | null } | null)?.record ?? null, error };
+}
+
 /** The round's attempt, opened on these terms if nobody had. `asked`: the slot asking for a ticket. Null: the room is not in that round's play. */
 export async function openLiveAttempt(client: Db, terms: LiveAttemptTerms, asked?: number): Promise<Result<LiveAttemptRow | null>> {
   const { data, error } = await client.rpc("open_live_attempt", { p_attempt: asJson(terms), ...(asked === undefined ? {} : { p_asked: asked }) });
@@ -94,4 +100,28 @@ export async function readLiveDoor(client: Db): Promise<Result<{ open: boolean; 
 export async function readRoomsToDeal(client: Db, hosts: readonly string[]): Promise<Result<{ id: string }[] | null>> {
   const { data, error } = await client.from("duels").select("id").in("host_user_id", [...hosts]).neq("status", "in_progress").order("created_at", { ascending: false }).limit(40);
   return { data, error };
+}
+
+/** Whether Ranked may be dealt live (supabase/migrations/20270102153000_live_ranked.sql): its own door, and the one every live round needs. */
+export async function readRankedDoor(client: Db): Promise<Result<{ open: boolean; ranked: boolean } | null>> {
+  const { data, error } = await client.from("live_door").select("open, ranked").maybeSingle();
+  return { data, error };
+}
+
+/** The accounts among these that are let in, with what each one's phone last said it can play. */
+export async function readRankedPlayers(client: Db, users: readonly string[]): Promise<Result<{ user_id: string; games: string[]; seen_at: string | null }[] | null>> {
+  const { data, error } = await client.from("live_ranked_players").select("user_id, games, seen_at").in("user_id", [...users]);
+  return { data, error };
+}
+
+/** Keeps a phone's word on its account's own row. An account that isn't let in has none, so nothing is kept of it. */
+export async function writeRankedWord(client: Db, userId: string, games: readonly string[], at: string): Promise<Result<null>> {
+  const { error } = await client.from("live_ranked_players").update({ games: [...games], seen_at: at }).eq("user_id", userId);
+  return { data: null, error };
+}
+
+/** When a round's live match was stored, or null: it wasn't, or there was none. */
+export async function readLiveStoredAt(client: Db, { duel_id, game_index, round_number }: LiveAttemptKey): Promise<Result<string | null>> {
+  const { data, error } = await client.from("live_attempts").select("settled_at").eq("duel_id", duel_id).eq("game_index", game_index).eq("round_number", round_number).eq("state", "stored").maybeSingle();
+  return { data: data?.settled_at ?? null, error };
 }

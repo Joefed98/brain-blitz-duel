@@ -45,7 +45,7 @@ const IGNORE = "design-lint-ignore";
 
 /* ------------------------------------------------------------------ scope */
 
-const GAME_ART_DIRS = [/^src\/lib\/arcade\//, /^src\/integrations\//];
+const GAME_ART_DIRS = [/^src\/lib\/arcade\//, /^src\/integrations\//, /^src\/lib\/live\/games\/.*\.renderer\.ts$/];
 const PUZZLE_ART = [/^src\/puzzles\//, /^src\/components\/puzzles\//, /^src\/polish-(?!layout\/)[^/]+\//];
 const CANVAS = /CanvasRenderingContext2D|OffscreenCanvas|getContext\(\s*["'`]2d["'`]/;
 

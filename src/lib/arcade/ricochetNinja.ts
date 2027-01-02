@@ -63,7 +63,7 @@ function makeBody(hw: number, hh: number): NinjaBody {
   const clingX = [NINJA_WALL_L + hw, NINJA_WALL_R - hw] as const;
   return { hw, hh, clingX, start: (hh + 4) * 256, gap: clingX[1] - clingX[0] };
 }
-export const NINJA_BODY: NinjaBody = makeBody(NINJA_HW, NINJA_HH);
+export const NINJA_BODY: NinjaBody = /* @__PURE__ */ makeBody(NINJA_HW, NINJA_HH);
 
 /** A leap: NINJA_LEAP_TICKS of sideways travel; upward speed and gravity in 1/256 px a tick (about +108 px a leap). */
 export const NINJA_LEAP_TICKS = 26;
@@ -115,7 +115,7 @@ export const NINJA_SCROLLS_MAX = 20;
  */
 export const NINJA_CORE_FULL_M = 241;
 /** The core's straight line (LIVE_BANDS and arcade-help-bands-check read it). */
-export const NINJA_V2_BAND_CURVE = bandCurve([0, NINJA_CORE_FULL_M], [0, NINJA_CORE_MAX]);
+export const NINJA_V2_BAND_CURVE = /* @__PURE__ */ bandCurve([0, NINJA_CORE_FULL_M], [0, NINJA_CORE_MAX]);
 
 export const NINJA_STD_SPEC: StdSpec = {
   field: "ricoRev",
@@ -749,7 +749,7 @@ export const ninjaGame: ArcadeGame<NinjaState, ArcadeInputEvent | null> = {
   isOver: (s) => s.ended !== 0,
   score: ninjaScore,
   draw: () => {},
-  inputRanges: [inputRange(NINJA_INPUT_TAP)],
+  inputRanges: [/* @__PURE__ */ inputRange(NINJA_INPUT_TAP)],
 };
 
 /* ======================= ricoRev 3: Moon Climb (3 Nov 2026) ======================= */
@@ -809,7 +809,7 @@ export const MOON_SCROLL_EACH = 5;
 export const MOON_SCROLLS_MAX = MOON_SCROLL_EACH * MOON_SCROLLS;
 /** The core is full at this many metres: between the great and near-perfect skill-band medians, fitted to the targets (`bun scripts/ninja-bands.ts --rev=3`). */
 export const MOON_CORE_FULL_M = 245;
-export const MOON_V3_BAND_CURVE = bandCurve([0, MOON_CORE_FULL_M], [0, MOON_CORE_MAX]);
+export const MOON_V3_BAND_CURVE = /* @__PURE__ */ bandCurve([0, MOON_CORE_FULL_M], [0, MOON_CORE_MAX]);
 
 export const MOON_STD_SPEC: StdSpec = {
   field: "ricoRev",
@@ -835,9 +835,9 @@ export const MOON_STD_SPEC: StdSpec = {
 export const MOON_BIG_REV = 4;
 export const MOON_BIG_HW = 17;
 export const MOON_BIG_HH = 34;
-export const MOON_BIG_BODY: NinjaBody = makeBody(MOON_BIG_HW, MOON_BIG_HH);
+export const MOON_BIG_BODY: NinjaBody = /* @__PURE__ */ makeBody(MOON_BIG_HW, MOON_BIG_HH);
 /** The parts on ricoRev 4: rev 3's, under the new stamp. */
-export const MOON_BIG_STD_SPEC: StdSpec = { ...MOON_STD_SPEC, rev: MOON_BIG_REV };
+export const MOON_BIG_STD_SPEC: StdSpec = /* @__PURE__ */ (() => ({ ...MOON_STD_SPEC, rev: MOON_BIG_REV }))();
 export const MOON_V4_BAND_CURVE = MOON_V3_BAND_CURVE;
 
 /*
@@ -852,7 +852,7 @@ export const MOON_V4_BAND_CURVE = MOON_V3_BAND_CURVE;
 export const MOON_MID_REV = 5;
 export const MOON_MID_HW = 15;
 export const MOON_MID_HH = 30;
-export const MOON_MID_BODY: NinjaBody = makeBody(MOON_MID_HW, MOON_MID_HH);
+export const MOON_MID_BODY: NinjaBody = /* @__PURE__ */ makeBody(MOON_MID_HW, MOON_MID_HH);
 /*
  * ricoRev 5's scoring lines, levels and human-limited witness (D5, 23 Nov 2026; Joe's decisions of 23 Nov 2026, the
  * Normal scoring refit and the ladder; docs/arcade-standard/ricochet.md "ricoRev 5: lines, limits and levels"), folded
@@ -917,9 +917,9 @@ function moonLinesSpec(rev: number, L: Readonly<MoonLines>, sky = MOON_SKY): Std
   };
 }
 /** The parts on ricoRev 5 at Normal: rev 4's maxima on MOON_MID_LINES. */
-export const MOON_MID_STD_SPEC: StdSpec = moonLinesSpec(MOON_MID_REV, MOON_MID_LINES);
+export const MOON_MID_STD_SPEC: StdSpec = /* @__PURE__ */ moonLinesSpec(MOON_MID_REV, MOON_MID_LINES);
 /** ricoRev 5's height line at Normal (a straight line, full at MOON_MID_LINES.fullM). */
-export const MOON_V5_BAND_CURVE = bandCurve([0, MOON_MID_LINES.fullM], [0, MOON_MID_LINES.coreMax]);
+export const MOON_V5_BAND_CURVE = /* @__PURE__ */ bandCurve([0, MOON_MID_LINES.fullM], [0, MOON_MID_LINES.coreMax]);
 
 export const MOON_GESTURE_REV = 8;
 /** 22 Dec 2026: the race to the summit (its own sim, moonRace.ts, on this file's state, boxes and hazards). */
@@ -935,7 +935,7 @@ export const MOON_REV_HERO = 10;
 export const MOON_REV_FLIP = 11;
 export const MOON_HERO_HW = 22;
 export const MOON_HERO_HH = NINJA_HH;
-export const MOON_HERO_BODY: NinjaBody = makeBody(MOON_HERO_HW, MOON_HERO_HH);
+export const MOON_HERO_BODY: NinjaBody = /* @__PURE__ */ makeBody(MOON_HERO_HW, MOON_HERO_HH);
 export function moonHasVines(rev: number | null | undefined): rev is 7 | 8 {
   return rev === 7 || rev === MOON_GESTURE_REV;
 }
@@ -2032,20 +2032,20 @@ export const moonGame: ArcadeGame<MoonState, ArcadeInputEvent | null> = {
   isOver: (s) => s.ended !== 0,
   score: moonScore,
   draw: () => {},
-  inputRanges: [inputRange(NINJA_INPUT_TAP, [-1, 1])],
+  inputRanges: [/* @__PURE__ */ inputRange(NINJA_INPUT_TAP, [-1, 1])],
 };
 
 /** Moon Climb's bigger ninja (ricoRev 4): rev 3's game, its towers dealt and played with MOON_BIG_BODY. */
-export const moonBigGame: ArcadeGame<MoonState, ArcadeInputEvent | null> = {
+export const moonBigGame: ArcadeGame<MoonState, ArcadeInputEvent | null> = /* @__PURE__ */ (() => ({
   ...moonGame,
   init: (seed: number) => moonInit(seed, MOON_BIG_REV),
-};
+}))();
 
 /** Moon Climb's 30 × 60 ninja (ricoRev 5): rev 4's game, its towers dealt and played with MOON_MID_BODY. */
-export const moonMidGame: ArcadeGame<MoonState, ArcadeInputEvent | null> = {
+export const moonMidGame: ArcadeGame<MoonState, ArcadeInputEvent | null> = /* @__PURE__ */ (() => ({
   ...moonGame,
   init: (seed: number) => moonInit(seed, MOON_MID_REV),
-};
+}))();
 
 /** The level games, by stamp (4 or 5) and level. */
 const MOON_LEVEL_GAMES = new Map<string, ArcadeGame<MoonState, ArcadeInputEvent | null>>();
@@ -2088,7 +2088,7 @@ export function ninjaGameFor(rev: number | null | undefined, level?: unknown): A
  * (the 30 × 60 ninja, its towers and lines) reads it, so moonRevOf maps 6 to 5.
  */
 export const MOON_OC_REV = 6;
-export const MOON_OC_STD_SPEC: StdSpec = { ...MOON_MID_STD_SPEC, rev: MOON_OC_REV };
+export const MOON_OC_STD_SPEC: StdSpec = /* @__PURE__ */ (() => ({ ...MOON_MID_STD_SPEC, rev: MOON_OC_REV }))();
 
 const moonOverchargeByLevel = new Map<string, ArcadeGame<MoonState, ArcadeInputEvent | null>>();
 /** ricoRev 6 at a level (Normal when none): ricoRev 5's game there, with Overcharge. */
@@ -2102,6 +2102,6 @@ function moonOverchargeFor(level?: unknown): ArcadeGame<MoonState, ArcadeInputEv
   return game;
 }
 
-export const MOON_VINE_STD_SPEC: StdSpec = { ...MOON_OC_STD_SPEC, rev: 7 };
+export const MOON_VINE_STD_SPEC: StdSpec = /* @__PURE__ */ (() => ({ ...MOON_OC_STD_SPEC, rev: 7 }))();
 
-export const MOON_GESTURE_STD_SPEC: StdSpec = { ...MOON_VINE_STD_SPEC, rev: MOON_GESTURE_REV };
+export const MOON_GESTURE_STD_SPEC: StdSpec = /* @__PURE__ */ (() => ({ ...MOON_VINE_STD_SPEC, rev: MOON_GESTURE_REV }))();

@@ -3,7 +3,7 @@
  * 3-2-1, a restart, the word of the moment, and this phone's own lost line. The game gives the table as `children` and says where
  * things stand (hud.ts). The same for every live game, so a player learns it once.
  */
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { LostPanel } from "@/components/duel/ConnectionLost";
 import { useRichMoments } from "@/components/fx/useMomentEnter";
@@ -13,6 +13,7 @@ import { Button, Icon } from "@/design/components";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { FIELD_WAIT_MS } from "../../field/protocol";
 import type { LivePerson } from "../../match/people";
+import { RankedRoom } from "../../match/rankedRoom";
 import type { LiveScreenProps } from "../../match/screens";
 import { Disc, Ring } from "./Header";
 import type { StageHud } from "./hud";
@@ -33,6 +34,7 @@ const plural = (n: number): string => `${n} ${n === 1 ? "second" : "seconds"}`;
 export function LiveStage({ seat, state, head, final, hud, rival, header, marks, children }: LiveStageProps) {
   const { mode } = hud;
   const rich = useRichMoments();
+  const ranked = useContext(RankedRoom) !== null;
   useLiveCount(mode === "count" ? hud.count : 0, final);
   return (
     <div className="rll" data-live-stage={mode} {...marks} data-line={state}>
@@ -50,7 +52,7 @@ export function LiveStage({ seat, state, head, final, hud, rival, header, marks,
                 </Ring>
               )}
               <h2>{hud.missed ? `${rival.name} didn’t connect` : hud.waitLeft === null ? `${rival.name} is connecting` : `${rival.name} has ${plural(hud.waitLeft)}`}</h2>
-              {hud.waitLeft === null ? null : <p>If they don’t make it, nobody scores this round.</p>}
+              {hud.waitLeft === null ? null : <p>{ranked ? "If they don’t make it, you win the game." : "If they don’t make it, nobody scores this round."}</p>}
             </div>
             <div className="rll-seat" data-side="me">
               <h2>{hud.seated ? "You’re in" : "Connecting you"}</h2>

@@ -76,7 +76,7 @@ export class CueBallHud extends LiveHud<CueBallLiveState> {
 
   /** `pulling`: this player is drawing the cue back. `placing`: the other player is carrying the white. */
   read(state: MatchLineState, v: CueBallView | null, now: number, { pulling = false, placing = false }: { pulling?: boolean; placing?: boolean } = {}): Hud {
-    const stage = this.stage(state, v && v.count, now);
+    const stage = this.stage(state, v && v.count, now, v?.opening);
     const seat = Math.max(0, this.phone.seat);
     const decider = this.phone.setup?.decider ?? false;
     if (this.quietNow && stage.quiet === null && stage.mode === "play") this.backAtRail = now;

@@ -24,7 +24,7 @@ import { liveRulesOf } from "../match/rules";
 import { TICKET_AGAIN } from "../match/line";
 import { signLiveTicket, type LiveTicket } from "../match/ticket";
 import { fieldGameFor, type FieldGameLookup } from "./games";
-import { liveDecider, liveFieldOf } from "./round";
+import { isPlayedToWin, liveDecider, liveFieldOf } from "./round";
 
 export type LiveTicketAnswer = { ok: true; ticket: string } | { ok: false; message: string };
 
@@ -81,7 +81,7 @@ export async function fieldManifest(
   const mustWin = ranked || !!roomKnockout(room) || (!!match && match.stage !== "swiss");
   return {
     kind: "field", game: stamp.id, rev: stamp.rev, seed: (puzzle as unknown as { seed: number }).seed, slots, ranked, dark: lookingOnDark(room, round, roundCount, ranked || tournament), t0: start,
-    setup: { level: puzzleLevel(puzzle), decider: liveDecider(round, roundCount, lead), ...(mustWin ? { mustWin } : {}), ...liveRulesOf(stamp) },
+    setup: { level: puzzleLevel(puzzle), decider: liveDecider(round, roundCount, lead) || isPlayedToWin(puzzle), ...(mustWin ? { mustWin } : {}), ...liveRulesOf(stamp) },
   };
 }
 

@@ -20,7 +20,7 @@
 |---|---|---|
 | 8 | Cheating in ranked live games | As the server plan's section 10: check stored matches and flag them, and ask for some friendly matches first. For Blockzone also send pieces only when they are due. Keep Cue Ball and Curl Champ out of ranked live |
 | 9 | How slow a line is too slow? Does that player lose the choice of ranked? | Measure on your two phones first (step 5). Start by only warning them |
-| 10 | Secret dice for Bluff: is the way of doing it right? (`secret-dice-proposal.md`) | Yes. Without it a changed phone could read every die |
+| 10 | Secret dice for Bluff: is the way of doing it right? (`server-plan.md` section 24) | Yes. Without it a changed phone could read every die |
 | 11 | Bluff for a whole room: friendly only? | Yes. A big table is mostly luck |
 | 12 | When are party rooms switched on? | When the first party game has its phone and TV screens. The switch alone shows players nothing |
 
@@ -38,6 +38,8 @@
 | 15 | The live screens of Puck Rush, Cue Ball and Curl Champ (`next-live/`) | **Answered: yes to all seven picks, 2 January.** Judged by playing them |
 | 16 | May a live Puck Rush round be dealt? | **Answered: yes, 2 January.** Its check lines are in part G |
 | 17 | May the TV's files be on the list of those that touch the live code? (part E) | **Answered: yes, 2 January** |
+
+| 18 | When a Party room loses its TV in the middle of a round, does the round carry on or pause? | Carry on, as now. The phones still steer, and nobody waits on a TV somebody switched off. Look at it again when you have tried it |
 
 **Built, 2 January:** all six games with their real screens: Rally, Puck Rush, Cue Ball, Curl Champ, Blockzone and The Storm. `live-games-room-check` plays each through a whole
 room of two, from the lobby to the final results.
@@ -191,3 +193,37 @@ check(bytes > 10_000 && gz < 200 * 1024, `the bundle is ${(bytes / 1024).toFixed
 // new
 check(bytes > 10_000 && gz < 500 * 1024, `the bundle is ${(bytes / 1024).toFixed(1)} KiB, ${(gz / 1024).toFixed(1)} KiB gzipped (budget 500 KiB gzipped)`);
 ```
+
+**I. Done, under your standing yes of 2 January** for lines that only add a game, a switch or a file to a list. Joining the six branches changed these. Nothing was taken off a list, and no
+limit moved.
+
+| Check | Old | New |
+|---|---|---|
+| `live-door-check.ts`, the switches a build for your rooms turns on | 7 names: two-player matches and six games | 28 names: those, plus whole-room matches, The Divide, Circuit Duel, Common Ground, Trio, Word Thief, the two room tables and the 13 party games. Still "and nothing else" |
+| `live-games-room-check.ts`, the count of the same list | `Object.keys(HOSTS_SWITCHES).length === ALL.length + 1` | `Object.keys(HOSTS_SWITCHES).length === ALL.length + 1 + Object.keys(ROOM_GAMES).length + 1 + PARTY_TYPES.length` |
+| `live-games-room-check.ts`, the games it plays | 6 | 11: `divide`, `circuit`, `commonground`, `trio`, `wordthief` added |
+| `live-field-check.ts`, `ALLOWED`, the app's files that may touch the live code | 17 | 110: the races', tables', party games', TV's, watching's and Ranked's own files added |
+| `live-rehearse-check.ts`, the games and rooms it rehearses | 6 games, races of 3, 8 and 16 | 11 games, the same races, and Common Ground and Trio at one table of 3, 8 and 16 |
+| `live-gate-check.ts` and `live-golden.json`, how each game plays | 26 recordings, then 53 with the live versus games | 90. All 53 are as they were. A race is recorded on a course that was dealt |
+| `server-input-check.ts`, what each server call accepts | | `{ file: RA, name: "ratedStayFn", good: { roomId: P1 }, fields: { roomId: "text" } }` and `{ file: RA, name: "ratedQueuePollFn", good: {}, fields: {}, allowsNothing: true }` added, and for the TV show `{ file: DU, name: "lobbyReadyFn", good: { roomId: ROOM }, fields: { roomId: "text" } }` |
+| `.github/ci/shards.ts`, how many parts the theme check is cut into (more screens; the most a part may hold stays 40) | `parts: 120` | `parts: 136` |
+| `haptics-check.tsx`, how many times each buzz is asked for (follows from adding the games) | `error: 20, impact: 73` | `error: 23, impact: 77` |
+
+**J. Two lines the live versus session changed**, recorded in its merge as approved by you on 2 January. They came in with its branch.
+
+```ts
+// scripts/design-lint.ts, old
+const GAME_ART_DIRS = [/^src\/lib\/arcade\//, /^src\/integrations\//];
+// new: the boards drawn on a canvas by the live games are game art too, as the arcade's are
+const GAME_ART_DIRS = [/^src\/lib\/arcade\//, /^src\/integrations\//, /^src\/lib\/live\/games\/.*\.renderer\.ts$/];
+
+// scripts/live-tv-match-check.ts, old
+check(Object.keys(LIVE_STILLS).every((key) => key in TV_GAMES), "every live game with a screen has its picture on the TV");
+// new: a room's table has its picture in a list of its own
+check(Object.keys(LIVE_STILLS).every((key) => key in TV_GAMES || key in TV_ROOMS), "every live game with a screen has its picture on the TV");
+```
+
+**K. Waits for your yes, 2 January. Three recordings to take again.** The party games session gave Hot Potato, Dead Still and Deflect new rules after playing
+all thirteen again (`docs/live/party-games/review-jan2.md` on its branch). They were recorded in `scripts/fixtures/live-golden.json` this morning, on the old
+rules, so that a change by accident shows. No room has ever been dealt one, so nothing stored is played again differently. **Recommended: yes.** In the file,
+`"hotpotato@1": "4830:xd82l2…"`, `"deadstill@1": "5250:kt3oz6…"` and `"deflect@1": "3631:2qo5j9…"` are taken again, and the other 87 stay as they are.

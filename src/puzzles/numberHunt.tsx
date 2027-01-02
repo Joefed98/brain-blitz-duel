@@ -1,4 +1,5 @@
 import { speedLevelGoal, speedLevelLine } from "@/lib/levels/speedLevels";
+import { useShownRef, useShownState } from "@/lib/duel/stageState";
 import { useGoalText } from "@/components/duel/GameFrame";
 import { puzzleLevel, type Level } from "@/lib/levels/levels";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -575,13 +576,14 @@ function ascendSigned(puzzle: PuzzleData): boolean {
   return puzzle.type === "numhunt" && (puzzle.layoutRev ?? 0) >= ASCEND_LAYOUT_REV && ascendAgreed(puzzle);
 }
 
-function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   const layouts = puzzle.type === "numhunt" ? puzzle.layouts : [];
   const key = layouts.flat().map((s) => `${s.x}:${s.y}`).join("|");
   const taps = useRef<NumberTap[]>([]);
   const [logLength, setLogLength] = useState(0);
-  const [flash, setFlash] = useState<number | null>(null);
+  const [flash, setFlash] = useShownState<number | null>(stateKey, "flash", null);
   const [moveFlash, setMoveFlash] = useState(-1);
+  useShownRef(stateKey, "taps", taps, logLength);
   const submitted = useRef("");
   const arenaRef = useRef<HTMLDivElement | null>(null);
 

@@ -14,7 +14,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { serverNow } from "@/lib/duel/clock";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownRef, useShownState, useStageState } from "@/lib/duel/stageState";
 import {
   THIEF_MAX_LEN,
   THIEF_MOVES_MAX,
@@ -133,12 +133,13 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   const asking = useRef(false);
   const lastAsk = useRef(0);
   const couldTries = useRef(0);
-  const [, setMovesVersion] = useState(0);
-  const [view, setView] = useState<{ view: ThiefView; covers: number } | null>(null);
-  const [feed, setFeed] = useState("");
-  const [couldHave, setCouldHave] = useState<string[] | null>(null);
-  const [picked, setPicked] = useState<Pick[]>([]);
-  const [growSlot, setGrowSlot] = useState<number | null>(null);
+  const [movesVersion, setMovesVersion] = useState(0);
+  useShownRef(stateKey, "moves", moves, movesVersion);
+  const [view, setView] = useShownState<{ view: ThiefView; covers: number } | null>(stateKey, "view", null);
+  const [feed, setFeed] = useShownState(stateKey, "feed", "");
+  const [couldHave, setCouldHave] = useShownState<string[] | null>(stateKey, "couldHave", null);
+  const [picked, setPicked] = useShownState<Pick[]>(stateKey, "picked", []);
+  const [growSlot, setGrowSlot] = useShownState<number | null>(stateKey, "growSlot", null);
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   const [t, setT] = useState(() => serverNow() - phaseStartedAt);
   const [box, setBox] = useState<{ w: number; h: number }>({ w: 340, h: 260 });
