@@ -628,7 +628,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   return (
     <div data-word-reveal="wordsearch" data-wr-version="overhaul" data-wr-compact={play ? "" : undefined} data-reveal-whole={play ? "" : undefined} className="wr">
       <RevealNumbers
-        countAfterMs={dropEndsMs(chips.length)}
+        countAfterMs={play ? 0 : dropEndsMs(chips.length)}
         items={[
           { id: "found", label: "Words found", value: `${verdict.found.length}/${placements.length}`, tone: verdict.found.length === placements.length ? "gold" : undefined },
           puzzle.bonus ? { id: "bonus", label: "Bonus word", value: split.bonusFound ? "Found" : "Missed", tone: split.bonusFound ? "gold" : undefined } : null,
@@ -638,7 +638,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
         ]}
       />
       {/* G2 (21 Nov 2026): the sheet at the stage's width (was min(84vw, 340px)). */}
-      <div style={{ width: stageWidth(420), containerType: "inline-size" }}>
+      <div style={{ width: play ? "min(100%, 420px, 36svh)" : stageWidth(420), containerType: "inline-size" }}>
         {play ? (
           // Rev 8's look (Dec 2026): the board as it was played, the words not found outlined.
           <div className="lk-plate" data-look-sky="lookout">
@@ -649,8 +649,8 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
           <Grid grid={puzzle.grid} size={puzzle.size} {...(wsRowsOf(puzzle) === puzzle.size ? {} : { rows: wsRowsOf(puzzle) })} gold={gold} foundPaths={[...verdict.found.map((i) => placements[i]?.cells ?? []), ...(split.bonusFound ? [bonusCells] : [])]} missedPaths={missedPaths} />
         )}
       </div>
-      {message ? <p data-ws-reveal-message="" className="text-balance text-center text-base font-bold text-primary">{puzzle.messages?.[0]}</p> : null}
-      <RevealChips id="words" items={chips} drop />
+      {message && puzzle.messages?.[0] ? <p data-ws-reveal-message="" className="text-balance text-center text-base font-bold text-primary">{message.spacedRight ? "You read" : "Message"} · {puzzle.messages[0]}</p> : null}
+      <RevealChips id="words" items={play ? [...chips].sort((a, b) => Number(b.kind === "missed") - Number(a.kind === "missed")) : chips} drop={!play} />
     </div>
   );
 }

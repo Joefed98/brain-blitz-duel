@@ -79,6 +79,7 @@ export function drawAscendWinBack(c: Ctx, scene: FinishScene, p: number) {
 
 export function drawAscendWinFront(c: Ctx, scene: FinishScene, p: number) {
   const { size } = scene, settle = ramp(p, 0.62, 0.86);
+  const strike = Math.sin(Math.PI * ramp(p, 0.25, 0.56));
   scene.coins.forEach((coin, i) => {
     const last = i === scene.last, on = lit(scene, i, p), flash = on * (1 - ramp(p, 0.5, 0.7));
     if (!last && (i * 7) % 24 >= 7) {
@@ -87,7 +88,7 @@ export function drawAscendWinFront(c: Ctx, scene: FinishScene, p: number) {
       halo(c, coin.x, coin.y, size * 0.5, "255, 246, 200", 0.5 * glint);
       return;
     }
-    const x = coin.x - size * (last ? 0 : 0.06), y = coin.y - size * (last ? 0.42 : 0.41), half = size * (last ? 1.3 : 0.56) * (1 - 0.42 * settle), a = on * (1 - 0.3 * settle);
+    const x = coin.x - size * (last ? 0 : 0.06), y = coin.y - size * (last ? 0.42 : 0.41), half = size * (last ? 1.3 + 0.4 * strike : 0.56) * (1 - 0.42 * settle), a = on * (1 - 0.3 * settle);
     // The last coin's light washes over its own number while it is brightest.
     if (last) halo(c, x, coin.y - size * 0.12, size * 0.72, "255, 210, 100", 0.76 * on * (1 - 0.74 * settle));
     else halo(c, x, y - size * 0.06, size * 0.31 * (1 - 0.35 * settle), "255, 214, 110", 0.8 * a);
@@ -122,11 +123,13 @@ export function drawAscendLossBack(c: Ctx, scene: FinishScene, p: number) {
   }
   // Two beats of blue rings round each coin the clock ran out on.
   const beat = ramp(p, 0.06, 0.2) * (1 - ramp(p, 0.48, 0.58)), swell = 0.985 + 0.035 * Math.sin(p * Math.PI * 9);
+  const oneLeft = scene.coins.reduce((n, coin) => coin.found ? n : n + 1, 0) === 1;
   for (const coin of scene.coins) {
     if (coin.found) {
       halo(c, coin.x, coin.y, size * 0.86, GOLD, 0.16 * line, 0.4);
       continue;
     }
+    if (oneLeft) halo(c, coin.x, coin.y, size * 0.86, GOLD, 0.46 * line, 0.4);
     if (beat <= 0) continue;
     halo(c, coin.x, coin.y, size * 0.95, BLUE, 0.42 * beat, 0.45);
     for (const [k, wide, alpha] of [[0.595, 3.2, 1], [0.735, 1.4, 0.55], [0.96, 1.2, 0.36]] as const) {

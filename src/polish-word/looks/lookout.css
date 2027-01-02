@@ -392,3 +392,7 @@
 .lk-plate .lk-board { width: 100%; }
 /* The answer reveal's sky is as wide as the letters: a margin round it would make the answer board smaller. */
 .wr .lk-plate { padding: 0; }
+
+/* Carry the last drag farther along its capsule. Leave the one missing route underlined. */
+.lk-lights line[data-final] { stroke: #ffe69b; stroke-width: 0.7; animation-duration: 840ms; }
+.lk-dusk[data-last]::after { background: #ffe69b; opacity: 1; }

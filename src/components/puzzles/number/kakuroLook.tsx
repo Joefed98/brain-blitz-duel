@@ -174,7 +174,7 @@ export function KakuroLookBoard({
               style={lastGap && !value ? {
                 outline: "2px solid var(--jz-gold)", outlineOffset: -3,
                 transform: `scale(${1 - 0.1 * Math.sin(Math.PI * span(p, 0.26, 0.7))})`,
-              } : tile ? ({ "--g": tile.gold, "--up": tile.up, ...(cell === moves?.last && impact > 0.001 ? { transform: `scale(${1 + impact * 0.06}, ${1 - impact * 0.11})`, transformOrigin: "bottom" } : tile.up > 0.01 ? { transform: `translateY(${(-7 * tile.up).toFixed(1)}%) rotate(${tile.turn.toFixed(2)}deg) scale(${tile.scale.toFixed(3)})` } : {}) } as CSSProperties) : undefined}
+              } : tile ? ({ "--g": tile.gold, "--up": tile.up, ...(cell === moves?.last && impact > 0.001 ? { transform: `scale(${1 + impact * 0.06}, ${1 - impact * 0.11})`, transformOrigin: "bottom" } : tile.up > 0.01 ? { transform: `translateY(${(-7 * tile.up).toFixed(1)}%) rotate(${tile.turn.toFixed(2)}deg) scale(${tile.scale.toFixed(3)})` } : {}) } as CSSProperties & { "--g": number; "--up": number }) : undefined}
             >
               {tone === "wrong" && corrections?.[cell] ? (
                 <span className="flex items-center gap-1" style={{ fontSize: "max(12px, calc(var(--cw) * 0.44))" }}>
