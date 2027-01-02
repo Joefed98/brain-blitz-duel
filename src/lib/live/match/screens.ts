@@ -5,7 +5,7 @@
 import type { ComponentType } from "react";
 import { LIVE_RACES_ON } from "@/config/liveRacesConfig";
 import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
-import type { PuzzleData } from "@/lib/duel/types";
+import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
 import type { MatchLineState } from "./line";
 import type { LiveEnding, LivePerson } from "./people";
 import type { LiveSeat } from "./seat.browser";
@@ -63,25 +63,21 @@ export const LIVE_SCREENS: Readonly<Record<string, () => Promise<{ default: Comp
 export const LIVE_STILLS: Readonly<Record<string, () => Promise<{ default: ComponentType }>>> = {
   "rallylive@1": () => import("../games/rally/Still"),
 };
-/** The same for a race of the whole room. Its picture on the TV is components/tv/race, which draws any of them (TV_GAMES is the matches for two). */
-export const RACE_STILLS: typeof LIVE_STILLS = {
-  "hoverlive@1": async () => (await import("../games/race/stills")).raceStill("hover"),
-  "downhilllive@1": async () => (await import("../games/race/stills")).raceStill("downhill"),
-  "vertigolive@1": async () => (await import("../games/race/stills")).raceStill("vertigo"),
-  "swervelive@1": async () => (await import("../games/race/stills")).raceStill("swerve"),
-  "slipstreamlive@1": async () => (await import("../games/race/stills")).raceStill("slipstream"),
-  "apexlive@1": async () => (await import("../games/race/stills")).raceStill("racing"),
-  "moonlive@1": async () => (await import("../games/race/stills")).raceStill("ricochet"),
-  "orbitlive@1": async () => (await import("../games/race/stills")).raceStill("orbit"),
+/** Every race of the whole room, and the solo game it is: their screens are one (games/race), and so is their TV (components/tv/race). */
+export const RACE_TYPES: Readonly<Record<string, PuzzleType>> = {
+  "hoverlive@1": "hover",
+  "downhilllive@1": "downhill",
+  "vertigolive@1": "vertigo",
+  "swervelive@1": "swerve",
+  "slipstreamlive@1": "slipstream",
+  "apexlive@1": "racing",
+  "moonlive@1": "ricochet",
+  "orbitlive@1": "orbit",
 };
+const everyRace = <T,>(of: (type: PuzzleType) => T): Record<string, T> => Object.fromEntries(Object.entries(RACE_TYPES).map(([key, type]) => [key, of(type)]));
+/** A race's picture on the round's intro: the solo game's own. */
+export const RACE_STILLS: typeof LIVE_STILLS = everyRace((type) => async () => (await import("../games/race/stills")).raceStill(type));
 export const LIVE_RESULTS: Readonly<Record<string, () => Promise<{ Result: ComponentType<LiveResultProps>; Replay: ComponentType<LiveReplayProps> }>>> = {
   "rallylive@1": () => import("../games/rally/after"),
-  "hoverlive@1": () => import("../games/race/after"),
-  "downhilllive@1": () => import("../games/race/after"),
-  "vertigolive@1": () => import("../games/race/after"),
-  "swervelive@1": () => import("../games/race/after"),
-  "slipstreamlive@1": () => import("../games/race/after"),
-  "apexlive@1": () => import("../games/race/after"),
-  "moonlive@1": () => import("../games/race/after"),
-  "orbitlive@1": () => import("../games/race/after"),
+  ...everyRace(() => () => import("../games/race/after")),
 };

@@ -6,7 +6,7 @@ import { GameMenu } from "@/components/duel/GameMenu";
 import { Icon } from "@/design/components";
 import { FitName } from "@/design/identity/NameFit";
 import type { PuzzleType } from "@/lib/duel/types";
-import { Ring } from "../rally/Header";
+import { Ring } from "../kit/Header";
 import { nth, raceTime, type RaceGapRow, type RaceHud } from "./hud";
 
 const INKS = ["var(--jz-timer-1)", "var(--jz-timer-2)", "var(--jz-timer-3)", "var(--jz-timer-4)"];

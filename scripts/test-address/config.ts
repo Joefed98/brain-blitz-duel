@@ -24,4 +24,6 @@ export const TEST_SWITCHES: Readonly<Record<string, readonly string[]>> = {
   "src/config/meteorDrumConfig.ts": ["METEOR_DRUM_ENABLED"],
   // Ranked, for guests too, so two phones can play it without accounts.
   "src/config/ratedConfig.ts": ["RATED_PLAY_FOR_EVERYONE"],
+  // Live races, all eight (docs/live/races.md).
+  "src/config/liveRacesConfig.ts": ["HOVER", "DOWNHILL", "VERTIGO", "SWERVE", "SLIPSTREAM", "APEX", "MOON", "ORBIT"].map((name) => `LIVE_RACE_${name}_ENABLED`),
 };

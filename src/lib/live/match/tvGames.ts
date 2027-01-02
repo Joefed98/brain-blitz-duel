@@ -2,6 +2,8 @@
  * The live games the room's TV can show as they are played, by `<id>@<rev>` (docs/live/server-plan.md section 21). A game not here,
  * or a line that doesn't open, leaves the TV on its usual screen for the round.
  */
+import type { ReactNode } from "react";
+import type { LiveFieldExtra } from "../field/round";
 import type { Watched } from "../field/watch";
 
 export interface TvGameRead {
@@ -22,4 +24,18 @@ export interface TvGameView {
 /** `names` and `inks`: the two players, by their seats in the match. */
 export const TV_GAMES: Readonly<Record<string, () => Promise<{ tvView(names: readonly [string, string], inks: readonly [string, string]): TvGameView }>>> = {
   "rallylive@1": () => import("../games/rally/tvView"),
+};
+/** How a stored match is told at the round's results: from the winner's end (a draw's: the first seat's), and never "you". */
+export interface TvResult {
+  /** "5–3". */
+  points: string;
+  /** What the chart is, and the chart. */
+  key: string;
+  story: ReactNode;
+  /** One line on how it was won. */
+  why: string;
+}
+/** A game not here shows the round's usual scores on the TV. `names`: the winner's and the other's. */
+export const TV_RESULTS: Readonly<Record<string, () => Promise<{ tvResult(seed: number, live: LiveFieldExtra, record: string, names: readonly [string, string]): TvResult }>>> = {
+  "rallylive@1": () => import("../games/rally/tvResult"),
 };

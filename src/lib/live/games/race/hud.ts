@@ -30,7 +30,7 @@ export interface RaceWord {
   small?: string;
   /** Told apart from another with the same words. */
   key: number;
-  cue: "pass" | "passed" | "lead" | "last" | "won" | null;
+  cue: "pass" | "passed" | "lead" | "last" | null;
   /** The place this word is about: it goes once that is no longer theirs. */
   place?: number;
 }

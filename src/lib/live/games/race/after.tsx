@@ -15,7 +15,7 @@ import type { PuzzleData } from "@/lib/duel/types";
 import { arcadeReducedLevel } from "@/lib/fx/lowEnd";
 import { ownPuzzle } from "../../crowd/round";
 import type { LiveReplayProps, LiveResultProps } from "../../match/screens";
-import { Disc } from "../rally/Header";
+import { Disc } from "../kit/Header";
 import { RaceDrive } from "./drive";
 import { raceGhosts, RACE_GHOSTS, RACE_GHOSTS_SLOW } from "./ghosts";
 import { Line } from "./Header";
@@ -25,7 +25,7 @@ import { racersOf, type RacePerson } from "./people";
 
 import { RACE_MARKS } from "./solo";
 import { raceTapeOf, type RaceTape } from "./tape";
-import "../rally/rally-live.css";
+import "../kit/live.css";
 import "./race.css";
 
 export interface RaceRow extends RacePerson {

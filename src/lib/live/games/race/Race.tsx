@@ -21,7 +21,7 @@ import { puzzleLevel } from "@/lib/levels/levels";
 import { ownPuzzle } from "../../crowd/round";
 import type { CrowdPhone } from "../../crowd/phone";
 import type { LiveScreenProps } from "../../match/screens";
-import { Disc } from "../rally/Header";
+import { Disc } from "../kit/Header";
 import { RaceDrive } from "./drive";
 import { raceTrack, type RaceField } from "./field";
 import { raceGhosts, RACE_GHOSTS, RACE_GHOSTS_SLOW } from "./ghosts";
@@ -31,7 +31,7 @@ import { RACE_LOOKS } from "./looks";
 import { racersOf, type RacePerson } from "./people";
 import { raceSoloOf } from "./races";
 import { raceCue } from "./sounds";
-import "../rally/rally-live.css";
+import "../kit/live.css";
 import "./race.css";
 
 /** The player's own finish is theirs for this long; then the screen looks at the nearest still racing. */
@@ -60,6 +60,7 @@ export default function Race({ seat, state, puzzle, mySlot, people, head, final,
     let said = 0;
     let homeAt: number | null = null;
     let awake = false;
+    let won = false;
     const loop = (time: number) => {
       frame = arenaFrame(loop);
       drive.keepUp(time);
@@ -68,6 +69,10 @@ export default function Race({ seat, state, puzzle, mySlot, people, head, final,
       if (next.word && next.word.key !== said) {
         said = next.word.key;
         raceCue(next.word.cue);
+      }
+      if (next.finish?.sure && next.finish.place === 1 && !won) {
+        won = true;
+        raceCue("won");
       }
       // Home, or never in it: the nearest still out there is the race now. A phone that can't keep up rests on its result.
       const looksOn = next.mode === "home" || next.mode === "watch";

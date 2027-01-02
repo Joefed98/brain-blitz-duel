@@ -784,7 +784,7 @@ the TV asks every 2 seconds as before when it isn't there. `scripts/live-show-ro
 
 | Part | File, in `src/lib/live/games/rally/` |
 |---|---|
-| The match: court, input, every state | `RallyLive.tsx`, `Header.tsx`, `rally-live.css` |
+| The match: court, input, every state | `RallyLive.tsx`, and the kit's (section 22) |
 | What it says, and when | `hud.ts` |
 | The court as drawn, and the hits, points and sounds | `court.renderer.ts`, `action.ts` (sounds: `rallyLiveSounds` in `src/lib/fx/gameSounds.ts`) |
 | Where everything is drawn at a moment | `view.ts` |
@@ -878,3 +878,31 @@ one: it needs a line in `TV_GAMES` (`match/tvGames.ts`) with how its table is dr
 
 Checks: `live-tv-match-check` (the screens in Chromium at 1920 × 1080, from a simulated match) and the TV's part of `live-rally-room-check` (the app's
 own answers and ticket, and the live Worker). Neither is a TV.
+
+## 22. The kit: a live game's screens
+
+2 January 2027. Every live game for two has the same screens round its own table, in `src/lib/live/games/kit/`. They are Rally's signed ones, taken out of
+Rally, which now uses them too. **A game never draws these itself.**
+
+| File | What it gives |
+|---|---|
+| `Stage.tsx` `LiveStage` | The header in its place, the wait, the 3-2-1, "Carrying on", the word of the moment, this phone's lost line, "another screen". `pairOf`: this player and the other |
+| `hud.ts` `LiveHud` | What all of that says. A game extends it: `stage(...)`, then its own `say(...)`, then `finish(...)` |
+| `Header.tsx` `LiveHeader` | 52 px: faces, names, scores. The game gives what is under each name (`Lights`) and the clock (`RingClock`) |
+| `useTable.ts` `useTable` | The canvas and its frame loop |
+| `Result.tsx` `LiveResultPage` | The result, and the page for a round with none |
+| `Replay.tsx` `LiveReplayShell` | The replay: play, half speed, step, scrub, turn round |
+| `useStored.ts` `useStored` | The stored match read back, for both |
+
+`games/rally/` is the worked example: `RallyLive.tsx`, `hud.ts`, `after.tsx`, `tvView.ts`, `tvResult.tsx`.
+
+**To have a game dealt**, one line in each, all under the game's own switch in `src/config/` (`false` in the repo):
+
+1. `match/gate.ts` `LIVE_STAGES` and `match/screens.ts` `LIVE_SCREENS`, both by the switch. They must name the same games (`live-deal-check`).
+2. `match/screens.ts` `LIVE_STILLS` (the intro's picture) and `LIVE_RESULTS`; `match/words.ts` `LIVE_WORDS`.
+3. `match/tvGames.ts` `TV_GAMES` and `TV_RESULTS`. A game with a still must have its TV picture (`live-tv-match-check`).
+4. `match/deal.server.ts` `LIVE_DEALS`: the puzzle type it is dealt from, and how many players.
+5. `scripts/live-hosts/plugin.ts` `HOSTS_SWITCHES`: on in a build for Joe's rooms.
+
+**To prove its screens:** a page like `scripts/live-rally-harness.tsx` (it gives `liveBenchPage` the two scripted players) and a check that opens it with
+`startBench(entry)` and `openLive(...)` from `scripts/live-rally-bench.ts`. The live server runs in the page.

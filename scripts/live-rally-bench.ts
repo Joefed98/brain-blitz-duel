@@ -1,10 +1,11 @@
-/** The dev server and the browser behind live-rally-screen-check and its compare sheets (live-rally-harness.tsx). Not a check. */
+/** The dev server and the browser behind the live games' screen checks and compare sheets (live-bench-page.ts). Not a check. */
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { Browser, BrowserContext, Page } from "playwright";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { dealOneLive } from "../src/lib/live/match/deal.server";
+import type { LiveScene } from "./live-bench-page";
 import type { RallyScene } from "./live-rally-harness";
 import { harnessEdge, harnessPage } from "./safe-area-server";
 import { liveHostsPlugin } from "./live-hosts/plugin";
@@ -61,24 +62,38 @@ export async function startBench(entry = "live-rally-harness.tsx", also: import(
 const look = (avatarId: string, colour: number, cardArt: string, frame: string) => ({ avatarId, colour, gem: null, cardArt, frame, nameColour: null, badges: [], title: "rookie" });
 const CARDS = { cards: { p1: { card: look("captain-joulz", 7, "card-art.joulz-navy", "frame.plain"), playerNumber: 42, tier: null }, p2: { card: look("flightpath", 16, "card-art.galaxy", "frame.diamond"), playerNumber: 44, tier: null } }, hiddenOutside: [] };
 
-export async function openRally(browser: Browser, origin: string, scene: RallyScene, size: { w: number; h: number; scale?: number; reducedMotion?: boolean }, opts: { rival?: string; rounds?: number; /** An ordinary round instead. */ puzzle?: PuzzleData; /** Run in the page before anything of its own. */ first?: string } = {}): Promise<{ context: BrowserContext; page: Page; errors: string[] }> {
+interface Size {
+  w: number;
+  h: number;
+  scale?: number;
+  reducedMotion?: boolean;
+}
+export const openRally = (browser: Browser, origin: string, scene: RallyScene, size: Size, { puzzle, ...opts }: OpenLive = {}) => openLive(browser, origin, "__rally", scene, puzzle ?? liveRally(scene.seed), size, opts);
+
+export interface OpenLive {
+  rival?: string;
+  rounds?: number;
+  /** An ordinary round instead. */ puzzle?: PuzzleData;
+  /** Run in the page before anything of its own. */ first?: string;
+}
+/** A room of two at a live round of any game, on that game's own page (`startBench`'s entry): `hook` is the window's name for its scene. */
+export async function openLive(browser: Browser, origin: string, hook: string, scene: LiveScene, live: PuzzleData, size: Size, opts: Omit<OpenLive, "puzzle"> = {}): Promise<{ context: BrowserContext; page: Page; errors: string[] }> {
   const errors: string[] = [];
   const rounds = opts.rounds ?? 3;
   const { context, page } = await openThemeScreen(
     browser,
     origin,
     {
-      name: "rally live",
+      name: "a live game",
       mode: "room",
       room: () => {
-        const r = room("in_progress", "round_title", { arcade: true, arcadeType: "rally", arcadePuzzle: opts.puzzle ?? liveRally(scene.seed), players: 2 })();
-        const live = opts.puzzle ?? liveRally(scene.seed);
-        r.duel = { ...r.duel, round_count: rounds, current_round: 1, round_order: Array(rounds).fill("rally"), puzzles_public: Array(rounds).fill(live) } as typeof r.duel;
+        const r = room("in_progress", "round_title", { arcade: true, arcadeType: live.type, arcadePuzzle: live, players: 2 })();
+        r.duel = { ...r.duel, round_count: rounds, current_round: 1, round_order: Array(rounds).fill(live.type), puzzles_public: Array(rounds).fill(live) } as typeof r.duel;
         r.revealed = Array(rounds).fill(live);
         r.players[1]!.display_name = opts.rival ?? "Marlowe";
         return r;
       },
-      globals: { __rally: { scene }, __harnessRoomCards: CARDS },
+      globals: { [hook]: { scene }, __harnessRoomCards: CARDS },
       waitMs: 0,
     },
     { name: `${size.w}x${size.h}`, ...size } as never,

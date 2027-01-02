@@ -155,7 +155,7 @@ The app, with live Rally in it. Its migrations add the table `live_door`, shut a
 JOULZ_LIVE_HOSTS=1 bash scripts/deploy-local.sh <the secrets file>
 ```
 
-The build must print `[live-hosts] live Rally is in this build`. Then the live server, off, its secret and its address:
+The build must print `[live-hosts] live rounds are in this build`, and the switches it turned on. Then the live server, off, its secret and its address:
 
 ```bash
 echo joulz.uk | bash scripts/live-server.sh joulz.uk off
