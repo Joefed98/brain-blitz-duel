@@ -11,6 +11,7 @@
  *
  *   bun scripts/chain-agreed-check.ts
  */
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { createHash } from "node:crypto";
 import legacy from "./fixtures/chain-rev4-legacy.json";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
@@ -20,6 +21,9 @@ import { pinSpeedPreAgreed } from "../src/lib/duel/speedGameplay";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { CHAIN_SNAP_MS, chainBlockOf, chainBoardIndex, chainRequiredAt, chainReversedAt, chainRules, chainTimeLimitMs, chainWindowMs, encodeChainAnswer, replayChain, type ChainTap } from "../src/lib/duel/chain";
 import type { ChainPuzzleData } from "../src/lib/duel/types";
+
+// The level pace (2 Jan 2027) has its own check (level-pace-check); this one keeps reading the deals it was written for.
+setDealPin("preLevelPace", true);
 
 type Lv = "easy" | "normal" | "hard" | "expert";
 let passed = 0;

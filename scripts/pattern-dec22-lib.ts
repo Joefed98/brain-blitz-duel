@@ -1,4 +1,5 @@
 /** Shared by the checks of the Pattern gameplay build of 22 Dec 2026 (src/lib/duel/patternDec22.ts). */
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { dealRounds, gradeAnswer } from "../src/lib/duel/generate.server";
 import { gradeRound } from "../src/lib/duel/roomGrade.server";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
@@ -36,9 +37,17 @@ export function checker(name: string) {
   };
 }
 
-/** A room's deal, by the round engine. */
-export function roomDeal(type: PuzzleType, level: Dec22Level, seed: number): PuzzleData {
-  return dealRounds([type], { seed, unblockRow: null, ...(level === "normal" ? {} : { level }) })[0]!;
+/**
+ * A room's deal, by the round engine, as these games were dealt from 22 Dec 2026 (their checks prove those boards and clocks).
+ * Since 2 Jan 2027 rooms add the level pace, which wide-boards-check and level-pace-check prove (`livePace`).
+ */
+export function roomDeal(type: PuzzleType, level: Dec22Level, seed: number, livePace = false): PuzzleData {
+  const was = setDealPin("preLevelPace", !livePace); // beside any pin the check set
+  try {
+    return dealRounds([type], { seed, unblockRow: null, ...(level === "normal" ? {} : { level }) })[0]!;
+  } finally {
+    setDealPin("preLevelPace", was);
+  }
 }
 
 /** The room's grade of an answer whose last action came at `lastMs`. */

@@ -36,15 +36,23 @@ export const UNTANGLE_LEVELS: Readonly<Record<UntangleLevelName, UntangleLevel>>
   expert: { name: "expert", tangle: 43, n: 16, moved: 10, pins: 3, timeLimitMs: 120_000, fullByMs: 55_000, sp: 0.52, gp: 0.3 },
 };
 
+/** The level pace (paceRev 1, 2 Jan 2027): more beads, and more of them out of place, on Easy, Normal and Hard. Expert keeps its boards: sixteen beads are the most that fit a thumb. */
+export const UNTANGLE_PACE_LEVELS: Readonly<Record<UntangleLevelName, UntangleLevel>> = {
+  easy: { ...UNTANGLE_LEVELS.easy, n: 8, moved: 5, tangle: 12 },
+  normal: { ...UNTANGLE_LEVELS.normal, n: 12, moved: 8, tangle: 24 },
+  hard: { ...UNTANGLE_LEVELS.hard, n: 14, moved: 10, tangle: 34, sp: 0.54, gp: 0.32 },
+  expert: UNTANGLE_LEVELS.expert,
+};
+
 export function untangleLevelOf(level: string | null | undefined): UntangleLevel {
   return level === "easy" || level === "hard" || level === "expert" ? UNTANGLE_LEVELS[level] : UNTANGLE_LEVELS.normal;
 }
 
 /** One plain line a level, for the intro and the "?" help (levelAbout.ts). */
 export const UNTANGLE_LEVEL_ABOUT: Readonly<Record<Exclude<UntangleLevelName, "normal">, string>> = {
-  easy: "6 beads, 3 out of place, none fixed, 60 s.",
-  hard: "12 beads, 7 out of place, 2 fixed, 90 s.",
-  expert: "16 beads, 3 fixed, 120 s.",
+  easy: `${UNTANGLE_PACE_LEVELS.easy.n} beads, ${UNTANGLE_PACE_LEVELS.easy.moved} out of place, none fixed.`,
+  hard: `${UNTANGLE_PACE_LEVELS.hard.n} beads, ${UNTANGLE_PACE_LEVELS.hard.moved} out of place, 2 fixed.`,
+  expert: "16 beads, 3 fixed.",
 };
 
 /** The fewest drags a deal may need (the generator skips easier ones): 2, and two in five of the beads moved. */

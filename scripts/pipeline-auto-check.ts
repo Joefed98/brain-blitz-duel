@@ -10,6 +10,7 @@
  *  4. A spill counts as 4 turns; an untouched board still scores 0 though the water ran; no log runs ahead of the clock.
  *  5. Rooms deal by their seed; the solution stays on the server; the help and the round's clock say today's numbers.
  */
+import { LEVEL_PACE } from "../src/lib/duel/levelPace.data";
 import { PIPES_AUTO, PIPES_AUTO_LEVELS } from "../src/lib/levels/pattern/pipes.levels";
 import { rotateMask } from "../src/lib/duel/logic";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -126,8 +127,8 @@ for (const level of VALVE_LEVELS) {
   const pub = splitPuzzle(deals.expert).pub as PipesPuzzleData;
   c.ok(!pub.solution && !JSON.stringify(pub).includes(deals.expert.solution.join()) && pub.autoOpenMs === 35_000 && pub.par === deals.expert.par, "the phone gets the opening time and par, never the solution");
   const text = PUZZLE_INSTRUCTIONS.pipes, how = text.how.map((h) => `${h.action} ${h.detail ?? ""}`).join(" ");
-  c.ok(how.includes("by itself at 35 seconds") && how.includes("counts as 4 turns") && how.includes("7 × 7") && how.includes("7 × 9") && how.includes("Hard 90, Expert 110"), "the help says when the water comes, what a spill costs, and each level's size and clock");
+  c.ok(how.includes("by itself at 35 seconds") && how.includes("counts as 4 turns") && how.includes("7 × 7") && how.includes("7 × 9") && how.includes(`${LEVEL_PACE.pipes!.hard.timeS} on Hard, ${LEVEL_PACE.pipes!.expert.timeS} on Expert`), "the help says when the water comes, what a spill costs, and each level's size and clock");
   const score = String(text.score);
-  c.ok(VALVE_LEVELS.every((l) => score.includes(`${PIPES_AUTO_LEVELS[l].fullByS} s`)), "the SCORE text gives each level's full-speed time");
+  c.ok(VALVE_LEVELS.every((l) => score.includes(`${LEVEL_PACE.pipes![l].fullByS} s`)), "the SCORE text gives each level's full-speed time");
 }
 c.done();

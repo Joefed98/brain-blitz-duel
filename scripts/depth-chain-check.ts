@@ -38,6 +38,7 @@ import { pinPreTopup } from "../src/lib/duel/depthTopup";
 import { CHAIN_DEPTH_INTRO, chainDepthHelp } from "../src/lib/duel/depth/chain";
 import { rev3UnfinishedScore } from "../src/lib/duel/puzzleScoreRev3";
 import { fillMax } from "../src/lib/duel/roundMax";
+import { paceSpeedText } from "../src/lib/duel/levelPaceText"; // the help quotes the level pace's seconds since 2 Jan 2027
 import { STANDARD_ATTENTION_HELP, STANDARD_ATTENTION_INTRO } from "../src/lib/duel/standard/attentionTexts";
 
 // The puzzle top-up (26 Oct 2026, docs/depth/topup-oct-2026.md) deals newer stamps; this check proves the stamps it was
@@ -130,7 +131,7 @@ ok(/Milestones/.test(depthHelp) && /\b200\b/.test(depthHelp), "the milestone hel
 const intro = INTRO_SCORE.chain;
 const help = PUZZLE_INSTRUCTIONS.chain;
 ok(intro === fillMax(STANDARD_ATTENTION_INTRO.chain, "chain") && intro.length <= 90 && /\b200\b/.test(intro) && !/10, 20 and 30/.test(intro), `live intro is the standard's: ${intro}`);
-ok(help.score === fillMax(STANDARD_ATTENTION_HELP.chain(), "chain") && /\b200\b/.test(help.score) && !/Milestones/.test(help.score) && !help.how.some((h) => /Milestones/.test(h.action)), "the live help is the standard's, without milestones");
+ok(help.score === paceSpeedText(fillMax(STANDARD_ATTENTION_HELP.chain(), "chain"), "chain") && /\b200\b/.test(help.score) && !/Milestones/.test(help.score) && !help.how.some((h) => /Milestones/.test(h.action)), "the live help is the standard's, without milestones");
 
 /* ------------------------------------------------------------------ 4. bots */
 const strip = (p: PuzzleData) => ({ ...(p as ChainPuzzleData), chainDepthRev: undefined }) as PuzzleData;

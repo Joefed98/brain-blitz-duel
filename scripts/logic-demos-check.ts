@@ -21,7 +21,7 @@ import { MINES_REV_LOGIC, MINES_REV_NORMAL_ACC } from "../src/lib/arcade/mineswe
 import { DEMO_LENGTH_TICKS, DEMO_START_TICK, runSeed } from "../src/lib/arcade/introDemo";
 import { logicDemoPlays } from "../src/lib/duel/logicDemoRules";
 import { LOGIC_OVERHAUL1_PRESENTATION, puzzleInputDemoCompatible, puzzlePresentation } from "../src/components/puzzles/wordInput";
-import { withDealOptions } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { DEMO_GAMES, DEMOS_FIXTURE, demoMoments, exampleDeal, serverReplay, type DemoRow } from "./logic-demos-lib";
 import { exampleFor } from "./shots/examples";
@@ -46,7 +46,11 @@ for (const game of DEMO_GAMES) {
   ok(row.puzzle.type === game && row.puzzle.minesRev === MINES_REV_NORMAL_ACC, `${game}: recorded on minesRev ${MINES_REV_NORMAL_ACC} (got ${row.puzzle.minesRev})`);
   ok(!("level" in row.puzzle), `${game}: recorded on Normal (no level)`);
   ok(row.puzzle.seed === row.seed && runSeed(row.input_log.run) === row.seed, `${game}: the seed is the puzzle's and the run's`);
-  ok(JSON.stringify(row.puzzle) === JSON.stringify(await exampleDeal(game)), `${game}: the puzzle is the intro example deal exactly`);
+  const was = setDealPin("preLevelPace", true);
+  const before = await exampleDeal(game);
+  setDealPin("preLevelPace", was);
+  // Changed 2 Jan 2027 (the blast, minesRev 13, plays the same board until a mine is hit): the example is read as dealt before it.
+  ok(JSON.stringify(row.puzzle) === JSON.stringify(before), `${game}: the puzzle is the intro example deal exactly`);
   ok(row.start_tick === DEMO_START_TICK && row.length_ticks === DEMO_LENGTH_TICKS, `${game}: start and length as the save writes them`);
   const replay = serverReplay(row.seed, row.input_log.run);
   ok(!replay.flagged, `${game}: the server's replay accepts the run`);

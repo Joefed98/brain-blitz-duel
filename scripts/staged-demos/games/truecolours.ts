@@ -30,7 +30,7 @@ export default (async (d) => {
   const lit = { round: true } as const;
   await d.clip("Each object has a true colour", async () => {
     for (let i = 0; i < 5; i++) await d.light("glow", [box(i)], 700, { ...lit, delay: 100 + i * 540 });
-    await d.wait(3_000);
+    await d.wait(3_400);
   });
   // The first card may have run out meanwhile (it is not part of the demo): then the second is on its way.
   if (await d.page.$(`[data-tc-card="0"][data-tc-face="up"]`)) await tap(answers[0]!, 0);
@@ -61,7 +61,7 @@ export default (async (d) => {
     await face(9);
     await d.wait(1_300);
     await tap(cards[9]!.items.find((x) => x.o !== answers[9])!.o, 0);
-    await d.wait(2_400);
+    await d.wait(2_600);
   });
   async function cardBox(): Promise<Box> {
     const b = (await d.page.locator("[data-game-region] .tcl-play").boundingBox())!;

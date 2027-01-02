@@ -1,7 +1,7 @@
 import { FitText } from "@/components/app/FitText";
 import { useGameKeys } from "@/lib/desktop";
 import { useGameColumnLayout } from "@/components/puzzles/gameColumn";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AcceptedWordChip } from "./AcceptedWordChip";
 import { HudPills, type HudPillItem } from "./HudPills";
@@ -118,12 +118,14 @@ export function WordsmithPuzzle({
   // The Word redesign's Charge (wordsmithRev 7): the outer letters' charges, replayed from the words in the order played
   // (found is newest first). The server replays the same list with the same rule (wordRedesign.ts nucleusSpend).
   const chargeOn = (puzzle.wordsmithRev ?? 0) >= WORDSMITH_REV_CHARGE;
-  const played = chargeOn ? [...found].reverse().map((entry) => entry.word) : found.map((entry) => entry.word);
-  const charge = chargeOn ? nucleusAfter(letters, played) : null;
+  // Clock ticks change the deadline display, not the submitted words. Keep
+  // the replay and the orbit stable until the player actually changes them.
+  const played = useMemo(() => (chargeOn ? [...found].reverse() : found).map((entry) => entry.word), [found, chargeOn]);
+  const charge = useMemo(() => chargeOn ? nucleusAfter(letters, played) : null, [chargeOn, letters, played]);
   const playedRef = useRef<string[]>(played);
   // wordsmithRev 8 (wordPlay/nucleus.ts): a target that ends the run, and the outer uses paid on the way.
   const play = usesWordPlay(puzzle, "wordsmith");
-  const run = play ? runNucleus(puzzle, played) : null;
+  const run = useMemo(() => play ? runNucleus(puzzle, played) : null, [play, puzzle, played]);
   const price = play && charge && word.length >= wordsmithMinLength(puzzle) && word.includes(letters[WORDSMITH_CENTRE_INDEX] ?? "") ? nucleusPrice(puzzle, charge, word) : null;
   // Nothing on the ring can still be made (the live check says so): the run may be banked.
   const [stuck, setStuck] = useStageState<boolean>(stateKey, "wordsmithStuck", () => false);
@@ -269,7 +271,7 @@ export function WordsmithPuzzle({
     }
   };
 
-  const tapTile = (index: number) => {
+  const tapTile = useCallback((index: number) => {
     if (closed.current) return;
     // While the last word is being checked, a letter starts the next one.
     if (checking.current && !ahead.current) {
@@ -283,7 +285,7 @@ export function WordsmithPuzzle({
     setSelectedTiles(selectedRef.current);
     // Stage 2: a letter rises out of the ring with a soft key click (the letter, never the disc's hit area).
     if (adding) wordFx("tap", ringRef.current?.querySelector(`[data-wordsmith-tile="${index}"] .wordsmith-ring-letter`), "wordsmith.letter");
-  };
+  }, []);
 
   // Desktop keys: typing a letter prefers the fullest unused matching tile, Backspace taps the last tile again
   // (taking it off), Esc clears, Enter enters the word.

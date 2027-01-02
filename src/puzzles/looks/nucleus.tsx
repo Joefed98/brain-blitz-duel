@@ -5,7 +5,7 @@ import { LoadingMark } from "@/design/components/LoadingMark";
  * above and the word with its worth below. Older stamps keep their own look (WordsmithPuzzle.tsx). Display only: every
  * tap, check, charge and score is WordsmithPuzzle.tsx's, as before.
  */
-import { useLayoutEffect, useState, type RefObject } from "react";
+import { memo, useLayoutEffect, useState, type RefObject } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { WORDSMITH_CENTRE_INDEX } from "@/lib/duel/types";
@@ -121,6 +121,9 @@ export function NucleusOrbit({ letters, order, selected = [], charges, spends = 
   );
 }
 
+const LiveOrbit = memo(NucleusOrbit);
+const NO_LINKS: readonly number[] = [];
+
 /** Streaks off the orbit's edge, each leaning a third of a turn past straight out; every sixth is broad. */
 const LEAN = 31.6;
 const RAYS = Array.from({ length: 72 }, (_, k) => {
@@ -219,7 +222,7 @@ export function NucleusLook(p: NucleusLookProps) {
                 {RAYS.map((ray, k) => <path key={k} d={ray.d} data-broad={ray.broad ? "" : undefined} />)}
               </svg>
             ) : null}
-            <NucleusOrbit letters={p.letters} order={p.order} selected={fin ? [] : p.selected} charges={p.charges} spends={!p.price?.free} disabled={off} onTap={p.onTap} links={fin?.kind === "win" ? p.lastTiles : []} tall={shape.tall} fin={fin} />
+            <LiveOrbit letters={p.letters} order={p.order} selected={fin ? [] : p.selected} charges={p.charges} spends={!p.price?.free} disabled={off} onTap={p.onTap} links={fin?.kind === "win" ? p.lastTiles : NO_LINKS} tall={shape.tall} fin={fin} />
             {fin ? <div className="nu-star" aria-hidden="true"><Flare /></div> : null}
             {fin?.kind === "win" ? <div className="nu-star" data-low="" aria-hidden="true"><Flare /></div> : null}
           </div>

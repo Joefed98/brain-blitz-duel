@@ -1,6 +1,6 @@
 import type { Play } from "../lib";
 
-/** The example's four turns are red left twice, orange (the small ring in the middle) right and blue right. */
+/** The example's six turns are red right three times, orange (the small ring in the middle) left twice and blue right. */
 export default (async (d) => {
   const ring = (i: number) => `[data-rg-ring="${i}"]`;
   const left = `[data-tt-turn] button[aria-label="Turn left"]`;
@@ -13,7 +13,7 @@ export default (async (d) => {
   });
   await d.clip("Hold an arrow to see the turn", async () => {
     await d.wait(400);
-    await d.press(left);
+    await d.press(right);
     await d.wait(2300);
   });
   await d.clip("Let go to turn it", async () => {
@@ -33,11 +33,14 @@ export default (async (d) => {
   });
   await d.clip("Small rings turn twice as far", async () => {
     await d.wait(300);
-    await turn(right, 1700, 1400);
+    await turn(left, 1700, 1400);
   });
+  await turn(left, 60, 900);
+  await d.tap(ring(2), { hold: 40, after: 200 });
+  await turn(right, 60, 900);
   await d.clip("Gold means it lands on its mark", async () => {
     await d.tap(ring(2), { hold: 110, after: 400 });
-    await turn(left, 1100, 900);
+    await turn(right, 1100, 900);
     await d.tap(ring(1), { hold: 110, after: 400 });
     await turn(right, 1700, 2600);
   });

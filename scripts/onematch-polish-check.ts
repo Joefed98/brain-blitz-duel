@@ -113,11 +113,11 @@ const lit = (s: OneMatchState) => s.burn?.start ?? -1;
   said(`a board left with bombs standing stays up ${OM_REST_SHORT} ticks on rev 2, ${OM_REST} on rev 1`, before);
 }
 
-// 3. The round: dealt on rev 2, inside its clock, unknown stamps refused, 200 on every deal through the server.
+// 3. The round: dealt on rev 3, inside its clock, unknown stamps refused, 200 on every deal through the server.
 {
   const before = failed;
-  for (const level of ONE_MATCH_LEVELS) ok((omRunTicks(level, 2) * 1000) / 60 < ONEMATCH_TIME_MS, `${level}: the longest run fits the clock`);
-  for (const rev of [0, 3, "2"]) {
+  for (const level of ONE_MATCH_LEVELS) ok((Math.max(omRunTicks(level, 2), omRunTicks(level, 3)) * 1000) / 60 < ONEMATCH_TIME_MS, `${level}: the longest run fits the clock`);
+  for (const rev of [0, 4, "2"]) {
     let threw = false;
     try {
       oneMatchRevOf({ oneMatchRev: rev } as never);
@@ -143,7 +143,7 @@ const lit = (s: OneMatchState) => s.burn?.start ?? -1;
       const run = oneMatchPhoneRun(p, events);
       const g = gradeAnswer(p as PuzzleData, run.answer, 500);
       const extra = g.extra as { blown: number };
-      ok(p.oneMatchRev === 2 && g.score === oneMatchScore(run.state) && extra.blown === oneMatchScoreParts(run.state).blown, `${level} ${i}: the server gives ${g.score}, the phone ${oneMatchScore(run.state)}`);
+      ok(p.oneMatchRev === 3 && g.score === oneMatchScore(run.state) && extra.blown === oneMatchScoreParts(run.state).blown, `${level} ${i}: the server gives ${g.score}, the phone ${oneMatchScore(run.state)}`);
       blown += extra.blown;
     }
   ok(blown > 0, "some of the wild runs lit something");
@@ -155,7 +155,7 @@ for (const level of ONE_MATCH_LEVELS) {
   let full = 0;
   for (let i = 0; i < SEEDS; i++) {
     const p = generatePuzzle("onematch", { bankSeed: 0x2b0d + i * 6007, ...(level !== "normal" ? { level } : {}) }) as OneMatchPuzzleData;
-    ok(p.oneMatchRev === 2, `${level} ${i}: dealt on rev 2`);
+    ok(p.oneMatchRev === 3, `${level} ${i}: dealt on rev 3`);
     const pub = splitPuzzle(p as PuzzleData).pub as unknown as OneMatchPuzzleData;
     const g = gradeAnswer(p as PuzzleData, oneMatchPhoneRun(pub, oneMatchLog(pub)).answer, 500);
     ok(g.score === 200 && g.isCorrect === true, `${level} ${i}: ${g.score} of 200`);

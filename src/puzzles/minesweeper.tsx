@@ -7,7 +7,9 @@ import { ArcadeControlButton } from "@/components/puzzles/ArcadeControlButton";
 import { minesweeperFill, minesweeperPlainFill } from "@/lib/arcade/arenaFills.renderer";
 import {
   minesCleared,
+  minesLockLeft,
   minesNeighbours,
+  MINES_BLAST_COST,
   MINES_OPEN,
   minesCheckpoint,
   MINES_CELL,
@@ -124,6 +126,7 @@ export function minesSendsTap(open: readonly number[] | null, cell: number, mode
 /** The count over the board: the mines less the flags placed, and the mines hit. */
 function countLine(s: MinesState | null): string {
   if (!s) return "";
+  if (minesLockLeft(s, s.tick) > 0 && !minesCleared(s)) return `Mine hit\u2003−${MINES_BLAST_COST}, board locked`;
   const left = minesHudFigures(s).minesLeft;
   return `${left} ${Math.abs(left) === 1 ? "mine" : "mines"} left\u2003${s.hits} ${s.hits === 1 ? "hit" : "hits"}`;
 }
@@ -278,6 +281,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     // A number tapped before its flags add up: it shakes a little, with a dull knock (the tap is still sent; the
     // sim opens nothing, as before).
     const now = stateRef.current;
+    // A blast has the board: the tap does nothing, on the phone as in the sim.
+    if (now && minesLockLeft(now, now.tick + 1) > 0) return null;
     if (now && now.open[held.cell] === MINES_OPEN && (now.nums[held.cell] ?? 0) > 0) {
       const flagged = minesNeighbours(held.cell, minesGeoFor(rev)).filter((n) => now.open[n] === MINES_FLAG).length;
       if (flagged !== now.nums[held.cell]) {

@@ -775,3 +775,15 @@ and a blast that says why. Rev 1 rounds grade as they did (blowfirst-polish-chec
 - Its look is an olive ammunition crate in hazard yellow, glass bombs in its sockets and caged lamps over them (Joe, 27 Dec 2026:
   a setting of its own), away from Bomb Defusal's one wired case.
 - **Practice only** for now (`PRACTICE_ONLY_TYPES`): no room, Ranked match, Daily or tournament deals it.
+- **The level pace** (2 Jan 2027, `paceRev` 1, `docs/design/difficulty/puzzle-levels-jan-2027.md`): every live puzzle measured at every level
+  with a beginner, a good player and a master (40 deals each, `scripts/difficulty/measure.ts`, `marks.ts`), then each level given its own clock
+  and full-speed second (`levelPace.data.ts`, stamped last in the deal by `dealLevelPace`) or, for the fixed-length games, its own settings
+  (`LEVEL_PACE_SETTINGS`). Games whose levels did not step deal new boards on the same stamp (tables named `…_PACE_LEVELS`, banks named
+  `…PaceBank`, all read through `levelPaceLive()`). Wrong marks on 252 levels: 272 before, 73 after. Pin: `preLevelPace`, which deals exactly the
+  games before. The help, level lines and practice speed goals read the same table (`levelPaceText.ts`, `practiceChallenges.data.ts`).
+  Checks: `level-pace-check` (stamp, clock, 200 on every deal, the speed line as graded, the texts), `level-pace-legacy-check`
+  (recorded older rounds), `level-fit-check` (every level at 375 × 667 and 390 × 844).
+- **Four repairs from the ranked review** (2 Jan 2027, `docs/ranked-review-jan2/` on its own branch). Minefield `minesRev` 12–15: a mine locks the
+  board for 3 s and takes 15 points with no floor (`minefield-blast-check`). Colour Flood `floodRev` 5: par is a planner's, 35 for par and 15
+  for speed, so always taking the biggest patch no longer pays (`flood-plan-check`). Mosaic, Gridlock and Crowns deal from far wider banks
+  (`wide-boards-check` counts the different boards in a thousand deals). The fairness kits' Pipeline and Safe Cracker players know today's rules.

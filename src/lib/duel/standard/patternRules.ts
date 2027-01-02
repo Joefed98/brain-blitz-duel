@@ -4,6 +4,7 @@
  * and Heave. The server's grader (pattern.server.ts) scores with them and the help and intro texts
  * (patternText.ts) quote them, so the two never drift. Shared, pure.
  */
+import { paceFullByS } from "../levelPace";
 import type { PuzzleType } from "../types";
 import { blockLevelFullByS } from "../blockParty";
 import { pushLevelFullByS } from "../pushLevels";
@@ -44,6 +45,8 @@ export const LASER_REV_LEVELS = 4;
 export const LASER_REV4_FULL_BY_S = 30;
 
 export function laserFullByS(puzzle: { laserRev?: number; level?: unknown }): number {
+  const pace = paceFullByS(puzzle);
+  if (pace !== null) return pace;
   if ((puzzle.laserRev ?? 0) < LASER_REV_LEVELS) return PATTERN_STD.laser.fullByS;
   // A level round: its stamped time (D4, 22 Nov 2026), else the time its level had when it was dealt (plLevelSpeed.ts).
   return patternLevelFullByS("laser", puzzle) ?? LASER_REV4_FULL_BY_S;
@@ -51,6 +54,9 @@ export function laserFullByS(puzzle: { laserRev?: number; level?: unknown }): nu
 
 /** The full-speed time a puzzle on the standard is graded with, by its stamp (Gradient's and Chroma Lines' moved). */
 export function patternFullByS(type: PatternStdType, puzzle: { tilesRev?: number; blockRev?: number; flowRev?: number; laserRev?: number; level?: unknown }): number {
+  // The level pace (paceRev 1, 2 Jan 2027): every level's own time rides on the deal, Normal's too.
+  const pace = paceFullByS(puzzle);
+  if (pace !== null) return pace;
   if (type === "tiles" && (puzzle.tilesRev ?? 0) < TILES_REV_FAST) return TILES_REV5_FULL_BY_S;
   if (type === "flow") return flowFullByS(puzzle);
   // Lightbender's levels (the Pattern overhaul, stage 3): laserRev 4's Normal 30 s and each level's own time.

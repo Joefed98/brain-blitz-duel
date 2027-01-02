@@ -4,9 +4,9 @@
  */
 import { FLOOD_BLOCKED } from "../flood";
 import { floodCycleOrders } from "../floodWide.server";
-import type { SeededRng } from "../seededRng";
-import { FLOOD_AGREED, type FloodAgreedLevel } from "./flood";
-import { FLOOD_FRONT_STEP, floodFrontStart, floodFrontsDone, floodPaint, floodRefusal, floodTouching, replayFloodFronts, type FloodFront, type FloodFrontRules } from "./floodFronts";
+import { saltSeed, seededRng, type SeededRng } from "../seededRng";
+import { FLOOD_AGREED, FLOOD_PLAN, type FloodAgreedLevel } from "./flood";
+import { FLOOD_FRONT_STEP, floodFrontStart, floodFrontsDone, floodMoveOf, floodPaint, floodRefusal, floodTouching, replayFloodFronts, type FloodFront, type FloodFrontBoard, type FloodFrontRules } from "./floodFronts";
 import { floodPatches, solveFloodFronts } from "./floodFrontsSolve.server";
 
 const BUDGET = 250_000;
@@ -62,6 +62,54 @@ export function floodGreedy(grid: readonly number[], cols: number, colours: numb
   return floodFrontsDone(b) ? most : Infinity;
 }
 
+const taken = (b: FloodFrontBoard) => b.owner.reduce((n, o) => n + (o ? 1 : 0), 0);
+const worth = (b: FloodFrontBoard) => (floodFrontsDone(b) ? 1e6 : 0) + taken(b) + (b.joined ? 0.5 : 0);
+
+export interface FloodBlur {
+  share: number;
+  next: () => number;
+}
+
+/**
+ * The next paint of a player who looks `depth` paints ahead (the six best at each step) and takes the way that holds most at
+ * the end of them, or null when no paint takes anything. Depth 1 is the greedy rule; `blur` misjudges each gain by up to that share.
+ */
+export function floodLookStep(b: FloodFrontBoard, cols: number, colours: number, rules: FloodFrontRules, depth: number, blur?: FloodBlur): { board: FloodFrontBoard; move: number } | null {
+  const options = (from: FloodFrontBoard) =>
+    (from.joined ? ([0] as FloodFront[]) : ([0, 1] as FloodFront[])).flatMap((front) =>
+      Array.from({ length: colours }, (_, c) => c)
+        .filter((c) => !floodRefusal(from, cols, rules, front, c))
+        .map((c) => ({ move: floodMoveOf(front, c), board: floodPaint(from, cols, rules, front, c) }))
+        .filter((n) => n.board.joined !== from.joined || taken(n.board) > taken(from)),
+    );
+  const ahead = (from: FloodFrontBoard, left: number): number => {
+    if (floodFrontsDone(from)) return worth(from) + left * 1e5;
+    if (!left) return worth(from);
+    return options(from).map((o) => [worth(o.board), o.board] as const).sort((x, y) => y[0] - x[0]).slice(0, 6).reduce((best, [, o]) => Math.max(best, ahead(o, left - 1)), worth(from));
+  };
+  const now = worth(b);
+  let best: { board: FloodFrontBoard; move: number } | null = null;
+  let top = -1;
+  for (const o of options(b)) {
+    const v = ahead(o.board, depth - 1);
+    const seen = blur ? now + (v - now) * (1 + (blur.next() * 2 - 1) * blur.share) : v;
+    if (seen > top) [top, best] = [seen, o];
+  }
+  return best;
+}
+
+/** The moves that player takes to flood the board, or Infinity past `most`. */
+export function floodLooker(grid: readonly number[], cols: number, colours: number, rules: FloodFrontRules, depth: number, most: number, blur?: FloodBlur): number {
+  let b = floodFrontStart(grid, cols);
+  for (let n = 0; n <= most; n++) {
+    if (floodFrontsDone(b)) return n;
+    const next = floodLookStep(b, cols, colours, rules, depth, blur);
+    if (!next) return Infinity;
+    b = next.board;
+  }
+  return Infinity;
+}
+
 /** True when some round of colours, repeated blindly on one front, floods the board in `limit` moves. */
 export function floodCycleWins(grid: readonly number[], cols: number, colours: number, rules: FloodFrontRules, limit: number): boolean {
   return ([0, 1] as FloodFront[]).some((front) => floodCycleOrders(colours).some((order) => {
@@ -82,11 +130,36 @@ export function floodCycleWins(grid: readonly number[], cols: number, colours: n
   }));
 }
 
-/** One try; null when a test fails. */
-export function buildFlood(rng: SeededRng, level: FloodAgreedLevel): FloodBuilt | null {
+export const floodPaintOf = paint;
+
+/** One try at a floodRev 5 board: a floodRev 4 board where greed goes wrong and looking ahead does not. */
+export function buildFloodPlan(rng: SeededRng, level: FloodAgreedLevel): FloodBuilt | null {
   const L = FLOOD_AGREED.levels[level];
   const cols = FLOOD_AGREED.cols;
+  const rules = { lock: L.lock, match: L.match };
   const grid = paint(rng, level);
+  // The cheap plays first: par is at most the greedy rule's moves less the gap asked for.
+  const gap = FLOOD_PLAN.greedy[level];
+  const greedy = floodLooker(grid, cols, L.colours, rules, 1, L.par[1] + gap + 12);
+  if (greedy < L.par[0] + gap) return null;
+  const look = floodLooker(grid, cols, L.colours, rules, 3, L.par[1] + FLOOD_PLAN.look);
+  if (look > greedy - gap + FLOOD_PLAN.look) return null;
+  /** How many of `plays` greedy plays by eye, misjudging every gain by up to 40 in 100, flood the board within `moves`. */
+  const byEye = (draws: SeededRng, plays: number, moves: number) =>
+    Array.from({ length: plays }, () => floodLooker(grid, cols, L.colours, rules, 1, moves, { share: 0.4, next: () => draws.below(1_000_000) / 1_000_000 })).filter((n) => n <= moves).length;
+  // Par is at least the looker's moves less 2 (below), so a board greed by eye beats there is not worth its proof.
+  if (look < Infinity && byEye(seededRng(saltSeed(grid.reduce((h, v) => (Math.imul(h, 31) + v) >>> 0, 7), "flood-eye")), 20, look - FLOOD_PLAN.look + gap - 1) > 3) return null;
+  const built = buildFlood(rng, level, grid, Math.min(L.par[1], greedy - gap, look));
+  if (!built || look > built.par + FLOOD_PLAN.look) return null;
+  // Judged by eye, greed still goes wrong: of ten plays at most one gets home.
+  return byEye(rng, 10, built.par + gap - 1) > 1 ? null : built;
+}
+
+/** One try; null when a test fails. */
+export function buildFlood(rng: SeededRng, level: FloodAgreedLevel, painted?: number[], most = Infinity): FloodBuilt | null {
+  const L = FLOOD_AGREED.levels[level];
+  const cols = FLOOD_AGREED.cols;
+  const grid = painted ?? paint(rng, level);
   const first = floodFrontStart(grid, cols);
   if (new Set(grid.filter((v) => v !== FLOOD_BLOCKED)).size !== L.colours || first.joined || floodTouching(first, cols) || grid[0] === grid[grid.length - 1]) return null;
   if (L.narrow) {
@@ -94,7 +167,7 @@ export function buildFlood(rng: SeededRng, level: FloodAgreedLevel): FloodBuilt 
     if (edges.filter((n) => n === 1).length < L.narrow * edges.length) return null;
   }
   const rules = { lock: L.lock, match: L.match };
-  const solved = solveFloodFronts(grid, cols, L.colours, rules, L.par[1], BUDGET);
+  const solved = solveFloodFronts(grid, cols, L.colours, rules, Math.min(L.par[1], most), BUDGET);
   if (solved.kind !== "solved" || solved.par < L.par[0]) return null;
   const { par, route } = solved;
   // Both corners play before they join.

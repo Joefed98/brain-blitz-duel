@@ -10,7 +10,9 @@ import { randInt, random, shuffled } from "../random";
 import { seededRng } from "../seededRng";
 import type { BridgesIsland, BridgesPuzzleData, BridgesReef } from "../types";
 import BANK from "./bridgesBank.server.json";
-import { BRIDGES_REV_REEFS, PARTIAL_REEF, REEF_LEVELS } from "./bridgesRules";
+import PACE_BANK from "./bridgesPaceBank.server.json";
+import { levelPaceLive } from "../levelPace";
+import { BRIDGES_REV_REEFS, PARTIAL_REEF, REEF_LEVELS, REEF_PACE_LEVELS } from "./bridgesRules";
 import type { LogicDec22Context } from "./deal.server";
 import type { LogicDec22Level } from "./live";
 
@@ -21,9 +23,13 @@ export interface ReefEntry {
   s: string;
 }
 const REEF_BANK = BANK as unknown as Record<LogicDec22Level, ReefEntry[]>;
+/** The level pace's own boards (scripts/logic-dec22-bank.ts bridgesPace); a level without any keeps the bank above. */
+const PACE: Partial<Record<LogicDec22Level, ReefEntry[]>> = PACE_BANK as unknown as Partial<Record<LogicDec22Level, ReefEntry[]>>;
+const bankOf = (level: LogicDec22Level) => (levelPaceLive() && PACE[level]?.length ? PACE[level]! : REEF_BANK[level]);
+const levels = () => (levelPaceLive() ? REEF_PACE_LEVELS : REEF_LEVELS);
 
 export function reefPuzzle(level: LogicDec22Level, e: ReefEntry): BridgesPuzzleData {
-  const set = REEF_LEVELS[level];
+  const set = levels()[level];
   return {
     type: "bridges",
     bridgesRev: BRIDGES_REV_REEFS,
@@ -38,7 +44,7 @@ export function reefPuzzle(level: LogicDec22Level, e: ReefEntry): BridgesPuzzleD
 
 export function dealReefs(base: Record<string, unknown>, context: LogicDec22Context): Record<string, unknown> {
   const { islands: _i, solution: _s, grade: _g, timeLimitMs: _t, ...stamps } = base;
-  const pool = REEF_BANK[context.level];
+  const pool = bankOf(context.level);
   return { ...stamps, ...reefPuzzle(context.level, pool[context.pick(pool.length)]!) };
 }
 
@@ -51,7 +57,7 @@ export function openingBridges(size: number, islands: readonly BridgesIsland[]):
 
 /** Reefs for a level over a built board, their planks counted from the answer; null when the board has no fitting place. */
 function layReefs(name: LogicDec22Level, islands: readonly BridgesIsland[], solution: readonly number[]): BridgesReef[] | null {
-  const level = REEF_LEVELS[name];
+  const level = levels()[name];
   const { size } = level;
   const pairs = bridgePairs(islands, size);
   const across = random() < 0.5;
@@ -87,7 +93,7 @@ function layReefs(name: LogicDec22Level, islands: readonly BridgesIsland[], solu
 
 /** One try at a level's board under the caller's seeded randomness. */
 export function tryReefs(name: LogicDec22Level): ReefEntry | null {
-  const level = REEF_LEVELS[name];
+  const level = levels()[name];
   const { size } = level;
   const built = grow(seededRng(randInt(1, 2_000_000_000)), size, randInt(level.islands[0], level.islands[1]));
   if (!built || built.islands.some((isl) => isl.n < 1 || isl.n > 8)) return null;
