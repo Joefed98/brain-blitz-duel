@@ -47,8 +47,8 @@ import { clearLiveHud, offerLiveHud } from "@/lib/rated/liveHud";
 import { arcadeRunTiming } from "@/lib/arcade/runTiming";
 import { ControlSchemeContext } from "@/lib/gameControls";
 import { holdRoundEnd } from "@/lib/roundEnd/run";
-import { LiveDriveContext } from "@/components/puzzles/liveDrive";
 import { TAP_SLIP_PX } from "./touch";
+import { LiveDriveContext } from "@/components/puzzles/liveDrive";
 
 /**
  * Checks only (desktop-fairness-check): when a page sets `window.__duelzWorldPoints` to an array, every

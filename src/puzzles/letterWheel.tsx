@@ -601,7 +601,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       <RoundaboutLook
         root={stageRef} cols={data.cols} rows={data.rows} slots={data.slots} square={puzzleLevel(data) === "easy"} letters={shown} filled={filledCount}
         picked={slot ? new Set(lwSlotCells(slot, data.cols)) : undefined} onCell={done ? undefined : pickCell}
-        wheel={wheel} order={order} path={path} onPath={traceWord} onRelease={release} onClear={clear} onTap={tapLetter}
+        stateKey={key} wheel={wheel} order={order} path={path} onPath={traceWord} onRelease={release} onClear={clear} onTap={tapLetter}
         onShuffle={() => setOrder((previous) => shuffleLetterOrder(previous))}
         shake={shake} quietShake={quietShake} missFlash={missFlash} current={current} have={have} flash={flash} done={done} fin={fin}
       />
