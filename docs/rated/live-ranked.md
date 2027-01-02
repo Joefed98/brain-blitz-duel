@@ -37,14 +37,21 @@ section 22) and its id is added here, at the end.
 | Game | In the list | Waits for |
 |---|---|---|
 | Rally | yes | |
-| Puck Rush | no | Its live screens |
-| Cue Ball, Curl Champ | no | Their live screens, and your answer 8 of 30 December: kept out of ranked live, because a computer can aim for a player |
-| Attack Blockzone | no | Its live screens |
-| Races | no | `claude/live-races-jan2`, which wasn't there yet on 2 January |
-| The Divide and others | no | `claude/live-versus-jan2`, which wasn't there yet on 2 January |
+| Puck Rush | no | Built for friendly rooms. Your yes, and a run through the checks below |
+| The Storm | no | The same |
+| Attack Blockzone | no | The same. Also the phone holds the seed, so a changed app would know every piece to come (`docs/live/server-plan.md` section 10) |
+| Cue Ball, Curl Champ | no | Built for friendly rooms. Your answer 8 of 30 December keeps them out of ranked live, because a computer can aim for a player |
+| Races | no | Being built on `claude/live-races-jan2` |
+| The Divide and others | no | Being built on `claude/live-versus-jan2` |
 
 The screens come with the game. What a ranked match says differently is in the shared kit (`src/lib/live/games/kit/`), so a game using the kit has nothing
 to add. Before adding one, play it through `live-ranked-match-check` as Rally is, and check that it can't end level (`mustWin`).
+
+## Before it opens to everyone
+
+The list of accounts is what makes it safe now. `docs/live/server-plan.md` section 10 says what a changed app or a playing bot could gain, and asks for
+three things before ranked live Rally or Puck Rush: a script that looks at stored matches for play no hand makes, flagged matches that move nobody's rating,
+and a longer record before a new account plays live. **None of the three is built.** Don't open live Ranked past named accounts without them.
 
 ## Who gets it
 
