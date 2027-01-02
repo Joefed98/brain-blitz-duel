@@ -6,8 +6,8 @@ The ranked review found that the level changed nothing in Hover: the same player
 course was picked so that the computer players finished in the same time at every level. Joe: "Each level must be a real step up in what
 the course asks, with the race rule holding on Normal and harder levels leaving less time to spare."
 
-The race is hoverRev 17's, below: the engines, the skip, the roll, the chain, the crash, the look, the 90 seconds and the 150 and 50 points
-have not moved (`HOVER_REV_LEVELS`; hover-levels-check flies one log on both stamps). Three things are new.
+The race is hoverRev 17's, below: the engines, the skip, the roll, the chain, the look, the 90 seconds and the 150 and 50 points
+have not moved (`HOVER_REV_LEVELS`; hover-levels-check flies one log on both stamps). Four things are new.
 
 - **The level table** (`HOVER_SKIM_LEVELS_V18`, `retroLevels.ts`). Before, Easy to Hard were one length. Now each level's course is longer
   than its quicker ship makes up for, its gates and tunnels are tighter, the heights change more, and its sections stand closer together
@@ -16,6 +16,11 @@ have not moved (`HOVER_REV_LEVELS`; hover-levels-check flies one log on both sta
   each proved at exactly 200 through the server. The computer players' windows move on with the level instead of standing still.
 - **The time part's line** (`grace`): all 50 points for a finish within 8, 5, 3 or 2 seconds of the course's best run, by level, falling
   evenly to 0 at the 90 s.
+- **After a crash** (the fault hunt, 2 Jan 2027). In the moment it can't be hurt, a ship that met the face of a long wall was put past the
+  wall's end at once, 124 px in one tick and up to 213 px with drawn thumbs. Now it stops at the face and slides to the nearest way on that
+  it can reach, 7 px a tick at most, then flies on (`slide`). Unhurt it never moves more than 12 px a tick up or down, and never more than
+  18 held or at any other time. The glide after a crash goes round a long ledge, not through it. All 480 courses stayed; the 111
+  whose stored best run met one of these moments had it flown again (`hover-levels-deal.ts --refly`).
 
 | | Easy | Normal | Hard | Expert |
 |---|---|---|---|---|
@@ -32,26 +37,26 @@ The middle of 20 dealt courses a level, one race by each computer player (`bun s
 
 | Level | Player | Score before | Score now | Home before | Home now | To spare before | To spare now |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Easy | Beginner | 109.5 | 118.5 | 0 of 20 | 0 of 20 | - | - |
-| Easy | Good | 154 | 173.5 | 13 of 20 | 20 of 20 | 10.5 s | 13.2 s |
-| Easy | Master | 179.5 | 187 | 19 of 20 | 20 of 20 | 18.5 s | 23.1 s |
+| Easy | Beginner | 109.5 | 120.5 | 0 of 20 | 0 of 20 | - | - |
+| Easy | Good | 154 | 175 | 13 of 20 | 20 of 20 | 10.5 s | 13.7 s |
+| Easy | Master | 179.5 | 188 | 19 of 20 | 20 of 20 | 18.5 s | 23.1 s |
 | Normal | Beginner | 108 | 107 | 0 of 20 | 0 of 20 | - | - |
-| Normal | Good | 158.5 | 152.5 | 19 of 20 | 11 of 20 | 5.6 s | 9.3 s |
-| Normal | Master | 183 | 184 | 20 of 20 | 18 of 20 | 20.8 s | 16.0 s |
-| Hard | Beginner | 115.5 | 99 | 0 of 20 | 0 of 20 | - | - |
-| Hard | Good | 150.5 | 144 | 11 of 20 | 8 of 20 | 12.1 s | 4.5 s |
-| Hard | Master | 182.5 | 174.5 | 20 of 20 | 20 of 20 | 21.6 s | 10.7 s |
-| Expert | Beginner | 114 | 94 | 0 of 20 | 0 of 20 | - | - |
-| Expert | Good | 161 | 132 | 16 of 20 | 1 of 20 | 8.2 s | 5.0 s |
-| Expert | Master | 171 | 158 | 20 of 20 | 17 of 20 | 13.9 s | 3.1 s |
+| Normal | Good | 158.5 | 152.5 | 19 of 20 | 11 of 20 | 5.6 s | 10.6 s |
+| Normal | Master | 183 | 184 | 20 of 20 | 18 of 20 | 20.8 s | 15.9 s |
+| Hard | Beginner | 115.5 | 100 | 0 of 20 | 0 of 20 | - | - |
+| Hard | Good | 150.5 | 142.5 | 11 of 20 | 7 of 20 | 12.1 s | 3.6 s |
+| Hard | Master | 182.5 | 176 | 20 of 20 | 20 of 20 | 21.6 s | 11.1 s |
+| Expert | Beginner | 114 | 94.5 | 0 of 20 | 0 of 20 | - | - |
+| Expert | Good | 161 | 133.5 | 16 of 20 | 1 of 20 | 8.2 s | 5.0 s |
+| Expert | Master | 171 | 159 | 20 of 20 | 16 of 20 | 13.9 s | 3.7 s |
 
-What the numbers say. Every player now drops at every level. The beginner drops least from Hard to Expert (5 points): they fly at nine
+What the numbers say. Every player now drops at every level. The beginner drops least from Hard to Expert (5 or 6 points): they fly at nine
 tenths of the base pace whatever stands in the way, so only a longer race takes points from them, and a longer one still would leave the
 master short of the line. The good player is home on about a third of Hard's courses and one in twenty to one in ten of Expert's.
 
 - **Older rounds:** hoverRev 17 and before replay and score as they did (`race-levels-legacy-check`: 80 rounds recorded on the code before this
   was written). Era pin `hoverPreLevels` deals hoverRev 17.
-- **Checks:** `hover-levels-check` (the deal, the levels, the courses, the score), `arcade-difficulty-check hover`; hoverSkim-check keeps
+- **Checks:** `hover-levels-check` (the deal, the levels, the courses, the steps after a crash, the score), `arcade-difficulty-check hover`; hoverSkim-check keeps
   hoverRev 17.
 - **Intro demo:** it is the same race, so a film recorded on hoverRev 17 goes on playing.
 
