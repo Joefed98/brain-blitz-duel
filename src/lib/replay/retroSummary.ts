@@ -112,7 +112,7 @@ const PLANS: Record<string, Plan> = {
       const left = Array.isArray(s.bricks) ? s.bricks.filter((hp: number) => hp > 0).length : 0;
       return [
         { label: "Bricks broken", value: total ? `${total - left} of ${total}` : `${total - left}` },
-        { label: "Gold bricks", value: `${num(s.goldBroken)}` },
+        { label: "Gold bricks", value: s.arc && Array.isArray(s.gild) ? `${num(s.goldBroken)} / ${s.gild.filter((g: number) => g === 1).length}` : `${num(s.goldBroken)}` },
         { label: "Balls lost", value: `${num(s.losses)}` },
       ];
     },
@@ -233,7 +233,7 @@ const PLANS: Record<string, Plan> = {
     stats: (s) => s.call ? [
       { label: "Called ramps", value: `${num(s.call.called)}` },
       { label: "Combinations", value: `${num(s.call.lr) + num(s.call.rl)}` },
-      { label: "Jackpots", value: `${num(s.jackpots)}` },
+      { label: "Letters", value: `${s.laneSets > 0 ? 5 : bits(num(s.joulz))} / 5` },
     ] : [
       { label: "J-O-U-L-Z sets", value: `${num(s.laneSets)}` },
       { label: "Ramps", value: `${num(s.ramps)}` },

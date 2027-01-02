@@ -37,7 +37,7 @@ import {
   type P4Table,
   type Pin4State,
 } from "./pinball4";
-import { pinCallDone, pinCallPoints } from "./pinballCalls";
+import { pinCallDone, pinCallLetters, pinCallPoints } from "./pinballCalls";
 import { PIN_CALL_MAX } from "./pinballCallTuning";
 import { retroClock, retroText, retroTrail } from "./retro.renderer";
 import { retroFx } from "./retroFx.renderer";
@@ -527,7 +527,7 @@ function winFinish(c: Ctx, cab: SignedCabinet, h: number, end: SignedEnd): void 
   [...P4_LETTERS].forEach((_, i) => {
     const on = from(t, 120 + i * 70, 420 + i * 70);
     if (!on) return;
-    const x = P4_LANE_POSTS[i]! + 20, v = y(table.laneSensorY + 46), size = 17;
+    const x = P4_LANE_POSTS[i]! + 20, v = y(table.laneSensorY + 46), size = 17 + 6 * Math.sin(Math.PI * on);
     c.globalAlpha = on * (0.84 + 0.1 * calm);
     plain(c, () => {
       c.fillStyle = "#FFEE9C";
@@ -986,15 +986,16 @@ function paint(c: Ctx, s: Pin4State, h: number, cab: SignedCabinet, extra: (c: C
   }
   if (over && end) {
     const shine = end.still ? 0 : end.ms;
+    const lamp = !won && pinCallLetters(s) === 4 ? 1 : 0.8;
     if (won) {
       winFinish(c, cab, h, end);
       flipperLight(c, cab, s, ease(from(end.ms, 560, 900)), end.ms > 2300 ? [GOLD] : ["#FFE25A", "#FF8FC8"], end.ms > 2600 ? 0 : shine);
     } else if (end.cause === "drain") {
       drainFinish(c, cab, h, end);
-      flipperLight(c, cab, s, 0.8 * ease(from(end.ms, 620, 1000)), ["#FFE9C8"], end.ms > 2400 ? 0 : shine);
+      flipperLight(c, cab, s, lamp * ease(from(end.ms, 620, 1000)), ["#FFE9C8"], end.ms > 2400 ? 0 : shine);
     } else {
       clockFinish(c, cab, h, end);
-      flipperLight(c, cab, s, 0.8 * ease(from(end.ms, 520, 900)), ["#FFE9C8"], end.ms > 2300 ? 0 : shine);
+      flipperLight(c, cab, s, lamp * ease(from(end.ms, 520, 900)), ["#FFE9C8"], end.ms > 2300 ? 0 : shine);
     }
   }
   if (over && end?.cause === "drain") {

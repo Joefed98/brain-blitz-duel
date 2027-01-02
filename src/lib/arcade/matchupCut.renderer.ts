@@ -1904,7 +1904,7 @@ function drawCutWin(ctx: Ctx, g: CutLayout, state: MatchupState, m: Memory, ms: 
     for (let k = from; k < from + 3; k++) {
       for (let r = 0; r <= row; r++) {
         const p = at(g, r * COLS + k);
-        drawCutGem(ctx, cells[r * COLS + k] ?? 0, p.x, p.y - (1 - drop) * g.h, g.r);
+        drawCutGem(ctx, cells[r * COLS + k] ?? 0, p.x, p.y - (1 - drop) * g.h + 0.14 * g.h * Math.sin(Math.PI * drop), g.r);
       }
     }
     ctx.restore();
@@ -1986,7 +1986,7 @@ export function drawCutFinish(ctx: Ctx, state: MatchupState, size: CanvasSize, w
   drawPieces(ctx, g, state.cells);
   drawIce(ctx, g, state);
   const dark = (amount: number): string => `rgba(17,9,38,${amount})`;
-  const tray = span(ms, 60, 980);
+  const tray = span(ms, 60, state.goalLeft?.filter((n) => n > 0).length === 1 ? 1740 : 980);
   if (tray > 0) {
     ctx.fillStyle = dark(0.55 * tray);
     ctx.beginPath();

@@ -964,7 +964,7 @@ export function drawReefRoundEnd(ctx: Ctx, state: BubState, size: CanvasSize, ou
       const ww = lerp(lerp(CHEST_W, 46, up), FLOAT_W, smooth(0.6, 1, fall)) * u;
       if (ms >= land || last) {
         const wide = last ? 1 : part(open, open + 260);
-        const bump = last ? 0 : Math.max(0, 1 - (ms - land) / 180) * 2 * u;
+        const bump = last ? 0 : Math.sin(Math.PI * part(land, land + 210)) * 6 * u;
         chest(ctx, ex, settle - bump, FLOAT_W * u, wide, i % 2 === 1, 1);
         if (!last && ms - land < 340) puff(ctx, ex, settle, FLOAT_W * u, (ms - land) / 340);
         if (!last && wide > 0 && ms - open < 620) glow(ctx, ex, settle - FLOAT_W * 0.7 * u, FLOAT_W * 1.1 * u, "#fff0b8", 0.8 * (1 - (ms - open) / 620));
@@ -1016,7 +1016,7 @@ export function drawReefRoundEnd(ctx: Ctx, state: BubState, size: CanvasSize, ou
     }
   }
   for (let i = 0; i < Math.min(BUB_V8_CHESTS, state.chests ?? 0); i++) {
-    const open = last ? 1 : clamp((p - 0.515 - i * 0.05) / 0.06);
+    const open = last ? 1 : clamp((p - ((state.chests ?? 0) === BUB_V8_CHESTS - 1 ? 0.32 : 0.515) - i * 0.05) / 0.06);
     chest(ctx, at.gx + slotX(i) * u, at.foot, (CHEST_W + 5 * open) * u, open, i % 2 === 1, 1, true);
   }
 }

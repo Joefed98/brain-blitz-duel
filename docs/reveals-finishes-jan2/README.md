@@ -136,3 +136,12 @@ For the following sets the local harness can also resize a running board for its
 | [Summit](tripeaks/) | Make the last peak shine brightest. Slow the shadow with two cards left. | Compare stock turns with par in the same format as Free Cell. |
 | [Five Hands](fivehands/) | Give the chips a higher arc and keep the fourth made hand brighter on a miss. | Show made and unmade hands and the column picked. Remove the extra score count from the table. |
 | [Mahjong Solitaire](mahjong/) | Spring the last pair open in the rays. Hold the light on a single pair left. | Count the remaining pairs beside the progress strip. |
+
+## Arcade boards
+
+| Game | Finish | Answer reveal |
+| --- | --- | --- |
+| [Gemstone](matchup/) | Let gems dip below their seats on landing. Hold the tray with one colour left. | Show collected versus required beneath each unfinished colour. |
+| [Breaker](breaker/) | Push the ring beyond the brick's edge and ease it back. Let three or fewer surviving bricks linger. | Compare broken gold bricks with those dealt. |
+| [Pinball](pinball/) | Pop the lane letters as they light. Keep the lamps brighter with four letters. | Show the letters lit out of five beside called ramps and combos. |
+| [Coral Pop](bubble/) | Bounce the landing on the reef. Start the chest lights earlier with one left. | Name the cleared percentage beside the reef, pops, drops and shots. |

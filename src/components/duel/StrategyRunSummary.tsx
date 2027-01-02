@@ -170,7 +170,7 @@ function GemstoneSummary({ puzzle, answer, reveal }: { puzzle: PuzzleData; answe
               ) : null}
             </span>
             <span className="srs-caption" aria-label={g.left === 0 ? "Goal met" : `${g.left} left`}>
-              {g.left === 0 ? "Met" : g.need ? `${g.left} left` : "—"}
+              {g.left === 0 ? "Met" : g.need ? `${g.need - g.left}/${g.need}` : "—"}
             </span>
           </span>
         ))}
@@ -224,7 +224,7 @@ function BubbleSummary({ puzzle, reveal }: { puzzle: PuzzleData; reveal: ArcadeR
     <div className="srs-stack" data-strategy-summary="bubble">
       <div className="srs-line">
         <Meter value={pct} max={100} label="Reef cleared" />
-        <Stat label={pct >= 100 ? "reef cleared" : "of the reef"} value={`${pct}%`} />
+        <Stat label="reef cleared" value={`${pct}%`} />
       </div>
       <div className="srs-row">
         <span className="srs-cell" data-done="">

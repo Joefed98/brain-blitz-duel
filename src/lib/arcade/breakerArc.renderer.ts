@@ -746,7 +746,7 @@ function winFinish(ctx: Ctx, s: BrkState, v: View, m: Memo, { t, rest }: EndCloc
   for (const [born, to, col, w] of [[0, 135, GOLD, 4], [0.32, 330, "#FFE28A", 2], [0.55, 300, PINK, 3], [0.8, 420, GOLD, 2.4], [0.2, 90, "#FFF3C0", 3]] as const) {
     const a = (t - born) / 1.25;
     if (a <= 0 || a >= 1) continue;
-    shock(ctx, cx, cy, lerp(24, to, easeOut(a)) * u, col, w * u, 1 - smooth(0.55, 1, a));
+    shock(ctx, cx, cy, lerp(24, to, easeOut(a)) * u * (1 + 0.12 * Math.sin(Math.PI * a)), col, w * u, 1 - smooth(0.55, 1, a));
   }
   // The burst.
   const burst = smooth(0, 0.12, t) * (1 - smooth(0.95, 1.4, t));
@@ -895,7 +895,7 @@ const lowestOf = (s: BrkState, v: View): number => {
 /** Time out: what is left of the wall comes down to the paddle, its light streaming up behind it. */
 function timeFinish(ctx: Ctx, s: BrkState, v: View, { t }: EndClock): void {
   const { u, k, W } = v;
-  const p = smooth(0.1, 2.15, t);
+  const p = smooth(0.1, s.bricks.filter((b) => b > 0).length <= 3 ? 2.65 : 2.15, t);
   const room = Math.max(0, v.pad - 74 * u - lowestOf(s, v));
   const drop = room * p * p * (1.6 - 0.6 * p);
   const wave = 19 * u * smooth(0, 0.6, t) * (1 - smooth(1.7, 2.45, t));
@@ -972,7 +972,7 @@ function drainFinish(ctx: Ctx, s: BrkState, v: View, m: Memo, { t, rest }: EndCl
   const y = H - 1;
   const wave = 15 * u * smooth(0, 0.6, t) * (1 - smooth(1.8, 2.5, t));
   looseWall(ctx, s, v, 0, wave, t * 3.4);
-  const grow = smooth(0.35, 1.7, t);
+  const grow = smooth(0.35, s.bricks.filter((b) => b > 0).length <= 3 ? 2.25 : 1.7, t);
   if (grow > 0) {
     for (let i = 0; i < 11; i++) {
       const P = fork(i, x, y, W, H);
