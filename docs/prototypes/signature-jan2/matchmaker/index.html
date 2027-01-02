@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <title>Matchmaker · Joulz</title
+  ><link rel="stylesheet" href="../style.css" />
+  <main>
+    <nav>
+      <a href="../" aria-label="All games">‹</a><b>Matchmaker</b><time id="time"></time
+      ><output id="score"></output>
+    </nav>
+    <section>
+      <canvas width="1080" height="1440" id="board" aria-label="Matchmaker play area"></canvas>
+      <div hidden id="result"></div>
+    </section>
+    <div id="hint"></div>
+    <footer>
+      <small id="deal"></small><button id="again">Retry</button><button id="next">New deal</button>
+    </footer>
+  </main>
+  <script src="../common.js"></script>
+  <script src="game.js"></script>
+</html>
