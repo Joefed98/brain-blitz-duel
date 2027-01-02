@@ -1,5 +1,5 @@
 /**
- * Swerve's race (swerveRev 7): the example course flown by the good computer player (scripts/swerve-race/players.ts), whose moves come one at a
+ * Swerve's race (swerveRev 7): the example course flown by the master computer player (scripts/swerve-race/players.ts), whose moves come one at a
  * time as a person's do, with two real thumbs on the page. It plans a few seconds ahead from where the ship really is, and a clip is kept when
  * the plan holds one of the five moments that teach the race. The right thumb, the engine, is the finger the demo shows; the left one is a second
  * pointer, and the game's own nose stick shows where it is.
@@ -12,8 +12,9 @@ import {
   SVR_ROLL_LEFT,
   type SvrState,
 } from "../../../src/lib/arcade/swerveRace";
+import { svrLevels } from "../../../src/lib/arcade/swerveRaceLevels";
 import { fly, withHands } from "../../swerve-race/pilot";
-import { PLAYERS } from "../../swerve-race/players";
+import { PLAYERS, playerOf } from "../../swerve-race/players";
 import type { Driver, Play } from "../lib";
 
 type Ev = ReturnType<typeof fly>["events"][number];
@@ -30,7 +31,7 @@ const SAY: Record<Kind, [say: string, place: number]> = {
   boost: ["Fly close, then flick down: boost", 5],
 };
 /** A clip must begin this soon in its plan (ticks): the page can be a tick out now and then, and the ship drifts off a long one. */
-const NEAR = 120;
+const NEAR = 200;
 /** A metre a second, in the sim's units. */
 const MSU = 65536 / 60;
 
@@ -43,7 +44,10 @@ function beat(
 ): [Kind, Beat] | null {
   const s = svrClone(start),
     all: [Kind, Beat][] = [],
-    hits: number[] = [];
+    hits: number[] = [],
+    /** Out near the dust, or as good as standing still: nothing to learn from. */
+    poor: number[] = [],
+    wide = svrLevels(start.svr)[start.level].wide * 0.85;
   let i = 0,
     was = svrClone(s),
     held = 0,
@@ -56,8 +60,9 @@ function beat(
   while (!s.done && s.tick < until) {
     svrStep(s, events[i]?.t === s.tick + 1 ? events[i++]! : null);
     held = s.engine && !s.burn && !s.rollT && !s.flipT && !s.boostT && !s.holdT ? held + 1 : 0;
-    if (held === 120) put("fly", s.tick - 120, s.tick);
+    if (held === 100) put("fly", s.tick - 100, s.tick);
     if (s.crashes > was.crashes) hits.push(s.tick);
+    if (s.off / 256 > wide || s.speed < 20 * MSU) poor.push(s.tick);
     if (s.burns > was.burns) burn = { from: svrClone(was), tick: s.tick };
     if (burn && !s.burn && was.burn) {
       const o = burn.from,
@@ -73,7 +78,11 @@ function beat(
     if (s.boosts > was.boosts && s.boostT >= 70) put("boost", s.tick - 90, s.tick + 115);
     was = svrClone(s);
   }
-  const clear = all.filter(([, b]) => !hits.some((t) => t > b.from - 30 && t < b.to + 40));
+  const clear = all.filter(
+    ([, b]) =>
+      !hits.some((t) => t > b.from - 30 && t < b.to + 40) &&
+      !poor.some((t) => t >= b.from && t <= b.to),
+  );
   return clear.sort((a, b) => a[1].from - b[1].from)[0] ?? null;
 }
 
@@ -221,15 +230,16 @@ export default (async (d: Driver) => {
       until = now.tick + AHEAD;
     let plan: readonly Ev[] = [],
       found: ReturnType<typeof beat> = null;
-    // Three ways the same player might fly on from here: the first that has something to show.
-    for (let k = 0; k < 3 && !found; k++) {
-      plan = withHands(() =>
-        fly(seed, "normal", PLAYERS.good, n * 3 + k, { from: now, until }),
-      ).events;
-      found = beat(now, plan, until, wanted);
+    // A few ways on from here, the first that has something to show: the master three times over, then the master without a burn,
+    // who holds the engine long enough to show plain flying.
+    const ways = [PLAYERS.master, PLAYERS.master, PLAYERS.master, playerOf("master-burn-tricks")];
+    for (let k = 0; k < ways.length && !found; k++) {
+      if (k === 3 && !wanted.has("fly")) break;
+      plan = withHands(() => fly(seed, "normal", ways[k]!, n * 4 + k, { from: now, until })).events;
+      found = beat(now, plan, until, k === 3 ? new Set<Kind>(["fly"]) : wanted);
     }
     const at = hands(now, plan);
-    if (now.tick > 4400) throw new Error(`no good ${[...wanted].join(", ")} on this flight`);
+    if (now.tick > 4900) throw new Error(`no good ${[...wanted].join(", ")} on this flight`);
     if (!found) {
       await d.follow(at, now.tick + ON);
       continue;
@@ -242,10 +252,18 @@ export default (async (d: Driver) => {
     const s = await d.state<SvrState>();
     const w = svrClone(now);
     for (let i = 0; w.tick < s.tick;) svrStep(w, plan[i]?.t === w.tick + 1 ? plan[i++]! : null);
+    const miss = Math.round(Math.hypot(s.x - w.x, s.y - w.y, s.z - w.z) / 65536);
     d.log(
-      `${kind}: ${Math.round(Math.hypot(s.x - w.x, s.y - w.y, s.z - w.z) / 65536)} m off its plan, ticks ${before.tick} to ${s.tick}, hits ${s.crashes - before.crashes}`,
+      `${kind}: ${miss} m off its plan, ticks ${before.tick} to ${s.tick}, hits ${s.crashes - before.crashes}`,
     );
-    if (s.crashes > before.crashes) throw new Error(`the ship was hit in "${say}"`);
+    // A late touch somewhere, and the ship is not where the plan had it: kept only if it still shows what it says, in clear space.
+    const turned =
+        (s.cx * before.cx + s.cy * before.cy + s.cz * before.cz) / 65536 / 65536 < Math.SQRT1_2,
+      strayed = s.off / 256 > svrLevels(s.svr)[s.level].wide * 0.85;
+    if (s.crashes > before.crashes || strayed || (miss > 8 && !(kind === "burn" && turned))) {
+      d.dropClip();
+      continue;
+    }
     const did = {
       fly: s.engine,
       burn: s.burns - before.burns,
