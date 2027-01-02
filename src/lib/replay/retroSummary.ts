@@ -199,8 +199,8 @@ const PLANS: Record<string, Plan> = {
       { label: "Stars circled", value: `${num((s.lp as { enclosed?: number }).enclosed)}` },
     ] : s.ru ? [
       { label: "Stars eaten", value: `${num(s.eaten)}` },
-      { label: "Gold stars", value: `${num(s.goldsEaten)}` },
-      { label: "Skims", value: `${num((s.ru as { skims?: number }).skims)}` },
+      { label: "Gold stars", value: String(num(s.goldsEaten)) },
+      { label: "Skims", value: String(num(s.ru.skims)), comparison: `${num(s.ru.skims)} · ${num(s.graceUsed) + Number(Boolean(s.dead))} hits` },
     ] : [
       { label: "Stars eaten", value: `${num(s.eaten)}` },
       { label: "Gold stars", value: `${num(s.goldsEaten)}` },

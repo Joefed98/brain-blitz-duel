@@ -48,7 +48,7 @@ export function paintOrbitWin(v: Scene, sun: Sun, p: number, _burn: string, head
   const { ctx, s, lens } = v, from = lens.at(s.x / FP, s.y / FP), to = { x: sun.x, y: sun.y + sun.r * 0.2 };
   const go = ease(part(p, 0.02, 0.34)), flare = p < 0.28 ? 0 : lerp(1, 0.14, ease(part(p, 0.44, 0.62))) * ease(part(p, 0.28, 0.38));
   // The light's front, down the picture from the sun; a world is gold once it has passed.
-  const front = lerp(sun.y + sun.r * 0.7, PICTURE.h + 170, part(p, 0.32, 0.64));
+  const front = lerp(sun.y + sun.r * 0.7, PICTURE.h + 170, part(p, 0.32, 0.57));
   const gold = (i: number) => {
     const w = lens.at(s.planets[i]!.x / FP, s.planets[i]!.y / FP);
     return p < 0.32 ? 0 : ease(clamp01((front - w.y) / 70));
@@ -142,7 +142,7 @@ function sparks(ctx: Scene["ctx"], at: { x: number; y: number }, age: number, si
 }
 
 export function paintOrbitLoss(v: Scene, sun: Sun, p: number, burn: string, heading: number, way: readonly { x: number; y: number }[] = []): void {
-  const { ctx, s, lens } = v, dark = ease(part(p, 0.04, 0.62)), fall = part(p, 0, 0.52), hit = part(p, 0.52, 1);
+  const { ctx, s, lens } = v, dark = ease(part(p, s.cur >= s.planets.length - 2 ? 0.3 : 0.04, 0.62)), fall = part(p, 0, 0.52), hit = part(p, 0.52, 1);
   const home = s.planets[s.cur]!, cx = home.x / FP, cy = home.y / FP, r = home.r / FP, turns = s.race.here.dir;
   // Round and in, from wherever the clock found it, to the world's far edge.
   const a0 = Math.atan2(s.y / FP - cy, s.x / FP - cx), r0 = Math.hypot(s.x / FP - cx, s.y / FP - cy);

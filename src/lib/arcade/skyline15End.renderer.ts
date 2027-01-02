@@ -42,7 +42,9 @@ export function drawSkyline15(ctx: Ctx, s: SkylineState, size: CanvasSize): void
 export function drawSkylineFinish(ctx: Ctx, s: SkylineState, size: CanvasSize, end: ActionEnd): void {
   const from = sk15Memory(ctx);
   const up = from?.up ?? s.placed;
-  const t = end.still ? 99 : end.t;
+  const oneShort = (s.placed + 1) * SKY15.points >= 150;
+  const lead = end.outcome.result === "win" ? 0.14 : oneShort ? -0.22 : 0;
+  const t = end.still ? 99 : end.t + lead * Math.sin(Math.PI * end.p);
   sk15Stage(ctx, size, (c, f) => {
     if (end.outcome.result === "win") win(c, s, f, up, from?.trolley, from?.sock ?? 0.22, t, ctx);
     else loss(c, s, f, up, from?.sock ?? 0.22, t, end.outcome.cause === "lives", ctx);

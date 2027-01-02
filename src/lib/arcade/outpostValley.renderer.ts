@@ -1561,7 +1561,9 @@ export function drawValleyRoundEnd(c: Ctx, s: OpState, size: CanvasSize, won: bo
   const S = sceneOf(c, s, size, live, true);
   if (live) paintOn(8);
   // `t` is the signed clip's own clock, s.
-  const { v, deal } = S, t = p * 4.25, k = v.s, mp = opMap(S.key);
+  const { v, deal } = S, k = v.s, mp = opMap(S.key);
+  const delay = !won && s.wv === deal.rules.waves ? 0.32 : 0;
+  const t = p * 4.25 - delay * Math.sin(Math.PI * p);
   const [cx, cy] = ofUnits(v, mp.core), by = cy - 15.5 * SEE_Z * k;
   const roads = roadsPx(v, S.key).map((r) => eased(r));
   const early = valleyEarly(deal, s).won;
@@ -1573,7 +1575,7 @@ export function drawValleyRoundEnd(c: Ctx, s: OpState, size: CanvasSize, won: bo
     drawWorld(c, S, s);
     c.save();
     c.lineCap = c.lineJoin = "round";
-    const run = clamp((t - 0.25) / 1.15), soft = lerp(1, 0.42, smooth(1.5, 2, t));
+    const run = clamp((t - 0.25) / 0.98), soft = lerp(1, 0.42, smooth(1.5, 2, t));
     if (run > 0) {
       const front: P2[] = [];
       c.beginPath();

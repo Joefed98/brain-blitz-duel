@@ -175,3 +175,7 @@ For the following sets the local harness can also resize a running board for its
 | [Iron Wall](bastion/) | Stagger the collapsing defences and hold a late breach before the dust takes over. | Shorten armour and tank labels so the counts fit under the battlefield. |
 | [Night Shift](nightshift/) | Carry the alarm or escape through the last floor at different speeds. | Keep escaped floors and sightings with the last room. |
 | [Swerve](swerve/) | Speed the home flight and hold the approach when close. | Mark progress, remaining course, hits and boosts. |
+| [Meteor](snake/) | Send the light through the tail earlier and slow the collapse on a late hit. | Put impacts beside skims and keep gold stars separate. |
+| [Orbit](orbit/) | Sweep sunlight further across the planets and slow the dusk one stop from home. | Show the planets still to go and the actual count immediately above the flight path. |
+| [High Rise](skyline/) | Bring the tower lights forward and delay the fall one floor short. | Compare the built height with the floor target. |
+| [Outpost](outpost/) | Run the signal across the valley sooner and hold the last wave on defeat. | Identify the wave alongside the valley result. |
