@@ -223,7 +223,7 @@
   color: var(--jz-text-2);
 }
 .cr-mark[data-result="won"] { color: var(--jz-win); }
-.cr-mark[data-result="lost"] { color: var(--jz-loss-text); }
+.cr-mark[data-result="lost"] { color: var(--jz-loss-lit); }
 
 /* ------------------------------------------------------------------ best scores */
 .cr-best {
@@ -461,7 +461,7 @@
 }
 .cr-pips > [data-pip="lost"] {
   background: linear-gradient(180deg, color-mix(in srgb, var(--jz-loss) 36%, var(--jz-lit-1)), color-mix(in srgb, var(--jz-loss) 18%, var(--jz-lit-2)));
-  color: var(--jz-loss-text);
+  color: var(--jz-loss-lit);
 }
 .cr-placement > .jz-btn {
   margin-top: 12px;

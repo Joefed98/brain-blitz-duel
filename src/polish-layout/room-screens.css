@@ -490,7 +490,7 @@
     background: var(--jz-press-tint);
   }
   .rs-menu > button[data-danger] {
-    color: var(--jz-loss-text);
+    color: var(--jz-loss-lit);
   }
 
   /* ------------------------------------------------------------------ lists and rows */
@@ -599,7 +599,7 @@
     white-space: nowrap;
   }
   .rs-move[data-move="up"] { color: var(--jz-cyan); }
-  .rs-move[data-move="down"] { color: var(--jz-red); }
+  .rs-move[data-move="down"] { color: var(--jz-loss-lit); }
   .rs-move[data-move="same"] { color: var(--jz-text-3); }
   /* A list that can still scroll under the footer: a fade at its bottom while there is more below. */
   /* The lobby's players in two columns (31 Oct 2026, rooms of up to 16). */

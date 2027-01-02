@@ -58,7 +58,7 @@
   text-align: right;
 }
 .st-danger .jz-row-title {
-  color: var(--jz-loss-text);
+  color: var(--jz-loss-lit);
 }
 /* A row holding a form (rename, the delete confirm): its controls under its words. */
 .st-edit {

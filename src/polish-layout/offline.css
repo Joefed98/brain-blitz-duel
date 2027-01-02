@@ -29,7 +29,7 @@ html[data-offline] [data-offline-banner] {
   line-height: var(--jz-line-caption);
 }
 html[data-offline] [data-offline-banner] > svg {
-  color: var(--jz-red);
+  color: var(--jz-loss-lit);
 }
 /* What it says waits for the phone's saved games to be counted (useAnySaved.ts). */
 html[data-offline] [data-offline-banner]:not([data-known]) > span {

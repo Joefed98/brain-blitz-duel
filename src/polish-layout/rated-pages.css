@@ -203,7 +203,7 @@
   color: var(--jz-win);
 }
 .rt-stakes-loss {
-  color: var(--jz-loss-text);
+  color: var(--jz-loss-lit);
 }
 .rt-vs > .rt-stakes {
   justify-self: center;

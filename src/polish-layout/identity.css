@@ -121,9 +121,7 @@
 }
 .cz-avatar > span:last-child {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .cz-avatar[aria-checked="true"] {
   border-color: var(--jz-gold);
@@ -208,11 +206,9 @@
   opacity: 0.8;
 }
 .cz-item-name {
-  overflow: hidden;
   color: var(--jz-text);
   font: var(--jz-type-label);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .cz-item-sub {
   display: flex;
@@ -225,8 +221,7 @@
   white-space: nowrap;
 }
 .cz-item-sub > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .cz-item[aria-checked="true"] .cz-item-sub {
   color: var(--jz-cyan);
@@ -472,9 +467,9 @@ button.cz-gem {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--jz-surface-2);
-  box-shadow: inset 0 0 0 1px var(--jz-line);
-  color: var(--jz-text-2);
+  background: var(--jz-face-1);
+  box-shadow: inset 0 0 0 1px var(--jz-face-line);
+  color: var(--jz-text);
   font-weight: var(--jz-weight-bold);
 }
 /* The name in the guide's Body role (700); 16 / 20 so a 44 px strip keeps its size (the components step). */

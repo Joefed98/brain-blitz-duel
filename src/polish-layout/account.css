@@ -69,7 +69,7 @@
 }
 .acct-error {
   margin: 0;
-  color: var(--jz-loss-text);
+  color: var(--jz-loss-lit);
   font: var(--jz-type-caption);
 }
 .acct-ok {
@@ -306,7 +306,7 @@
   font-weight: var(--jz-weight-medium);
 }
 .acct-danger {
-  color: var(--jz-loss-text);
+  color: var(--jz-loss-lit);
 }
 .acct-confirm {
   display: flex;

@@ -71,7 +71,7 @@
     font-size: 30px;
     font-weight: 800;
     line-height: 1.1;
-    color: var(--jz-red);
+    color: var(--jz-loss-lit);
   }
   .tv-title {
     font-size: 60px;
@@ -506,7 +506,7 @@
     margin-right: 10px;
     font-weight: 800;
     letter-spacing: 0.08em;
-    color: var(--jz-red);
+    color: var(--jz-loss-lit);
   }
   /* The round's results with the round winner's replay beside them. */
   .tv-round[data-replay] {

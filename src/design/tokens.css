@@ -374,6 +374,7 @@
   --jz-ledge-2: #03050A; /* a secondary button's ledge */
   --jz-gold-ink: #E2C07A; /* gold as text or an icon (darker in the light theme) */
   --jz-loss-text: #FF5A6E; /* losses and rating down as text (the same value as --jz-loss since the components step) */
+  --jz-loss-lit: #FF7285; /* the same on a lit card's brighter top: 4.5 : 1 or more there (one style, 2 Jan 2027) */
   --jz-button-gold-face: var(--jz-gold); /* flat champagne: the metal is for medals and emblems */
   --jz-ledge: 4px;
   --jz-elev-0: none;
@@ -697,6 +698,7 @@
   --jz-text-3: #59617F;
   --jz-gold-ink: #7A5C1C;
   --jz-loss-text: #B81C33;
+  --jz-loss-lit: #B81C33;
   --jz-loss: #B81C33;
   --jz-red: #B81C33;
   --jz-win: #0B6F33;
@@ -840,6 +842,7 @@
   --jz-text-3: #8F9BBF;
   --jz-gold-ink: #E2C07A;
   --jz-loss-text: #FF5A6E;
+  --jz-loss-lit: #FF7285;
   --jz-loss: #FF5A6E;
   --jz-red: #FF3B5C;
   --jz-win: #16C35B;

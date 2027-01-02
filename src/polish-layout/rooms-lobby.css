@@ -516,7 +516,7 @@
   font: var(--jz-type-label);
 }
 .rl-lost-label > svg {
-  color: var(--jz-red);
+  color: var(--jz-loss-lit);
 }
 .rl-lost-title {
   color: var(--jz-text);

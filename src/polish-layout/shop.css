@@ -292,7 +292,7 @@
 }
 .shop-confirm-error {
   margin: var(--jz-space-12) 0 0;
-  color: var(--jz-loss-text);
+  color: var(--jz-loss-lit);
   font-size: var(--jz-size-label);
   text-align: center;
 }

@@ -16,7 +16,7 @@ import { chromium, type Page } from "playwright";
 
 import { allThemeScreens } from "../area-screens";
 import { ensureHarness, serveHarness } from "../harness-bundle";
-import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen, type ThemeScreen } from "../theme-screens";
+import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen, room, type ThemeScreen } from "../theme-screens";
 import { existsSync } from "node:fs";
 
 const [what, target] = process.argv.slice(2);
@@ -61,7 +61,15 @@ const READ = () => {
 
 const only = opt("only") ? new RegExp(opt("only")!, "i") : null;
 const list = opt("list") ? new Set(readFileSync(opt("list")!, "utf8").split("\n").map((l) => l.trim()).filter(Boolean)) : null;
-const all = await allThemeScreens();
+/** The frame round a game, which the named screens don't show: Prepare to Duel, the ready page and the live round. */
+const FRAME: ThemeScreen[] = [
+  { name: "frame: ready page, a puzzle", mode: "room", room: room("in_progress", "intro"), waitMs: 1200, plain: true },
+  { name: "frame: ready page, an arcade game", mode: "room", room: room("in_progress", "intro", { arcade: true, arcadeType: "breaker" }), waitMs: 1200, plain: true },
+  { name: "frame: prepare to duel", mode: "room", room: room("in_progress", "starting"), waitMs: 1200, plain: true },
+  { name: "frame: live puzzle", mode: "room", room: room("in_progress", "puzzle", { puzzleType: "balance", rounds: 1 }), waitMs: 900, plain: true },
+  { name: "frame: live arcade game", mode: "room", room: room("in_progress", "puzzle", { arcade: true, arcadeType: "breaker" }), waitMs: 1500, plain: true },
+];
+const all = [...(await allThemeScreens()), ...FRAME];
 if (list) for (const name of list) if (!all.some((s) => s.name === name)) throw new Error(`no screen called "${name}"`);
 const screens = all.filter((s) => (!only || only.test(s.name)) && (!list || list.has(s.name)));
 

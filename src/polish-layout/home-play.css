@@ -215,7 +215,7 @@
 }
 .hp-banner-down {
   flex: none;
-  color: var(--jz-loss-text);
+  color: var(--jz-loss-lit);
   font-weight: var(--jz-weight-bold);
 }
 .hp-banner-pips {
@@ -408,7 +408,7 @@
 }
 .hp-friends-play-error {
   grid-column: 1 / -1;
-  color: var(--jz-loss-text);
+  color: var(--jz-loss-lit);
   font: var(--jz-type-label);
 }
 

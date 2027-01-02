@@ -16,9 +16,13 @@
   display: flex;
   min-height: 100%;
   flex-direction: column;
-  padding: 0 var(--jz-page-pad) var(--jz-space-24);
+  padding: 0 0 var(--jz-space-24); /* the page's own gutter is the only one (one style, 2 Jan 2027) */
   font-family: var(--jz-font);
   color: var(--jz-text);
+}
+/* Searching and Match found keep their cards a little narrower: a wider card is a taller one, and the small phone has no room. */
+.rt-page:has(> :is(.rt-vs, .rt-radar)) {
+  padding-inline: var(--jz-page-pad);
 }
 .rt-screen {
   position: relative;
@@ -47,7 +51,7 @@
   display: block;
   margin-top: var(--jz-space-4);
   font-size: var(--jz-size-caption);
-  color: var(--jz-red);
+  color: var(--jz-loss-lit);
 }
 
 .rt-chips {
@@ -641,7 +645,7 @@
   font-variant-numeric: tabular-nums;
 }
 .rt-change[data-change="up"] { color: var(--jz-cyan); }
-.rt-change[data-change="down"] { color: var(--jz-red); }
+.rt-change[data-change="down"] { color: var(--jz-loss-lit); }
 .rt-change[data-change="level"] { color: var(--jz-text-3); }
 .rt-change-big {
   font-size: var(--jz-size-display);
@@ -1073,7 +1077,7 @@
 /* The rank and the Play card as one obsidian hero with the cut corner (plan section 2.1, mockup compete-mixed-phone):
    the tier as a gold eyebrow, the Joulz Rating large, the bar and the week's change, Puzzles and Arcade as two quiet
    tiles, then the pick and gold Find a match. Today's esports look; tokens only. */
-.rt-ladder {
+.rt-home.rt-ladder {
   position: relative;
   gap: var(--jz-space-16);
   padding: var(--jz-space-20);
@@ -1116,7 +1120,7 @@
   color: var(--jz-win);
 }
 .rt-ladder-down {
-  color: var(--jz-loss-text);
+  color: var(--jz-loss-lit);
 }
 .rt-ladder .rt-bar-block {
   gap: var(--jz-space-8);

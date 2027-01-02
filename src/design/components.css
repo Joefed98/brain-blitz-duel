@@ -633,7 +633,7 @@
     color: var(--jz-cyan);
   }
   .jz-status[data-tone="warn"] .jz-status-value {
-    color: var(--jz-red);
+    color: var(--jz-loss-lit);
   }
   /* A tinted chip (room settings' picks): on, it takes its category's colour; off, grey. */
   .jz-chip[data-tint] {
@@ -1337,7 +1337,7 @@
   color: var(--jz-gold-ink);
 }
 .jz-icon[data-tone="red"] {
-  color: var(--jz-red);
+  color: var(--jz-loss-lit);
 }
 .jz-icon[data-tone="cyan"] {
   color: var(--jz-cyan);
