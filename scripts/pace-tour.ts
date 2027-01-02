@@ -1,5 +1,5 @@
 /** Local Node production stage only. Run after room-playthrough/stage.ts --build.
- * bun scripts/pace-tour.ts 390 pages|word|games|sample|finish|lobby [game ids...] > observations.ndjson
+ * bun scripts/pace-tour.ts 390 trace|pages|word|games|sample|frames|finish|lobby [game ids...] > observations.ndjson
  */
 import { chromium } from "playwright";
 import { ACTIVE_PUZZLE_TYPES } from "../src/lib/duel/catalogue";
@@ -72,7 +72,33 @@ const pages = {
   "/practice?game=numhunt": "[data-intro-header]",
 };
 try {
-  if (mode === "lobby") {
+  if (mode === "trace") {
+    const p = await open("/");
+    await p.waitForFunction(
+      () =>
+        document.querySelector("[data-hp-banner]:not([data-hp-banner=pending])") &&
+        document.querySelector("[data-launch][data-done]"),
+      null,
+      { timeout: 90000 },
+    );
+    console.log(
+      JSON.stringify(
+        await p.evaluate(() => ({
+          ready: performance.now(),
+          paint: performance.getEntriesByType("paint").map((r) => r.startTime),
+          dom: performance.getEntriesByType("navigation")[0],
+          res: (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).map(
+            (r) => [
+              r.name.split("/").pop()?.slice(0, 55),
+              Math.round(r.startTime),
+              Math.round(r.responseEnd),
+              r.transferSize,
+            ],
+          ),
+        })),
+      ),
+    );
+  } else if (mode === "lobby") {
     const host = await open("/settings");
     await host.waitForSelector("[data-launch][data-done]", { state: "attached", timeout: 60000 });
     await host.evaluate(() => window.__TSR_ROUTER__!.navigate({ to: "/rooms" }));
@@ -171,8 +197,15 @@ try {
         .first()
         .click();
     }
+    const profile = process.env.PACE_PROFILE;
+    const session = await p.context().newCDPSession(p);
+    if (profile) {
+      await session.send("Profiler.enable");
+      await session.send("Profiler.start");
+    }
     const sample = await p.evaluate(async () => {
       const button = document.querySelector<HTMLButtonElement>(".nu-actions button:last-child")!;
+      performance.clearResourceTimings();
       const start = performance.now();
       button.click();
       let pending: number | undefined, disabled: number | undefined;
@@ -182,10 +215,26 @@ try {
         if (button.disabled) disabled ??= ms;
         if (document.querySelector(".nu-word [data-jz=loading]")) pending ??= ms;
         if (!button.disabled && (disabled || document.querySelector("[data-ws-message]")))
-          return { pending, disabled, ms, word: document.querySelector(".nu-word")?.textContent };
+          return {
+            pending,
+            disabled,
+            ms,
+            requests: (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
+              .filter((r) => r.initiatorType === "fetch")
+              .map((r) => [
+                r.name.split("/").pop()?.slice(0, 12),
+                Math.round(r.startTime - start),
+                Math.round(r.responseStart - start),
+                Math.round(r.responseEnd - start),
+                r.transferSize,
+              ]),
+            word: document.querySelector(".nu-word")?.textContent,
+          };
       }
       return { pending, disabled, fail: true };
     });
+    if (profile)
+      await Bun.write(profile, JSON.stringify((await session.send("Profiler.stop")).profile));
     console.log(JSON.stringify({ width, ...sample }));
   } else if (mode === "pages") {
     for (const path of ["/daily", "/practice?game=numhunt", "/"]) {
@@ -239,7 +288,7 @@ try {
         });
         await p.waitForSelector("[data-settings-page]", { timeout: 5000 });
         const row = await p.evaluate(
-          async ({ id, sampleMs }) => {
+          async ({ id, sampleMs, framesOnly }) => {
             const start = performance.now();
             const seen: Record<string, number> = {};
             const clock = Date.now;
@@ -272,6 +321,10 @@ try {
                   if (t - seen.play > 250 && !seen.end) frames.push(t);
                   if (t - seen.play > 250 + sampleMs && !seen.end) {
                     mark("end");
+                    if (framesOnly) {
+                      resolve();
+                      return;
+                    }
                     Date.now = () => clock() + 600000;
                   }
                 }
@@ -316,7 +369,7 @@ try {
               last: document.body.innerText.slice(0, 65),
             };
           },
-          { id: game, sampleMs: mode === "sample" ? 6000 : 2000 },
+          { id: game, framesOnly: mode === "frames", sampleMs: mode === "sample" ? 6000 : 2000 },
         );
         console.log(JSON.stringify({ width, game, ...row }));
       } catch (e) {
