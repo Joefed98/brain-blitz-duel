@@ -32,6 +32,8 @@ export interface FleetLevel {
   reinforce: number;
   /** Seconds in which the mothership must fall for the full speed points. */
   parSeconds: number;
+  /** wavRev 20: what the last stages reach; each stage between is part of the way there (`FLEET_BUILD`). */
+  late?: Partial<Record<"shotEvery" | "attackEvery" | "warnTicks" | "boltFp" | "gapPx" | "stepTicks", number>>;
 }
 
 export const FLEET_LEVELS: Readonly<Record<Level, FleetLevel>> = {
@@ -40,6 +42,19 @@ export const FLEET_LEVELS: Readonly<Record<Level, FleetLevel>> = {
   hard: { lives: 3, shotEvery: 48, attackEvery: 124, warnTicks: 40, boltFp: 1450, gapPx: 118, stepTicks: 20, dropPx: 22, leaderHp: 3, cannonHp: 5, midCoreHp: 9, generatorHp: 5, weaponHp: 4, coreHp: 16, reinforce: 3, parSeconds: 74 },
   expert: { lives: 2, shotEvery: 40, attackEvery: 104, warnTicks: 36, boltFp: 1600, gapPx: 108, stepTicks: 18, dropPx: 24, leaderHp: 4, cannonHp: 5, midCoreHp: 10, generatorHp: 5, weaponHp: 4, coreHp: 18, reinforce: 3, parSeconds: 76 },
 };
+
+/**
+ * wavRev 20 (2 Jan 2027, the difficulty pass): the same levers, but a run builds. A wave starts from the level's own row and
+ * moves towards its `late` figures, all the way there for wave five and the mothership.
+ */
+export const FLEET20_LEVELS: Readonly<Record<Level, FleetLevel>> = {
+  easy: { lives: 4, shotEvery: 185, attackEvery: 400, warnTicks: 66, boltFp: 950, gapPx: 155, stepTicks: 24, dropPx: 9, leaderHp: 2, cannonHp: 3, midCoreHp: 6, generatorHp: 3, weaponHp: 2, coreHp: 8, reinforce: 2, parSeconds: 66, late: { shotEvery: 42, attackEvery: 105, warnTicks: 44, boltFp: 1900, gapPx: 112 } },
+  normal: { lives: 3, shotEvery: 150, attackEvery: 320, warnTicks: 66, boltFp: 1100, gapPx: 155, stepTicks: 24, dropPx: 9, leaderHp: 2, cannonHp: 4, midCoreHp: 6, generatorHp: 3, weaponHp: 2, coreHp: 8, reinforce: 2, parSeconds: 70, late: { shotEvery: 36, attackEvery: 95, warnTicks: 42, boltFp: 1350, gapPx: 108 } },
+  hard: { lives: 3, shotEvery: 130, attackEvery: 280, warnTicks: 58, boltFp: 1300, gapPx: 155, stepTicks: 24, dropPx: 9, leaderHp: 2, cannonHp: 5, midCoreHp: 6, generatorHp: 3, weaponHp: 2, coreHp: 8, reinforce: 3, parSeconds: 74, late: { shotEvery: 28, attackEvery: 75, warnTicks: 38, boltFp: 1450, gapPx: 104 } },
+  expert: { lives: 3, shotEvery: 60, attackEvery: 240, warnTicks: 50, boltFp: 900, gapPx: 155, stepTicks: 20, dropPx: 12, leaderHp: 2, cannonHp: 5, midCoreHp: 8, generatorHp: 3, weaponHp: 2, coreHp: 12, reinforce: 3, parSeconds: 76, late: { shotEvery: 48, attackEvery: 100, warnTicks: 38, boltFp: 1450, gapPx: 104 } },
+};
+/** How far each stage is from the level's start to its `late` figures, per cent: waves one to three, the gunship, waves four and five, the mothership. */
+export const FLEET_BUILD = [0, 15, 35, 50, 75, 100, 100] as const;
 
 export const FLEET_TUNING = {
   runSeconds: 90,
@@ -131,3 +146,70 @@ export const FLEET_FORMS: readonly (readonly (readonly string[])[])[] = [
 export const FLEET_PITCH_X = 54;
 export const FLEET_PITCH_Y = 54;
 export const FLEET_TOP = 128;
+
+/**
+ * What the sim hits and where it stands, px: each ship's own box, the formation's spacing and the mothership. wavRev 20's are
+ * the signed December 2026 picture's (docs/design/signed-dec-2026/wavefront), each drawn within 2 px of its box.
+ */
+export interface FleetBody {
+  shipW: number;
+  shipH: number;
+  /** Half the width and height of a plain ship, a leader, a ship in its plate, and a diver. */
+  plain: readonly [number, number];
+  lead: readonly [number, number];
+  plated: readonly [number, number];
+  diver: readonly [number, number];
+  pitch: number;
+  top: number;
+  /** The room a formation leaves at the walls, and how far inside (or outside) them the mothership turns. */
+  edge: number;
+  motherEdge: number;
+  motherW: number;
+  motherH: number;
+  /** The mothership's parts from its left edge: generators, outer weapons, inner weapons; and the widths of each and the core. */
+  motherParts: readonly [number, number, number];
+  partWidths: readonly [number, number, number];
+  /** Its escorts: from its left edge, from the top, and each one's place. */
+  escortX: number;
+  escortY: number;
+  escorts: readonly (readonly [number, number])[];
+  forms: readonly (readonly (readonly string[])[])[];
+}
+export const FLEET_BODY_19: FleetBody = {
+  shipW: 52, shipH: 40, plain: [22, 22], lead: [22, 22], plated: [22, 22], diver: [22, 22], pitch: FLEET_PITCH_X, top: FLEET_TOP, edge: 16, motherEdge: 12,
+  motherW: 334, motherH: 114, motherParts: [96, 24, 134], partWidths: [30, 26, 34], escortX: 53, escortY: 224,
+  escorts: [[0, 0], [54, 0], [146, 0], [200, 0], [27, 54], [173, 54]], forms: FLEET_FORMS,
+};
+/** wavRev 20's formations: a leader is as wide as it was signed, so the places either side of it stay open too. */
+const FLEET20_FORMS: FleetBody["forms"] = [
+  [
+    ["F.L.FF", "FF.FFF", "FF.FF."],
+    [".L.FFF", "F.FFFF", "F.FFF."],
+    ["FF.L.F", "FFF.FF", ".FF.FF"],
+  ],
+  [
+    ["FF.L.F", "FFF.FF", "FF..FF", ".F..F."],
+    [".L.FFF", "F.FFFF", "F.FF.F", "F.F..F"],
+    ["F.L.FF", "FF.FFF", "FF.FF.", ".F.F.F"],
+  ],
+  [
+    ["F.L.FF", "FF.FFF", "FF.FFF", ".F.FF."],
+    ["FF.L.F", "FFF.FF", ".FF.FF", "FFF..F"],
+    [".L.FFF", "F.FFFF", "F.FFFF", "F.FFF."],
+  ],
+  [
+    [".L.FFF", "F.FFFF", "F.FFFF", "F.FFFF"],
+    ["FF.L.F", "FFF.FF", "FFF.FF", "FFF.FF"],
+    ["F.L.FF", "FF.FFF", "FF.FFF", "FF.FFF"],
+  ],
+  [
+    [".L..L.", "F.FF.F", "F.FF.F", "F.FF.F", "..FF.."],
+    [".L.L.F", "F.F.FF", "F.F.FF", "F.F.FF"],
+    [".L..L.", "F.FF.F", "F.FF.F", "F.FF.F", "F....F"],
+  ],
+];
+export const FLEET_BODY_20: FleetBody = {
+  shipW: 64, shipH: 48, plain: [22, 22], lead: [41, 34], plated: [26, 22], diver: [18, 30], pitch: 62, top: 104, edge: 4, motherEdge: -8,
+  motherW: 390, motherH: 148, motherParts: [112, 28, 156], partWidths: [34, 30, 40], escortX: 55, escortY: 246,
+  escorts: [[0, 0], [62, 0], [190, 0], [252, 0], [31, 62], [221, 62]], forms: FLEET20_FORMS,
+};

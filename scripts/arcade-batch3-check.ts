@@ -238,7 +238,7 @@ if (want("wavefront")) {
   // Tuning C (wavRev 5) times the kill: up to 10, sooner scores more.
   // The 200 expansion (wavRev 10) words it as one clause of the intro score: "… a fast boss kill; …".
   // Changed 24 Dec 2026 (Joe's standing rule): wavRev 19's line gives the mothership and the speed their own points; before: /Destroy the boss fast for up to 10 more|a fast boss kill/.
-  ok(/mothership 20, speed 10/.test(INTRO_SCORE.wavefront), "intro: destroying the mothership, and fast, scores more");
+  ok(/mothership 40, speed 10/.test(INTRO_SCORE.wavefront), "intro: destroying the mothership, and fast, scores more"); // 2 Jan 2027: wavRev 20 pays the mothership 40; before: /mothership 20, speed 10/.
 }
 
 /* ================================ 2b. Breaker ================================ */

@@ -166,8 +166,9 @@ import { crossCargoDealSeed } from "./crossCargoDeals.server";
 import { crossTimetableDealSeed } from "./crossTimetableDeals.server";
 import { RALLY_REV_ATTACK, RALLY_REV_BUILD } from "@/lib/arcade/rallyAttack";
 import { rallyAttackDealSeed } from "./rallyAttackDeals.server";
-import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
+import { WAV_REV_BUILD, WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
 import { wavefrontFleetDealSeed } from "./wavefrontFleetDeals.server";
+import { wavefrontFleet20DealSeed } from "./wavefrontFleet20Deals.server";
 import { flightDealSeedV10 } from "./flightDealV10.server";
 import { flightDealSeed } from "./flightDealV11.server";
 import { flight12DealSeed } from "./flightDealV12.server";
@@ -892,7 +893,9 @@ export function generateWavefront(level?: Level): WavefrontPuzzleData {
   if (dealPinned("wavPreWide")) return { type: "wavefront", seed: wavDealSeed(arcadeSeed()), wavRev: WAV_REV_BIG };
   // wavRev 19 (the gameplay build, 22 Dec 2026): leaders, telegraphed attacks and boss parts, from its proved deal.
   if (!(["wavPreOvercharge", "wavPreRedesign", "wavPreFleet"] as const).some((pin) => dealPinned(pin)))
-    return { type: "wavefront", seed: wavefrontFleetDealSeed(level, arcadeSeed()), wavRev: WAV_REV_FLEET };
+    return dealPinned("arcadePreDifficulty")
+      ? { type: "wavefront", seed: wavefrontFleetDealSeed(level, arcadeSeed()), wavRev: WAV_REV_FLEET }
+      : { type: "wavefront", seed: wavefrontFleet20DealSeed(level, arcadeSeed()), wavRev: WAV_REV_BUILD };
   if (!dealPinned("preRetro") && !dealPinned("wavPreOvercharge") && !dealPinned("wavPreRedesign"))
     return { type: "wavefront", seed: retroDeal("wavefront", level, arcadeSeed()), wavRev: WAV_REV_RETRO };
   // wavRev 17 (Overcharge, stage 12 O1, 3 Dec 2026): wavRev 16's play on the same proved deals, with one seeded 8 s window

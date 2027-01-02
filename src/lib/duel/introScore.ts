@@ -234,7 +234,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     bubble: "Clear the reef; points for treasure chests and for using few shots. Up to {max}.",
     slice: "Slice food; bonuses for combos, gold fruit, bread and dodges; chillies cost. Up to {max}.",
     beat: "Hit notes on the beat; five choices pay up to 6 on Standard, 10 on Advanced. Up to {max}.",
-    wavefront: "Five waves 150, gunship 20, mothership 20, speed 10. Up to {max}.",
+    wavefront: "Five waves 130, gunship 20, mothership 40, speed 10. Up to {max}.",
     flip: "Get out of the cave for 150, and beat the clock for 50 more. Up to {max}.",
     junction: "Points for each car and bus through, ± for ambulances. Last the minute for 10 more.",
     inkbridge: "Pot every coin; points for little ink, clean plucks and finishing fast. Up to {max}.",

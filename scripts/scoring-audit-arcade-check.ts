@@ -45,7 +45,7 @@ import { sliceGameFor, sliceV11Parts, SLICE_REV_FOOD, SLICE_REV_LINE, SLICE_V11_
 import { stdSum } from "../src/lib/arcade/arcadeStandard";
 import { BURST_REV_FUSION } from "../src/lib/arcade/burstFusion";
 import { CROSS_REV_TIMETABLE } from "../src/lib/arcade/crossCargo";
-import { WAV_REV_FLEET } from "../src/lib/arcade/wavefrontFleet";
+import { WAV_REV_BUILD } from "../src/lib/arcade/wavefrontFleet";
 import { pinPreRetro } from "../src/lib/duel/arcade.server";
 
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal the overhaul's stamps
@@ -58,7 +58,7 @@ pinPreRetro(true);
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's wavRev 16 and burstRev 14): Wavefront two above, Fission burstRev 14.
 // Changed 25 Dec 2026 (Joe's standing rule): the 22 Dec 2026 gameplay build deals wavRev 19, burstRev 18 and crossRev 18; before: { wavefront: WAV_REV_CHARGE + 3, burst: BURST_REV_SMALL + 1, cross: CROSS_REV_KEEP + 3 }.
 // Changed 27 Dec 2026 (Joe's standing rule): crossRev 19, the timetable; before: cross: CROSS_REV_CARGO.
-const RETRO_LIVE_STAMPS: Record<string, number> = { wavefront: WAV_REV_FLEET, burst: BURST_REV_FUSION, cross: CROSS_REV_TIMETABLE }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): wavRev 17 and burstRev 15; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): crossRev 15
+const RETRO_LIVE_STAMPS: Record<string, number> = { wavefront: WAV_REV_BUILD, burst: BURST_REV_FUSION, cross: CROSS_REV_TIMETABLE }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): wavRev 17 and burstRev 15; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): crossRev 15
 
 let checks = 0;
 const failures: string[] = [];

@@ -26,7 +26,7 @@ import { isin, TRIG_ONE } from "./trig";
 import { speedBonusCurve } from "../duel/speedPar";
 import { stdBandParts, stdCappedPenalty, stdLine, stdLivesCharged, stdSpeed, stdTotal, type StdBreakdown, type StdSpec } from "./arcadeStandard";
 import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
-import { fleetBandParts, fleetGameFor, WAV_REV_FLEET, type FleetFields } from "./wavefrontFleet";
+import { fleetBandParts, fleetGameFor, wavFleet, type FleetFields } from "./wavefrontFleet";
 
 /* ============================== Constants ============================== */
 
@@ -1359,7 +1359,7 @@ const wavefrontGameV2: ArcadeGame<WavState, ArcadeInputEvent | null> = {
 
 /** The game for a stored wavRev (absent = the original 60 s rules). */
 export function wavefrontGameFor(rev?: number | null, level?: Level | null): ArcadeGame<WavState, ArcadeInputEvent | null> {
-  if (rev === WAV_REV_FLEET) return fleetGameFor(wavefrontExpandGame, level ?? "normal");
+  if (wavFleet(rev)) return fleetGameFor(wavefrontExpandGame, level ?? "normal", rev!);
   if (rev === WAV_REV_RETRO) {
     const base = wavefrontOverchargeFor(level);
     return { ...base, init: (seed) => ({ ...base.init(seed), retro: 1, fx: 26, fy:128, fyTarget:128 }) };
@@ -1555,7 +1555,7 @@ export const wavefrontTallGame: ArcadeGame<WavState, ArcadeInputEvent | null> = 
 
 /** The world height (px) a stored round's wavRev plays in. */
 export function wavefrontWorldHFor(rev?: number | null): number {
-  if (rev === WAV_REV_EXPAND || rev === WAV_REV_PHONE || rev === WAV_REV_STD || rev === WAV_REV_KEEP || rev === WAV_REV_CHARGE || rev === WAV_REV_BIG || rev === WAV_REV_WIDE || rev === WAV_REV_RETRO || rev === WAV_REV_OVERCHARGE || rev === WAV_REV_FLEET) return WAV_X_H;
+  if (rev === WAV_REV_EXPAND || rev === WAV_REV_PHONE || rev === WAV_REV_STD || rev === WAV_REV_KEEP || rev === WAV_REV_CHARGE || rev === WAV_REV_BIG || rev === WAV_REV_WIDE || rev === WAV_REV_RETRO || rev === WAV_REV_OVERCHARGE || wavFleet(rev)) return WAV_X_H;
   return rev === WAV_REV_TALL || rev === WAV_REV_TARGET || rev === WAV_REV_STRICT ? WAV_TALL_H : WAV_WORLD_H;
 }
 
