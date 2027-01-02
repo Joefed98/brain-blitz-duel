@@ -326,7 +326,7 @@ function gateAt(ctx: Ctx, m: GardenMaze, f: GardenFit, gate: MazeGate, ms: numbe
   ctx.globalAlpha = 1 - melt;
   ctx.save();
   ctx.shadowColor = "rgba(30,14,4,0.55)";
-  ctx.shadowBlur = 5;
+  ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 2;
   disc(ctx, ring, r, "#241614");
   ctx.restore();
@@ -408,7 +408,7 @@ function keyAt(ctx: Ctx, at: P, size: number, colour: string, edge: string, glow
   ctx.lineWidth = 0.1;
   if (glow) {
     ctx.shadowColor = "rgba(40,20,4,0.6)";
-    ctx.shadowBlur = 4;
+    ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 2;
   }
   ctx.stroke(shape);

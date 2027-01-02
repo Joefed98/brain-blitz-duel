@@ -29,3 +29,7 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 
 - Easy 375 × 667 — Median 16.7 → 16.7, mean 19.4 → 24.0, p95 33.4 → 50.0 (134 → 111 intervals)
 - Expert 390 × 844 — Median 16.7 → 16.7, mean 28.1 → 23.4, p95 66.6 → 50.0 (95 → 113 intervals)
+
+## Rendering cost
+
+Remove two shadow blurs from the garden.
