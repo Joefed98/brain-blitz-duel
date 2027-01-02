@@ -3,3 +3,12 @@
 @import "./design/tokens.css";
 @import "./design/bolt-art.css";
 @import "./polish-layout/launch.css";
+
+/* Nothing behind the opaque dial needs a layout in the browser's default
+   styles. As soon as the page sheet is enabled, let it measure normally,
+   including while the dial finishes. No change for script-free readers. */
+@media (scripting: enabled) {
+  html:has(#app-styles:not([media="all"])) body > [data-launch]:not([data-done]):not([data-leaving]) ~ * {
+    display: none;
+  }
+}

@@ -4,6 +4,7 @@
 //     nitro (build-only using cloudflare as a default target), VITE_* env injection, @ path alias,
 //     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
+import { readFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -252,7 +253,35 @@ export default defineConfig({
     },
   },
   vite: {
-    plugins: [startupTables()],
+    plugins: [
+      startupTables(),
+      {
+        name: "opening-tokens",
+        enforce: "pre",
+        apply: "build",
+        transform(css, id) {
+          if (!id.endsWith("/src/opening.css")) return;
+          // Only the dark dial is drawn before the full sheet. Resolve its
+          // tokens (and their dependencies) from the canonical definitions.
+          const read = (relative: string) => {
+            const path = fileURLToPath(new URL(relative, import.meta.url));
+            this.addWatchFile(path);
+            return readFileSync(path, "utf8");
+          };
+          const tokens = read("./src/design/tokens.css");
+          const names = new Set(read("./src/polish-layout/launch.css").match(/--jz-[a-z0-9-]+/g));
+          const declarations = [];
+          for (const name of names) {
+            const rule = tokens.match(new RegExp(name + ":[^;]+;"))?.[0];
+            if (!rule) throw new Error("Missing opening token " + name);
+            declarations.push(rule);
+            for (const dep of rule.match(/--jz-[a-z0-9-]+/g) ?? []) names.add(dep);
+          }
+          return css.replace('@import "./design/tokens.css";', "") +
+            "\n.jz-launch{" + declarations.join("") + "}";
+        },
+      },
+    ],
     define: {
       __DUELZ_BUILD_ID__: JSON.stringify(buildId()),
       // A check's build turns the phone's own offline scores on (src/config/offlineScoresConfig.ts); a real one never sets it.

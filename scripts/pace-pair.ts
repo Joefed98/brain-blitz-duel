@@ -124,7 +124,8 @@ async function seat(width: number) {
         return start.apply(this, args);
       };
     });
-    for (const path of ["/", "/daily", "/shop", "/"]) {
+    const front = process.argv.includes("--front");
+    for (const path of front ? ["/daily", "/shop", "/rated", "/"] : ["/", "/daily", "/shop", "/"]) {
       await cdp.send("Network.clearBrowserCache");
       await page.goto(state.origin + path, { waitUntil: "commit" });
       await page.waitForSelector("[data-launch][data-done]", { state: "attached", timeout: 90000 });
@@ -144,7 +145,7 @@ async function seat(width: number) {
             .reduce((n, r) => n + (r as PerformanceResourceTiming).transferSize, 0),
         })),
       );
-      if (path === "/shop") {
+      if (!front && path === "/shop") {
         await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
         await cdp.send("Network.emulateNetworkConditions", {
           offline: false,
@@ -154,6 +155,7 @@ async function seat(width: number) {
         });
       }
     }
+    if (front) { await page.close(); return page; }
     await page.touchscreen.tap(3, 210);
     await page.waitForTimeout(12000);
     log(width, "muted", { music, loops: await page.evaluate(() => Reflect.get(window, "loops")) });
