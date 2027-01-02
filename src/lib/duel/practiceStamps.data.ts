@@ -90,7 +90,7 @@ export const PRACTICE_STAMPS = {
   "rally": "puzzleScoreRev=3 rallyRev=18 speedPar=1",
   "reaction": "puzzleScoreRev=3 speedPar=1 tapRev=9",
   "reactor": "puzzleScoreRev=3 reactorRev=3 speedPar=1",
-  "ricochet": "puzzleScoreRev=3 ricoRev=11 speedPar=1",
+  "ricochet": "puzzleScoreRev=3 ricoRev=12 speedPar=1",
   "rings": "puzzleScoreRev=3 ringsRev=7 speedPar=1",
   "rooftop": "puzzleScoreRev=3 speedPar=1",
   "roundtrip": "puzzleScoreRev=3 roundTripRev=2 speedPar=1",
