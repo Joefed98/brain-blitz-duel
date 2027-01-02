@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 
 import { POOL_REV_CUE } from "../src/lib/arcade/pool";
 import { CURLING_REV_V9 } from "../src/lib/arcade/curling";
-import { RACING_REV_6, RACING_REV_DEALT } from "../src/lib/arcade/racing";
+import { RACING_REV_7, RACING_REV_DEALT } from "../src/lib/arcade/racing";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { DEMO_LENGTH_TICKS, DEMO_MAX_CHARS, DEMO_START_TICK, runSeed } from "../src/lib/arcade/introDemo";
 import { replayPoolRun } from "../src/lib/duel/pool";
@@ -23,7 +23,7 @@ import { replayCurlingRun } from "../src/lib/duel/curling";
 import { replayRacingRun } from "../src/lib/duel/racing";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { exampleFor } from "./shots/examples";
-import { setDealPin } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
 
 // Changed with Joe's approval, 23 Nov 2026 (D6): Cue Ball's and Apex's demos were re-recorded on today's stamps (poolRev 5, racingRev 5), so the check deals today's game, no pin.
 
@@ -56,7 +56,7 @@ for (const [type, field, name, rev] of RULES) {
   ok(src.includes(rule), `${type}: the intro demo plays only when recorded on ${field} ${rev} (${name})`);
   ok(live[type]?.rev === (LATER[type] ?? rev), `${type}: ${name} is the stamp rooms deal (LIVE_BANDS ${live[type]?.rev})`);
 }
-ok(RACING_REV_DEALT === RACING_REV_6, "Apex: the demo's stamp is racingRev 6, the three circuits ranked by finish time (22 Dec 2026)"); // Changed with Joe's approval, 23 Nov 2026
+ok(RACING_REV_DEALT === RACING_REV_7, "Apex: the demo's stamp is racingRev 7, clean exits and the race rule (2 Jan 2027)"); // Changed with Joe's approval, 23 Nov 2026
 
 // The demos to save.
 type Row = { game_type: string; seed: number; puzzle: Record<string, unknown>; input_log: { run: string }; start_tick: number; length_ticks: number; score: number };
@@ -78,7 +78,9 @@ for (const [type, field, , rev] of RULES) {
   // which deals exactly as exampleFor does (the bank's example, else the example seed's live deal).
   const canon = (v: unknown): string =>
     Array.isArray(v) ? `[${v.map(canon).join(",")}]` : v && typeof v === "object" ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon((v as Record<string, unknown>)[k])}`).join(",")}}` : JSON.stringify(v);
-  ok(canon(d.puzzle) === canon(splitPuzzle(exampleFor(type as never)).pub), `${type}: the puzzle is exactly the intro example deal the server seals (practiceGenerateFn, example)`);
+  // Apex's is recorded on racingRev 7, so its example is dealt without the pin.
+  const example = withDealOptions(type === "racing" ? { pins: ["poolPreCue"] } : undefined, () => splitPuzzle(exampleFor(type as never)).pub);
+  ok(canon(d.puzzle) === canon(example), `${type}: the puzzle is exactly the intro example deal the server seals (practiceGenerateFn, example)`);
   ok(d.seed === runSeed(d.input_log.run) && d.seed === Number(d.puzzle["seed"]), `${type}: the row's seed is its run's and its puzzle's (${d.seed})`);
   ok(d.start_tick === DEMO_START_TICK && d.length_ticks === DEMO_LENGTH_TICKS, `${type}: the demo's window is the intro's (${d.start_tick} + ${d.length_ticks} ticks)`);
   ok(d.input_log.run.length > 0 && d.input_log.run.length <= DEMO_MAX_CHARS, `${type}: the run fits the demo limit (${d.input_log.run.length} of ${DEMO_MAX_CHARS} chars)`);

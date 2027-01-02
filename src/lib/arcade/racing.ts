@@ -65,7 +65,13 @@ export const RACING_REV_5 = 5;
  * an alternative lane on each circuit (RACING_V6_TRIAL). Sector times are feedback only.
  */
 export const RACING_REV_6 = 6;
-export const RACING_REV_DEALT = RACING_REV_6;
+/**
+ * racingRev 7 (2 Jan 2027, the race rule: docs/arcade-standard/racing.md "racingRev 7"): racingRev 6's race with clean exits
+ * (a corner carried near its sign's speed, wheels on the road, gives a surge out of it), each circuit's road shortened to one
+ * length of race, and the finish judged against a proved best run.
+ */
+export const RACING_REV_7 = 7;
+export const RACING_REV_DEALT = RACING_REV_7;
 export const RACING_V5_CLEAN_FULL = 4;
 /** The race itself: 90 s (on racingRev 2 from lights out). */
 export const RACING_RUN_SECONDS = 90;
@@ -200,6 +206,8 @@ export interface RacingLevelSettings {
   /** racingRev 6's levels: the race time (tenths of a second) that fills the time part, per circuit, and the lanes' mouth (segments). */
   time?: readonly number[];
   mouth?: number;
+  /** racingRev 7's levels: which of RACING_V7_LEVELS the race runs on. */
+  name?: "easy" | "hard" | "expert";
 }
 
 /** The hairpins' extra peak a level gives a circuit: its `tightBy` entry, else `tight` (0 with no level). */
@@ -531,6 +539,11 @@ export function racingV6Level(settings: RacingLevelSettings, level: "easy" | "ha
   return { keep, road, kerb, wall: own.wall, tight, ...(tightBy ? { tightBy: [...tightBy] } : {}), aids, time: [...own.time] };
 }
 
+/** The settings a racingRev 7 deal stamps at a level: racingRev 6's road, walls and aids, and the level's name (RACING_V7_LEVELS). */
+export function racingV7Level(settings: RacingLevelSettings, level: "easy" | "hard" | "expert") {
+  return { ...racingV6Level(settings, level), time: [...RACING_V7_LEVELS[level].time], name: level };
+}
+
 /** racingRev 6's lane on a state's circuit (null on older revisions). */
 export function racingAltOf(state: Pick<RacingState, "seed" | "rev">): RacingAltPlan | null {
   return state.rev >= RACING_REV_6 ? RACING_V6_TRIAL.alts[racingCircuitOf(state.seed)]! : null;
@@ -707,6 +720,14 @@ export interface RacingState {
   pushAt?: number;
   /** racingRev 6: the race time (ticks) at the end of each sector passed (feedback only). */
   splits?: readonly number[];
+  /** racingRev 7: the slowest the car has gone in the corner it is in (0: not in one, -1: it has left the road there), the surge's
+   *  ticks left, the clean exits so far (full and short) and the tick and size (2 full, 1 short, 0 none) of the last corner's end. */
+  carry?: number;
+  surge?: number;
+  exits?: number;
+  shorts?: number;
+  exitAt?: number;
+  exitOf?: number;
 }
 
 export function racingInit(seed: number): RacingState {
@@ -773,6 +794,41 @@ function racingV3Speed(s0: RacingState, v0: number, offBefore: boolean, vmax = R
   return v;
 }
 
+/** racingRev 7: keeps the slowest speed through a signed corner and, as the car leaves it, gives the surge it has earned. */
+function cleanExit(s: RacingState, seg: number, v: number): void {
+  const signs = racingCornerAdviceOf(s);
+  const at = (k: number) => signs.find((a) => k >= a.corner.start && k < a.corner.start + a.corner.len);
+  const was = at(racingSegAt(s.s));
+  const now = at(seg);
+  if (was) {
+    if (s.off || s.wall) s.carry = -1;
+    else if ((s.carry ?? 0) >= 0) s.carry = s.carry ? Math.min(s.carry, v) : v;
+  }
+  if (was === now) return;
+  if (was) {
+    const own = racingV7Of(s);
+    const share = (s.carry ?? 0) > 0 ? Math.floor((s.carry! * 100) / was.limit) : 0;
+    s.exitAt = s.tick;
+    s.exitOf = share >= own.near ? 2 : share >= own.close ? 1 : 0;
+    if (s.exitOf === 2) s.exits = (s.exits ?? 0) + 1;
+    if (s.exitOf === 1) s.shorts = (s.shorts ?? 0) + 1;
+    if (s.exitOf) s.surge = s.exitOf === 2 ? own.surge : own.surgeShort;
+  }
+  s.carry = 0;
+}
+
+/** racingRev 7 (display): the slowest speed (units) that still gives the next sharp corner's full surge, while it is in reach. */
+export function racingExitMark(s: RacingState): number | null {
+  if (s.rev < RACING_REV_7 || s.finishTick > 0) return null;
+  const seg = racingSegAt(s.s);
+  for (const a of racingCornerAdviceOf(s)) {
+    const to = a.corner.start - seg;
+    if (to > 60 || to <= -a.corner.len || (to <= 0 && (s.carry ?? 0) < 0)) continue;
+    return Math.ceil((a.limit * racingV7Of(s).near) / 100);
+  }
+  return null;
+}
+
 export function racingStep(prev: RacingState, input: ArcadeInputEvent | null): RacingState {
   if (racingIsOver(prev)) return prev;
   const s0 = { ...prev, tick: prev.tick + 1 };
@@ -788,6 +844,7 @@ export function racingStep(prev: RacingState, input: ArcadeInputEvent | null): R
     s0.pushAt = s0.tick;
     s0.acted += 1;
   }
+  const v7 = s0.rev >= RACING_REV_7;
   const v2 = s0.rev >= RACING_REV_2;
   if (v2) {
     // The wheels follow the stick's target at the smoothing rate, also on the grid (the car shows it).
@@ -816,7 +873,8 @@ export function racingStep(prev: RacingState, input: ArcadeInputEvent | null): R
     if (s0.pedal < 0) s0.push = 0;
     else if (s0.push) s0.push -= 1;
     // The push holds the throttle down by itself, so the thumb can leave the stick to press its button.
-    v = pushing ? racingV3Speed({ ...s0, pedal: RACING_STICK_MAX }, v, offNow, RACING_V6_TRIAL.pushVmax, RACING_V6_TRIAL.pushAccel) : racingV3Speed(s0, v, offNow);
+    v = pushing ? racingV3Speed({ ...s0, pedal: RACING_STICK_MAX }, v, offNow, RACING_V6_TRIAL.pushVmax, RACING_V6_TRIAL.pushAccel) : (s0.surge ?? 0) > 0 ? racingV3Speed(s0, v, offNow, racingV7Of(s0).top, racingV7Of(s0).pull) : racingV3Speed(s0, v, offNow);
+    if (s0.surge) s0.surge -= 1;
   } else if (s0.rev >= RACING_REV_3) v = racingV3Speed(s0, v, offBefore);
   else {
     if (s0.pedal > 0) {
@@ -883,8 +941,9 @@ export function racingStep(prev: RacingState, input: ArcadeInputEvent | null): R
   if (off || wall) s0.dirty = 1;
 
   // Distance, sectors and the finish.
-  let s = s0.s + v;
+  let s = s0.s + (v7 ? (v * racingV7Of(s0).road[racingCircuitOf(s0.seed)]!) >> 8 : v);
   if (plan && s0.alt) s += (v * plan.gain) >> 8;
+  if (v7) cleanExit(s0, racingSegAt(s), v);
   if (s >= RACING_TOTAL) s = RACING_TOTAL;
   s0.s = s;
   while (s0.sector < RACING_SECTORS && s >= (s0.sector + 1) * RACING_SECTOR_LEN) {
@@ -1060,14 +1119,42 @@ export const RACING_V6_STD_SPEC: StdSpec = {
   ],
 };
 
+/** racingRev 7: the same parts under its own stamp. */
+export const RACING_V7_STD_SPEC: StdSpec = { ...RACING_V6_STD_SPEC, rev: RACING_REV_7 };
+/**
+ * racingRev 7's trial values (docs/arcade-standard/racing.md). `near` and `close`: the share of a corner's sign (of 100) the car
+ * must carry through the whole of it, wheels on the road, for a full and a short surge. `surge` and `surgeShort`: how long they
+ * last, ticks; `pull` and `top`: the car's pull and top speed during one (RACING_ACCEL and RACING_VMAX are its usual). `road`: how much of the road a tick covers on each
+ * circuit, of 256 (more than 256: the circuit is that much shorter). `time`: the race time that fills the time part, tenths of a
+ * second. Both by level, then circuit.
+ */
+export interface RacingV7Level {
+  near: number;
+  close: number;
+  surge: number;
+  surgeShort: number;
+  pull: number;
+  top: number;
+  road: readonly [number, number, number];
+  time: readonly [number, number, number];
+}
+export const RACING_V7_LEVELS: Readonly<Record<"easy" | "normal" | "hard" | "expert", RacingV7Level>> = {
+  easy: { near: 62, close: 48, surge: 120, surgeShort: 35, pull: 46, top: 3200, road: [264, 258, 287], time: [723, 693, 720] },
+  normal: { near: 70, close: 58, surge: 120, surgeShort: 35, pull: 46, top: 3200, road: [259, 253, 282], time: [735, 706, 731] },
+  hard: { near: 72, close: 60, surge: 150, surgeShort: 25, pull: 50, top: 3456, road: [249, 243, 268], time: [748, 719, 758] },
+  expert: { near: 74, close: 64, surge: 200, surgeShort: 20, pull: 64, top: 3456, road: [247, 241, 264], time: [768, 730, 761] },
+};
+export const racingV7Of = (state: { lv?: RacingLevelSettings }): RacingV7Level => RACING_V7_LEVELS[state.lv?.name ?? "normal"];
+
 /** racingRev 6's target race time in ticks (from lights out) on a state's circuit. */
-export function racingV6TimeTicks(state: Pick<RacingState, "seed"> & { lv?: RacingLevelSettings }): number {
+export function racingV6TimeTicks(state: Pick<RacingState, "seed"> & { rev?: number; lv?: RacingLevelSettings }): number {
   const c = racingCircuitOf(state.seed);
+  if ((state.rev ?? 0) >= RACING_REV_7) return racingV7Of(state).time[c]! * 6;
   return (state.lv?.time?.[c] ?? RACING_V6_TRIAL.time[c]!) * 6;
 }
 
 function racingV6Parts(state: RacingState): StdPart[] {
-  const spec = RACING_V6_STD_SPEC;
+  const spec = state.rev >= RACING_REV_7 ? RACING_V7_STD_SPEC : RACING_V6_STD_SPEC;
   const finished = state.finishTick > 0;
   const dist = clampInt(state.s, 0, RACING_TOTAL);
   const ticks = finished ? state.finishTick - RACING_V2_GO : 0;
@@ -1081,7 +1168,7 @@ function racingV6Parts(state: RacingState): StdPart[] {
 
 /** A revision's spec (null for an unknown one). */
 export function racingStdSpecFor(rev: number): StdSpec | null {
-  return rev === RACING_REV_STD ? RACING_STD_SPEC : rev === RACING_REV_2 ? RACING_V2_STD_SPEC : rev === RACING_REV_3 ? RACING_V3_STD_SPEC : rev === RACING_REV_4 ? RACING_V4_STD_SPEC : rev === RACING_REV_5 ? RACING_V5_STD_SPEC : rev === RACING_REV_6 ? RACING_V6_STD_SPEC : null;
+  return rev === RACING_REV_7 ? RACING_V7_STD_SPEC : rev === RACING_REV_STD ? RACING_STD_SPEC : rev === RACING_REV_2 ? RACING_V2_STD_SPEC : rev === RACING_REV_3 ? RACING_V3_STD_SPEC : rev === RACING_REV_4 ? RACING_V4_STD_SPEC : rev === RACING_REV_5 ? RACING_V5_STD_SPEC : rev === RACING_REV_6 ? RACING_V6_STD_SPEC : null;
 }
 
 /** racingRev 3's parts: pace and clean sectors. */
@@ -1203,6 +1290,12 @@ export function racingChecksum(s: RacingState): number {
     for (const t of s.lv?.time ?? []) mix(t);
     mix(s.lv?.mouth ?? 0);
   }
+  if (s.rev >= RACING_REV_7) {
+    mix(s.carry ?? 0);
+    mix(s.surge ?? 0);
+    mix(s.exits ?? 0);
+    mix(s.shorts ?? 0);
+  }
   return h >>> 0;
 }
 
@@ -1291,11 +1384,17 @@ export const racingGameV6: ArcadeGame<RacingState, ArcadeInputEvent | null> = {
   inputRanges: RACING_V6_INPUT_RANGES,
 };
 
+/** racingRev 7: racingRev 6's race with clean exits and every circuit one length of race. */
+export function racingInitV7(seed: number): RacingState {
+  return { ...racingInitV6(seed), rev: RACING_REV_7, carry: 0, surge: 0, exits: 0, shorts: 0, exitAt: 0, exitOf: 0 };
+}
+export const racingGameV7: ArcadeGame<RacingState, ArcadeInputEvent | null> = { ...racingGameV6, init: racingInitV7 };
+
 /** The game for a stored stamp (unstamped and 1: racingRev 1; 2: the lights start and the softer joystick; 3: the softer gravel and the pace score). */
 export function racingGameFor(rev?: number | null, lv?: RacingLevelSettings | null): ArcadeGame<RacingState, ArcadeInputEvent | null> {
   const r = rev ?? 1;
-  if (lv && r >= RACING_REV_4) return racingLevelGame(lv, r >= RACING_REV_6 ? RACING_REV_6 : r >= RACING_REV_5 ? RACING_REV_5 : RACING_REV_4);
-  return r >= RACING_REV_6 ? racingGameV6 : r >= RACING_REV_5 ? racingGameV5 : r >= RACING_REV_4 ? racingGameV4 : r >= RACING_REV_3 ? racingGameV3 : r >= RACING_REV_2 ? racingGameV2 : racingGame;
+  if (lv && r >= RACING_REV_4) return racingLevelGame(lv, r >= RACING_REV_7 ? RACING_REV_7 : r >= RACING_REV_6 ? RACING_REV_6 : r >= RACING_REV_5 ? RACING_REV_5 : RACING_REV_4);
+  return r >= RACING_REV_7 ? racingGameV7 : r >= RACING_REV_6 ? racingGameV6 : r >= RACING_REV_5 ? racingGameV5 : r >= RACING_REV_4 ? racingGameV4 : r >= RACING_REV_3 ? racingGameV3 : r >= RACING_REV_2 ? racingGameV2 : racingGame;
 }
 
 /** A stored level's settings, whole numbers only (a malformed stamp plays as Normal). */
@@ -1316,7 +1415,7 @@ export function racingLevelOf(raw: unknown): RacingLevelSettings | null {
   const cleanFull = n("cleanFull");
   const time = Array.isArray(o["time"]) && o["time"].length === RACING_CIRCUITS.length && o["time"].every((t) => typeof t === "number" && Number.isFinite(t)) ? (o["time"] as number[]).map((t) => Math.trunc(t)) : null;
   const mouth = n("mouth");
-  return { keep, road, kerb, wall, tight, ...(tightBy ? { tightBy } : {}), aids, ...(pace ? { pace } : {}), ...(spread !== null && spread > 0 ? { spread } : {}), ...(cleanFull !== null && cleanFull > 0 ? { cleanFull } : {}), ...(time ? { time } : {}), ...(mouth !== null && mouth > 0 ? { mouth } : {}) };
+  return { keep, road, kerb, wall, tight, ...(tightBy ? { tightBy } : {}), aids, ...(pace ? { pace } : {}), ...(spread !== null && spread > 0 ? { spread } : {}), ...(cleanFull !== null && cleanFull > 0 ? { cleanFull } : {}), ...(time ? { time } : {}), ...(mouth !== null && mouth > 0 ? { mouth } : {}), ...(o["name"] === "easy" || o["name"] === "hard" || o["name"] === "expert" ? { name: o["name"] } : {}) };
 }
 
 const levelGames = new Map<string, ArcadeGame<RacingState, ArcadeInputEvent | null>>();
@@ -1325,11 +1424,12 @@ function racingLevelGame(lv: RacingLevelSettings, rev: number = RACING_REV_4): A
   const own = racingLevelOf(lv);
   const v5 = rev >= RACING_REV_5;
   const v6 = rev >= RACING_REV_6;
-  if (!own) return v6 ? racingGameV6 : v5 ? racingGameV5 : racingGameV4;
-  const key = `${v6 ? 6 : v5 ? 5 : 4}:${JSON.stringify(own)}`;
+  const v7 = rev >= RACING_REV_7;
+  if (!own) return v7 ? racingGameV7 : v6 ? racingGameV6 : v5 ? racingGameV5 : racingGameV4;
+  const key = `${v7 ? 7 : v6 ? 6 : v5 ? 5 : 4}:${JSON.stringify(own)}`;
   let game = levelGames.get(key);
   if (!game) {
-    game = v6 ? { ...racingGameV6, init: (seed: number) => ({ ...racingInitV6(seed), lv: own }) } : v5 ? { ...racingGameV5, init: (seed: number) => ({ ...racingInitV5(seed), lv: own }) } : { ...racingGameV4, init: (seed: number) => ({ ...racingInitV4(seed), lv: own }) };
+    game = v7 ? { ...racingGameV7, init: (seed: number) => ({ ...racingInitV7(seed), lv: own }) } : v6 ? { ...racingGameV6, init: (seed: number) => ({ ...racingInitV6(seed), lv: own }) } : v5 ? { ...racingGameV5, init: (seed: number) => ({ ...racingInitV5(seed), lv: own }) } : { ...racingGameV4, init: (seed: number) => ({ ...racingInitV4(seed), lv: own }) };
     levelGames.set(key, game);
   }
   return game;

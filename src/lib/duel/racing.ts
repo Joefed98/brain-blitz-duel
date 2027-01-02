@@ -12,6 +12,7 @@ import {
   RACING_REV_4,
   RACING_REV_5,
   RACING_REV_6,
+  RACING_REV_7,
   RACING_CHECKPOINT_KEYS,
   RACING_SECTORS,
   RACING_TOTAL,
@@ -42,6 +43,8 @@ const runV4 = runFor(RACING_REV_4);
 const runV5 = runFor(RACING_REV_5);
 /** racingRev 6: racingRev 5's car with push-to-pass and the lanes, ranked by finish time. */
 const runV6 = runFor(RACING_REV_6);
+/** racingRev 7: clean exits, and one length of race. */
+const runV7 = runFor(RACING_REV_7);
 
 export interface RacingResult extends FlatReplay<RacingState, RacingCheckpoint> {
   /** Both laps completed, and on which tick (0 when not). */
@@ -67,7 +70,7 @@ export const decodeRacingRun = run.decode;
 /** racingRev 4 at a difficulty level: one run per stored settings (cached). */
 const levelRuns = new Map<string, ReturnType<typeof runFor>>();
 function levelRun(lv: RacingLevelSettings, rev: number): ReturnType<typeof runFor> {
-  const v = rev >= RACING_REV_6 ? RACING_REV_6 : rev >= RACING_REV_5 ? RACING_REV_5 : RACING_REV_4;
+  const v = rev >= RACING_REV_7 ? RACING_REV_7 : rev >= RACING_REV_6 ? RACING_REV_6 : rev >= RACING_REV_5 ? RACING_REV_5 : RACING_REV_4;
   const key = `${v}:${JSON.stringify(lv)}`;
   let r = levelRuns.get(key);
   if (!r) levelRuns.set(key, (r = runFor(v, lv)));
@@ -81,7 +84,7 @@ function levelRun(lv: RacingLevelSettings, rev: number): ReturnType<typeof runFo
 export function replayRacingRun(seed: number, raw: string, rev?: number | null, level?: unknown): RacingResult {
   const r = rev ?? 1;
   const lv = r >= RACING_REV_4 ? racingLevelOf(level) : null;
-  const result = (lv ? levelRun(lv, r) : r >= RACING_REV_6 ? runV6 : r >= RACING_REV_5 ? runV5 : r >= RACING_REV_4 ? runV4 : r >= RACING_REV_3 ? runV3 : r >= RACING_REV_2 ? runV2 : run).replay(seed, raw);
+  const result = (lv ? levelRun(lv, r) : r >= RACING_REV_7 ? runV7 : r >= RACING_REV_6 ? runV6 : r >= RACING_REV_5 ? runV5 : r >= RACING_REV_4 ? runV4 : r >= RACING_REV_3 ? runV3 : r >= RACING_REV_2 ? runV2 : run).replay(seed, raw);
   const s = result.state;
   return {
     ...result,

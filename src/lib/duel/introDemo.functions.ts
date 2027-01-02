@@ -8,7 +8,7 @@ import { attentionDemoPlays } from "./attentionDemoRules";
 import { cardsDemoTeaches } from "./cardsDemoRules";
 import { sportsDemoPlays } from "./sportsDemoRules";
 import { BASTION_REV_PARTS } from "@/lib/arcade/bastionValley";
-import { MOON_REV_FLIP } from "@/lib/arcade/moonRace";
+import { MOON_REV_TALL } from "@/lib/arcade/moonRace";
 import { SWING_REV_FLOW } from "@/lib/arcade/swingRace";
 import { FLIP_REV_RACE } from "@/lib/arcade/flipRace";
 import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
@@ -18,7 +18,7 @@ import { CLAY_REV_BODY } from "@/lib/arcade/clayShoot";
 import { WHACK_REV_AGREED } from "@/lib/arcade/whack";
 import { fillominoEverySizeGiven } from "./regionsSizes";
 import { WORDFALL_REV } from "@/lib/arcade/wordfall";
-import { BRK_REV_LAUNCH } from "@/lib/arcade/breaker";
+import { BRK_REV_DRILL } from "@/lib/arcade/breaker";
 import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_PLATES } from "@/lib/arcade/tilt";
 import { CROSS_REV_TIMETABLE } from "@/lib/arcade/crossCargo";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
@@ -139,7 +139,7 @@ export const ACTION_DEMO_REVS = {
   // 22 Dec 2026: the December gameplay batch's stamps, with the demos re-recorded on them.
   flip: FLIP_REV_RACE,
   swing: SWING_REV_FLOW,
-  ricochet: MOON_REV_FLIP,
+  ricochet: MOON_REV_TALL,
   bastion: BASTION_REV_PARTS,
   skyline: 15,
   orbit: ORBIT_REV_CRAFT,
@@ -395,7 +395,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // brkRev 12 (the Retro overhaul): a 9-row wall, so a demo stays stopped until recorded on brkRev 12.
   // brkRev 13 (D5's ladder) plays brkRev 12 exactly at Normal (only its lines moved): a demo recorded on either plays.
   // Only the current presentation is eligible. Keep archived replays intact. brkRev 17 (26 Dec 2026) is the live one.
-  if (data.type === "breaker" && demo?.puzzle.type === "breaker" && demo.puzzle.brkRev !== BRK_REV_LAUNCH) return null;
+  if (data.type === "breaker" && demo?.puzzle.type === "breaker" && demo.puzzle.brkRev !== BRK_REV_DRILL) return null;
   // Bastion bastionRev 2 (1 Nov 2026) is a new game (the tank-defence shooter): a demo of the original turret stays
   // stopped (the intro shows its still) until one is recorded on bastionRev 2.
   // bastionRev 5 (D5's ladder, 23 Nov 2026) plays bastionRev 4's Normal exactly at Normal (only Weak spots' full line
@@ -411,7 +411,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // ricoRev 6 (Overcharge, stage 12 O3) plays ricoRev 5 with one seeded window of double metres: a demo on 5 or 6 plays.
   // ricoRev 9 (22 Dec 2026) is a new game on new towers (the race to the summit): only a demo recorded on it plays.
   // ricoRev 10 (24 Dec 2026, the wider Captain on his own towers): only a demo recorded on 10 plays.
-  if (data.type === "ricochet" && demo?.puzzle.type === "ricochet" && demo.puzzle.ricoRev !== MOON_REV_FLIP) return null;
+  if (data.type === "ricochet" && demo?.puzzle.type === "ricochet" && demo.puzzle.ricoRev !== MOON_REV_TALL) return null;
   // Tilt's expansion (tiltRev 8, 26 Oct 2026): three bigger mazes under a camera, keys, ice and quick stars. An older
   // demo would show the small disc, so the intro shows its still until a demo is recorded on tiltRev 8.
   // tiltRev 9 (27 Oct 2026) keeps tiltRev 8's play on lifted curves, under a fixed camera: only a demo recorded on 9 plays.

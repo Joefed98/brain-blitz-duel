@@ -312,7 +312,7 @@ export function flat6Camera(state: Readonly<RacingState>, w: number, h: number, 
     mid = U(L.side * ((L.b + L.c) / 2));
   }
   if (state.tick < kickTick || state.tick > kickTick + 90) kick = 0;
-  const want = !over && state.push ? 1 : 0;
+  const want = over ? 0 : state.push ? 1 : state.surge ? 0.5 : 0;
   for (let t = Math.max(0, Math.min(12, state.tick - kickTick)); t > 0; t--) kick += (want - kick) * (want ? 0.14 : 0.045);
   kickTick = state.tick;
   if (still) kick = 0;

@@ -27,7 +27,7 @@ export const BURST_REV_FUSION = 18;
 export const BURST_REV_STEPS = 19;
 /** The stamp rooms deal, and whether a stamp is the fusion game's (18 on). */
 export const BURST_REV_DEALT = BURST_REV_STEPS;
-export const burstFusionRev = (rev: number | null | undefined): rev is number => rev === BURST_REV_FUSION || rev === BURST_REV_STEPS;
+export const burstFusionRev = (rev: number | null | undefined): boolean => rev === BURST_REV_FUSION || rev === BURST_REV_STEPS;
 export const fusionLevelsOf = (rev: number): Readonly<Record<Level, FusionLevel>> => (rev === BURST_REV_STEPS ? FUSION19_LEVELS : FUSION_LEVELS);
 export const FUSION_WAVES = 5;
 export const FUSION_WAVE_POINTS = [20, 25, 30, 35, 40] as const;

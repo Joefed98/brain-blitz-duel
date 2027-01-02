@@ -186,7 +186,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // crossRev 18 (22 Dec 2026): the cargo run.
     // crossRev 19 (26 Dec 2026): the bays that open.
     cross: "Deliver five cargoes, each to a bay while it’s open for more. Up to {max}.",
-    breaker: "Every hit pays, charged ones more than double; a fast clear adds more. Up to {max}.",
+    breaker: "Every hit pays, charged ones more than double; a fast clear adds 60. Up to {max}.",
     rally: "Finishes 130, gold returns 30, setups 20, blue returns 20. Up to {max}.",
     // Cards & Board (30 Oct 2026), on the arcade scoring standard.
     minesweeper: "Uncover safe squares; bonuses for no mines hit and a fast clear. Up to {max}.",

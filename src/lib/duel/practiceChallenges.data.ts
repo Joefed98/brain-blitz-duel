@@ -459,10 +459,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("swing", "Dry feet", "Cross the line without a fall.", "C", "clean", false, all(f("permille", "gte", 1000), f("restarts", "eq", 0)), "swing.gatecrasher"),
   ch("swing", "Vine time", "Catch 24 new vines in a row without a fall.", "C", "streak", false, all(f("streakBlocks", "gte", 3))),
   ch("swing", "King of the swingers", "Cross the line on Expert.", "E", "maxout", false, all(f("permille", "gte", 1000))),
-  // Moon Climb (ricochet; the race, ricoRev 9, 22 Dec 2026): Normal's summit is 190 m, Hard's 200 m.
-  ch("ricochet", "Moonlit summit", "Climb to the summit, 190 m up.", "C", "fullset", false, all(f("metres", "gte", 190)), "ricochet.scroll-keeper"),
+  // Moon Climb (ricochet; the 90 second race, ricoRev 12, 2 Jan 2027): Normal's summit is 525 m, Hard's 490 m.
+  ch("ricochet", "Moonlit summit", "Climb to the summit, 525 m up.", "C", "fullset", false, all(f("metres", "gte", 525)), "ricochet.scroll-keeper"),
   ch("ricochet", "Lantern lift", "Ride three sky lanterns.", "C", "fullset", false, all(f("rides", "gte", 3))),
-  ch("ricochet", "Moonwalker", "Climb to the summit on Hard.", "H", "maxout", false, all(f("metres", "gte", 200))),
+  ch("ricochet", "Moonwalker", "Climb to the summit on Hard.", "H", "maxout", false, all(f("metres", "gte", 490))),
   // High Rise (skyline; the pairs, skylineRev 15, 22 Dec 2026): five a floor, 200 at 40. Every Normal deal has six pairs or more.
   ch("skyline", "Topping out", "Build all 40 floors.", "C", "fullset", false, all(f("blocks", "gte", 40)), "skyline.gold"),
   ch("skyline", "Thirty perfect", "Make 30 perfect drops.", "C", "target", false, all(f("perfects", "gte", 30)), "skyline.perfects"),
@@ -517,7 +517,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("blockfall", "Thirty rows", "Clear 30 rows.", "C", "target", false, all(f("lines", "gte", 30)), "blockfall.thirty-lines"),
   ch("blockfall", "Low rider", "Clear 10 rows and finish within the bottom four rows.", "C", "clean", false, all(f("height", "lte", 4), f("lines", "gte", 10)), "blockfall.low"),
   ch("blockfall", "Multi-tasker", "Clear four rows at once twice.", "C", "combo", false, all(f("quads", "gte", 2)), "blockfall.multi"),
-  // Breaker (breaker; brkRev 17, 26 Dec 2026): bricks 100 + charged hits 60 + clear 20 + speed 20.
+  // Breaker (breaker; brkRev 18, 2 Jan 2027): bricks 85 + charged hits 55 + clear 35 + speed 25.
   ch("breaker", "Twenty-four carat", "Break every gold brick.", "C", "fullset", false, all(f("goldBroken", "gte", "@goldDealt"), f("goldDealt", "gte", 1))),
   ch("breaker", "No drops", "Break 55 bricks without losing a life.", "C", "clean", false, all(f("bricks", "gte", 55), f("losses", "eq", 0))), // Changed with Joe's approval, 27 Nov 2026 (question B2: counts the bricks themselves on brkRev 13)
   ch("breaker", "Wall breaker", "Clear the whole wall on Hard.", "H", "finish", false, all(f("cleared", "eq", 1))),

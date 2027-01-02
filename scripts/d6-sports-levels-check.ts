@@ -128,7 +128,7 @@ console.log("2. Apex racingRev 5 (Normal's scoring stamp) and its levels: road w
 {
   // 22 Dec 2026 (the agreed gameplay decisions): rooms deal racingRev 6 (racing-v6-check), so this part pins racingRev 5.
   const wasAgreed = setDealPin("racingPreAgreed", true);
-  check(RACING_REV_DEALT === 6 && dealAt("racing", "normal", 0).racingRev === RACING_REV_5 && RACING_V5_CLEAN_FULL === 4 && RACING_V5_PACE.map((p) => p.full).join(",") === "2115,2275,1890" && RACING_V5_PACE.every((p, c) => p.full - p.zero === RACING_V4_PACE[c]!.full - RACING_V4_PACE[c]!.zero), "apex: racingPreAgreed deals racingRev 5 (rooms deal racingRev 6 since 22 Dec 2026), pace full at 2,115 / 2,275 / 1,890 (rev 4's spread), clean sectors full at 4");
+  check(RACING_REV_DEALT === 7 && dealAt("racing", "normal", 0).racingRev === RACING_REV_5 && RACING_V5_CLEAN_FULL === 4 && RACING_V5_PACE.map((p) => p.full).join(",") === "2115,2275,1890" && RACING_V5_PACE.every((p, c) => p.full - p.zero === RACING_V4_PACE[c]!.full - RACING_V4_PACE[c]!.zero), "apex: racingPreAgreed deals racingRev 5 (rooms deal racingRev 7 since 2 Jan 2027), pace full at 2,115 / 2,275 / 1,890 (rev 4's spread), clean sectors full at 4");
   for (let n = 0; n < 4; n++) {
     const p = dealAt("racing", "normal", n);
     check(p.racingRev === RACING_REV_5 && !("racingLevel" in p) && !("level" in p) && RACING_DEAL_V4.includes(p.seed), `apex normal ${n}: racingRev 5 on rev 4's proved deal, no level`);

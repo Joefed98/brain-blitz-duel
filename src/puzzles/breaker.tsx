@@ -42,7 +42,7 @@ import {
   BRK_TEAL,
   breakerWorldHFor,
   breakerWorldWFor,
-  BRK_REV_LAUNCH,
+  BRK_REV_DRILL,
   brkWallSize,
   type BrkState,
 } from "@/lib/arcade/breaker";
@@ -64,7 +64,7 @@ import { holdRoundEnd } from "@/lib/roundEnd/run";
  * stamp's own renderer a few seconds into a fixed seed's run, the ball just launched at the full wall.
  */
 function IntroExample() {
-  const game = breakerArtGameFor(BRK_REV_LAUNCH);
+  const game = breakerArtGameFor(BRK_REV_DRILL);
   const start = game.init(7);
   return (
     <ArtStill
@@ -77,6 +77,9 @@ function IntroExample() {
     />
   );
 }
+
+/** The charging line goes by itself after this long, charged or not. */
+const CUE_TICKS = 20 * TICKS_PER_SECOND;
 
 /** In the presses waiting for a tick: a held ball let go, which means nothing once the hold is over. */
 const LET_GO = -1;
@@ -112,6 +115,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   /** Button presses waiting for a tick, and the pointer holding the button. LET_GO: a held ball let go (brkRev 17). */
   const presses = useRef<number[]>([]);
   const shots = useRef(0);
+  /** brkRev 18: the line that says how to charge a return, up from the first launch until one leaves charged. */
+  const cue = useRef<HTMLParagraphElement | null>(null);
   /** The one pointer in use, where and when it went down, and whether it became a drag. */
   const dragPointer = useRef<number | null>(null);
   const downAt = useRef<{ x: number; y: number; time: number; drag: boolean } | null>(null);
@@ -274,6 +279,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const context = canvas.current?.getContext("2d");
       if (size && context) hudDraw(() => (state.current.arc ? arc : art).draw(context, state.current, size));
       if (size && state.current.smooth && !state.current.arc) foot.draw(state.current, size);
+      const teach = state.current.fin === 2 && !state.current.charged && state.current.pause === 0 && state.current.tick < CUE_TICKS && !game.isOver(state.current);
+      if (cue.current && cue.current.hidden === teach) cue.current.hidden = !teach;
 
       frameTiming.rendered();
 
@@ -416,6 +423,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           onPointerUp={release}
           onPointerCancel={release}
         />
+        <p ref={cue} hidden data-breaker-cue="" className="pointer-events-none absolute inset-x-4 top-[66%] text-center text-base font-semibold text-foreground">
+          Stand still under the ball to charge it
+        </p>
       </div>
     </ArcadeArenaSlot>
   );
@@ -479,7 +489,7 @@ export const breakerPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (BRK_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "breaker", seed: 1, brkRev: BRK_REV_LAUNCH }) satisfies BreakerPuzzleData,
+  generate: () => ({ type: "breaker", seed: 1, brkRev: BRK_REV_DRILL }) satisfies BreakerPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

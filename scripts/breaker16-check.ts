@@ -22,12 +22,11 @@ import {
   BRK16_AUTO_TICKS, BRK16_DOUBLE, BRK16_LASER, BRK16_POWERS, BRK16_SETTLE_TICKS, BRK16_TRIPLE, BRK_BALL_R_FP, BRK_BRICK_W, BRK_CHECKPOINT_INTERVAL, BRK_REV_CHARGE, BRK_ROW_PITCH, BRK_RUN_TICKS,
   BRK_V9_COLS, BRK_WALL_Y, breakerGameFor, brk16Bricks, brk16Next, brk16Parts, brk16Removed, brkCheckpoint, brkPaddleY, brkWallXOf, type BrkBall, type BrkState,
 } from "../src/lib/arcade/breaker";
-import { BREAKER16_LEVELS, type BREAKER17_LEVELS } from "../src/lib/arcade/retroLevels";
+import { BREAKER16_LEVELS, BREAKER17_LEVELS } from "../src/lib/arcade/retroLevels";
 import { generateBreaker } from "../src/lib/duel/arcade.server";
 import { withDealOptions } from "../src/lib/duel/dealEra";
 import { encodeBreakerRun, replayBreakerRun } from "../src/lib/duel/breaker";
 import { BREAKER16_DEALS } from "../src/lib/duel/breakerDealV16.server";
-import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { breaker16Oracle, ORACLE16_GAP, ORACLE16_REACT, ORACLE16_SLIDE } from "./breaker16-oracle";
 
@@ -274,9 +273,9 @@ for (const level of LEVELS) {
   const sum = (o: Partial<BrkState>) => brkCheckpoint({ ...s, ...o }).checksum;
   ok(new Set([sum({}), sum({ queue: [0, 2, 0, 1] }), sum({ settle: 7, settleX: 3 }), sum({ balls: s.balls.map((b) => ({ ...b, c: (b.c ?? 0) + 1 })) })]).size === 4, "the checkpoint covers the powers, the settle and the charge");
   for (const level of ["easy", "hard", "expert"] as const) {
-    // brkRev 17's table (the registry's now) is this one with its own charge.
-    const { settle, ridePct, ...walls } = GAME_LEVELS["breaker"]!.levels[level]!.settings as unknown as (typeof BREAKER17_LEVELS)[Level];
-    ok(JSON.stringify(walls) === JSON.stringify(BREAKER16_LEVELS[level]) && !!settle && !!ridePct, `${level}: the registry's settings are the sim's, the charge aside`);
+    // brkRev 17's table is this one with its own charge (the registry shows brkRev 18's since 2 Jan 2027, breaker18-check).
+    const { settle, ridePct, ...walls } = BREAKER17_LEVELS[level];
+    ok(JSON.stringify(walls) === JSON.stringify(BREAKER16_LEVELS[level]) && !!settle && !!ridePct, `${level}: brkRev 17's settings are brkRev 16's, the charge aside`);
   }
 }
 

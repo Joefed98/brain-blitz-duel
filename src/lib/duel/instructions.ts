@@ -216,7 +216,7 @@ import { FUSION19_LEVELS, FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import { SLIPSTREAM_V3_STD_SPEC } from "@/lib/arcade/slipstream";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
-import { BREAKER17_LEVELS } from "@/lib/arcade/retroLevels";
+import { BREAKER18_LEVELS } from "@/lib/arcade/retroLevels";
 import { LEVELS } from "@/lib/levels/levels";
 import { VOLLEY_LEVELS } from "@/lib/arcade/senderVolleyLevels";
 import { CROSS_TIMETABLE_STD } from "@/lib/arcade/crossCargo";
@@ -230,7 +230,6 @@ import {
   BRK16_LASER_BRICKS,
   BRK16_MAX_BALLS,
   BRK17_PIERCE,
-  BRK17_WAIT_TICKS,
 } from "@/lib/arcade/breaker";
 import {
   FLIP_V8_COMBO_CAP,
@@ -1381,22 +1380,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: "The longer both survive, the more you score: all 60 seconds = 150, 45 s ≈ 84, 30 s ≈ 37.",
     },
-// Breaker (brkRev 17, 26 Dec 2026; docs/arcade-standard/breaker.md "brkRev 17"): charged returns, stored powers and the last launch.
+// Breaker (brkRev 18, 2 Jan 2027; docs/arcade-standard/breaker.md "brkRev 18"): charged returns, stored powers and the last launch.
     breaker: {
       goal: "Clear the wall before time runs out.",
       how: [
         { action: "Drag the paddle;", detail: "tap to launch or use a power." },
-        { action: "Stand still early:", detail: "the ball leaves charged." },
-        { action: "Last three:", detail: "catch still, drag to aim, let go." },
-        { action: "A charged ball:", detail: `keep the paddle still for about half a second before the ball lands. It then passes through up to ${BRK17_PIERCE} glass bricks, or breaks the first tougher one outright. Moving the paddle starts the charge again, and each ball carries its own.`, helpOnly: true },
+        { action: "Stand still to charge:", detail: "the ball drills through." },
+        { action: "Last few bricks:", detail: "catch still, drag to aim, let go." },
+        { action: "A charged ball:", detail: `keep the paddle still for about half a second before the ball lands and it fills with gold. The ball then passes through up to ${BRK17_PIERCE} glass bricks, or breaks the first tougher one outright. Moving the paddle starts the charge again, and each ball carries its own.`, helpOnly: true },
         { action: "Aim:", detail: "where the ball lands on the paddle sets its angle: the middle sends it straight up, the ends out to the sides.", helpOnly: true },
         { action: "Bricks:", detail: `glass takes 1 hit, steel 2, chrome 3 and gold ${BRK_V10_GOLD_HITS}. A brick cracks more with each hit.`, helpOnly: true },
         { action: "Powers:", detail: `two Double Balls (one more ball each), a Triple Ball (up to ${BRK16_MAX_BALLS} balls) and a Laser (one hit on up to ${BRK16_LASER_BRICKS} bricks straight above the paddle). A caught power is stored until you tap; with ${BRK16_MAX_BALLS} balls in play the multi-balls wait in store and the tap uses the Laser.`, helpOnly: true },
-        { action: "The last three bricks:", detail: `when none has broken for ${BRK17_WAIT_TICKS / TICKS_PER_SECOND} seconds, two lights stand on the paddle and the next ball you catch standing still stays there. Drag to aim along the beads and let go to fire it charged; it goes by itself after two and a half seconds. Hit a brick and the next still catch gives you another shot; miss and the wait starts again.`, helpOnly: true },
+        { action: "The last few bricks:", detail: `with ${BREAKER18_LEVELS.easy.last} left on Easy, ${BREAKER18_LEVELS.normal.last} on Normal, ${BREAKER18_LEVELS.hard.last} on Hard or ${BREAKER18_LEVELS.expert.last} on Expert, and none broken for a second or two, two lights stand on the paddle and the next ball you catch standing still stays there. Drag to aim along the beads and let go to fire it charged; it goes by itself after two and a half seconds. Hit a brick and the next still catch gives you another shot; miss and the wait starts again.`, helpOnly: true },
         { action: "Your powers", detail: "sit on the paddle as small orbs. The gold one is used next.", helpOnly: true },
         { action: "Losing your last ball", detail: `costs a life and every stored power, and the clock keeps running. Tap to launch the next one; it goes by itself after ${BRK16_AUTO_TICKS / TICKS_PER_SECOND} seconds.`, helpOnly: true },
         { action: "The run", detail: `lasts ${BRK_RUN_SECONDS} seconds. The ball speeds up with every hit and with time.`, helpOnly: true },
-        { action: "Levels:", detail: LEVELS.map((level) => { const lv = BREAKER17_LEVELS[level]; return `${level[0]!.toUpperCase()}${level.slice(1)} ${lv.rows} rows, ${lv.lives} lives, ${lv.slideRows === 0 ? "nothing" : lv.slideRows === 1 ? "one row" : `${lv.slideRows} rows`} sliding`; }).join("; ") + ". The paddle narrows, the ball speeds up and more bricks are tough as the level rises, and the quicker ball charges sooner.", helpOnly: true },
+        { action: "Levels:", detail: LEVELS.map((level) => { const lv = BREAKER18_LEVELS[level]; return `${level[0]!.toUpperCase()}${level.slice(1)} ${lv.rows} rows, ${lv.lives} lives, ${lv.slideRows === 0 ? "nothing" : lv.slideRows === 1 ? "one row" : `${lv.slideRows} rows`} sliding`; }).join("; ") + ". The paddle narrows, the ball speeds up and more bricks are tough as the level rises, and the quicker ball charges sooner.", helpOnly: true },
       ],
       score: liveStdHelp("breaker"),
     },
@@ -1623,6 +1622,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Five red lights:", detail: "go when they go out." },
         { action: "Press low on the screen:", detail: "a stick appears under your thumb. Left and right steer, push up to go, pull down to brake." },
+        ...(dealPinned("arcadePreDifficulty") ? [] : [{ action: "Keep your speed through a sharp corner,", detail: "without touching the gravel, and the car surges out of it. The gold mark on the speed dial is the speed to keep." }]),
         { action: "The push button:", detail: "one two-second burst of extra speed a race. It pulses along the pit straight, when you can use it; braking ends it early." },
         { action: "The lane:", detail: "each circuit has a shorter way round one bend. Miss its opening and you lose more than it saves." },
         { action: "Stay on the tarmac:", detail: "grass and walls cost time." },
@@ -1636,7 +1636,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The ring", detail: "at the top right shows your lap and how much of it is done, a quarter at a time. The dial at the bottom left is your speed.", helpOnly: true },
         { action: "Ghost cars", detail: "show the other players in the room. They can’t touch you and passing them scores nothing.", helpOnly: true },
         { action: "Everyone", detail: "races the same track. The faster finish wins; anyone still out at 90 s is placed by how far they got.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has a wider road, braking points painted before each sharp corner and gravel that keeps 80 % of your speed; Hard a narrower road and lane and gravel that keeps half your speed; Expert the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), gravel that keeps about a third of your speed and only the corner speed signs to help.", helpOnly: true },
+        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? "Easy has a wider road, braking points painted before each sharp corner and gravel that keeps 80 % of your speed; Hard a narrower road and lane and gravel that keeps half your speed; Expert the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), gravel that keeps about a third of your speed and only the corner speed signs to help." : "Easy has a wider road, a slower gold mark, braking points painted before each sharp corner and gravel that keeps 80 % of your speed; Hard a longer race, a narrower road and lane, a higher gold mark and gravel that keeps half your speed; Expert the longest race, the narrowest road and lane, tighter hairpins (Ridge Loop keeps its own), the highest gold mark, gravel that keeps about a third of your speed, and no braking boards or racing line.", helpOnly: true },
       ],
       score: liveStdHelp("racing"),
     } : {
@@ -2665,10 +2665,11 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Ledges", detail: "in the middle of the shaft hold you still while you plan. The clock keeps running.", helpOnly: true },
         { action: "Sky lanterns", detail: "carry you up safely. A kick from one has the power of a full crouch. A lantern comes back a few seconds after its ride.", helpOnly: true },
         { action: "Blades and shurikens", detail: "knock you down and stun you for a second, then you are safe for a moment. You are never out, and your highest point is kept.", helpOnly: true },
+        { action: "The clock:", detail: "90 seconds. The sooner you reach the summit, the more points.", helpOnly: true },
         { action: "The summit", detail: "is the red bridge at the top. You reach it when the middle of your body gets there, even if a blade touches you at that moment or the clock is about to run out.", helpOnly: true },
         { action: "If nobody gets there,", detail: "the highest point reached wins.", helpOnly: true },
         { action: "On a computer:", detail: "Space, Up or W jumps, and holds on a vine. Left or A and Right or D pick a side from a lantern.", helpOnly: true },
-        { action: "Levels:", detail: "Easy is 150 m with few blades; Normal 190 m; Hard 200 m with more ice, more blades and pairs of lanterns; Expert 210 m, the most blades and the fastest shurikens.", helpOnly: true },
+        { action: "Levels:", detail: "every tower fills up with blades and shurikens as you climb. Easy is 550 m with few blades; Normal 525 m; Hard 490 m with more ice and more blades; Expert 480 m, the most blades, the fastest shurikens and pairs of lanterns.", helpOnly: true },
       ],
       score: liveStdHelp("ricochet"),
     },

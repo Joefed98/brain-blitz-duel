@@ -236,6 +236,10 @@ export interface Breaker16Lv {
    * wall's hits, per cent, that charged balls must take to fill their part. */
   settle?: number;
   ridePct?: number;
+  /** brkRev 18 only: the last launch comes with this many bricks left or fewer, after this many ticks without a break
+   * (absent: brkRev 17's three bricks and five seconds). */
+  last?: number;
+  wait?: number;
 }
 /** Every value Trial. */
 export const BREAKER16_LEVELS: Readonly<Record<Level, Breaker16Lv>> = {
@@ -251,6 +255,14 @@ export const BREAKER17_LEVELS: Readonly<Record<Level, Breaker16Lv & Required<Pic
   normal: { ...BREAKER16_LEVELS.normal, settle: 36, ridePct: 50 },
   hard: { ...BREAKER16_LEVELS.hard, settle: 28, ridePct: 45 },
   expert: { ...BREAKER16_LEVELS.expert, settle: 22, ridePct: 40 },
+};
+/** Breaker's levels on brkRev 18 (2 Jan 2027; docs/arcade-standard/breaker.md "brkRev 18"): walls a strong player can clear in
+ * time, with the last launch sooner, and more of the wall by charged balls. */
+export const BREAKER18_LEVELS: Readonly<Record<Level, Breaker16Lv & Required<Pick<Breaker16Lv, "settle" | "ridePct" | "last" | "wait">>>> = {
+  easy: { ...BREAKER17_LEVELS.easy, ridePct: 66, last: 4, wait: 120 },
+  normal: { ...BREAKER17_LEVELS.normal, reinforced: 12, heavy: 4, ridePct: 52, last: 6, wait: 60 },
+  hard: { ...BREAKER17_LEVELS.hard, rows: 10, reinforced: 16, heavy: 6, gold: 3, ridePct: 54, last: 8, wait: 45 },
+  expert: { ...BREAKER17_LEVELS.expert, rows: 10, reinforced: 18, heavy: 9, gold: 4, ridePct: 56, last: 10, wait: 45 },
 };
 /** Breaker's levels on brkRev 12 (stage 3 of the Retro overhaul, 16 Nov 2026): the rounds dealt before brkRev 13 replay
  * on this table exactly (breakerGameFor reads it for brkRev 12). */

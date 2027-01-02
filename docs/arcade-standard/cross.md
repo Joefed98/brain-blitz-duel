@@ -41,6 +41,13 @@ A round with no open bay is worth 115 at most, whatever its order and speed. No 
 limits). Median score. Ignoring the timetable, a player takes whichever ship comes first, as on crossRev 18; reading it, they pick the
 order and the waits on the second deck by it. A tool for tuning, not a claim about people.
 
+**Corrected 2 Jan 2027.** On Easy the four ship rows are one ship, and these players also boarded a ship whose bay was already done:
+with no cargo to give and no other ship to step to, it carried them off the edge. That was 46 of the 66 lives a good player lost there over 30 rounds.
+They no longer board it. Over 60 dealt rounds Easy measures 101, 160 and 200 (beginner, good, master) and Normal 63, 160 and 200; the
+averages are 98, 162 and 191 against 56, 153 and 191. So Easy is no longer the harder one for a good player, but it is not clearly
+easier either: their median is the same. Longer openings on Easy were tried and did not separate the two, so the game and its stamp
+stay as they are. The Easy rows below are from before the correction.
+
 | | | Weak | Average | Good | Great | Near-perfect | Elite | Perfect |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Easy | crossRev 18 | 99 | 133 | 137 | 133 | 200 | 200 | 200 |

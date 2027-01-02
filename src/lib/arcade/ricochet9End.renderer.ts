@@ -25,8 +25,8 @@ import { noteHud } from "./hudPlacement";
 import { moonRaceWon, type MoonRaceState } from "./moonRace";
 import { disc, lin, type Ctx } from "./actionFlat.renderer";
 import { MC_L, MC_R, MC_W, mcArch, mcLantern } from "./ricochet9Parts.renderer";
-import { KATANA_LEN, MODE_CLING, MODE_RIDE, MOON_SKY_R, moonFullM, moonRideHang, NINJA_BODY, ninjaMetres, type NinjaKatana } from "./ricochetNinja";
-import { MC_TALL, MC_Z, mcBurst, mcDraw, mcFlying, mcFoot, mcHanging, mcMoon, mcPlay, mcPose, mcScene, mcStage, mcTall, mcX, type McFrame, type McPose } from "./ricochet9Look.renderer";
+import { MODE_CLING, MODE_RIDE, moonFullM, moonRideHang, moonSizesOf, ninjaMetres, type NinjaKatana } from "./ricochetNinja";
+import { MC_TALL, MC_Z, mcBurst, mcDraw, mcFlying, mcFoot, mcHalf, mcHanging, mcMoon, mcPlay, mcPose, mcScene, mcStage, mcTall, mcX, type McFrame, type McPose } from "./ricochet9Look.renderer";
 
 export const MOON9_WIN_MS = 3_700;
 export const MOON9_LOSS_MS = { clock: 3_200, blade: 3_900 } as const;
@@ -76,7 +76,7 @@ function win(c: Ctx, s: MoonRaceState, size: CanvasSize, t: number): void {
   mcStage(c, size, (g, f) => {
     const moon = mcMoon(f, s);
     moon.blaze = mix(0.25, 0.85, ramp(0.2, 1.3, t));
-    const board = (s.race.top >> 8) - NINJA_BODY.hh - mcArch(BRIDGE_X) / MC_Z;
+    const board = (s.race.top >> 8) - mcHalf(s) - mcArch(BRIDGE_X) / MC_Z;
     let pose: McPose;
     if (t < VAULT) {
       // Up out of the shaft and over the rail towards us.
@@ -161,10 +161,10 @@ function loss(c: Ctx, s: MoonRaceState, size: CanvasSize, t: number, cut: boolea
     const wall = blade ? blade.wall : onWall ? s.wall : s.x < 195 ? 0 : 1;
     const face = wall === 0 ? MC_L : MC_R;
     const inward = wall === 0 ? 1 : -1;
-    const tip = blade ? { x: face + inward * (KATANA_LEN * MC_Z - 6), h: blade.y - 16 } : null;
+    const tip = blade ? { x: face + inward * (moonSizesOf(s.rev).blade * MC_Z - 6), h: blade.y - 16 } : null;
     const HIT = tip ? 0.6 : 0;
     const CATCH = tip ? 1.35 : onWall ? 0 : 0.5;
-    const floor = NINJA_BODY.hh * 2 + 6;
+    const floor = mcHalf(s) * 2 + 6;
     // Where his hands hold when all is still.
     const grip = Math.max(floor + 8, tip ? tip.h - 118 : h0 + (onWall ? 6 : -24));
     const slip = 14 * ramp(CATCH + 0.25, CATCH + 1.3, t);
@@ -204,7 +204,7 @@ function loss(c: Ctx, s: MoonRaceState, size: CanvasSize, t: number, cut: boolea
     const top = Math.min((s.race.top >> 8) + 40, foot / MC_Z + 30);
     const line = mix(top + 60, grip + KEPT, dying);
     const lit = (y: number) => clamp01((line - y) / 60 + (y <= grip + KEPT ? 1 : 0));
-    const over = (s.race.top >> 8) - NINJA_BODY.hh;
+    const over = (s.race.top >> 8) - mcHalf(s);
     mcScene(g, s, {
       f,
       foot,
@@ -214,7 +214,7 @@ function loss(c: Ctx, s: MoonRaceState, size: CanvasSize, t: number, cut: boolea
       eave: (x) => clamp01((line - over + 30) / 60 - (Math.abs(x - 195) / 39) * 0.12),
       dark: dying,
       under: (q, sy) => {
-        if (s.mode === MODE_RIDE) mcLantern(q, mcX(s.x), sy(h0 + moonRideHang(s.rev)), MOON_SKY_R * MC_Z, lit(h0 + 60));
+        if (s.mode === MODE_RIDE) mcLantern(q, mcX(s.x), sy(h0 + moonRideHang(s.rev)), moonSizesOf(s.rev).sky * MC_Z, lit(h0 + 60));
         // The dark comes down the tower behind him.
         if (dying > 0) {
           // Carry the shadow across the moon, fading just below his hands.

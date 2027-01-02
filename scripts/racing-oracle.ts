@@ -186,8 +186,8 @@ export function racingV6Line(state: RacingState, plan: RacingV6Plan, ahead = 0):
   if (seg >= alt.to && seg < alt.to + early) return alt.side * (near - 12000) * (1 - ramp(alt.to, early));
   return 0;
 }
-export function racingV6Drive(seed: number, plan: RacingV6Plan, lv?: RacingLevelSettings | null, tune: DriveTuning = ORACLE_TUNING): { events: ArcadeInputEvent[]; state: RacingState } {
-  const game = racingGameFor(RACING_REV_6, lv);
+export function racingV6Drive(seed: number, plan: RacingV6Plan, lv?: RacingLevelSettings | null, tune: DriveTuning = ORACLE_TUNING, rev: number = RACING_REV_6): { events: ArcadeInputEvent[]; state: RacingState } {
+  const game = racingGameFor(rev, lv);
   let state = game.init(seed);
   const profile = racingSpeedProfile(racingTrackOf(state), tune.share, tune.brakeShare);
   const events: ArcadeInputEvent[] = [];
@@ -213,12 +213,12 @@ export function racingV6Drive(seed: number, plan: RacingV6Plan, lv?: RacingLevel
 /** Where on the race the oracle tries push-to-pass: out of the last corner onto lap 2, over the line, and home to the flag. */
 export const RACING_V6_PUSH_AT = [1190, 1240, 1290, 2480] as const;
 /** The fastest racingRev 6 run on a seed (its circuit): the lane or not, and each place for push-to-pass. */
-export function racingV6Oracle(seed: number, lv?: RacingLevelSettings | null, lanes: readonly boolean[] = [true, false]): { events: ArcadeInputEvent[]; state: RacingState; plan: RacingV6Plan } {
+export function racingV6Oracle(seed: number, lv?: RacingLevelSettings | null, lanes: readonly boolean[] = [true, false], rev: number = RACING_REV_6): { events: ArcadeInputEvent[]; state: RacingState; plan: RacingV6Plan } {
   let best: { events: ArcadeInputEvent[]; state: RacingState; plan: RacingV6Plan } | null = null;
   for (const lane of lanes)
     for (const pushFrom of RACING_V6_PUSH_AT) {
       const plan = { lane, pushFrom };
-      const run = racingV6Drive(seed, plan, lv);
+      const run = racingV6Drive(seed, plan, lv, ORACLE_TUNING, rev);
       if (!best || (run.state.finishTick > 0 && (!best.state.finishTick || run.state.finishTick < best.state.finishTick))) best = { ...run, plan };
     }
   return best!;
@@ -226,7 +226,7 @@ export function racingV6Oracle(seed: number, lv?: RacingLevelSettings | null, la
 
 /** The oracle's log for a seed (racingRev 1 unless a revision is given; `lv` a racingRev 4 level's settings). */
 export function oracleRun(seed: number, rev = 1, lv?: RacingLevelSettings | null): ArcadeInputEvent[] {
-  if (rev >= RACING_REV_6) return racingV6Oracle(seed, lv).events;
+  if (rev >= RACING_REV_6) return racingV6Oracle(seed, lv, [true, false], rev).events;
   return racingDrive(seed, ORACLE_TUNING, 1, rev, lv).events;
 }
 
