@@ -3405,6 +3405,22 @@ export type Database = {
         Args: { p_at: string; p_draft: Json; p_room_id: string; p_steps: number }
         Returns: boolean
       }
+      cast_room_draft: {
+        Args: { p_choice: string; p_lock: boolean; p_room_id: string; p_user_id: string; p_window_ms: number }
+        Returns: string
+      }
+      room_draft_next: {
+        Args: { p_at: string; p_from: string; p_next: Json; p_room_id: string }
+        Returns: boolean
+      }
+      close_room_lineup: {
+        Args: { p_at: string; p_from: number | null; p_keep: number[]; p_result: Json; p_room_id: string }
+        Returns: boolean
+      }
+      room_draft_scout: {
+        Args: { p_games: Json; p_least: number; p_now: string; p_users: string[] }
+        Returns: Json
+      }
       close_room_draft: {
         Args: { p_at: string; p_keep: number[]; p_mystery: Json; p_result: Json; p_room_id: string }
         Returns: boolean

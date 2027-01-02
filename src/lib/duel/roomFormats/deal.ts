@@ -8,20 +8,26 @@
  *  - the veto's shown games (8, or every game the picks hold) and the rounds before the final come from them;
  *  - without the veto, the rounds before the final are the first ones dealt;
  *  - the underdog's three options are the next three, games no earlier round can use;
- *  - a room of two with the draft deals only its pool of six;
+ *  - a room of two with the draft deals only its pool: seven since bans and picks (2 Jan 2027), six before (`roomPreDraft`);
+ *  - a bigger room with the draft deals the games it bans and picks from, then the rounds it draws for itself;
  *  - the Mystery round is a seeded middle round.
  */
-import { dealRoomRounds } from "../roomDeal";
+import { dealPinned } from "../dealEra";
+import { dealRoomRounds, dealWithJoulz } from "../roomDeal";
 import { clampRounds, eligibleCount, inRoomsEra, type RoomSettings } from "../roomSettings";
 import type { RecentRounds } from "../selection";
 import type { PuzzleType } from "../types";
 import {
   DRAFT_POOL,
+  DUEL_DRAFT_POOL,
   UNDERDOG_OPTIONS,
   formatAtStart,
+  groupDraftPlan,
   hasExtra,
+  roomDraftOn,
   roundsBeforeFinal,
   vetoShown,
+  type DraftRev,
   type RoomFormat,
 } from "./format";
 import { SALT, knockoutRounds, mysteryRound } from "./rules";
@@ -37,11 +43,16 @@ export interface FormatDeal {
   roundsBefore: PuzzleType[] | null;
   /** The underdog's three options, or null. */
   finalOptions: PuzzleType[] | null;
-  /** The draft's pool of six, or null. */
+  /** The draft's pool (a room of two's, or the games a bigger room bans and picks from), or null. */
   draftPool: PuzzleType[] | null;
+  /** A bigger room's draft: the most its bans take out, how many rounds it sets, and the rounds the room draws for itself. */
+  group?: { bans: number; drafted: number; drawn: PuzzleType[] };
   /** The Mystery round (1-based), or null. */
   mystery: number | null;
 }
+
+/** The draft dealt now: bans and picks for any room, or the pool of six before them (the switch off, or the era pinned). */
+export const draftRevNow = (): DraftRev => (roomDraftOn() && !dealPinned("roomPreDraft") ? 2 : 1);
 
 export function dealFormat(
   room: RoomSettings,
@@ -59,12 +70,32 @@ function dealFormatRounds(
   // Formats choose their own final (the veto, the underdog's three), so a room under the Joulz switch plays no Joulz game
   // in one until formats are switched on and Joe says how the two meet.
   const settings: RoomSettings = room.joulz === undefined ? room : { ...room, joulz: false };
-  const played = formatAtStart(format, options.players);
+  const draftRev = draftRevNow();
+  const played = formatAtStart(format, options.players, draftRev);
   const seed = (options.seed ^ SALT.deal) >>> 0;
   const deal = (n: number) =>
     dealRoomRounds({ ...settings, rounds: n }, { seed, ...(options.recent ? { recent: options.recent } : {}) }).types;
   const eligible = eligibleCount(settings.picks, settings.joulz);
 
+  const none = { vetoShown: null, roundsBefore: null, finalOptions: null, mystery: null };
+  if (hasExtra(played, "draft") && draftRev === 2) {
+    // As checkFormat counts them: no Joulz games. Past the 12 rounds a room may play, since most of these games are only shown.
+    const games = eligibleCount(settings.picks, false);
+    const draw = (n: number) =>
+      dealWithJoulz({ ...settings, joulz: false }, n, { seed, ...(options.recent ? { recent: options.recent } : {}) }).types;
+    if (options.players === 2) return { format: played, rounds: 3, ...none, draftPool: dealAll(draw, Math.min(DUEL_DRAFT_POOL, games)) };
+    const set = clampRounds(settings.rounds, settings.picks, false);
+    const rounds = played.mode === "knockout" ? knockoutRounds(options.players, set) : set;
+    const plan = groupDraftPlan(rounds, games);
+    const types = dealAll(draw, plan.shown + plan.drawn);
+    return {
+      format: played,
+      rounds,
+      ...none,
+      draftPool: types.slice(0, plan.shown),
+      group: { bans: plan.bans, drafted: plan.drafted, drawn: types.slice(plan.shown) },
+    };
+  }
   if (hasExtra(played, "draft")) {
     return {
       format: played,

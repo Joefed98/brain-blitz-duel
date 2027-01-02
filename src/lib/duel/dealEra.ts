@@ -589,6 +589,11 @@ export const DEAL_PINS = {
    * Practice only (2 Jan 2027). A room saved before then deals under it (roomSettings.ts `GAMES_TOKEN`).
    */
   roomPreJan2Games: { texts: false },
+  /**
+   * roomFormats/deal.ts: rooms before bans and picks (2 Jan 2027). A draft room deals the 1v1 draft's pool of six, and only a room of
+   * two drafts. A room with no draft deals the same on either side of it.
+   */
+  roomPreDraft: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

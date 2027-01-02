@@ -9,6 +9,7 @@ import {
   clampRounds,
   encodeRoomSettings,
   readRoomSettings,
+  roomFormatOf,
   roomSettingsUnlocked,
   storedJoulz,
   validateRoomSettings,
@@ -16,7 +17,7 @@ import {
   withRoomFormat,
   type RoomSettings,
 } from "./roomSettings";
-import { roomFormatsOn } from "./roomFormats/format";
+import { offeredFormat } from "./roomFormats/format";
 import { isScoringMode, type ScoringMode } from "./scoringMode";
 import { dbError, orThrow } from "./dbError";
 import type { Db } from "@/lib/data/db.server";
@@ -94,5 +95,5 @@ export function rememberedSettings(previous: unknown): string[] {
   const settings = { ...last, joulz, rounds: clampRounds(last.rounds, last.picks, joulz) };
   // A format carries over only while formats are on (stage 9), so a room never inherits one the server would refuse. A party
   // room's choice never does: its host makes it each time.
-  return encodeRoomSettings(withParty(roomFormatsOn() ? settings : withRoomFormat(settings, undefined), undefined));
+  return encodeRoomSettings(withParty(withRoomFormat(settings, offeredFormat(roomFormatOf(settings))), undefined));
 }

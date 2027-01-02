@@ -1,5 +1,5 @@
 /**
- * room-games-jan2-check (2 Jan 2027, Joe; docs/roster-moves-dec26.md section 10): Hit Me, Past Lives, Return to Sender and Flail
+ * room-games-jan2-check (2 Jan 2027, Joe; docs/roster-moves-dec26.md section 11): Hit Me, Past Lives, Return to Sender and Flail
  * left the practice only shelf, so rooms deal them, and a room made before that deals exactly as it did.
  *
  *  1. New rooms: each of the four turns up in the category it belongs to, about as often as that category's other games, on the

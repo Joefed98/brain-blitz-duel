@@ -619,6 +619,8 @@ export const SHARDS: Record<string, string[]> = {
     "arcade-early-check.ts",
     // room-veto-check (stage 9 PR 2, ~20 s): the veto flow through the real server functions on a local PostgreSQL.
     "room-veto-check.ts",
+    // room-draft-flow-check (bans and picks, ~20 s): the same harness, rooms of 2, 5 and 16.
+    "room-draft-flow-check.ts",
     // pattern-demos-check (15 Nov 2026, ~5 s): the Pattern overhaul's intro demos (scripts/fixtures/pattern-demos.json),
     // the real example deal, grade and save functions and the save script on a local PostgreSQL, beside the SQL checks.
     "pattern-demos-check.ts",
