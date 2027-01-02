@@ -45,7 +45,7 @@ function Stack({ col, i, board, scale, player, colour }: { col: Column; i: numbe
   const ring = size / 2 + 9;
   const round = 2 * Math.PI * ring;
   const room = pitch * place.rows - 14;
-  const nameTop = place.floor + 16 + (dark ? 0 : place.total * 1.1) + (i % place.rows) * place.name * (place.rows === 3 ? 1.14 : 1.2);
+  const nameTop = place.floor + 16 + (dark ? 0 : place.total * 1.1) + (i % place.rows) * place.name * (place.rows >= 3 ? 1.14 : 1.2);
   const faint = col.dim > 0.4;
   return (
     <div
@@ -115,7 +115,7 @@ function Stack({ col, i, board, scale, player, colour }: { col: Column; i: numbe
         </b>
       ) : null}
       <div className="tvs-name" style={{ transform: `translateY(${nameTop}px)`, opacity: faint ? 0.72 : 1 }}>
-        <Fit text={col.name} width={room} size={place.name} keep={{ centre: cx, lo: place.x0 - 8, hi: place.x1 + (place.x1 > 1800 ? 14 : 26) }} style={{ color: paint.ink, lineHeight: 1.18 }} />
+        <Fit text={col.name} width={room} size={place.name} keep={{ centre: cx, lo: place.x0 - (place.reach?.[0] ?? 8), hi: place.x1 + (place.reach?.[1] ?? (place.x1 > 1800 ? 14 : 26)) }} style={{ color: paint.ink, lineHeight: 1.18 }} />
       </div>
     </div>
   );

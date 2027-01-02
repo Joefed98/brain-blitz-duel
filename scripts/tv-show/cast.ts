@@ -74,6 +74,7 @@ export interface Shot {
   /** The signed evening's figures, or the ones given: what each player has had in each round. */
   scores?: (id: string, round: number) => number;
   names?: (id: string, i: number) => string;
+  /** Who has missed rounds in a row, and whose phone has gone quiet by the end. */
   away?: string[];
   left?: string[];
   mode?: ScoringMode;
@@ -103,7 +104,7 @@ export function shotView(shot: Shot, now = Date.now()): TvView {
   const build = (startedAt: number) => {
     const players = ids.map((id, i) => ({
       id: `p${i + 1}`, duel_id: ROOM, player_slot: i + 1, display_name: shot.names?.(id, i) ?? ALL[id]!.name, user_id: `u${i + 1}`, public_id: `x${i + 1}`, ready_round: round, intro_ready_round: round,
-      muted_by_host: false, last_reaction_at: null, last_seen_at: iso(shot.away?.includes(id) ? now - 600_000 : now), status: shot.left?.includes(id) ? "left" : "active", joined_at: iso(now - 600_000 + i * 1000),
+      muted_by_host: false, last_reaction_at: null, last_seen_at: iso(shot.left?.includes(id) ? now - 600_000 : now), status: shot.away?.includes(id) ? "inactive" : "active", joined_at: iso(now - 600_000 + i * 1000),
       colour: ALL[id]!.colour, icon: null, submitted_round: done.includes(id) ? round : round - 1,
     }));
     const results = ids.flatMap((id, i) =>

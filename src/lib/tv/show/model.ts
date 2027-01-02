@@ -110,6 +110,8 @@ export interface Place {
   /** A stack's share of its room on the floor, and its widest. */
   share: number;
   widest: number;
+  /** How far past its ends a name may reach. */
+  reach?: [number, number];
 }
 
 const SIZES: Record<Crowd, Omit<Place, "x0" | "x1" | "floor" | "widest">> = {
@@ -267,11 +269,12 @@ export function boardOf(view: ShowView, now: Now, locked: Locked, far: Readonly<
     }
     if (beat === "lanes") {
       col.gain = landed && row ? row.score : landed ? (locked.get(slot) ?? 0) : 0;
-      if (landed && row) Object.assign(col, { rise: Math.max(1, Math.round((LANE_COUNT_MS * row.score) / leader)), steady: true });
+      // A TV that comes in once they have landed finds them there.
+      if (landed && row) Object.assign(col, { rise: since >= LANES_FROM_MS + LANE_COUNT_MS ? 1 : Math.max(1, Math.round((LANE_COUNT_MS * row.score) / leader)), steady: true });
     }
     if (beat === "board") {
       col.gain = landed ? (row?.score ?? 0) : 0;
-      if (!seenLand) Object.assign(col, { rise: BOARD_LAND_MS, delay: landed ? landing.at(fromLast.get(slot) ?? 0) - BOARD_FROM_MS : 0 });
+      if (!seenLand) Object.assign(col, since >= landing.done ? { rise: 1 } : { rise: BOARD_LAND_MS, delay: landed ? landing.at(fromLast.get(slot) ?? 0) - BOARD_FROM_MS : 0 });
       if (lit && row?.place !== 1) col.dim = 0.3;
     }
     if (beat === "lead") {

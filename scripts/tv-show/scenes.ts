@@ -35,7 +35,7 @@ export const SCENES: Scene[] = [
   { id: "title", sheet: "frames/03-title", title: "The round title", beat: "intro", shot: { players: 8, phase: "intro", at: LATE } },
   { id: "category", sheet: null, title: "The round’s category", beat: "title", shot: { players: 8, phase: "round_title", at: 2_500 } },
   { id: "over8", sheet: null, title: "The answers, on the phones", beat: "over", live: "late", shot: { players: 8, phase: "reveal", at: 3_000 } },
-  { id: "lanes8", sheet: null, title: "The race lanes", beat: "lanes", live: "late", shot: { players: 8, phase: "reveal", at: 14_500 } },
+  { id: "lanes8", sheet: null, title: "The race lanes", beat: "lanes", live: "late", shot: { players: 8, phase: "reveal", at: 16_000 } },
   { id: "lead8", sheet: null, title: "The lead changes", beat: "lead", shot: { players: 8, phase: "standings", at: 100, scores: (id, r) => (id === "ali" && r === 5 ? 200 : id === "priya" ? (r === 5 ? 20 : 130) : 120) } },
   { id: "held8", sheet: null, title: "Scores are in", beat: "held", shot: { players: 8, phase: "result", round: 6, at: 2_000 } },
   { id: "drum8", sheet: null, title: "The winner, before the name", beat: "winner", shot: { players: 8, phase: "winner_reveal", round: 6, at: 5_600 } },

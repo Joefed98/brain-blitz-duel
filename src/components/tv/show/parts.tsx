@@ -44,8 +44,8 @@ export const at = (left: number, top: number, width?: number, height?: number, m
 /** Archivo's narrowest, per cent. */
 const NARROWEST = 62;
 /**
- * One line that is never cut: too wide for `width`, its letters narrow, and only when they can narrow no more does it get
- * smaller. Centred on `centre`, it is moved to stay between `lo` and `hi`, so a name at the end of the floor stays on the screen.
+ * One line that is never cut: too wide for `width`, its letters narrow, then close up, and only when they can do neither does
+ * it get smaller. Centred on `centre`, it is moved to stay between `lo` and `hi`, so a name at the end of the floor stays on the screen.
  */
 export function Fit({ text, width, size, wide = 100, keep, className, style }: { text: string; width: number; size: number; wide?: number; keep?: { centre: number; lo: number; hi: number }; className?: string; style?: CSSProperties }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -54,7 +54,8 @@ export function Fit({ text, width, size, wide = 100, keep, className, style }: {
     const el = ref.current;
     if (!el) return;
     const fit = () => {
-      const set = (stretch: number, px: number) => {
+      const set = (stretch: number, px: number, tight = false) => {
+        el.style.letterSpacing = tight ? "-0.02em" : "";
         el.style.fontStretch = `${stretch}%`;
         el.style.fontSize = `${px}px`;
         return el.offsetWidth;
@@ -73,7 +74,8 @@ export function Fit({ text, width, size, wide = 100, keep, className, style }: {
           }
           w = set(low, px);
         }
-        while (w > room && px > 10) w = set(NARROWEST, (px -= 1));
+        if (w > room) w = set(NARROWEST, px, true);
+        while (w > room && px > 10) w = set(NARROWEST, (px -= 1), true);
         return w;
       };
       let w = into(width);

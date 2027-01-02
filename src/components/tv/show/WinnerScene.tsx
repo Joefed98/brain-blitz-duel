@@ -74,21 +74,23 @@ export function WinnerScene({ view, now, player, colourOf }: { view: ShowView; n
   const from = x + { 4: 20, 8: 6, 16: 52 }[crowd];
   const small: Board = {
     scale,
-    place: { ...placeFor(table.length, "stage"), ...placeSizes(crowd), x0: from, x1: 1868 },
+    place: { ...placeFor(table.length, "stage"), ...placeSizes(crowd), x0: from, x1: 1868, ...(crowd === 16 && rest.some((s) => s.name.length > ROOMY) ? { rows: 4, reach: [44, 24] as [number, number] } : {}) },
     columns: rest.map((s, i) => {
       const on = t >= shownFrom(i);
       return { slot: s.slot, name: nameOf(s), base: on ? s.total : 0, gain: null, total: on ? s.total : null, line: null, place: on ? s.position : null, climb: 0, dim: s.left ? 0.5 : 0, home: false, ring: null, away: false, delay: 0, rise: 400, steady: false };
     }),
   };
   const big = crowd === 4 ? 96 : 108;
+  // Beside three wide cards there is less room for it than beside two, or than beside narrower ones.
+  const headline = crowd === 4 ? Math.min(800, 1868 - x + 20) : 800;
   return (
     <div data-tv-moment="winner" data-tv-settled={done || t >= plan.end ? "" : undefined}>
       {t >= plan.winnerName ? <Confetti colour={colourOf(table[0]?.slot ?? 1)} crowd={crowd} since={done ? 9_999 : t - plan.winnerName} /> : null}
       {cards}
       {rest.length ? <Stacks board={small} player={player} colourOf={colourOf} /> : null}
       {t >= plan.winnerName ? (
-        <Enter ms={0} since={done ? 9_999 : t - plan.winnerName} how="drop" length={400} style={at(1068, 140, 800, 112, { textAlign: "right" })}>
-          <Fit text={winsLine(view)} width={800} size={big} wide={115} className="tvs-big" style={{ lineHeight: "112px", transformOrigin: "100% 50%" }} />
+        <Enter ms={0} since={done ? 9_999 : t - plan.winnerName} how="drop" length={400} style={at(1868 - headline, 140, headline, 112, { textAlign: "right" })}>
+          <Fit text={winsLine(view)} width={headline} size={big} wide={115} className="tvs-big" style={{ lineHeight: "112px", transformOrigin: "100% 50%" }} />
         </Enter>
       ) : null}
     </div>
@@ -119,4 +121,6 @@ function Confetti({ colour, crowd, since }: { colour: number; crowd: Crowd; sinc
   );
 }
 
+/** Longer names than this take a fourth step beside the cards, so that all of them stay 28 px. */
+const ROOMY = 12;
 const placeSizes = (crowd: 4 | 8 | 16) => (crowd === 4 ? { coin: 104 } : crowd === 8 ? { coin: 88, name: 30 } : { coin: 48, total: 28, share: 0.82 });
