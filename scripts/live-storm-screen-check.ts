@@ -126,7 +126,7 @@ async function whole(size: Size, rival: string): Promise<void> {
 
 /** Hit by theirs, the last hit, the rival out and back, and out for good. */
 async function hits(size: Size): Promise<void> {
-  const it = await open({ seed: 1037, me: { ...NEAR, walksIn: true, leaves: true, rests: [[3_640, 5_400]] }, them: { ...NEAR, rests: [[2_000, 3_600]] } }, size);
+  const it = await open({ seed: 1037, me: { ...NEAR, walksIn: true, leaves: true, falls: [[3_640, 5_400]] }, them: { ...NEAR, falls: [[2_900, 3_600]] } }, size);
   await until(it.page, `!!document.querySelector("[data-watching]")`);
   await it.page.waitForTimeout(600);
   const list = await it.seen();
@@ -141,8 +141,9 @@ async function theirs(size: Size): Promise<void> {
   // Whether they are caught in one is theirs to play: another match if this one went by without.
   for (const seed of [1037, 1040, 1046]) {
     const it = await open({ seed, me: NEAR, them: { ...NEAR, walksIn: true, leaves: true } }, size);
-    const hit = await until(it.page, `window.__seen.some((s) => s.text.includes("You hit Marlowe")) || ${RESULT}`).then(() => it.seen()).then((l) => has(l, "play", /You hit Marlowe/));
-    if (!hit && seed !== 1046) {
+    await until(it.page, `window.__seen.some((s) => s.text.includes("You hit Marlowe")) || ${RESULT}`);
+    const hit = has(await it.seen(), "play", /You hit Marlowe/);
+    if (!hit && !(await it.tags()).hitThem && seed !== 1046) {
       await it.close(`${size.w}, a match without a hit`);
       continue;
     }
@@ -151,7 +152,7 @@ async function theirs(size: Size): Promise<void> {
   }
 }
 async function back(size: Size): Promise<void> {
-  const it = await open({ seed: 1074, me: { ...NEAR, rests: [[1, 1_800]] }, them: NEAR }, size);
+  const it = await open({ seed: 1074, me: { ...NEAR, falls: [[1, 1_800]] }, them: NEAR }, size);
   await until(it.page, `window.__seen.some((s) => s.text.includes("You’re back in"))`, 60_000);
   const list = await it.seen();
   check(has(list, "play", /You’re out of this storm You’re back for the next one/) && has(list, "play", /You’re back in/), `${size.w}: out of a storm and back in with the next are said`);
