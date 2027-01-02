@@ -995,9 +995,9 @@ export const lockRoomFn = createServerFn({ method: "POST" })
 /** Leaving the room. A departing host closes the room. */
 export const leaveRoomFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { roomId: string }) => {
+  .inputValidator((input: { roomId: string; playOn?: boolean }) => {
     const b = record(input);
-    return { roomId: text(b["roomId"], ID_MAX, "roomId") };
+    return compact({ roomId: text(b["roomId"], ID_MAX, "roomId"), playOn: optional(b["playOn"], (x) => bool(x, "playOn")) });
   })
   .handler(async ({ data, context }) => {
     const client = await db();
@@ -1016,7 +1016,13 @@ export const leaveRoomFn = createServerFn({ method: "POST" })
       if (await leaveRatedRoom(client, room.id, context.userId, Date.now())) return { ok: true as const };
     }
 
-    if (room.host_user_id === context.userId) {
+    // Left in the middle of a round (Joe, 2 Jan 2027): it counts as unfinished for the one who left, host or not, and the
+    // others play on; the lowest seat still here leads in an absent host's place (roomLeadKey). The last one out closes it.
+    const playing = room.status === "in_progress" && data.playOn === true;
+    const othersIn = playing && (await getPlayers(client, room.id)).some((p) => p.user_id !== context.userId && !playerHasLeft(p));
+    if (othersIn) return { ok: true as const };
+
+    if (playing || room.host_user_id === context.userId) {
       // Nor a tournament's room (24 Dec 2026): closed early it would settle on the games so far, so a host could lead,
       // leave and be given the match. The player who stayed plays on; the one who left scores 0.
       // Nor a rated match's, whatever its status: closing a finished one moved its finish time and rematch window.

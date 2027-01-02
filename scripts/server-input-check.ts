@@ -191,7 +191,7 @@ const BATCH_1: Spec[] = [
   },
   { file: DU, name: "setPlayerLookFn", good: { roomId: ROOM, colour: 3, icon: "bolt" }, fields: { roomId: "text", colour: "num", icon: "text" } },
   { file: DU, name: "removePlayerFn", good: { roomId: ROOM, slot: 2 }, fields: { roomId: "text", slot: "num" } },
-  { file: DU, name: "leaveRoomFn", good: { roomId: ROOM }, fields: { roomId: "text" } },
+  { file: DU, name: "leaveRoomFn", good: { roomId: ROOM, playOn: true }, fields: { roomId: "text", playOn: "bool" } },
   { file: DU, name: "disbandRoomFn", good: { roomId: ROOM }, fields: { roomId: "text" } },
   { file: DU, name: "checkHostPresenceFn", good: { roomId: ROOM }, fields: { roomId: "text" } },
   { file: DU, name: "advancePhaseFn", good: { roomId: ROOM, hostNext: false }, fields: { roomId: "text", hostNext: "bool" } },

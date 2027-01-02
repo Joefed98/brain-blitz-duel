@@ -18,6 +18,7 @@ import { useGoalProgress } from "@/components/duel/GameFrame";
 import { useBoardFinish, useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
+import { TAP_SLIP_PX } from "@/components/puzzles/touch";
 import { PlayActions, PlayCount } from "@/components/frame/Placement";
 import { CornerButton, LookStage } from "@/components/puzzles/pattern/looks/LookStage";
 import { SilkCanvas, UNTANGLE_FINISH_MS } from "@/components/puzzles/pattern/looks/UntangleSilk";
@@ -78,12 +79,14 @@ interface BoardProps {
   onDown?: ((e: ReactPointerEvent<HTMLDivElement>, x: number, y: number) => void) | undefined;
   onMove?: ((e: ReactPointerEvent<HTMLDivElement>, x: number, y: number) => void) | undefined;
   onUp?: ((e: ReactPointerEvent<HTMLDivElement>, x: number, y: number) => void) | undefined;
+  /** The phone took the touch: the bead goes back. */
+  onCancel?: ((e: ReactPointerEvent<HTMLDivElement>) => void) | undefined;
   testId?: string;
   /** untangleRev 2's look (looks/UntangleSilk.tsx), with its finish and the bead moved last. */
   silk?: { finish?: LookFinish | null; last?: number | undefined } | undefined;
 }
 
-function UntangleBoard({ X, scene, arena, onDown, onMove, onUp, testId, silk }: BoardProps) {
+function UntangleBoard({ X, scene, arena, onDown, onMove, onUp, onCancel, testId, silk }: BoardProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const ratio = canvasRatio();
   useLayoutEffect(() => {
@@ -136,14 +139,7 @@ function UntangleBoard({ X, scene, arena, onDown, onMove, onUp, testId, silk }: 
             }
           : undefined
       }
-      onPointerCancel={
-        onUp
-          ? (e) => {
-              const [x, y] = local(e);
-              onUp(e, x, y);
-            }
-          : undefined
-      }
+      onPointerCancel={onCancel}
     >
       {silk ? <SilkCanvas X={X} scene={scene} finish={silk.finish} last={silk.last} /> : <canvas ref={canvas} className="ut-canvas" style={{ width: X.bw, height: X.bh }} aria-hidden="true" />}
     </div>
@@ -153,9 +149,9 @@ function UntangleBoard({ X, scene, arena, onDown, onMove, onUp, testId, silk }: 
 /* ================================ The stage ================================ */
 
 type Finish = { kind: "win" | "loss"; at: number; reduced: boolean };
-type Carry = { k: number; from: number[]; at: [number, number]; lift: number; startCount: number; press: [number, number]; moved: boolean };
+type Carry = { id: number; k: number; from: number[]; at: [number, number]; lift: number; startCount: number; press: [number, number]; moved: boolean };
 /** A press that moves less than this (px) is a tap: it picks the bead up for a tap on its new spot, never a drop. */
-const TAP_PX = 10;
+const TAP_PX = TAP_SLIP_PX;
 /** Why a drop went back, in words (untangleDropProblem's reasons a player can cause). */
 const REFUSED: Readonly<Record<string, string>> = {
   "onto another bead": "Beads can’t stack",
@@ -232,15 +228,23 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
   }, [carry, X, deal, dots]);
 
   const down = (e: ReactPointerEvent<HTMLDivElement>, x: number, y: number) => {
-    if (!playing || !deal || !X || carry) return;
+    if (!playing || !deal || !X) return;
+    let chosen = picked;
+    if (carry && carry.id !== e.pointerId) {
+      // Two quick thumbs: a bead only tapped is picked as the next finger lands; one on the move keeps its finger.
+      if (carry.moved && !e.isPrimary) return;
+      if (!carry.moved) chosen = picked === carry.k ? null : carry.k;
+      setPicked(chosen);
+      setCarry(null);
+    }
     const k = untanglePick(X, dots, x, y);
     setRefused(null);
     if (k < 0) {
       // A tap on an open spot: the picked bead goes there.
-      if (picked === null) return;
+      if (chosen === null) return;
       setPicked(null);
       const [ux, uy] = utToUnits(X, x, y);
-      drop(picked, untangleClampSpot(ux, uy));
+      drop(chosen, untangleClampSpot(ux, uy));
       return;
     }
     if (deal.pins.includes(k)) {
@@ -253,18 +257,22 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
     const lift = e.pointerType === "mouse" ? 0 : UT_LIFT;
     const [bx, by] = utToPx(X, dots[k]!);
     // The bead rides where it was: the finger's offset is kept until it has moved the lift's height.
-    setCarry({ k, from: dots[k]!.slice(), at: [x + (bx - x), by + lift], lift, startCount: untangleCount(dots, deal.edges), press: [x, y], moved: false });
+    setCarry({ id: e.pointerId, k, from: dots[k]!.slice(), at: [x + (bx - x), by + lift], lift, startCount: untangleCount(dots, deal.edges), press: [x, y], moved: false });
     utSound("untangle.lift", 0.45);
   };
-  const move = (_e: ReactPointerEvent<HTMLDivElement>, x: number, y: number) => {
-    if (!carry) return;
-    const moved = carry.moved || Math.hypot(x - carry.press[0], y - carry.press[1]) >= TAP_PX;
+  const slid = (c: Carry, x: number, y: number) => c.moved || Math.hypot(x - c.press[0], y - c.press[1]) >= TAP_PX;
+  const move = (e: ReactPointerEvent<HTMLDivElement>, x: number, y: number) => {
+    if (carry?.id !== e.pointerId) return;
+    const moved = slid(carry, x, y);
     if (moved) setCarry({ ...carry, at: [x, y], moved });
   };
-  const up = (_e: ReactPointerEvent<HTMLDivElement>, x: number, y: number) => {
-    if (!carry || !deal || !X) return;
+  const cancel = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (carry?.id === e.pointerId) setCarry(null);
+  };
+  const up = (e: ReactPointerEvent<HTMLDivElement>, x: number, y: number) => {
+    if (carry?.id !== e.pointerId || !deal || !X) return;
     setCarry(null);
-    if (!carry.moved) {
+    if (!slid(carry, x, y)) {
       setPicked(picked === carry.k ? null : carry.k);
       return;
     }
@@ -422,7 +430,7 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
         }
       >
         <div ref={space} className="us-space">
-          {X ? <UntangleBoard X={X} scene={scene} silk={{ finish: ending, last: lastMove?.k === "m" ? lastMove.d : undefined }} onDown={playing ? down : undefined} onMove={carry ? move : undefined} onUp={carry ? up : undefined} /> : null}
+          {X ? <UntangleBoard X={X} scene={scene} silk={{ finish: ending, last: lastMove?.k === "m" ? lastMove.d : undefined }} onDown={playing ? down : undefined} onMove={carry ? move : undefined} onUp={carry ? up : undefined} onCancel={cancel} /> : null}
         </div>
       </LookStage>
     );
@@ -430,7 +438,7 @@ function UntangleStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer
   return (
     <div className="ut-stage" data-stage-column="2" data-ut-stage="" data-level={deal.level ?? "normal"} data-ut-finish={finish?.kind ?? (won ? "win" : undefined)} data-ut-moves={moves} data-ut-over={moves > deal.par ? "" : undefined}>
       <div ref={space} className="ut-space">
-        {X ? <UntangleBoard X={X} scene={scene} arena onDown={playing ? down : undefined} onMove={carry ? move : undefined} onUp={carry ? up : undefined} /> : null}
+        {X ? <UntangleBoard X={X} scene={scene} arena onDown={playing ? down : undefined} onMove={carry ? move : undefined} onUp={carry ? up : undefined} onCancel={cancel} /> : null}
       </div>
       <div className="ut-dock" data-ut-dock="" data-game-controls="buttons">
         <span className="sr-only" role="status">

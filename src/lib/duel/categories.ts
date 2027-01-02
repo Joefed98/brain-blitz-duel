@@ -17,7 +17,10 @@ export const STANDARD_CATEGORIES: readonly PuzzleCategory[] = [
   "word",
   "arcade",
 ];
-export const PUZZLE_CATEGORIES = STANDARD_CATEGORIES.filter((category) => category !== "arcade");
+/** A new challenge's "Mixed" and "Puzzles only": every category, Number with the rest (Joe, 2 Jan 2027). STANDARD_CATEGORIES stays
+ *  what an older room with no stored choice falls back to. */
+export const MIXED_CATEGORIES: readonly PuzzleCategory[] = CATEGORY_ORDER;
+export const PUZZLE_CATEGORIES = MIXED_CATEGORIES.filter((category) => category !== "arcade");
 
 export function normaliseCategories(value: unknown): PuzzleCategory[] {
   if (!Array.isArray(value)) return [...STANDARD_CATEGORIES];

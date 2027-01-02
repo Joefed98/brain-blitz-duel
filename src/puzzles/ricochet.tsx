@@ -349,6 +349,7 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
   const moon = isMoonRev(data?.ricoRev);
   const race = isMoonRace(data?.ricoRev);
   const vines = race || moonHasVines(data?.ricoRev);
+  const newest = useRef<number | null>(null);
   return (
     <ArcadeCanvasStage
       ghost={COURSE_GHOSTS.ricochet.read}
@@ -380,8 +381,12 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       discrete
       inputKind={NINJA_INPUT_TAP}
       // Moon Climb: a tap's side picks the wall to leap towards from a sky lantern (left half −1, right half 1).
-      pointer={(kind, x) => {
+      // Either thumb leaps, the other still down or not; the newest one down is the one whose lift lets go.
+      fingers="each"
+      pointer={(kind, x, _y, _at, finger) => {
         if (kind === "move" || (kind === "up" && !vines)) return null;
+        if (kind === "up" && newest.current !== finger) return null;
+        newest.current = kind === "down" ? finger : null;
         return { a: moon ? (x < NINJA_WORLD_W / 2 ? -1 : 1) : 0, b: vines ? (kind === "down" ? 1 : -1) : 0, c: 0 };
       }}
       keys={(kind, key, send, _state, event) => {

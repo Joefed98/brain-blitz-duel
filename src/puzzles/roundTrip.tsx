@@ -44,6 +44,7 @@ import { useRoundEnd } from "@/lib/roundEnd/moment";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { useRevealStageSize } from "@/components/duel/revealContext";
+import { TAP_SLIP_PX } from "@/components/puzzles/touch";
 import { capital, countWord } from "./logicB/boxParts";
 import { paintCountry, paintRiver } from "./logicB/countryArt";
 import { LbButton, LbStage, type SceneSize } from "./logicB/kit";
@@ -441,7 +442,7 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
 
   // The drag: the pen in board px (null while no finger is down).
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const drag = useRef<{ x0: number; y0: number; moved: number } | null>(null);
+  const drag = useRef<{ id: number; x0: number; y0: number; moved: number } | null>(null);
   const [pen, setPen] = useState<{ x: number; y: number } | null>(null);
 
   const n = data?.towns.length ?? 0;
@@ -558,24 +559,29 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
           const at = toBoard(event.clientX, event.clientY);
           if (!at) return;
           event.preventDefault();
+          // One finger holds the pen: a new one takes it only from one that has not moved yet.
+          const held = drag.current;
+          if (held && held.id !== event.pointerId && held.moved > TAP_SLIP_PX && !event.isPrimary) return;
           try {
             event.currentTarget.setPointerCapture(event.pointerId);
           } catch {
             // Capture is a nicety; moves still arrive without it.
           }
-          drag.current = { x0: at.x, y0: at.y, moved: 0 };
+          drag.current = { id: event.pointerId, x0: at.x, y0: at.y, moved: 0 };
           setPen(at);
         },
         onPointerMove: (event) => {
-          if (!drag.current) return;
+          if (drag.current?.id !== event.pointerId) return;
           const at = toBoard(event.clientX, event.clientY);
           if (at) track(at, logRef.current);
         },
-        onPointerUp: () => {
+        onPointerUp: (event) => {
+          if (drag.current?.id !== event.pointerId) return;
           drag.current = null;
           setPen(null);
         },
-        onPointerCancel: () => {
+        onPointerCancel: (event) => {
+          if (drag.current?.id !== event.pointerId) return;
           drag.current = null;
           setPen(null);
         },

@@ -131,6 +131,7 @@ function StormStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
 
   return (
     <ArcadeCanvasStage
+      fingers="next"
       diagKey="storm"
       sounds={stormSounds}
       label={`${STORM_NAME}: drag anywhere to move your spark; dodge the bolts, sparks, rings and walls`}

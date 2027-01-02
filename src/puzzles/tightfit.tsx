@@ -57,7 +57,7 @@ const BG = "#020e0c";
 const SWIPE_PX = 26;
 const HOLD_TICKS = 14;
 /** Rev 2: a flick that lifts this far from where it began (world px) is a swipe that way, not a tap: a short stroke never spins. */
-const FLICK_PX = 12;
+const FLICK_PX = 18;
 const swipeOf = (dx: number, dy: number): number => (Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? TF_LEFT : TF_RIGHT) : dy < 0 ? TF_UP : TF_DOWN);
 /** After a swipe a finger rests this long before the same touch can swipe again. */
 const REST_TICKS = 7;
@@ -138,11 +138,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   useEffect(() => TIGHT_FIT_SHEETS.forEach((name) => gameSheet(name)), []);
   /** The finger down: where its next swipe is measured from, where it was last, the ticks it has rested, and what it has done. */
   const touch = useRef<Finger | null>(null);
+  /** The other thumb, while the first is down: it taps and swipes, and never charges. */
+  const other = useRef(new Map<number, { x: number; y: number; swiped: boolean }>());
+  /** The finger `touch` is. */
+  const owner = useRef(-1);
   /** The charge outlived its touch (the phone took it away): eased on the next tick. */
   const drop = useRef(false);
   if (!data) return null;
   return (
     <ArcadeCanvasStage
+      fingers="each"
       diagKey="tightfit"
       label={`${gameDisplayName("tightfit")} tunnel`}
       background={BG}
@@ -179,13 +184,30 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         t.charging = true;
         return act(TF_CHARGE);
       }}
-      pointer={(kind, x, y) => {
+      pointer={(kind, x, y, _at, finger) => {
         if (kind === "down") {
+          if (touch.current) {
+            other.current.set(finger, { x, y, swiped: false });
+            return null;
+          }
+          owner.current = finger;
           touch.current = { x, y, lx: x, ly: y, rest: 0, ready: true, swiped: false, charging: false };
           return null;
         }
+        const o = other.current.get(finger);
+        if (o) {
+          const dx = x - o.x;
+          const dy = y - o.y;
+          if (kind === "up") other.current.delete(finger);
+          if (o.swiped) return null;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) >= SWIPE_PX || (kind === "up" && rev >= TIGHT_FIT_REV_GRACE && Math.hypot(dx, dy) >= FLICK_PX)) {
+            o.swiped = true;
+            return act(swipeOf(dx, dy));
+          }
+          return kind === "up" ? act(o.x < TF_W / 2 ? TF_CCW : TF_CW) : null;
+        }
         const t = touch.current;
-        if (!t) return null;
+        if (!t || finger !== owner.current) return null;
         if (kind === "move") {
           if (Math.hypot(x - t.lx, y - t.ly) > 2) Object.assign(t, { lx: x, ly: y, rest: 0 });
           const dx = x - t.x;
@@ -204,6 +226,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       cancelPointer={() => {
         drop.current = touch.current?.charging ?? false;
         touch.current = null;
+        other.current.clear();
       }}
       keys={(kind, key, send, _state, event) => {
         if (key === " ") {

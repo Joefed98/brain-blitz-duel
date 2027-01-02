@@ -151,7 +151,7 @@ type PaceGame = "push" | "gravity" | "sudoku" | "nonogram" | "tents" | "shikaku"
 const PACE_BOARDS: Readonly<Record<PaceGame, Readonly<Record<Level, { rows: number; count: number }>>>> = {
   push: { easy: { rows: PUSH_COLS, count: 3 }, normal: { rows: PUSH_COLS, count: 4 }, hard: { rows: PUSH_COLS, count: 5 }, expert: { rows: PUSH_COLS, count: 7 } },
   gravity: { easy: { rows: 2, count: 3 }, normal: { rows: 2, count: 6 }, hard: { rows: 2, count: 7 }, expert: { rows: 2, count: 8 } },
-  sudoku: { easy: { rows: 6, count: 24 }, normal: { rows: 6, count: 19 }, hard: { rows: 6, count: 14 }, expert: { rows: 6, count: 9 } },
+  sudoku: { easy: { rows: 6, count: 26 }, normal: { rows: 6, count: 19 }, hard: { rows: 6, count: 14 }, expert: { rows: 6, count: 9 } },
   nonogram: { easy: { rows: 5, count: 0 }, normal: { rows: 8, count: 0 }, hard: { rows: 10, count: 0 }, expert: { rows: 14, count: 0 } },
   tents: { easy: { rows: 6, count: 6 }, normal: { rows: 9, count: 12 }, hard: { rows: 9, count: 12 }, expert: { rows: 10, count: 14 } },
   shikaku: { easy: { rows: 7, count: 10 }, normal: { rows: 9, count: 13 }, hard: { rows: 10, count: 14 }, expert: { rows: 11, count: 15 } },
@@ -159,7 +159,7 @@ const PACE_BOARDS: Readonly<Record<PaceGame, Readonly<Record<Level, { rows: numb
   trail: { easy: { rows: 5, count: 9 }, normal: { rows: 5, count: 6 }, hard: { rows: 6, count: 15 }, expert: { rows: 6, count: 13 } },
   fences: { easy: { rows: 5, count: 11 }, normal: { rows: 6, count: 13 }, hard: { rows: 6, count: 13 }, expert: { rows: 7, count: 17 } },
   fillomino: { easy: { rows: 6, count: 11 }, normal: { rows: 7, count: 16 }, hard: { rows: 7, count: 15 }, expert: { rows: 8, count: 20 } },
-  bridges: { easy: { rows: 6, count: 7 }, normal: { rows: 7, count: 10 }, hard: { rows: 7, count: 12 }, expert: { rows: 8, count: 13 } },
+  bridges: { easy: { rows: 6, count: 6 }, normal: { rows: 7, count: 10 }, hard: { rows: 7, count: 12 }, expert: { rows: 8, count: 13 } },
 };
 /** The level pace's board at a level (null: the rules before it). */
 const paceBoard = (type: PaceGame, level: Level) => (levelPaceLive() ? PACE_BOARDS[type][level] : null);

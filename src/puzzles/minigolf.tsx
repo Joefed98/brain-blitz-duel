@@ -280,6 +280,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         discrete
         inputKind={MG_INPUT_PUTT}
         pointer={(kind, x, y) => pointer(kind, x, y)}
+        // The phone took the touch: the pull is let down, never played.
+        cancelPointer={() => {
+          anchor.current = null;
+          aim.current = null;
+          MG_PRESENT.aim = null;
+          toneFor(null);
+        }}
         keys={(kind, key, send, state) => {
           // Desktop: Left / Right turn the aim, Up / Down set the power, Space plays the shot; golfRev 3: C switches putt / chip.
           if (state.phase !== MG_AIM) return false;
