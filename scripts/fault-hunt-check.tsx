@@ -217,6 +217,11 @@ const mount = () => {
   check(!page.el.querySelector("[data-blank]"), "with no answer the player stays blank for good");
   await page.end();
   cards.setRoomCardsFetcher(null);
+  const { cardWhileComing } = await import("../src/lib/rated/momentSeat");
+  const player = (username: string) => ({ username, look: {}, guest: false, deleted: false, badges: [], title: null, rank: null, playerNumber: 2, userId: null });
+  const found = { me: player("rina"), them: player("ross") } as never;
+  check(cardWhileComing(found, 1, true).name === "rina" && cardWhileComing(found, 2, false).name === "ross" && cardWhileComing(found, 2, false).kind === "card", "a ranked duel's walk-on draws the wrong card while the room's are on their way");
+  check(/noteMatch\(match\)/.test(readFileSync("src/routes/rated.tsx", "utf8")) && /looks, seatCard\)/.test(readFileSync("src/routes/duel.$code.tsx", "utf8")), "a ranked duel's walk-on no longer has the cards the search found: both players come on as guests");
   check((readFileSync("src/components/moments/show/ShowPrepare.tsx", "utf8").match(/blank=\{!!\w+\.coming\}/g) ?? []).length === 3 && /coming: cardsComing/.test(readFileSync("src/routes/duel.$code.tsx", "utf8")), "Prepare to Duel no longer waits for the room's cards");
 }
 

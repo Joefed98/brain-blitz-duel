@@ -58,6 +58,11 @@ const matches = new Map<string, RatedMatch>();
  */
 export const matchSeen = (matchId: string): RatedMatch | null => matches.get(matchId) ?? null;
 
+/** A match the phone has been told about another way (the search that found it). */
+export function noteMatch(match: RatedMatch): void {
+  matches.set(match.id, match);
+}
+
 /** Reads a match (null: no backend, or a failed call; what was read before stands). */
 export async function readRatedMatch(matchId: string): Promise<RatedMatch | null> {
   const backend = await backendNow();

@@ -258,7 +258,8 @@ import { Button, Icon, SkeletonPage } from "@/design/components";
 import { Captain } from "@/design/art/Captain";
 import { PodiumCelebrations, type CelebrationEntry } from "@/components/duel/PodiumCelebrations";
 import { useCosmetics } from "@/lib/cosmetics/cosmeticsStore";
-import { readRatedMatch } from "@/lib/rated/ratedApi";
+import { matchSeen, readRatedMatch } from "@/lib/rated/ratedApi";
+import { cardWhileComing } from "@/lib/rated/momentSeat";
 import { useRoomCards, useRoomCardsComing } from "@/lib/identity/useRoomCards";
 import { dealClaimFresh } from "@/lib/duel/dealClaim";
 import { RoomCardsHost, RoomMiniCard, RoomPlayerName, usePublishRoomCards, useRoomShowPlayer } from "@/components/duel/RoomPlayer";
@@ -939,7 +940,11 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   const moments = momentsOf(duel?.selected_categories);
   const again = duel?.status === "waiting" ? samePeopleAgain(duel.tournament_history, players) : moments === "again";
   const finalRound = round >= (duel?.round_count ?? TOTAL_ROUNDS);
-  const seats = momentSeats(players.filter((p) => p.status !== "left" || phase !== "starting").map((p) => ({ slot: p.player_slot, name: p.display_name, left: p.status === "left" })), looks, showPlayer);
+  // A ranked duel opens on its two cards before the room's own have come: they are the ones the search found (2 Jan 2027, both
+  // players walked on as guests, "Save your progress to make a card").
+  const foundMatch = cardsComing && ratedMatchId && !isMulti ? matchSeen(ratedMatchId) : null;
+  const seatCard: typeof showPlayer = (slot, name, look) => (foundMatch ? cardWhileComing(foundMatch, slot, slot === me?.player_slot) : showPlayer(slot, name, look));
+  const seats = momentSeats(players.filter((p) => p.status !== "left" || phase !== "starting").map((p) => ({ slot: p.player_slot, name: p.display_name, left: p.status === "left" })), looks, seatCard);
   const hand = useHand({
     key: stateKey,
     inReveal: phase === "reveal",
