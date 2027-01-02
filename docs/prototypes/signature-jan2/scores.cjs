@@ -4,6 +4,8 @@ for (const name of process.argv.slice(2)) {
   const run = vm.runInNewContext(
     fs.readFileSync("common.js", "utf8") +
       "\n" +
+      fs.readFileSync("cards.js", "utf8") +
+      "\n" +
       fs.readFileSync(name + "/game.js", "utf8") +
       "\n(level,seed)=>trial(game,level,seed)",
   );
