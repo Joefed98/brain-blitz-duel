@@ -485,6 +485,7 @@
   width: 100%;
   height: 100%;
 }
+.hv-board { position: relative; }
 .hv-board[data-bare] {
   height: auto;
 }

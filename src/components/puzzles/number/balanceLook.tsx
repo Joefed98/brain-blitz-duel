@@ -451,14 +451,24 @@ function rayPath(x: number, y: number, count: number, from: number, to: number, 
   return d;
 }
 
+// The wedges do not change shape. Rotate the painted group about its radial gradient
+// instead of rebuilding and parsing 64 SVG subpaths per pivot on every frame.
+const PivotRays = memo(function PivotRays({ x, y, r }: { x: number; y: number; r: number }) {
+  return (
+    <>
+      <path d={rayPath(x, y, 32, 0, r, 0, 0.44)} opacity="0.3" />
+      <path d={rayPath(x, y, 32, 0, r, 0, 0.24)} opacity="0.3" />
+    </>
+  );
+});
+
 /** The light round a pivot, kept to the pivot's own part of the screen. */
 function Rays({ id, x, y, r, clip, turn, opacity }: { id: string; x: number; y: number; r: number; clip: string; turn: number; opacity: number }) {
   if (opacity <= 0) return null;
   return (
     <g clipPath={`url(#${clip})`} opacity={opacity}>
-      <g fill={`url(#${id})`}>
-        <path d={rayPath(x, y, 32, 0, r, turn, 0.44)} opacity="0.3" />
-        <path d={rayPath(x, y, 32, 0, r, turn, 0.24)} opacity="0.3" />
+      <g fill={`url(#${id})`} transform={`rotate(${turn * 180 / Math.PI} ${x} ${y})`}>
+        <PivotRays x={x} y={y} r={r} />
       </g>
     </g>
   );

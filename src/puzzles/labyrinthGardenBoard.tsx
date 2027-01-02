@@ -147,7 +147,7 @@ export function GardenBoard({ maze, w, h, path, taken = [], exitShown = true, cl
       onPointerCancel={() => onRelease?.()}
     >
       <canvas ref={canvas} aria-hidden="true" />
-      <div ref={grid} data-maze-board="" style={{ left: fit.x, top: fit.y, width: fit.cw * fit.cols, height: fit.ch * fit.rows }} />
+      <div ref={grid} data-maze-board="" data-cols={fit.cols} data-rows={fit.rows} style={{ left: fit.x, top: fit.y, width: fit.cw * fit.cols, height: fit.ch * fit.rows }} />
     </div>
   );
 }

@@ -101,6 +101,8 @@ class Painter implements LookPainter<HeaveBoardProps> {
     this.w = w;
     this.h = h;
     ({ room: this.room, cw: this.cw, ch: this.ch, ox: this.ox, oy: this.oy } = heaveLayout(this.props, w, h));
+    // A pending finish can pick out the very same crates, without measuring the canvas again.
+    this.canvas.dataset.crateGrid = [this.props.cols, this.ox, this.oy, this.cw, this.ch].join(",");
     for (const c of [this.canvas, this.still]) {
       c.width = w;
       c.height = h;

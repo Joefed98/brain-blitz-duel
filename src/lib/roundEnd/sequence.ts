@@ -52,6 +52,8 @@ export interface RoundEndFactsNow {
   /** Practice, the Daily and challenges show nothing until the grade is back, so the button waits for it there. */
   needsResult: boolean;
   tapped: boolean;
+  /** The last pieces are settling without a verdict. Never delays an available signed outcome. */
+  boardUntil?: number;
 }
 
 export const ROUND_END_START: RoundEndState = {
@@ -121,7 +123,7 @@ function once(s: RoundEndState, f: RoundEndFactsNow): RoundEndState {
       if (f.definition.kind === "arcade" && f.ended) return to("done");
       const outcome = outcomeOf(f);
       if (outcome) return to("finish", f.now, { outcome, shown: true });
-      if (f.offline) return to("done");
+      if (f.offline) return f.now < (f.boardUntil ?? 0) ? s : to("done");
       const need = ROUND_END_FINISH_MIN_MS + ROOM_BOX_MIN_MS + ROOM_REVEAL_MIN_MS;
       return typeof f.closesAt === "number" && f.closesAt - f.now < need ? to("done") : s;
     }
@@ -167,6 +169,7 @@ export function nextRoundEndAt(s: RoundEndState, f: RoundEndFactsNow): number | 
   let at = Infinity;
   if (s.phase === "wait" && typeof f.closesAt === "number")
     at = f.closesAt - (ROUND_END_FINISH_MIN_MS + ROOM_BOX_MIN_MS + ROOM_REVEAL_MIN_MS) + 1;
+  if (s.phase === "wait" && f.boardUntil && f.boardUntil > f.now) at = Math.min(at, f.boardUntil);
   if (s.phase === "finish" || s.phase === "marquee") at = cardAt(s, f);
   if (s.phase === "box") at = boxLeavesAt(s, f);
   const next = Math.min(at, last);

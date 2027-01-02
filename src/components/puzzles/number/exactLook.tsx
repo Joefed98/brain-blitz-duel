@@ -190,6 +190,16 @@ const RAYS = Array.from({ length: 26 }, (_, i) => {
   return { a, from: (30 + (i % 4) * 7) * reach, to: (66 + ((i * 37) % 53)) * reach };
 });
 
+// Two fixed paths travel with each impact. Their endpoints only depend on the artwork.
+function rayLines(long: boolean): string {
+  return RAYS.filter((r) => (r.to > 96) === long).map(({ a, from, to }) => {
+    const x = Math.cos((a * Math.PI) / 180), y = Math.sin((a * Math.PI) / 180);
+    return `M${x * from} ${y * from}L${x * to} ${y * to}`;
+  }).join("");
+}
+const SHORT_RAYS = rayLines(false);
+const LONG_RAYS = rayLines(true);
+
 /** The lit frame a used key leaves behind stands a little inside its place. */
 const homeOf = (s: Spot): Spot => ({ x: s.x + 2, y: s.y + 4, w: s.w - 4, h: s.h - 3 });
 
@@ -241,10 +251,10 @@ export function ExactWin({ clock, scene, keys, values, text }: { clock: FinishCl
             <g key={key} opacity={strike}>
               {[-0.34, -0.23, 0, 0.23, 0.34].map((dx, j) => <path key={dx} d={`M${x + dx * at.w - 3.2} ${at.y + at.h}h6.4l-2.7 ${[128, 108, 160, 108, 128][j]}h-1z`} fill="url(#nex-tail)" />)}
               <ellipse cx={x} cy={low} rx={92} ry={64} fill="url(#nex-glow)" opacity={0.8} />
-              {RAYS.map((r) => {
-                const c = Math.cos((r.a * Math.PI) / 180), s = Math.sin((r.a * Math.PI) / 180);
-                return <line key={r.a} x1={x + c * r.from} y1={low + s * r.from} x2={x + c * r.to} y2={low + s * r.to} stroke="#ffeda0" strokeWidth={r.to > 96 ? 1.5 : 0.9} opacity={r.to > 96 ? 0.95 : 0.6} />;
-              })}
+              <g transform={`translate(${x} ${low})`}>
+                <path d={SHORT_RAYS} stroke="#ffeda0" strokeWidth="0.9" opacity="0.6" />
+                <path d={LONG_RAYS} stroke="#ffeda0" strokeWidth="1.5" opacity="0.95" />
+              </g>
             </g>
           );
         }) : null}
@@ -257,11 +267,16 @@ export function ExactWin({ clock, scene, keys, values, text }: { clock: FinishCl
       {used.map((key, i) => {
         const home = scene.keys[key]!;
         const at = leap(p, i, used.length, home, scene);
-        const small = Math.min(1, at.h / home.h);
+        // Keep the key's layout fixed during flight. The number scales uniformly inside it.
+        const sx = at.w / home.w, sy = at.h / home.h;
+        const dx = at.x - home.x + (at.w - home.w) / 2;
+        const dy = at.y - home.y + (at.h - home.h) / 2;
+        const font = keyFont(values[key]!, scene.font.key, home.w);
+        const fit = Math.min(0.55 + 0.45 * Math.min(1, sy), at.w / (font * String(values[key]).length * 0.66));
         return (
           <span key={key} className="nex-key" data-tone="win" data-loose={p > 0.02 && p < 0.8 ? "" : undefined}
-            style={{ left: at.x, top: at.y, width: at.w, height: at.h, rotate: `${at.turn}deg`, fontSize: Math.min(keyFont(values[key]!, scene.font.key, home.w) * (0.55 + 0.45 * small), at.w / (String(values[key]).length * 0.66)) }}>
-            {values[key]}
+            style={{ ...place(home), transform: `translate(${dx}px, ${dy}px) rotate(${at.turn}deg) scale(${sx}, ${sy})`, fontSize: font }}>
+            <span style={{ transform: `scale(${fit / sx}, ${fit / sy})` }}>{values[key]}</span>
           </span>
         );
       })}
