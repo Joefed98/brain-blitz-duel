@@ -88,7 +88,7 @@
   gap: 12px;
   min-height: 30px;
   padding: 6px 0 8px;
-  font-size: var(--jz-size-label);
+  font-size: 14px;
   line-height: 1.25;
   color: var(--jz-text);
 }
@@ -176,8 +176,8 @@
 .reveal-title,
 .reveal-verdict {
   font-family: var(--jz-font);
-  font-size: var(--jz-size-body);
-  line-height: var(--jz-line-body);
+  font-size: 16px;
+  line-height: 20px;
   font-weight: var(--jz-weight-bold);
   color: var(--jz-text);
 }
@@ -191,7 +191,7 @@
 .reveal-score-line {
   font-family: var(--jz-font);
   font-size: var(--jz-size-label);
-  line-height: var(--jz-line-label);
+  line-height: 21px;
   font-weight: var(--jz-weight-medium);
   font-variant-numeric: tabular-nums;
   color: var(--jz-text);
@@ -199,7 +199,7 @@
 /* The arcade reveal's big number: the score role at display size. */
 .reveal-big-score {
   font-family: var(--jz-font);
-  font-size: var(--jz-size-moment);
+  font-size: 60px;
   line-height: 1;
   font-weight: var(--jz-weight-bold);
   font-stretch: var(--jz-width-score);
@@ -208,8 +208,8 @@
 }
 .reveal-points-label {
   font-family: var(--jz-font);
-  font-size: var(--jz-size-caption);
-  line-height: var(--jz-line-caption);
+  font-size: 12px;
+  line-height: 16px;
   font-weight: var(--jz-weight-medium);
   color: var(--reveal-text-2, var(--jz-text-2));
 }
@@ -246,7 +246,7 @@
   padding: 0 14px;
   border-radius: var(--jz-radius-sm);
   font-family: var(--jz-font);
-  font-size: var(--jz-size-label);
+  font-size: 14px;
   font-weight: var(--jz-weight-strong);
   color: var(--reveal-text-2, var(--jz-text-2));
 }
@@ -365,8 +365,8 @@
   flex-direction: column-reverse;
   align-items: center;
   justify-content: center;
-  font-size: var(--jz-size-caption);
-  line-height: var(--jz-line-caption);
+  font-size: 12px;
+  line-height: 16px;
 }
 /* A long name shrinks to fit (FitText), never "…". */
 .retro-summary-stat dt {
@@ -377,7 +377,7 @@
 .retro-summary-stat dd {
   margin: 0;
   color: var(--jz-text);
-  font-size: var(--jz-size-body);
+  font-size: 18px;
   font-weight: var(--jz-weight-bold);
   line-height: var(--jz-line-body);
   white-space: nowrap;
@@ -451,8 +451,8 @@
   flex-wrap: wrap;
   gap: 2px 12px;
   color: var(--reveal-text-2, var(--jz-text-2));
-  font-size: var(--jz-size-caption);
-  line-height: var(--jz-line-caption);
+  font-size: 12px;
+  line-height: 16px;
 }
 .retro-summary-legend span {
   white-space: nowrap;
@@ -601,14 +601,14 @@
   background: color-mix(in srgb, var(--jz-bg) 55%, transparent);
 }
 .reveal-fact-value {
-  font-size: var(--jz-size-heading);
+  font-size: 22px;
   font-weight: var(--jz-weight-bold);
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
   color: var(--jz-text);
 }
 .reveal-fact-label {
-  font-size: var(--jz-size-caption);
+  font-size: 12px;
   color: var(--reveal-text-2, var(--jz-text-3));
 }
 .reveal-view {
@@ -712,7 +712,7 @@
 .reveal-band-word {
   overflow-wrap: normal;
   font-family: var(--jz-font);
-  font-size: var(--jz-size-heading);
+  font-size: 22px;
   line-height: 26px;
   font-weight: var(--jz-weight-bold);
   color: var(--jz-text);
@@ -735,8 +735,8 @@
   line-height: var(--jz-line-body);
 }
 .reveal-band .reveal-score-line {
-  font-size: var(--jz-size-label);
-  line-height: var(--jz-line-label);
+  font-size: 14px;
+  line-height: 19px;
   color: var(--reveal-text-2, var(--jz-text-2));
 }
 .reveal-band-near {
@@ -765,8 +765,8 @@
 }
 /* The compact step (the fit rule): the 112 px arc, the words a size down. */
 .reveal-band[data-reveal-band="compact"] .reveal-band-word {
-  font-size: var(--jz-size-heading);
-  line-height: var(--jz-line-heading);
+  font-size: 19px;
+  line-height: 23px;
 }
 .reveal-band[data-reveal-band="compact"] .reveal-band-verdict .reveal-verdict {
   font-size: var(--jz-size-label);
@@ -783,7 +783,7 @@
 }
 .reveal-band[data-reveal-band="slim"] .reveal-band-verdict .reveal-verdict {
   font-size: var(--jz-size-label);
-  line-height: var(--jz-line-label);
+  line-height: 19px;
 }
 .reveal-band[data-reveal-band="slim"] .reveal-band-verdict [data-verdict],
 .reveal-band[data-reveal-band="slim"] .reveal-band-verdict [data-verdict] > div {
@@ -796,8 +796,8 @@
 }
 .reveal-band[data-reveal-band="slim"] .reveal-meta,
 .reveal-band[data-reveal-band="slim"] .reveal-score-line {
-  font-size: var(--jz-size-caption);
-  line-height: var(--jz-line-caption);
+  font-size: 12px;
+  line-height: 15px;
 }
 .reveal-band[data-reveal-band="slim"] .arc-score-label {
   position: absolute;
@@ -835,7 +835,7 @@
 .reveal-band-side .reveal-tier-slot {
   justify-content: flex-start;
   min-height: 26px;
-  font-size: var(--jz-size-heading);
+  font-size: 22px;
   line-height: 26px;
 }
 .reveal-band-side .arc-meter-line {
