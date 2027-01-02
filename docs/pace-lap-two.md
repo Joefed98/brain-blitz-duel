@@ -274,3 +274,40 @@ An experiment skipping the centring read on mutations inside the fixed-size Nucl
 ## Card picture repeat
 
 The first Free Cell table arrived 810 and 449 ms after the rest of its reveal on two 390 runs. Start its optional module at intro mount, including quick starts, without waiting on it. In two more 390 tours the table canvas was present on the first reveal sample for all four active titles (Free Cell, Mahjong Solitaire, Summit and Five Hands). Pyramid is retired from new play and returned to Games. No stored round was used. This probe advanced the local wall clock to a Practice timeout after the frame sample as in the first table, then checked for the table canvas for up to five seconds. A DOM observation does not verify the pixels. Free Cell time to play was 9046 / 9033 before and 18838 / 8453 after, including a slow first run immediately after bringing up the new server. Its second after sample still missed the mean frame budget at 42.5.
+
+## Final source verification
+
+Rebuilt cbf4ecca80 from source after removing the experimental Nucleus exception. These are additional samples at the original slowdown. A comparison uses the same five-game order and process per width as the heavy-game probes, not a replacement for the full sweep. The Nucleus attempts used their own fresh browsers. Both were server rejections.
+
+| Measurement | 390 before → final | 375 before → final |
+|---|---|---|
+| Nucleus pending ≤100, first lap baseline | 150 → 93 P | 129 → 136 F |
+| Nucleus verdict from Enter | 4818 → 424 | 441 → 338 |
+| Codebreaker mean/p95 ≤33.4 mean | 222.1/355 → 22.9/51 P | 145.7/284 → 25.7/78 P |
+| Stampede ≤33.4 | 146.1/189 → 71.8/83 F | 176.4/253 → 74.3/110 F |
+| Orbit ≤29.65 | 48.1/218 → 66.5/258 F | 150.1/426 → 259.2/369 F |
+| Apex ≤33.4 | 73.9/98 → 78.4/214 F | 55.3/89 → 86.6/299 F |
+| Vertigo ≤33.4 | 68.7/88 → 77.1/111 F | 72.6/179 → 87/117 F |
+
+The independent arcade-lowend-check ran on the full-sweep production build (16303b0826) and failed all seven cases again. It includes longer play and a different CPU setting. The three normal-speed Tilt probes triggered reduced effects even though their median work was 10.2, 10.7 and 9.9. These are separate from the two-second Practice observations.
+
+| 4× mean ≤33.33 and at least 60 frames | First lap → repeat | Repeat p95 | Frames |
+|---|---|---|---|
+| Tilt | 87.2 → 81.6 F | 216.6 | 115 |
+| Ink Bridge | 47.3 → 57.3 F | 183.3 | 143 |
+| Swing | 48.9 → 74.5 F | 199.9 | 122 |
+| Orbit | 101.1 → 197.9 F | 433.4 | 48 |
+
+## Checks this lap
+
+Local production build and TypeScript no-emit pass. Git whitespace and unchanged bun.lock pass against the branch point. ESLint on changed app and build files fails with 1853 Prettier errors and 32 warnings across the files, including existing formatting and hook warnings. Whole-file reformatting would churn unrelated code. No fixture, threshold, assertion or check timing line changed.
+
+The following are the quick runner results across this lap plus the standalone low-end check. A timeout is a failure to verify. The TV failures during competing work included missing the end call and accepting a late view. The reveal and presence checks passed again after preserving the checked conditions in source.
+
+61 checks, 55 passing on their last run.
+- **FAIL (2)** arcade-lowend-check, live-show-tv-check.
+- **FAIL → PASS (2)** reveal-window-check, room-presence-check.
+- **PASS (53)** app-update-check, box-sounds-check, brand-sounds-check, build-marker-check, cards-board-overhaul-check, clock-round-check, closed-board-check, codebreaker-agreed-check, codebreaker-check, codebreaker-probes-check, cosmetic-redraws-check, finished-pings-check, first-impressions-check, frame-timer-check, game-catalogue-check, game-code-split-check, game-guide-check, header-line-check, identity-motion-check, instant-replay-check, page-motion-check, pass-check, practice-bests-check, practice-challenges-check, practice-goals-check, practice-progress-check, practice-receipt-check, puzzle-input-tuning-check, race-lanes-check, reduced-motion-end-check, replay-flow-check, results-meter-check, rival-line-check, room-handover-check, room-moment-timings-check, room-pace-check, room-read-order-check, room-viewport-check, score-bug-check, shared-box-check, shop-check, sound-controls-check, sound-manifest-check, sound-moments-check, sound-on-demand-check, stampede-check, stampede-polish-check, startup-tables-check, tv-check, voice-lines-check, word-overhaul-check, word-polish-check, wordsmith-levels-check.
+- **TIMEOUT (4)** follow-check, no-wrap-check, puzzle-frame-check, transitions-check.
+
+A separate follow-check rerun was interrupted during the workspace restart. Its last complete run timed out.
