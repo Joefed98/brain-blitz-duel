@@ -32,6 +32,7 @@ import { useDemoKey } from "@/components/duel/demoKey";
 import { PuzzleHelp } from "@/components/duel/PuzzleInstructions";
 import { RoundIntro } from "@/components/duel/RoundIntro";
 import { preloadGameData } from "@/lib/duel/gamePreload";
+import { warmGuide } from "@/lib/guides";
 import { markOnboardingSeen } from "@/lib/onboarding";
 import { placingFor, useDeviceRoomRecord } from "@/lib/duel/deviceHistory";
 import { roomUsesPlaceRev } from "@/lib/duel/placeRule";
@@ -569,6 +570,9 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
     // Their sounds too (speed fix 5): the next round's decode during this one, so its first sound is never silent.
     loadGameSounds(order[at]);
     loadGameSounds(order[at + 1]);
+    // And their intro guides (lib/guides), so an intro opens on its first step.
+    warmGuide(order[at]);
+    warmGuide(order[at + 1]);
   }, [roundOrderKey, round]);
 
   /**

@@ -13,7 +13,7 @@ import { TICKS_PER_SECOND, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import { preloadGameArt } from "@/lib/arcade/gameArt.renderer";
 import { canvasRatio, setArenaAwake } from "@/lib/battery";
 import { drawLights, drawThumb, thumbAt } from "@/lib/demo/marks";
-import { STAGED_LOOP_GAP_MS, isStagedDemo, shiftClock, type StagedClip, type StagedDemoLog } from "@/lib/demo/staged";
+import { STAGED_LOOP_GAP_MS, isStagedDemo, keyedByStart, shiftClock, type StagedClip, type StagedDemoLog } from "@/lib/demo/staged";
 import { demoToPage, openDemoViewport, withDemoHits } from "@/lib/demo/viewport";
 import { GameKeysOff } from "@/lib/desktop";
 import { hasThumbRow } from "@/lib/gameFrame/thumbRow";
@@ -67,7 +67,7 @@ export function StagedDemo({ demo, onReady, onCaption }: { demo: StagedDemoRow; 
  * falls between its words by a hair either way, so it is answered by how many words were sent (the last kept such reply:
  * its board, and the most letters; the stage shows only those its clock has reached).
  */
-function boardFor(log: StagedDemoLog, clip: StagedDemoLog["clips"][number], sent: string, used: { moves: number }): string | undefined {
+export function boardFor(log: StagedDemoLog, clip: StagedDemoLog["clips"][number], sent: string, used: { moves: number }): string | undefined {
   if (!sent.startsWith("wt1:")) return clip.moves?.[used.moves++];
   const words = sent.slice(4).split(",").filter(Boolean).length;
   return log.clips.flatMap((c) => c.moves ?? []).filter((m) => (JSON.parse(m) as { verdicts?: unknown[] }).verdicts?.length === words).at(-1);
@@ -77,7 +77,7 @@ function boardFor(log: StagedDemoLog, clip: StagedDemoLog["clips"][number], sent
  * The server's recorded reply to a word: this clip's next one for that word, else any clip's (a stage that keeps no
  * replies asks again about the words on its board after a cut), else this clip's next (a path's word is not its own).
  */
-function replyFor(log: StagedDemoLog, clip: StagedDemoLog["clips"][number], word: string, used: { words: number }): DemoVerdict | undefined {
+export function replyFor(log: StagedDemoLog, clip: StagedDemoLog["clips"][number], word: string, used: { words: number }): DemoVerdict | undefined {
   const same = (v: DemoVerdict) => Boolean(word) && v.word?.toLowerCase() === word.toLowerCase();
   const list = clip.verdicts ?? [];
   const next = list.findIndex((v, i) => i >= used.words && same(v));
@@ -350,7 +350,7 @@ function Player({ Stage, demo, starts, onReady, onCaption }: { Stage: ComponentT
       if (fresh && frames === settleAt) {
         late = Math.max(0, Date.now() - turn.start - 60);
         // (A stage that keeps its play under its round's start time, as Triads does, stays where it is.)
-        if (late > 0 && !Object.keys(current.state ?? {}).some((name) => /\d{13}/.test(name))) flushSync(() => setSlip({ mount: turn.mount, ms: late }));
+        if (late > 0 && !keyedByStart(current.state)) flushSync(() => setSlip({ mount: turn.mount, ms: late }));
         settle();
       }
       const tick = demoFeedTick();

@@ -12,7 +12,7 @@
  * fractions of the play region (`w` × `h` CSS px, [data-game-region]); times are ms from the clip's start. Display only:
  * nothing here is read by a sim, a grader or a live round.
  */
-import { dealtSignature, stampSignature } from "@/lib/duel/dealSignature";
+import { dealtSignature, playStamps, stampSignature } from "@/lib/duel/dealSignature";
 import type { DemoVerdict, PuzzleDemoLog } from "@/lib/duel/puzzleDemo";
 import { levelOfPuzzle } from "@/lib/levels/levels";
 
@@ -86,8 +86,6 @@ export function isStagedDemo(value: unknown): value is StagedDemoLog {
   return Boolean(v && v.staged === 1 && v.w > 0 && v.h > 0 && v.shell?.w > 0 && Array.isArray(v.clips) && v.clips.length > 0 && v.clips.every((c) => typeof c.caption === "string" && c.ms > 0 && Array.isArray(c.touches)));
 }
 
-const playStamps = (signature: string) => signature.split(" ").filter((s) => !s.startsWith("paceRev=")).join(" ");
-
 /**
  * A staged demo plays while its puzzle carries exactly the stamps this game deals today, on Normal: one rule for every
  * game. A new stamp stops it (the intro shows its still) until it is recorded again. The level pace (`paceRev`, 2 Jan 2027)
@@ -100,9 +98,14 @@ export function stagedDemoPlays(type: string, puzzle: unknown): boolean {
 
 export const stagedMs = (log: StagedDemoLog): number => log.clips.reduce((sum, c) => sum + c.ms, 0);
 
+/** Whether a stage's kept inputs are filed under the round's start (Trio's claims, Word Thief's words): that start may not move after they are put back. */
+export const keyedByStart = (state: string | undefined): boolean => /"[^"]*\d{13}[^"]*"/.test(state ?? "");
+
 /** Moves every clock time kept in a stage's inputs by `by` ms (a time on the round's own clock: after 2020 in ms). */
 export function shiftClock(value: unknown, by: number): unknown {
   if (typeof value === "number") return value > 1_577_836_800_000 && value < 10_000_000_000_000 ? value + by : value;
+  // A key that opens with the round's start ("1798890847484:24:12").
+  if (typeof value === "string") return value.replace(/^\d{13}(?=:)/, (ms) => String(shiftClock(Number(ms), by)));
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value)) return value.map((v) => shiftClock(v, by));
   if (value instanceof Set) return new Set([...value].map((v) => shiftClock(v, by)));

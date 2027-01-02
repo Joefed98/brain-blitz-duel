@@ -164,6 +164,15 @@ export function setArenaAwake(awake: boolean): void {
   for (const loop of loops) frameFor(loop);
 }
 
+/**
+ * An intro guide's clock (lib/guides/clock.ts): while one is set it runs each arena loop's frame in its own time. Null
+ * everywhere but a mounted guide.
+ */
+let arenaClock: ((loop: FrameRequestCallback, time: number) => void) | null = null;
+export function setArenaClock(clock: ((loop: FrameRequestCallback, time: number) => void) | null): void {
+  arenaClock = clock;
+}
+
 /** A frame for `loop` that never runs it once the loop was stopped. */
 function frameFor(loop: FrameRequestCallback): number {
   return requestAnimationFrame((time) => {
@@ -206,6 +215,7 @@ export function arenaFrame(loop: FrameRequestCallback, keepMs = PARK_AFTER_MS): 
     parkForTick(loop);
     return 0;
   }
+  if (arenaClock) return requestAnimationFrame((time) => (arenaClock ? arenaClock(loop, time) : loop(time)));
   return requestAnimationFrame(loop);
 }
 

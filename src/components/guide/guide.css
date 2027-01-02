@@ -1,0 +1,272 @@
+/* An intro guide (GuideView.tsx; docs/intro-guides/README.md): its steps along the top, the words, then the game filling the
+   rest. Gold is Ready's alone: the last step's own colour is the game's category. Only opacity and transform move. */
+.guide {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  font-family: var(--jz-font);
+}
+.guide p,
+.guide h2 {
+  margin: 0;
+}
+.guide-bars {
+  display: flex;
+  flex: none;
+  gap: var(--jz-space-4);
+  height: 4px;
+}
+.guide-bars i {
+  flex: 1;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--jz-surface-2);
+}
+.guide-bars b {
+  display: block;
+  height: 100%;
+  background: var(--jz-text);
+  transform-origin: 0 50%;
+  animation: guide-fill linear both;
+}
+.guide-bars b[data-full] {
+  animation: none;
+}
+.guide-bars i[data-done] {
+  background: var(--jz-text-3);
+}
+.guide-bars i[data-kind="master"] {
+  background: color-mix(in srgb, var(--category-accent) 34%, var(--jz-surface-2));
+}
+.guide-bars i[data-kind="master"] b {
+  background: var(--category-accent);
+}
+
+/* The words keep one height whatever they say, so the picture under them never moves. */
+.guide-words {
+  position: relative;
+  flex: none;
+  height: 102px;
+  overflow: hidden;
+}
+.guide-line {
+  position: absolute;
+  inset: 0;
+  padding-top: var(--jz-space-8);
+  text-align: start;
+}
+.guide-line[data-in] {
+  animation: guide-in 300ms cubic-bezier(0.2, 0.7, 0.2, 1) 70ms both;
+}
+.guide-line[data-gone] {
+  animation: guide-out 170ms ease-in both;
+}
+.guide-aside {
+  position: absolute;
+  top: var(--jz-space-8);
+  right: 0;
+}
+.guide-kind {
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+}
+.guide-kind[data-kind="master"] {
+  color: color-mix(in srgb, var(--category-accent) 55%, var(--jz-text));
+}
+.guide-title {
+  font: var(--jz-type-title);
+  font-stretch: var(--jz-width-body);
+  color: var(--jz-text);
+}
+.guide-say {
+  color: var(--jz-text-2);
+  font: 600 15px/20px var(--jz-font);
+  text-wrap: pretty;
+}
+
+.guide-picture {
+  position: relative;
+  flex: 1;
+  min-height: 120px;
+  overflow: hidden;
+  border-radius: var(--jz-radius-md);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+/* Until the game is up: a quiet panel where it will be (never a picture of it that could be an older one). */
+.guide-wait {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--jz-radius-md);
+  background: color-mix(in srgb, var(--jz-surface-1) 55%, transparent);
+  overflow: hidden;
+  transition: opacity 260ms ease-out 200ms;
+}
+.guide-poster {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  height: auto;
+  border-radius: 16px;
+}
+.guide-picture[data-up] > .guide-wait {
+  opacity: 0;
+}
+.guide-film {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 220ms ease-out;
+}
+.guide-picture[data-up] > .guide-film {
+  opacity: 1;
+}
+.guide-shell {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transform-origin: 0 0;
+}
+/* A puzzle's board stands on the intro's own ground, with no box round it. */
+.guide-shell[data-guide-board] {
+  background: transparent;
+}
+.guide-shell[data-guide-board] > .screen-background {
+  display: none;
+}
+.guide-shell[data-guide-board] .ground-stage {
+  background: none;
+}
+.guide-shell[data-guide-ghost],
+.guide-shell[data-guide-ghost] * {
+  pointer-events: none !important;
+}
+.guide-marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.guide-touch {
+  position: absolute;
+  inset: 0;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.guide-score {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  padding: var(--jz-space-12) var(--jz-space-16);
+  background: color-mix(in srgb, var(--jz-bg) 94%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease-out;
+}
+.guide-score[data-open] {
+  opacity: 1;
+  transition-duration: 340ms;
+}
+.guide-score > div {
+  display: grid;
+  gap: var(--jz-space-12);
+}
+.guide-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  transform: translateY(18px);
+  transition: transform 260ms ease-in;
+}
+.guide-score[data-open] .guide-row {
+  transform: none;
+  transition: transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--guide-i) * 70ms);
+}
+.guide-points {
+  flex: none;
+  width: 66px;
+  color: var(--jz-text);
+  font: 800 30px/34px var(--jz-font);
+  font-variant-numeric: tabular-nums;
+}
+.guide-part {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  padding-top: 2px;
+}
+.guide-name {
+  color: var(--jz-text);
+  font: var(--jz-type-label);
+}
+.guide-how {
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+  text-wrap: pretty;
+}
+.guide-share {
+  display: block;
+  height: 8px;
+  margin-top: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--jz-surface-2);
+}
+.guide-share > span {
+  display: block;
+  height: 100%;
+  background: var(--jz-text-3);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+.guide-score[data-open] .guide-share > span {
+  transform: none;
+  transition: transform 620ms cubic-bezier(0.2, 0.7, 0.2, 1) calc(180ms + var(--guide-i) * 90ms);
+}
+.guide-row[data-master] .guide-share > span {
+  background: var(--category-accent);
+}
+
+.guide-arrow {
+  flex: none;
+}
+.guide-arrow:disabled {
+  opacity: 0.35;
+}
+
+@keyframes guide-fill {
+  from { transform: scaleX(0); }
+}
+@keyframes guide-in {
+  from { opacity: 0; transform: translateX(22px); }
+}
+@keyframes guide-out {
+  to { opacity: 0; transform: translateX(-22px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-line[data-in],
+  .guide-bars b {
+    animation: none;
+  }
+  .guide-line[data-gone] {
+    display: none;
+  }
+  .guide-row,
+  .guide-share > span,
+  .guide-score[data-open] .guide-row,
+  .guide-score[data-open] .guide-share > span {
+    transform: none;
+    transition: none;
+  }
+}

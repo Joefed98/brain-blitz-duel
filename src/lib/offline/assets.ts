@@ -31,6 +31,7 @@ export const MEDIA_DIRS = [
   "captain",
   "cards-board",
   "cosmetics",
+  "guides",
   "home",
   "intro",
   "logic-art",
@@ -64,8 +65,10 @@ export const MEDIA_DIRS = [
  * does on any phone without 3D), the pictures of the shop and tournaments, which need a connection, the Captain
  * of a room's last moment (1.1 MB), and Letterfall's words (the Games list fetches them when that game can be played; it is retired).
  * 25 Dec 2026: the first-time welcome's pictures, which only a brand new phone ever shows.
+ * 2 Jan 2027: the intro guides (public/guides/, about 10 KB a game), fetched as a game's intro opens; with no signal a game
+ * not met yet shows the intro's own text and demo.
  */
-export const LAZY_MEDIA_DIRS = ["identity", "wordfall", "3d", "shop", "tournaments-art", "captain", "welcome"] as const;
+export const LAZY_MEDIA_DIRS = ["identity", "wordfall", "3d", "shop", "tournaments-art", "captain", "welcome", "guides"] as const;
 
 /**
  * Folders inside a lazy one that are fetched on install all the same: Captain Joulz's two renders (public/identity/captain/,

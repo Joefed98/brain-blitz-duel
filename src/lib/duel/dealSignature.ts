@@ -42,3 +42,6 @@ export function dealtSignature(type: string): string {
 export const LIVE_DEAL: Readonly<Record<string, Readonly<Record<string, number>>>> = Object.freeze(
   Object.fromEntries(Object.entries(PRACTICE_STAMPS).map(([type, sig]) => [type, Object.freeze(parseSignature(sig))])),
 );
+
+/** The stamps that say how a game plays: all but the level pace (`paceRev`, 2 Jan 2027), which only moves a level's clock and full-speed time. */
+export const playStamps = (signature: string): string => signature.split(" ").filter((s) => !s.startsWith("paceRev=")).join(" ");

@@ -46,6 +46,7 @@ export type CheckOverrideName =
   | "__DUELZ_FIRST_GAME__"
   | "__DUELZ_FIRST_PLAY__"
   | "__DUELZ_GAME_LEVELS__"
+  | "__DUELZ_GUIDES__"
   | "__DUELZ_IDENTITY_EVENTS__"
   | "__DUELZ_MINES_PRE_LOGIC__"
   | "__DUELZ_RACING_PRE_CIRCUITS__"
