@@ -925,7 +925,7 @@ export const threeView: ThreeViewModule<SvrState> = {
       draw: (state, size, ratio, now) => {
         if (!lost) draw(state, size, ratio, now);
       },
-      overlay: (ctx, _state, size) => drawSvrOverlay(ctx, view(), size),
+      overlay: (ctx, _state, size) => drawSvrOverlay(ctx, view(), size, host.renderer?.domElement),
       dispose() {
         lost = true;
         for (const o of [sun]) o.dispose();

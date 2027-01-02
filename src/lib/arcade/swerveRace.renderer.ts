@@ -10,6 +10,7 @@
  */
 import type { CanvasSize } from "./engine";
 import { actionImage } from "./actionArt";
+import { foldFoot } from "./actionFoot.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import {
   cameraMatrices,
@@ -535,6 +536,8 @@ export function drawSvrOverlay(
   ctx: CanvasRenderingContext2D,
   view: SvrView,
   size: CanvasSize,
+  /** The 3D picture under this layer, when there is one. */
+  scene?: HTMLCanvasElement,
 ): void {
   const q = view.shown;
   if (!q) return;
@@ -549,6 +552,8 @@ export function drawSvrOverlay(
     ctx.fillStyle = `rgba(255,236,214,${(0.5 * (1 - q.hitAge / 0.28)).toFixed(3)})`;
     ctx.fillRect(0, 0, W, H);
   }
+  // The strip under the stage: the world alone, before the thumbs' marks and words are laid on it.
+  foldFoot(ctx, size, scene ? [scene, ctx.canvas] : undefined);
   noteHud({ label: "Way flown", value: `${Math.floor(done * 100)}%`, main: true, bar: done });
   noteHud({ label: "Speed", value: `${Math.round(q.v)} m/s` });
   noteHud({ label: "Hits", value: String(s.crashes) });
