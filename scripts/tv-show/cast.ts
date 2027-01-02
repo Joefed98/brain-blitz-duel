@@ -9,6 +9,7 @@ import type { Crowd } from "../../src/lib/tv/show/model";
 import { buildTvView } from "../../src/lib/tv/tv.server";
 import type { TvView } from "../../src/lib/tv/tv";
 import { tvShowPart } from "../../src/lib/tv/show/facts.server";
+import { LOBBY_READY } from "../../src/lib/duel/roomFlow";
 import type { ScoringMode } from "../../src/lib/duel/scoringMode";
 import { puzzleFor } from "../arcade-viewport-lib";
 
@@ -81,6 +82,10 @@ export interface Shot {
   match?: boolean;
   categories?: string[];
   rounds?: number;
+  /** In the lobby, who has said they are ready. */
+  ready?: string[];
+  /** How many games the room has finished before. */
+  games?: number;
   /** ms left of the round, in place of `at`. */
   leaves?: number;
 }
@@ -103,7 +108,7 @@ export function shotView(shot: Shot, now = Date.now()): TvView {
   const rounds = shot.rounds ?? 6;
   const build = (startedAt: number) => {
     const players = ids.map((id, i) => ({
-      id: `p${i + 1}`, duel_id: ROOM, player_slot: i + 1, display_name: shot.names?.(id, i) ?? ALL[id]!.name, user_id: `u${i + 1}`, public_id: `x${i + 1}`, ready_round: round, intro_ready_round: round,
+      id: `p${i + 1}`, duel_id: ROOM, player_slot: i + 1, display_name: shot.names?.(id, i) ?? ALL[id]!.name, user_id: `u${i + 1}`, public_id: `x${i + 1}`, ready_round: shot.ready?.includes(id) ? LOBBY_READY : round, intro_ready_round: round,
       muted_by_host: false, last_reaction_at: null, last_seen_at: iso(shot.left?.includes(id) ? now - 600_000 : now), status: shot.away?.includes(id) ? "inactive" : "active", joined_at: iso(now - 600_000 + i * 1000),
       colour: ALL[id]!.colour, icon: null, submitted_round: done.includes(id) ? round : round - 1,
     }));
@@ -114,7 +119,7 @@ export function shotView(shot: Shot, now = Date.now()): TvView {
     );
     const duel = {
       id: ROOM, room_code: "ZK4P", status: shot.status ?? "in_progress", current_round: round, phase, phase_started_at: iso(startedAt), round_count: rounds, disbanded_at: null, host_user_id: "u1",
-      round_order: TYPES.slice(0, rounds), puzzles_public: PUZZLES.slice(0, rounds), selected_categories: shot.categories ?? ["pace:1", "moments:1"],
+      round_order: TYPES.slice(0, rounds), puzzles_public: PUZZLES.slice(0, rounds), selected_categories: shot.categories ?? ["pace:1", "moments:1"], tournament_history: Array.from({ length: shot.games ?? 0 }, () => ({ winner: "Ali", date: iso(now - 900_000) })),
     };
     const match = shot.match ?? false;
     const mode = shot.mode ?? "total";
@@ -136,6 +141,22 @@ export const cardsOf = (players: number): Record<string, unknown> =>
 /** What the line says of the round's live scores, and of how far through a puzzle everyone is. */
 export const liveOf = (players: number, late = false): [number, number][] => castOf(players).map((id, i) => [i + 1, late ? ALL[id]!.late : ALL[id]!.live]);
 export const farOf = (players: number): [number, number][] => castOf(players).map((id, i) => [i + 1, Math.round(ALL[id]!.far * SHOW_FAR_MAX)]);
+
+/** Somebody climbs: what the line says, step by step, until Kit has passed two others. */
+export function climbOf(players: number): [number, number][][] {
+  const ids = castOf(players);
+  const base = (id: string) => ALL[id]!.t5 - ALL[id]!.g5;
+  const live = new Map(ids.map((id) => [id, id === "kit" ? 20 : ALL[id]!.live]));
+  const total = (id: string) => base(id) + live.get(id)!;
+  const say = (): [number, number][] => ids.map((id, i) => [i + 1, live.get(id)!]);
+  const steps = [say()];
+  for (let i = 0; i < 2; i++) {
+    const next = ids.filter((id) => total(id) > total("kit")).sort((a, b) => total(a) - total(b))[0]!;
+    live.set("kit", total(next) + 1 - base("kit"));
+    steps.push(say());
+  }
+  return steps;
+}
 
 /** A stored run of the round's game for the board's replay, under the winner's name. */
 export function replayOf(players: number, type = "vertigo", round = 5): unknown {

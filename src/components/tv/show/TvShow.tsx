@@ -31,6 +31,8 @@ import { EMPTY_FEED, onShowFeed, readShowFeed } from "@/lib/live/show/tvFeed";
 import type { ReplayRound } from "@/lib/replay/replay.server";
 import { boardOf, contextOf, crowdOf, factOf, LAST_MS, LINEUP_SHOW, lockScores, nowOf, REPLAY_UPTO, stillLine, winnerPlan, type Beat, type Board, type Locked, type Now, type ShowView } from "@/lib/tv/show/model";
 import { WHITE } from "@/lib/tv/show/colours.data";
+import { CaptainLines, lineAsk, tabLines } from "@/lib/tv/show/captain";
+import { cutFact, RoundWatch } from "@/lib/tv/show/watch";
 import { mixHex } from "@/lib/tv/show/mix";
 import { TV_LOST_LINE, type TvCards } from "@/lib/tv/tv";
 import { tvStageScale } from "@/lib/tv/tvLayout";
@@ -42,6 +44,7 @@ import { tvJoinLink, tvQrPath } from "../TvJoinQr";
 import { useTvLive } from "../useTvLive";
 import { useTvSound } from "../useTvSound";
 import type { WatchTicket } from "../versus/TvVersus";
+import { Brilliant } from "./Brilliant";
 import { at, Coin, Enter, Fit, paintOf, ShowCard, Swap } from "./parts";
 import { hasRun } from "./ShowReplay";
 import { Stacks } from "./Stacks";
@@ -91,7 +94,7 @@ export function TvShow({ view, nowMs, cards = {}, soundOn = false, onSoundOn, cl
   const moment = tvMomentOf(view);
   useTvSound(view, moment, soundOn, time, { winnerName: winnerPlan(view).winnerName }, sounds);
 
-  const { scores } = useTvLive(view);
+  const { scores, risks } = useTvLive(view);
   const far = useSyncExternalStore(onShowFeed, readShowFeed, () => EMPTY_FEED).far;
   // A player's score so far this round, kept when they finish and the channel says no more about them.
   const kept = useRef<{ key: string; scores: Locked }>({ key: "", scores: new Map() });
@@ -100,13 +103,29 @@ export function TvShow({ view, nowMs, cards = {}, soundOn = false, onSoundOn, cl
   const left = now.beat === "live" && view.timeLimitMs !== null && view.phaseStartedAtMs !== null ? Math.max(0, view.timeLimitMs - (roomNow - view.phaseStartedAtMs)) : null;
   const replay = useRun(view, now.beat, loadReplay);
   const scene = SCENE[now.beat];
-  const board = scene === "stacks" ? boardOf(view, now, kept.current.scores, far, replay !== null, left) : null;
+  const board = scene === "stacks" ? boardOf(view, now, kept.current.scores, far, replay !== null, left, risks) : null;
   const versus = view.versus && ((now.beat === "live" && watchMatch) || (now.beat === "board" && loadReplay)) ? view.versus : null;
   const dark = now.beat === "held" || (view.show.dark && (now.beat === "live" || now.beat === "over"));
   const last = now.beat === "live" && !dark && left !== null && left <= LAST_MS;
   const plan = winnerPlan(view);
   const gold = now.beat === "final" || (now.beat === "winner" && now.since >= plan.winnerName);
-  const fact = factOf(view, now, board, left);
+  // What this screen notices while the round is played, and what the Captain has to say about it.
+  const [watch] = useState(() => new RoundWatch());
+  const watched = board && now.beat === "live" && !dark && !versus && kept.current.scores.size > 0;
+  const cut = watched
+    ? watch.see({
+        key: kept.current.key,
+        now: roomNow,
+        since: now.since,
+        left,
+        totals: new Map(board.columns.map((c) => [c.slot, c.base + (c.gain ?? 0)])),
+        best: Math.max(0, ...kept.current.scores.values()),
+      })
+    : null;
+  const [captain] = useState(() => new CaptainLines(view.roomCode, tabLines(view.roomCode)));
+  const line = captain.line(lineAsk(view, now, left, { moved: !!watched && watch.moved, leads: watched ? watch.leads : 0, climbed: !!watched && watch.climber !== null, cut: cut !== null }), now.beat, view.round, roomNow);
+  const nameOf = (slot: number) => view.players.find((p) => p.slot === slot)?.name ?? "";
+  const fact = cut ? (roomNow - cut.at >= 1_100 ? cutFact(cut, nameOf(cut.slot)) : null) : (line ?? factOf(view, now, board, left));
   const sound = onSoundOn && !soundOn ? (
     <span className="tvs-sound" data-tv-sound="off">
       <Button variant="gold" size={52} onClick={onSoundOn}>
@@ -127,10 +146,18 @@ export function TvShow({ view, nowMs, cards = {}, soundOn = false, onSoundOn, cl
         {scene === "lineup" ? <LineUp {...own} /> : null}
         {scene === "title" ? <Title {...own} /> : null}
         {scene === "winner" ? <WinnerScene {...own} /> : null}
-        {board ? <Play {...own} board={board} left={left} last={last} dark={dark} replay={replay} roomNow={roomNow} /> : null}
+        {board ? (
+          <>
+            {/* The stacks go on behind it, so nothing has to be made again when it cuts back. */}
+            <div style={{ visibility: cut ? "hidden" : undefined }}>
+              <Play {...own} board={board} left={left} last={last} dark={dark} replay={replay} roomNow={roomNow} />
+            </div>
+            {cut ? <Brilliant key={cut.at} cut={cut} since={roomNow - cut.at} nameOf={nameOf} player={player} colourOf={colourOf} picture={null} /> : null}
+          </>
+        ) : null}
       </Swap>
       <Captain beat={now.beat} players={view.players.length} gold={gold} />
-      <Fact view={view} now={now} fact={fact} />
+      <Fact view={view} now={now} fact={fact} said={cut ? "cut" : (line ?? "")} />
       {sound}
     </>
   );
@@ -321,7 +348,7 @@ function Standing({ still, x, base, high }: { still: keyof typeof STILLS; x: num
 }
 
 /** One fact at a time. In play he is a visor in the corner; between rounds he is on the stage, and it stands beside him. */
-function Fact({ view, now, fact }: { view: ShowView; now: Now; fact: string | null }) {
+function Fact({ view, now, fact, said }: { view: ShowView; now: Now; fact: string | null; /** One of his own lines, or what a close look says. */ said: string }) {
   const visor = ["live", "over", "held"].includes(now.beat) || (now.beat === "lobby" && view.players.length > 8);
   const x = visor ? 168 : ["lobby", "title", "intro"].includes(now.beat) ? 52 : 400;
   return (
@@ -329,7 +356,7 @@ function Fact({ view, now, fact }: { view: ShowView; now: Now; fact: string | nu
       <span className="tvs-visor" data-on={fact ? "" : undefined} style={visor ? undefined : { opacity: 0 }}>
         <img src="/rooms/tv-visor.webp" alt="" />
       </span>
-      <Swap id={`${now.beat}:${view.round}:${fact === null ? "" : "said"}`}>
+      <Swap id={`${now.beat}:${view.round}:${fact === null ? "" : "said"}:${said}`}>
         {fact !== null ? (
           <p className="tvs-fact" data-tv-fact="" style={{ left: x }}>
             <Fit text={fact} width={(now.beat === "title" || now.beat === "intro" ? 1380 : 1868) - x} size={46} wide={115} className="tvs-wide-type" />
@@ -351,6 +378,7 @@ function Lobby({ view, player, colourOf, resting }: Scene & { resting: boolean }
   const first = many ? 410 : n <= 4 ? 480 : 560;
   const link = tvJoinLink(view.roomCode);
   const qr = useMemo(() => tvQrPath(link), [link]);
+  const unready = (slot: number) => view.show.ready !== undefined && !view.show.ready.includes(slot);
   const [there] = useState(() => new Set(view.players.map((p) => p.slot)));
   return (
     <section data-tv-moment="lobby">
@@ -368,10 +396,10 @@ function Lobby({ view, player, colourOf, resting }: Scene & { resting: boolean }
             {/* Somebody who comes in while the room watches drops into their place. */}
             <Enter ms={0} since={there.has(p.slot) ? 9_999 : 0} how="drop" style={{ position: "absolute" }}>
               <div style={{ position: "absolute", left: -size / 2, top: 0 }}>
-                <Coin player={player(p.slot, p.name)} paint={paint} size={size} dim={p.away} />
+                <Coin player={player(p.slot, p.name)} paint={paint} size={size} dim={p.away} half={unready(p.slot)} />
               </div>
               <div style={at(-700, size + (many ? 14 : 20) + down, 1400, undefined, { textAlign: "center" })}>
-                <Fit text={p.name} width={Math.min(n > 4 ? pitch * 2 - 14 : pitch - 10, 900)} size={type} keep={{ centre: cx, lo: 40, hi: many ? 1416 : 1060 }} style={{ color: paint.ink, lineHeight: 1.18 }} />
+                <Fit text={p.name} width={Math.min(n > 4 ? pitch * 2 - 14 : pitch - 10, 900)} size={type} keep={{ centre: cx, lo: 40, hi: many ? 1416 : 1060 }} style={{ color: paint.ink, lineHeight: 1.18, opacity: unready(p.slot) ? 0.6 : 1, transition: "opacity 300ms ease" }} />
               </div>
             </Enter>
           </div>

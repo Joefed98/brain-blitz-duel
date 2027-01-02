@@ -36,6 +36,8 @@ function Stack({ col, i, board, scale, player, colour }: { col: Column; i: numbe
   const low = dark ? 210 : col.base * scale;
   const high = dark ? 0 : (col.gain ?? 0) * scale;
   const gained = col.gain !== null;
+  // What they could still lose stands over the block as its outline, with the badge on top of it.
+  const risk = dark ? 0 : col.risk * scale;
   const moves = vars({ "--rise": `${col.rise}ms`, "--wait": `${col.delay}ms`, "--how": col.steady ? "linear" : "var(--tvs-ease)" });
   const gainLine = Math.round(place.gain * 1.14);
   const placeSize = Math.max(28, place.total * 0.86);
@@ -69,9 +71,10 @@ function Stack({ col, i, board, scale, player, colour }: { col: Column; i: numbe
             <Flare on={col.home} />
           </i>
         </div>
+        {risk > 0 ? <i className="tvs-risk" data-tv-risk={col.slot} style={{ top: place.floor - risk, height: risk, borderColor: paint.hot, transform: `translateY(${-(low + high)}px)` }} /> : null}
         {col.line !== null ? <i className="tvs-line" style={{ top: place.floor, transform: `translateY(${-(col.base - col.line) * scale}px)` }} /> : null}
       </Wide>
-      <div className="tvs-top" style={{ top: place.floor, transform: `translateY(${-(low + high)}px)` }}>
+      <div className="tvs-top" style={{ top: place.floor, transform: `translateY(${-(low + high + risk)}px)` }}>
         {gained ? (
           <b className="tvs-gain tvs-num" data-thin={n > 8 ? "" : undefined} style={{ top: -(gainLine + 3), fontSize: place.gain, lineHeight: `${gainLine}px`, color: paint.gain, opacity: faint ? 0.6 : 1 }}>
             <Count before="+" value={Math.round(col.gain!)} ms={col.rise} delay={col.delay} steady={col.steady} />

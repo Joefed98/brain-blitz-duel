@@ -225,6 +225,16 @@ async function run(local: LocalDb, browser: Browser, origin: string): Promise<vo
     times.push(`${who}: somebody arrives, on the TV after ${Date.now() - from} ms`);
     ok(NAMES.slice(0, n).every((name) => lobby.includes(name)) && lobby.includes(room.roomCode) && lobby.includes(`${n} in`), `the lobby has the code, everybody's whole name and ${n} in`);
 
+    /* Somebody says they're ready, as a phone does: the server marks it, and the TV counts. */
+    const isReady = people[1]!;
+    await callServerFn(duel.lobbyReadyFn, { roomId: room.id }, userToken(isReady));
+    await callServerFn(duel.lobbyReadyFn, { roomId: room.id }, userToken(isReady));
+    phones[1]!.moved({ at: "waiting:starting", r: 0, f: false, who: `r${n}` });
+    const count = n === 2 ? "2 in, everybody’s ready" : `2 in, ${n - 2} to come`;
+    ok(await page.waitForFunction((want) => document.querySelector(".tvs-layer:not([data-tvs-leaving]) [data-tv-fact]")?.textContent === want, count, { timeout: 5_000, polling: 20 }).then(() => true, () => false), `somebody is ready: ${count}`);
+    ok((await page.locator(".tvs-layer:not([data-tvs-leaving]) .tvs-coin[data-half]").count()) === n - 2 && q(`SELECT count(*) FROM public.duel_players WHERE duel_id = '${room.id}' AND ready_round = 1`) === "1", "the others are dimmed, and the mark is stored once");
+    ok((await beat(room.id, isReady))["stage"] === true, "a phone knows the show is on the TV, its sound on or off");
+
     /* The game, as the room keeps it: the phases begin in the database, and the phones see them. */
     q(`UPDATE public.duels SET status = 'in_progress', round_count = 3, puzzles_public = ${json(PUZZLES)}, round_order = ${json(TYPES)}, selected_categories = selected_categories || '["pace:1", "moments:1"]'::jsonb WHERE id = '${room.id}';
        INSERT INTO public.duel_secrets (duel_id, puzzles_private) VALUES ('${room.id}', '[{"solution":"SECRET-1"}, {"solution":"SECRET-2"}, {"solution":"SECRET-3"}]'::jsonb) ON CONFLICT (duel_id) DO UPDATE SET puzzles_private = EXCLUDED.puzzles_private`);
@@ -258,6 +268,7 @@ async function run(local: LocalDb, browser: Browser, origin: string): Promise<vo
 
     /* Round 1: live points, and somebody finishes. */
     await move("puzzle", 1, "live", 5_000);
+    const roundOn = Date.now();
     slots.forEach((slot, i) => phones[i]!.live(liveOf(slot, 1), null));
     const sent = Date.now();
     const same = async (want: (slot: number) => number, at: (s: Awaited<ReturnType<typeof stacks>>[string]) => number | null, ms = 5_000): Promise<boolean> => {
@@ -280,6 +291,37 @@ async function run(local: LocalDb, browser: Browser, origin: string): Promise<vo
     let now = await stacks(page);
     ok(now[1]?.home === true && points(now[1]) === liveOf(1, 1), `who finishes is marked, and their stack is locked where it was (${points(now[1])})`);
     ok(points(now[2]) === liveOf(2, 1) + 7 && !now[2]!.home, `while the others go on (${JSON.stringify(now[2])}, sent ${liveOf(2, 1) + 7})`);
+    /* Points at risk: an outline over the block, until they are safe or lost. */
+    const risky = n === 2 ? 2 : 3;
+    const outline = () => page.locator(`.tvs-layer:not([data-tvs-leaving]) [data-tv-risk="${risky}"]`).count();
+    const scoreOf = (slot: number) => liveOf(slot, 1) + (slot === 2 ? 7 : 0);
+    const risks = async (risk: number | null, want: number): Promise<boolean> => {
+      for (const end = Date.now() + 5_000; Date.now() < end; await sleep(60)) {
+        phones[risky - 1]!.live(scoreOf(risky), risk);
+        if ((await outline()) === want) return true;
+      }
+      return false;
+    };
+    ok((await risks(15, 1)) && points((await stacks(page))[risky]) === scoreOf(risky), "points at risk stand over a stack, and aren’t counted in it");
+    ok(await risks(0, 0), "and go when they are safe or lost");
+
+    /* Somebody brilliant: the lowest passes everybody. */
+    if (n > 4) {
+      const low = slots.slice(3).reduce((a, b) => (scoreOf(a) <= scoreOf(b) ? a : b));
+      // A TV that has come into a round takes its first seconds to hear everybody: nobody climbs in them.
+      await sleep(Math.max(0, roundOn + 5_500 - Date.now()));
+      const cutTo = async (): Promise<string | null> => {
+        for (const end = Date.now() + 20_000; Date.now() < end; await sleep(60)) {
+          phones[low - 1]!.live(190, null);
+          const slot = await page.evaluate(() => document.querySelector(".tvs-layer:not([data-tvs-leaving]) [data-tv-cut]")?.getAttribute("data-tv-cut") ?? null);
+          if (slot) return slot;
+        }
+        return null;
+      };
+      const cutSlot = await cutTo();
+      const words = await page.waitForFunction(() => /to 1st in|takes the lead/.test(document.querySelector(".tvs-layer:not([data-tvs-leaving]) [data-tv-fact]")?.textContent ?? ""), undefined, { timeout: 4_000, polling: 50 }).then(() => true, () => false);
+      ok(cutSlot === String(low) && words, `somebody climbs past everybody: the TV cuts to ${NAMES[low - 1]!}`);
+    }
     ok(!tv.heard.some((m) => m.includes(String(`"score":${storedOf(1, 1)}`)) || m.includes("SECRET")), "the TV has been told no stored score and no answer");
 
     /* The line drops and comes back. */
