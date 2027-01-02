@@ -166,16 +166,13 @@
    its lower edge. Keep the win's flying copies on their own shadows. */
 [data-puzzle-surface] button.nex-key[data-tone="used"] {
   translate: 0 2px;
-  box-shadow: inset 0 2px 3px #15222e, inset 0 -1px 0 #586979, 0 3px 0 #1b2937;
-}
-[data-puzzle-surface] button.nex-key:not([data-tone]) {
-  text-shadow: 0 1px 0 #f8e5af;
+  box-shadow: inset 0 2px 0 #15222e, inset 0 -1px 0 #586979, 0 3px 0 #1b2937;
 }
 .nex-dots i[data-on] {
   background: radial-gradient(circle at 34% 25%, white, #62ffdb 50%, #21856f);
-  box-shadow: 0 0 4px #46c888;
+  box-shadow: 0 0 0 1px #21856f;
 }
 @media (prefers-reduced-motion: no-preference) {
-  button.nex-key, button.nex-sign { transition: translate 140ms var(--jz-ease); }
-  button.nex-key:active, button.nex-sign:active { transition-duration: 45ms; }
+  html:not([data-reduced-effects]) :is(button.nex-key, button.nex-sign) { transition: translate 140ms var(--jz-ease); }
+  html:not([data-reduced-effects]) :is(button.nex-key, button.nex-sign):active { transition-duration: 45ms; }
 }
