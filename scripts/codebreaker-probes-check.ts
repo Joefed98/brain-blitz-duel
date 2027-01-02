@@ -144,7 +144,7 @@ for (const level of LEVELS) {
   ok(`${short.goal} ${short.how}`.split(/\s+/).length <= 15, "the intro is at most 15 words");
   for (const level of ["easy", "hard", "expert"] as const) {
     const line = levelAbout("codebreaker", level);
-    ok(line.includes(`${L[level].pegs} pegs`) && line.includes(`${L[level].colours} colours`) && line.includes(`${L[level].tries} tries`), `${level}'s line gives its numbers: ${line}`);
+    ok(line.includes(`${L[level].pegs} pegs`) && line.includes(`${L[level].colours} colours`) && line.includes(`${L[level].tries} tries`) && line.includes(`${LEVEL_PACE.codebreaker![level].timeS} s`), `${level}'s line gives its numbers: ${line}`);
   }
   ok(shownTimeLimitMs("codebreaker") === LEVEL_PACE.codebreaker!.normal.timeS * 1000, "the game's page shows Normal's clock");
   for (const level of LEVELS) ok(gameSeconds("codebreaker", level) === LEVEL_PACE.codebreaker![level].timeS, `the game's page shows ${level}'s clock`);
