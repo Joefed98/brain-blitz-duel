@@ -1,0 +1,28 @@
+import { tpFree, tpPlayable } from "../../../src/lib/arcade/cards/tripeaks";
+import { summitCardBox, summitParkBox, summitTable } from "../../../src/lib/arcade/cards/tripeaksSigned.renderer";
+import type { Hand } from "../hands";
+export default async (h: Hand) => {
+  const table = summitTable((h.box.h / h.box.w) * 390), all = Array.from({ length: 28 }, (_, i) => i);
+  const at = (b: { x: number; y: number; w: number; h: number }, fx = 0.5, fy = 0.8): [number, number] => [(b.x + b.w * fx) / 390, (b.y + b.h * fy) / table.h];
+  const card = (i: number, fx?: number, fy?: number) => at(summitCardBox(i, table), fx, fy);
+  const say = (r: any) => h.note(`   ${r.events.map((e: any) => `${e.k === 4 ? "parked" : e.a === 28 ? "stock" : e.a === 29 ? "parked card" : "card"} ${e.a}`).join(", ") || "nothing sent"}; stock ${r.before?.stockAt ?? r.before?.draws ?? "?"}`);
+  const b0 = summitCardBox(20, table);
+  h.note(`   a card is ${Math.round((b0.w * h.box.w) / 390)} x ${Math.round((b0.h * h.box.w) / 390)} px; its neighbour starts ${Math.round(((summitCardBox(21, table).x - b0.x) * h.box.w) / 390)} px along; the park slot is ${Math.round((table.slot.w * h.box.w) / 390)} x ${Math.round((table.slot.h * h.box.w) / 390)}`);
+  const state = async () => (await h.read()).state;
+  const play = async () => { const s = await state(); return all.filter((i) => tpPlayable(s, i)); };
+  const deal = async () => { for (let k = 0; k < 6 && !(await play()).length; k++) { await h.tap(...at(table.stock, 0.5, 0.6), 50); await h.wait(450); } return (await play())[0] ?? 20; };
+  let i = await deal();
+  say(await h.try(`tap a card that plays (${i})`, 1, () => h.tap(...card(i), 50), 300));
+  const s1 = await state(), no = all.find((c) => tpFree(s1, c) && !tpPlayable(s1, c))!, cov = all.find((c) => !s1.cleared[c] && !tpFree(s1, c))!;
+  say(await h.try("tap an open card that does not play", 1, () => h.tap(...card(no), 50), 400));
+  say(await h.try("tap a covered card (top edge)", 0, () => h.tap(...card(cov, 0.5, 0.08), 50), 300));
+  say(await h.try("two fast taps on the stock, 90 ms apart", 2, async () => { await h.tap(...at(table.stock, 0.5, 0.6), 40); await h.wait(50); await h.tap(...at(table.stock, 0.5, 0.6), 40); }, 400));
+  i = await deal();
+  say(await h.try(`tap 4 px inside the left edge of a card (${i})`, 1, () => h.tap(...card(i, 0.06), 50), 300));
+  i = await deal();
+  say(await h.try("a sloppy tap: slides 9 px", 1, () => { const [x, y] = card(i); return h.drag([[x, y], [x + 9 / h.box.w, y]], 60); }, 300));
+  i = await deal();
+  say(await h.try("a sloppier tap: slides 14 px", 1, () => { const [x, y] = card(i); return h.drag([[x, y], [x + 14 / h.box.w, y]], 60); }, 300));
+  const s2 = await state(), park = all.find((c) => tpFree(s2, c))!;
+  say(await h.try("drag an open card on to the park slot", 1, () => h.drag([card(park), at(summitParkBox(s2, table), 0.5, 0.5)], 300), 400));
+};
