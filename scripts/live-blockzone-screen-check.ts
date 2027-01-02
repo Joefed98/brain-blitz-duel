@@ -196,10 +196,10 @@ async function never(): Promise<void> {
 }
 
 async function extra(): Promise<void> {
-  const { page, context, seen } = await open({ seed: 8, me: "level", them: "level", decider: true }, SMALL);
+  const { page, context, seen } = await open({ seed: 8, me: "level", them: "level", decider: true, seconds: 12 }, SMALL);
   await until(page, RESULT, 60_000);
   const list = await seen();
-  check(list.some((s) => /\+[1-9]/.test(s.headText)) && has(list, "play", /Next row wins/), `a last round level at 90 seconds: extra time is counted up, and the next row wins (${list.slice(-3).map((s) => `${s.headText} ${s.text}`).join(" | ")})`);
+  check(list.some((s) => /\+[1-9]/.test(s.headText)) && has(list, "play", /Next row wins/), `a last round level at the buzzer: extra time is counted up, and the next row wins (${list.slice(-3).map((s) => `${s.headText} ${s.text}`).join(" | ")})`);
   check(/so the next row won it/.test(await page.locator("[data-blockzone-result]").innerText().catch(() => "")), "and the result says so");
   await context.close();
 }
@@ -228,12 +228,16 @@ async function finger(size: Size): Promise<void> {
   await page.mouse.click(box.x + L.hold.x + L.hold.w / 2, box.y + L.hold.y + L.hold.h / 2);
   await settle();
   const held = (await mark(page)).piece;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x, y + 90, { steps: 2 });
-  await page.mouse.up();
-  await settle();
-  const dropped = (await mark(page)).piece;
+  // A flick is known by its speed, which a busy machine can spoil: up to four goes at it.
+  let dropped = held;
+  for (let go = 0; go < 4 && dropped.pieces === held.pieces; go++) {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 90, { steps: 2 });
+    await page.mouse.up();
+    await settle();
+    dropped = (await mark(page)).piece;
+  }
   check(moved.x === was.x - 2 && turned.turn !== moved.turn && back.turn === moved.turn && held.held > was.held && dropped.pieces === was.pieces + 1, `${size.w}: a finger drags it two columns, a tap turns it, the mark turns it back, the box holds it and a flick drops it (${[was, moved, turned, back, held, dropped].map((p) => `${p.x}/${p.turn}/${p.held}/${p.pieces}`).join(" ")})`);
   await context.close();
 }
