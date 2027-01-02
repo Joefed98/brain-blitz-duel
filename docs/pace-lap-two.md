@@ -99,3 +99,21 @@ React emitted the opening link after the managed route links despite its positio
 | Pass | 1391 F → 339 P | 1106 F → 1056 F |
 
 The 390 Daily cold entry was the first navigation after starting the new local server. The preceding grouped build measured 1152 / 2974 and 1420 / 4071. The variance and the regressions above matter. These samples include the reveal import changes and a different server process.
+
+## Separate the shared answer from clips
+
+The room now starts its answer and podium load independently of the replay screens. The replay analysis still warms for live rooms after the screens arrive. Async runs only request the answer group. The answer and podium group shrank from 545 files / 7,333,878 bytes to 179 / 1,023,808. Replays still have a large separate graph (490 / 6,752,551, overlapping). Practice went from 204 / 1,327,303 to 189 / 1,071,990 by warming the final table separately for the five games that need it. Counts use the previous graph method.
+
+Two more Nucleus rejections at each size took 162/225 and 128/164 to show pending (F), then reached verdict at 297/389 and 249/534 from Enter. The three-seat room completed three rounds with no logged errors. Different games and deals limit attribution. Compare the middle run above with this one.
+
+| Phase | 390 repeat | 375 repeat |
+|---|---|---|
+| 3, each 1000 | 1210/950/900 F | 390/1030/1010 F |
+| 2, each 1000 | 710/940/1020 F | 1100/1030/990 F |
+| 1 to next screen, 1000 | 2030/2620/1920 F | 1800/2300/1540 F |
+| Answer 8000 | 7170 F / 6090 F / 8110 P | 7550 F / 5290 F / 10030 P |
+| Lanes 6000 | 7510 P / 7110 P | 7520 P / 7320 P |
+| Round board 5000 | 6270 P / 6020 P | 6160 P / 6130 P |
+| Overall 8000 | 6960 F / 7140 F | 7200 F / 6570 F |
+
+The countdown samples include observation and handoff delays. The screens can now arrive earlier, but the shared clock still starts before a late client has everything it needs. A guaranteed full read for every player would require a new protocol for future rooms, with bounded readiness and a shared future start. No stamp or server clock changed.

@@ -1,3 +1,4 @@
+import { warmCardsPicture } from "../duel/cardPicture";
 import { useEffect, useState, type ComponentProps, type ComponentType } from "react";
 
 import { INTRO_COUNTDOWN_MS, INTRO_MS } from "@/lib/duel/types";
@@ -80,20 +81,23 @@ const REVEAL_AFTER_INTRO_MS = 2500;
 const REVEAL_AFTER_START_MS = 1500;
 
 /** Loads what follows the round `after` ms from now, unless this screen goes first. Null: not from this screen. */
-function useLoadReveal(after: number | null): void {
+function useLoadReveal(after: number | null, type: string): void {
   useEffect(() => {
-    if (after === null || revealParts) return;
+    if (after === null) return;
     let live = true;
     // Never while the game or its first sounds are still on the line (loadLane.ts).
     const timer = window.setTimeout(async () => {
       await roundLoadsDone();
-      if (live) void loadPracticeReveal().catch(() => undefined);
+      if (live) {
+        warmCardsPicture(type);
+        void loadPracticeReveal().catch(() => undefined);
+      }
     }, after);
     return () => {
       live = false;
       window.clearTimeout(timer);
     };
-  }, [after]);
+  }, [after, type]);
 }
 
 /**
@@ -102,13 +106,13 @@ function useLoadReveal(after: number | null): void {
  */
 export function RoundIntro(props: ComponentProps<Parts["RoundIntro"]>) {
   const [reading] = useState(() => INTRO_MS - (Date.now() - props.startedAt) > INTRO_COUNTDOWN_MS + 2 * REVEAL_AFTER_INTRO_MS);
-  useLoadReveal(reading ? REVEAL_AFTER_INTRO_MS : null);
+  useLoadReveal(reading ? REVEAL_AFTER_INTRO_MS : null, props.type);
   return <Intro {...props} />;
 }
 export const FrameScore = part("FrameScore");
 /** The game's own stage inside SteadyOrPlain (GameStage, the loaded game's Stage), as the route drew it before. */
 export function PracticeGameStage(props: Omit<ComponentProps<Parts["SteadyOrPlain"]>, "Stage">) {
-  useLoadReveal(REVEAL_AFTER_START_MS);
+  useLoadReveal(REVEAL_AFTER_START_MS, props.puzzle.type);
   if (!parts) throw loadPracticeRound();
   const { SteadyOrPlain, GameStage } = parts;
   return <SteadyOrPlain Stage={GameStage} {...props} />;
