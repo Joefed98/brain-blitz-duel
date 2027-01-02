@@ -36,7 +36,7 @@ function wordBox(width: number, height: number): WordBox {
   const L = blockzoneLayout(width, height);
   const right = L.x + L.s * 10;
   if (L.top) return { left: L.back.x + 15 * L.u, width: right - 176 * L.u - L.back.x - 15 * L.u, top: 1, height: L.y - 2, tight: false };
-  return { left: right + 4, width: width - right - 6, top: L.y + 190 * L.u, height: L.s * 20 - 300 * L.u, tight: true };
+  return { left: right + 4, width: width - right - 9, top: L.y + 190 * L.u, height: L.s * 20 - 300 * L.u, tight: true };
 }
 
 export default function BlockzoneLive({ seat, state, mySlot, people, head, final, onHelp }: LiveScreenProps) {

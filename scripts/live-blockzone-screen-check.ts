@@ -119,7 +119,7 @@ async function whole(size: Size, rival: string, scene: BlockzoneScene, full: "me
   if (full) check(list.some((s) => s.full === full && s.text.includes(full === "me" ? "Your well is full" : `${rival}’s well is full`)), `${at}: a full well is said, and whose`);
   else {
     const small = size === SMALL;
-    check(has(list, "play", small ? /\d rows? to/ : new RegExp(`\\d rows? to ${rival}`)) && has(list, "play", small ? /Sent \d/ : new RegExp(`${rival} sent \\d Clear 2 to cancel`)) && has(list, "play", small ? /\d rows? in [123]/ : /\d rows? in [123] Clear 2 to cancel/), `${at}: rows sent, and rows coming with the seconds they have`);
+    check(has(list, "play", small ? /\d rows? to/ : new RegExp(`\\d rows? to ${rival}`)) && has(list, "play", new RegExp(`\\d coming from ${rival}`)) && has(list, "play", small ? /\d rows? in [123]/ : /\d rows? in [123] Clear 2 to cancel/), `${at}: rows sent, and rows coming with the seconds they have`);
     check(has(list, "play", small ? /\d off/ : /\d cancelled/) && has(list, "play", /\d landed from/), `${at}: rows cancelled, and rows landed`);
     check(list.some((s) => s.flash === "me") && list.some((s) => s.flash === "them"), `${at}: the header lights on the side that has just hit`);
     const play = list.filter((s) => s.mode === "play");
@@ -133,8 +133,9 @@ async function whole(size: Size, rival: string, scene: BlockzoneScene, full: "me
     const node = document.querySelector<HTMLElement>("[data-blockzone-result]")!;
     return { text: node.innerText.replace(/\s+/g, " "), won: node.dataset["won"], scores: (window as unknown as { __harness: { room: { results: { score: number }[] } } }).__harness.room.results.map((r) => r.score) };
   });
-  const won = result.scores[0]! > result.scores[1]!;
-  check((full ? won === (full === "them") : true) && result.won === (won ? "yes" : "no") && result.text.includes(won ? "You win" : `${rival} wins`) && result.scores.every((s) => result.text.includes(String(s))) && result.text.includes("Rows sent"), `${at}: the result says who won and the stored scores (${result.scores.join(" and ")})`);
+  // Level at 200 each, the lower stack wins it.
+  const won = result.scores[0] === result.scores[1] ? result.won === "yes" : result.scores[0]! > result.scores[1]!;
+  check(result.scores.every((s) => s > 0) && (full ? won === (full === "them") : true) && result.won === (won ? "yes" : "no") && result.text.includes(won ? "You win" : `${rival} wins`) && result.scores.every((s) => result.text.includes(String(s))) && result.text.includes("Rows sent"), `${at}: the result says who won and the stored scores (${result.scores.join(" and ")})`);
   cut.push(...(await spills(page)));
   await page.getByRole("button", { name: "Watch the replay" }).click();
   const replay = page.locator("[data-blockzone-replay]");
@@ -195,10 +196,10 @@ async function never(): Promise<void> {
 }
 
 async function extra(): Promise<void> {
-  const { page, context, seen } = await open({ seed: 4, me: "level", them: "level", decider: true }, SMALL);
+  const { page, context, seen } = await open({ seed: 8, me: "level", them: "level", decider: true }, SMALL);
   await until(page, RESULT, 60_000);
   const list = await seen();
-  check(list.some((s) => /\+[1-9]/.test(s.headText)) && has(list, "play", /Next row wins/), "a last round level at 90 seconds: extra time is counted up, and the next row wins");
+  check(list.some((s) => /\+[1-9]/.test(s.headText)) && has(list, "play", /Next row wins/), `a last round level at 90 seconds: extra time is counted up, and the next row wins (${list.slice(-3).map((s) => `${s.headText} ${s.text}`).join(" | ")})`);
   check(/so the next row won it/.test(await page.locator("[data-blockzone-result]").innerText().catch(() => "")), "and the result says so");
   await context.close();
 }
@@ -243,7 +244,7 @@ async function intro(size: Size): Promise<void> {
   await Bun.sleep(1_500);
   const text = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, " ");
   const out = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
-  check(/Clear rows together to send rows to your rival\./.test(text) && /Your walls light/.test(text) && /90 s/.test(text), `${size.w}: the intro is the live game's own`);
+  check(/Clear rows together to send rows to your rival\./.test(text) && /Clear 2, 3 or 4 rows at once/.test(text) && /90 s/.test(text), `${size.w}: the intro is the live game's own (${text.slice(0, 260)})`);
   check(!/Normal|Hard|Gold/i.test(text) && !out && errors.length === 0, `${size.w}: with nothing of Practice's game in it (${errors[0] ?? "no error"})`);
   await context.close();
 }

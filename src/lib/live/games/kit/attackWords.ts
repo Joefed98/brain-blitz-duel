@@ -21,10 +21,10 @@ export interface AttackTongue {
 /** How long each stays up, ms. */
 export const ATTACK_WORD_MS = 1_100;
 
-export function said(m: AttackMoment, { rival, unit, answer, tight }: AttackTongue): HudWord {
+export function said(m: AttackMoment, { rival, unit, tight }: AttackTongue): HudWord {
   const many = `${m.n} ${unit[m.n === 1 ? 0 : 1]}`;
   if (m.k === "send") return { tone: "you", text: many, small: `to ${rival}` };
-  if (m.k === "coming") return tight ? { tone: "them", text: `Sent ${m.n}`, small: rival } : { tone: "them", text: `${rival} sent ${m.n}`, small: answer };
+  if (m.k === "coming") return { tone: "them", text: `${m.n} coming`, small: `from ${rival}` };
   if (m.k === "cancel") return { tone: "you", text: tight ? `${m.n} off` : `${m.n} cancelled`, small: m.left ? (tight ? `${m.left} to come` : `${m.left} still coming`) : "All clear" };
   return { tone: "them", text: `${m.n} landed`, small: `from ${rival}` };
 }

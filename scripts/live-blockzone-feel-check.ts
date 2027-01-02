@@ -157,7 +157,7 @@ const said = (b: Watched): Set<string> => new Set(b.huds.flatMap((h) => (h.word 
 const has = (b: Watched, re: RegExp): boolean => [...said(b)].some((t) => re.test(t));
 {
   const [a, b] = first!.bots;
-  check([a, b].every((w) => has(w, /^\d+ rows?$/) && has(w, /^Marlowe sent \d$/) && has(w, /^\d+ rows? in [123]$/) && has(w, /^\d cancelled$/) && has(w, /^\d landed$/) && has(w, /^Streak$/)), `a match says what was sent, what is coming and when, what was cancelled, what landed, and a streak (${[...said(a)].slice(0, 9).join(" | ")})`);
+  check([a, b].every((w) => has(w, /^\d+ rows?$/) && has(w, /^\d coming$/) && has(w, /^\d+ rows? in [123]$/) && has(w, /^\d cancelled$/) && has(w, /^\d landed$/) && has(w, /^Streak$/)), `a match says what was sent, what is coming and when, what was cancelled, what landed, and a streak (${[...said(a)].slice(0, 9).join(" | ")})`);
   const count = (w: Watched) => [...new Set(w.huds.filter((h) => h.mode === "count").map((h) => h.count))];
   check(same(count(a), [3, 2, 1]) && same(count(b), [3, 2, 1]), "both phones count 3, 2, 1 on the server's clock");
   check(a.huds.some((h) => h.flash === "me") && a.huds.some((h) => h.flash === "them"), "the header lights on this player's side as they send, and on the rival's as what they sent lands");

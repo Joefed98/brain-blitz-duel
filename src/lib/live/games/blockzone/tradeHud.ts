@@ -43,14 +43,14 @@ export class TradeHud extends LiveHud<BlockzoneTradeState> {
       if (hud.extra > 0 && !this.wasExtra) this.say({ tone: "plain", text: "Next row wins", small: "Extra time" }, now, 2 * WORD_MS);
       this.wasExtra = hud.extra > 0;
       const high = bfStackHeight(v.theirs.well.board);
-      if (high >= NEARLY && !this.warned) this.say({ tone: "you", text: "Nearly full", small: `${this.rival}’s well` }, now, ATTACK_WORD_MS);
+      if (high >= NEARLY && !this.warned) this.say({ tone: "you", text: "Nearly full", small: this.tight ? this.rival : `${this.rival}’s well` }, now, ATTACK_WORD_MS);
       this.warned = high >= NEARLY || (this.warned && high > EASED);
       hud.flash = attackFlash(moments, now);
     }
     for (const m of moments) {
       if (this.seen.has(m)) continue;
       this.seen.add(m);
-      if (playing) this.say(said(m, this.tongue), now, ATTACK_WORD_MS);
+      if (playing && !this.catchingUp(now)) this.say(said(m, this.tongue), now, ATTACK_WORD_MS);
     }
     this.finish(hud, now);
     // A quiet rival's word is the kit's own, said shorter for the gap it stands in.

@@ -383,15 +383,15 @@
 /* Two figures of two numbers each, and of three. */
 .rll-big[data-long="2"] {
   gap: 7px;
-  font-size: 62px;
+  font-size: 48px;
 }
 .rll-big[data-long="3"] {
   gap: 5px;
-  font-size: 46px;
+  font-size: 35px;
   line-height: 80px;
 }
-.rll-big[data-long="3"] > i {
-  font-size: 28px;
+.rll-big[data-long] > i {
+  font-size: 26px;
 }
 .rll-big > i,
 .rll-big > span[data-lost] {
@@ -523,11 +523,10 @@
     line-height: 62px;
   }
   .rll-big[data-long="2"] {
-    font-size: 52px;
+    font-size: 44px;
   }
   .rll-big[data-long="3"] {
-    font-size: 42px;
-    line-height: 62px;
+    font-size: 34px;
   }
   .rll-panel {
     margin-top: 10px;

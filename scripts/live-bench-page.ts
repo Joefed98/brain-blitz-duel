@@ -15,6 +15,8 @@ import { signLiveTicket } from "../src/lib/live/match/ticket";
 export interface LiveScene {
   seed: number;
   decider?: boolean;
+  /** The app takes this long to store the result, ms. */
+  storeMs?: number;
   /** ms there and back. */
   ms?: number;
   /** The rival comes after this long (absent: at once), or never. */
@@ -234,7 +236,8 @@ export async function liveBenchPage<S extends { tick: number }, Scene extends Li
           }),
         ];
       }
-      deliver(host.told(keeps));
+      if (scene.storeMs) setTimeout(() => deliver(host.told(keeps)), scene.storeMs);
+      else deliver(host.told(keeps));
       bench.done = true;
       revealAt = Date.now() + 900;
     }

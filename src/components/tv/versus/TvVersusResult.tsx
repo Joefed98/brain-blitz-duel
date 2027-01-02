@@ -55,7 +55,7 @@ export default function TvVersusResult({ view, player, looks, loadReplay, extra,
       ))}
       <div className="tvv-told">
         <p role="heading" aria-level={1} className="tvv-title" data-size={title.length > 14 ? "two" : title.length > 11 ? "less" : undefined}>{title}</p>
-        <p className="tvv-points">{told.points}</p>
+        <p className="tvv-points" data-size={told.points.length > 5 ? "less" : undefined}>{told.points}</p>
         <p className="tvv-key">
           {told.key}
         </p>
