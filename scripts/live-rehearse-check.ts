@@ -5,7 +5,7 @@
  *
  *  1. The doors. As configured, with only a secret, all four are closed; with go-live's settings the matches' doors open and
  *     Wave 0's (`/live/ws`), which nothing in the app answers, stays closed.
- *  2. In real rooms: Rally, Puck Rush, Blockzone versus, Cue Ball and Curl Champ for two, and Hundred Metres for 3, 8 and 16
+ *  2. In real rooms: Rally, Puck Rush, Blockzone versus, Cue Ball, Curl Champ and The Storm for two, and Hundred Metres for 3, 8 and 16
  *     with a TV. The app's tickets, a line lost in each, one record for every screen, the app's replay of it, the scores stored
  *     are the ones worked out here, and the room moves on. The same for The Divide, Circuit Duel, Common Ground, Trio and Word Thief
  *     for two, and Common Ground and Trio at one table for 3, 8 and 16 with a TV.
@@ -34,7 +34,7 @@ const RACES = [3, 8, 16];
 const KEYS = Object.keys(TWO_SEAT) as TwoSeat[];
 const TABLES = Object.keys(ROOM_GAMES) as RoomGame[];
 /** What each two-seat game is dealt from: an ordinary room's puzzle of its own type. */
-const TYPES: Record<TwoSeat, string> = { rally: "rally", "puck-rush": "puckrush", blockzone: "blockfall", "cue-ball": "pool", "curl-champ": "curling", divide: "divide", wordthief: "wordthief", trio: "trio", commonground: "commonground", circuit: "circuit" };
+const TYPES: Record<TwoSeat, string> = { rally: "rally", "puck-rush": "puckrush", blockzone: "blockfall", "cue-ball": "pool", "curl-champ": "curling", storm: "storm", divide: "divide", wordthief: "wordthief", trio: "trio", commonground: "commonground", circuit: "circuit" };
 
 if (!postgresBin()) {
   console.log("live-rehearse-check: NOTE no PostgreSQL programs here, so nothing was run");

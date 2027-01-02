@@ -1,6 +1,6 @@
 /** Common Ground for a whole room (docs/live/versus/common-room.md): one big card, three small ones out at a time, and one find each a deal. */
 import { inputRange } from "@/lib/arcade/engine";
-import { COMMON_GROUND_GLYPHS } from "@/lib/duel/commonGround";
+import { COMMON_GROUND_GLYPHS } from "@/lib/duel/commonGroundCount";
 import type { Level } from "@/lib/levels/levels";
 import { partyGame, type PartyContent, type PartyState, type PartyTuning } from "../party/party";
 import { cgGround, type CgGround } from "./deal";

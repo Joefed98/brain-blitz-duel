@@ -33,6 +33,8 @@ export interface LiveReplayShellProps {
   /** The game's name, and the line under it from this player's end. */
   name: string;
   sub: string;
+  /** The game, for its own colours. */
+  type?: string;
   me: LivePerson;
   rival: LivePerson;
   end: number;
@@ -42,23 +44,29 @@ export interface LiveReplayShellProps {
   step: string;
   moment(tick: number): string;
   story(tick: number): ReactNode;
+  /** What lies under the shell's own canvas, for a game whose table is a view of its own. */
+  under?: ReactNode;
+  /** Over the table: names, or a place to press; or those of a moment (a whole room's faces). */
+  over?: ReactNode | ((tick: number) => ReactNode);
   draw(ctx: CanvasRenderingContext2D, size: { width: number; height: number }, moment: ReplayMoment): void;
   /** The place was moved: forget what came before (trails, flashes, sounds). */
   onJump(): void;
   /** False for a game both players see from the same place. */
   turns?: boolean;
+  /** In place of "Turn round", where the other view isn't the rival's end: the key's words. The line under the name stays, and nobody's name stands over the picture. */
+  turnKey?: string;
+  /** One more key, for another way to look at it. */
+  other?: { label: string; on: boolean; onPress(): void };
   /** The game's own mark, for its checks: "playing" or "paused". */
   mark?: `data-${string}`;
   onClose(): void;
-  /** Something of the page's own over the table, at a moment (a whole room's faces). */
-  over?(tick: number): ReactNode;
 }
 
 /** A jump to a moment lands this long before it, so it is seen happen. */
 export const LEAD_TICKS = 150;
 
 export function LiveReplayShell(props: LiveReplayShellProps) {
-  const { name, sub, me, rival, end, starts, step, moment, story, onJump, turns = true, mark, onClose, over } = props;
+  const { name, sub, type, me, rival, end, starts, step, moment, story, onJump, turns = true, turnKey, other: otherLook, under, over, mark, onClose } = props;
   const [playing, setPlaying] = useState(true);
   const [half, setHalf] = useState(false);
   const [turned, setTurned] = useState(false);
@@ -104,25 +112,26 @@ export function LiveReplayShell(props: LiveReplayShellProps) {
   const far = turned ? me : rival;
   const ink = turned ? "var(--jz-live-you)" : "var(--jz-live-them)";
   return createPortal(
-    <div className="rll-replay" role="dialog" aria-modal="true" aria-label={`${name} replay`} data-live-replay={playing ? "playing" : "paused"} {...(mark ? { [mark]: playing ? "playing" : "paused" } : {})} data-tick={tick}>
+    <div className="rll-replay" data-live-game={type} role="dialog" aria-modal="true" aria-label={`${name} replay`} data-live-replay={playing ? "playing" : "paused"} {...(mark ? { [mark]: playing ? "playing" : "paused" } : {})} data-tick={tick}>
       <div className="rll-replay-head">
         <button type="button" className="rll-back press" aria-label="Close replay" onClick={onClose}>
           <Icon name="back" size={24} />
         </button>
         <h1>
           {name}
-          <small>{turned ? `From ${rival.name}’s end` : sub}</small>
+          <small>{turned && !turnKey ? `From ${rival.name}’s end` : sub}</small>
         </h1>
       </div>
       <div className="rll-replay-court" ref={wrap}>
+        {under}
         <canvas ref={canvas} role="img" aria-label="The match" />
-        {turns ? (
+        {turns && !turnKey ? (
           <span className="rll-plate" style={{ ["--ink" as string]: ink }}>
             <Disc who={far} size={28} ink={ink} />
             <FitName text={turned ? "You" : rival.name} />
           </span>
         ) : null}
-        {over?.(tick)}
+        {typeof over === "function" ? over(tick) : over}
       </div>
       <div className="rll-dock">
         <p className="rll-moment">
@@ -173,7 +182,12 @@ export function LiveReplayShell(props: LiveReplayShellProps) {
                 setTurned(!turned);
               }}
             >
-              Turn round
+              {turnKey ?? "Turn round"}
+            </button>
+          ) : null}
+          {otherLook ? (
+            <button type="button" className="press" aria-pressed={otherLook.on} onClick={otherLook.onPress}>
+              {otherLook.label}
             </button>
           ) : null}
         </div>

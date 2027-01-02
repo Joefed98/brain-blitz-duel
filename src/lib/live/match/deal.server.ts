@@ -27,8 +27,11 @@ interface LivePlay {
 /** The live game each game is played as, and how many players it takes. */
 const LIVE_DEALS: Partial<Record<StoredPuzzleType, LivePlay>> = {
   rally: { id: "rallylive", kind: "field", seats: [2, 2] },
+  puckrush: { id: "puckrushlive", kind: "field", seats: [2, 2] },
+  storm: { id: "stormlive", kind: "field", seats: [2, 2] },
   pool: { id: "cueball", kind: "field", seats: [2, 2] },
   curling: { id: "curlchamp", kind: "field", seats: [2, 2] },
+  blockfall: { id: "blockzonelive", kind: "field", seats: [2, 2] },
   divide: { id: "dividelive", kind: "field", seats: [2, 2] },
   circuit: { id: "circuitlive", kind: "field", seats: [2, 2] },
   commonground: { id: "commonlive", kind: "field", seats: [2, 2] },

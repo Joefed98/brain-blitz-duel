@@ -3,7 +3,7 @@
  * exactly one picture with it, no two the same one. Worked out from the match's seed on every device alike, in whole numbers.
  */
 import { rngBelow } from "@/lib/arcade/engine";
-import { COMMON_GROUND_GLYPHS } from "@/lib/duel/commonGround";
+import { COMMON_GROUND_GLYPHS } from "@/lib/duel/commonGroundCount";
 import type { Level } from "@/lib/levels/levels";
 
 export interface CgCard {

@@ -49,7 +49,11 @@ export class LiveHud<S extends { tick: number }> {
   }
   /** Takes the last word down, but not "You’re back" when what takes it down happened while this phone was away: it is heard of as the line returns. */
   protected hush(now: number): void {
-    if (now - this.backAt >= CATCH_UP_MS) this.said = null;
+    if (!this.catchingUp(now)) this.said = null;
+  }
+  /** What is heard of now happened while this phone was away. */
+  protected catchingUp(now: number): boolean {
+    return now - this.backAt < CATCH_UP_MS;
   }
   /** Says something that has happened, but not over "You’re back". */
   protected news(word: HudWord, now: number, ms = WORD_MS): void {

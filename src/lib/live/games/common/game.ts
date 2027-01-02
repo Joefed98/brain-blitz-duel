@@ -3,7 +3,7 @@
  * the ground, the card is that player's. Whole numbers only, and nothing here knows one seat from the other.
  */
 import { inputRange, TICKS_PER_SECOND, type ArcadeInputEvent } from "@/lib/arcade/engine";
-import { COMMON_GROUND_GLYPHS } from "@/lib/duel/commonGround";
+import { COMMON_GROUND_GLYPHS } from "@/lib/duel/commonGroundCount";
 import { fieldChecksum, type FieldGame, type FieldSetup } from "../../field/game";
 import { CG_LEVELS, cgGround, type CgGround } from "./deal";
 import { COMMON_LIVE_TUNING, type CommonLiveTuning } from "./tuning";

@@ -3,7 +3,11 @@
  * (with the replay) are added here, and to `LIVE_STAGES` (gate.ts), by one change; live-deal-check holds the lists together.
  */
 import type { ComponentType } from "react";
+import { LIVE_PUCK_RUSH_ENABLED } from "@/config/livePuckRushConfig";
+import { LIVE_CUE_BALL_ENABLED } from "@/config/liveCueBallConfig";
+import { LIVE_CURL_CHAMP_ENABLED } from "@/config/liveCurlChampConfig";
 import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
+import { LIVE_STORM_ENABLED } from "@/config/liveStormConfig";
 import { LIVE_DIVIDE_ENABLED } from "@/config/liveDivideConfig";
 import { LIVE_CIRCUIT_ENABLED } from "@/config/liveCircuitConfig";
 import { LIVE_COMMON_ENABLED } from "@/config/liveCommonConfig";
@@ -12,6 +16,7 @@ import { LIVE_THIEF_ENABLED } from "@/config/liveThiefConfig";
 import { LIVE_COMMON_ROOM_ENABLED } from "@/config/liveCommonRoomConfig";
 import { LIVE_TRIO_ROOM_ENABLED } from "@/config/liveTrioRoomConfig";
 import type { PuzzleData } from "@/lib/duel/types";
+import { BLOCKZONE_LIVE_ENABLED } from "../games/blockzone/switch";
 import type { MatchLineState } from "./line";
 import type { LiveEnding, LivePerson } from "./people";
 import type { LiveSeat } from "./seat.browser";
@@ -58,6 +63,11 @@ export interface LiveReplayProps {
 /** The same games as `LIVE_STAGES` (gate.ts), by the same switches. */
 export const LIVE_SCREENS: Readonly<Record<string, () => Promise<{ default: ComponentType<LiveScreenProps> }>>> = {
   ...(LIVE_RALLY_ENABLED ? { "rallylive@1": () => import("../games/rally/RallyLive") } : {}),
+  ...(LIVE_PUCK_RUSH_ENABLED ? { "puckrushlive@1": () => import("../games/puckrush/PuckRushLive") } : {}),
+  ...(LIVE_CUE_BALL_ENABLED ? { "cueball@1": () => import("../games/cueball/CueBallLive") } : {}),
+  ...(LIVE_CURL_CHAMP_ENABLED ? { "curlchamp@2": () => import("../games/curlchamp/CurlChampLive") } : {}),
+  ...(BLOCKZONE_LIVE_ENABLED ? { "blockzonelive@2": () => import("../games/blockzone/BlockzoneLive") } : {}),
+  ...(LIVE_STORM_ENABLED ? { "stormlive@1": () => import("../games/storm/StormLive") } : {}),
   ...(LIVE_DIVIDE_ENABLED ? { "dividelive@1": () => import("../games/divide/DivideLive") } : {}),
   ...(LIVE_CIRCUIT_ENABLED ? { "circuitlive@1": () => import("../games/circuit/CircuitLive") } : {}),
   ...(LIVE_COMMON_ENABLED ? { "commonlive@1": () => import("../games/common/CommonLive") } : {}),
@@ -69,6 +79,11 @@ export const LIVE_SCREENS: Readonly<Record<string, () => Promise<{ default: Comp
 /** Each game's picture on the round's intro. */
 export const LIVE_STILLS: Readonly<Record<string, () => Promise<{ default: ComponentType }>>> = {
   "rallylive@1": () => import("../games/rally/Still"),
+  "puckrushlive@1": () => import("../games/puckrush/Still"),
+  "cueball@1": () => import("../games/cueball/Still"),
+  "curlchamp@2": () => import("../games/curlchamp/Still"),
+  "blockzonelive@2": () => import("../games/blockzone/Still"),
+  "stormlive@1": () => import("../games/storm/Still"),
   "dividelive@1": () => import("../games/divide/Still"),
   "circuitlive@1": () => import("../games/circuit/Still"),
   "commonlive@1": () => import("../games/common/Still"),
@@ -79,6 +94,11 @@ export const LIVE_STILLS: Readonly<Record<string, () => Promise<{ default: Compo
 };
 export const LIVE_RESULTS: Readonly<Record<string, () => Promise<{ Result: ComponentType<LiveResultProps>; Replay: ComponentType<LiveReplayProps> }>>> = {
   "rallylive@1": () => import("../games/rally/after"),
+  "puckrushlive@1": () => import("../games/puckrush/after"),
+  "cueball@1": () => import("../games/cueball/after"),
+  "curlchamp@2": () => import("../games/curlchamp/after"),
+  "blockzonelive@2": () => import("../games/blockzone/after"),
+  "stormlive@1": () => import("../games/storm/after"),
   "dividelive@1": () => import("../games/divide/after"),
   "circuitlive@1": () => import("../games/circuit/after"),
   "commonlive@1": () => import("../games/common/after"),

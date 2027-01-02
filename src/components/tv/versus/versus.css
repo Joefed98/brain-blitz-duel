@@ -37,6 +37,8 @@
   .tvv-title[data-size="less"] { font-size: 84px; }
   .tvv-title[data-size="two"] { margin: -14px 0 14px; font-size: 60px; line-height: 63px; }
   .tvv-points { font-size: 210px; line-height: 230px; font-weight: 900; font-stretch: 118%; font-variant-numeric: tabular-nums; }
+  /* Two figures of two or three numbers each, in one line. */
+  .tvv-points[data-size="less"] { font-size: 150px; white-space: nowrap; }
   .tvv-key { min-height: 88px; margin: 18px 0 0; font-size: 38px; font-weight: 600; line-height: 1.15; color: var(--jz-live-soft); }
   .tvv-told .rll-story { display: block; width: 850px; height: 230px; overflow: visible; }
 }
