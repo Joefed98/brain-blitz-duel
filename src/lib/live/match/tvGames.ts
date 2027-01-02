@@ -28,6 +28,7 @@ export const TV_GAMES: Readonly<Record<string, () => Promise<{ tvView(names: rea
   "cueball@1": () => import("../games/cueball/tvView"),
   "curlchamp@2": () => import("../games/curlchamp/tvView"),
   "blockzonelive@2": () => import("../games/blockzone/tvView"),
+  "stormlive@1": () => import("../games/storm/tvView"),
 };
 /** How a stored match is told at the round's results: from the winner's end (a draw's: the first seat's), and never "you". */
 export interface TvResult {
@@ -46,4 +47,5 @@ export const TV_RESULTS: Readonly<Record<string, () => Promise<{ tvResult(seed: 
   "cueball@1": () => import("../games/cueball/tvResult"),
   "curlchamp@2": () => import("../games/curlchamp/tvResult"),
   "blockzonelive@2": () => import("../games/blockzone/tvResult"),
+  "stormlive@1": () => import("../games/storm/tvResult"),
 };

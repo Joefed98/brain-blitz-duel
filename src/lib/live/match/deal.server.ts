@@ -22,6 +22,7 @@ import { LIVE_RULES } from "./rules";
 const LIVE_DEALS: Partial<Record<StoredPuzzleType, { id: string; kind: "field" | "crowd"; seats: readonly [number, number] }>> = {
   rally: { id: "rallylive", kind: "field", seats: [2, 2] },
   puckrush: { id: "puckrushlive", kind: "field", seats: [2, 2] },
+  storm: { id: "stormlive", kind: "field", seats: [2, 2] },
   pool: { id: "cueball", kind: "field", seats: [2, 2] },
   curling: { id: "curlchamp", kind: "field", seats: [2, 2] },
   blockfall: { id: "blockzonelive", kind: "field", seats: [2, 2] },
