@@ -9,7 +9,7 @@ import { cardsDemoTeaches } from "./cardsDemoRules";
 import { sportsDemoPlays } from "./sportsDemoRules";
 import { BASTION_REV_PARTS } from "@/lib/arcade/bastionValley";
 import { MOON_REV_FLIP } from "@/lib/arcade/moonRace";
-import { SWING_REV_FLOW } from "@/lib/arcade/swingRace";
+import { SWING_REV_FOREST } from "@/lib/arcade/grapplerRace";
 import { FLIP_REV_STEADY } from "@/lib/arcade/flipCave";
 import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
@@ -136,7 +136,7 @@ export function demoRevAccepted(game: keyof typeof SAME_PLAY_DEMO_REVS, rev: num
 export const ACTION_DEMO_REVS = {
   // 22 Dec 2026: the December gameplay batch's stamps, with the demos re-recorded on them.
   flip: FLIP_REV_STEADY,
-  swing: SWING_REV_FLOW,
+  swing: SWING_REV_FOREST,
   ricochet: MOON_REV_FLIP,
   bastion: BASTION_REV_PARTS,
   skyline: 15,
@@ -510,7 +510,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // consequence of D5's swingRev 19).
   // swingRev 21 (22 Dec 2026, the race through the jungle): new rules, so only a demo recorded on it plays.
   // swingRev 22 (24 Dec 2026, the bigger Captain on his own courses): only a demo recorded on 22 plays.
-  if (data.type === "swing" && demo?.puzzle.type === "swing" && demo.puzzle.swingRev !== SWING_REV_FLOW) return null;
+  // swingRev 24 (2 Jan 2027, the race through the forest): a different game, so only a demo recorded on 24 plays.
+  if (data.type === "swing" && demo?.puzzle.type === "swing" && demo.puzzle.swingRev !== SWING_REV_FOREST) return null;
   // The expansion to 200 (orbitRev 12) shows a wider view with stardust, moons and asteroid fields, so Orbit's demo
   // stays stopped (the intro shows its still) until one is recorded on orbitRev 12.
   // orbitRev 13 (the arcade scoring standard) keeps orbitRev 12's play on new scoring; as flipRev 9 did, only a demo recorded on

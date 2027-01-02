@@ -95,7 +95,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   inkbridge: { name: "Rainbow Bridge", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your run", goal: "Roll the coin into the pot." },
   burst: { name: "Fission", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Split and fuse every atom in five waves." },
   orbit: { name: "Orbit", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "First to the sun wins the race." },
-  swing: { name: "Grappler", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "First through the jungle wins." },
+  swing: { name: "Grappler", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Reach the flag in 90 seconds." },
   snip: { name: "Scrumper", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Feed every fruit into the basket." },
   tilt: { name: "Tilt", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Roll marbles into matching cups." },
   hotfloor: { name: "Hot Floor", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your run", goal: "Plan a route to the exit before the floor falls." },

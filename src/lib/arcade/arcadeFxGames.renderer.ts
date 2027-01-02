@@ -10,6 +10,7 @@
  * from the same counters its sound observer uses (src/lib/fx/gameSounds.ts), for the
  * shared red edge pulse and, where a point is given, the puff at the miss.
  */
+import { isGrState, type GrState } from "./grapplerRace";
 import { CURLING_FX_V4, MINIGOLF_FX, POOL_FX } from "./sportsFx.renderer";
 import type { ArcadeFxMiss, ArcadeFxMoment, ArcadeFxSpec, ArcadeWorld } from "./arcadeFx.renderer";
 import { minesCellX, minesCellY, minesCleared, MINES_CELL, MINES_WORLD_H, MINES_WORLD_W, type MinesState } from "./minesweeper";
@@ -1908,6 +1909,7 @@ const V14_EVENTS: ArcadeFxSpec<SwingState>["events"] = [
   { kind: "pop", count: (s) => swingAssaultCounts(s).sections, at: (s) => swingAt(s, -30), label: (s) => swingParPop(s), colour: (s) => (swingAssaultPar(s, (s.sec ?? 1) - 1).beat > 0 ? "#FFE9A8" : "#FFFFFF") },
   { kind: "final", count: (s) => (swingAssaultCounts(s).sections >= swingAssaultCounts(s).sectionTotal ? 1 : 0), label: () => "COURSE CLEARED!" },
 ];
+const forest = (s: unknown): GrState | null => (isGrState(s) ? s : null);
 /**
  * One spec for every revision in rev 13's view (the live round's, ARCADE_FX_SPECS): rev 13's events first (their
  * indices unchanged for the replay moments; they never fire on a rev-14 state) and then rev 14's (only on one).
@@ -1915,11 +1917,16 @@ const V14_EVENTS: ArcadeFxSpec<SwingState>["events"] = [
 export const SWING_FX_V14: ArcadeFxSpec<SwingState> = {
   ...SWING_FX_V13,
   events: [
-    ...SWING_FX_V13.events.map((e) => ({ ...e, count: (s: SwingState) => (s.assault || s.race ? 0 : e.count(s)) })),
+    ...SWING_FX_V13.events.map((e) => ({ ...e, count: (s: SwingState) => (s.assault || s.race || forest(s) ? 0 : e.count(s)) })),
     // (swingRev 21, the race: only its finish.)
     ...V14_EVENTS.map((e) => ({ ...e, count: (s: SwingState) => (s.race ? (e.kind === "final" && s.race.finishTick !== null ? 1 : 0) : s.assault ? e.count(s) : 0) })),
+    // swingRev 24 (2 Jan 2027, the race through the forest): its own states only; its renderer shows them its own way.
+    { kind: "streak", count: (s) => forest(s)?.flings ?? 0, label: () => null },
+    { kind: "pop", count: (s) => forest(s)?.kicks ?? 0, label: () => null },
+    { kind: "pop", count: (s) => forest(s)?.high ?? 0, label: () => null },
+    { kind: "final", count: (s) => (forest(s)?.done ? 1 : 0), label: () => null },
   ],
-  misses: [...(SWING_FX_V13.misses ?? []), { count: (s) => s.restarts ?? 0, at: (s, before) => swingAt(before ?? s, 0) }],
+  misses: [...(SWING_FX_V13.misses ?? []), { count: (s) => (forest(s)?.falls ?? 0) + (forest(s)?.birds ?? 0), at: () => null }, { count: (s) => s.restarts ?? 0, at: (s, before) => swingAt(before ?? s, 0) }],
 };
 function bitCountFx(n: number): number {
   let c = 0;

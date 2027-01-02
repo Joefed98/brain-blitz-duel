@@ -28,6 +28,7 @@ import { FLIP_CRUMBLE_TICKS, flipCrackTick, flipSpeed, type FlipState } from "@/
 import type { StState } from "@/lib/arcade/stampede";
 import { isCave } from "@/lib/arcade/flipCave";
 import { isRaceState, OR } from "@/lib/arcade/orbitRace";
+import { GR_AIR, GR_PLANT, GR_ROPE, grGold, type GrState } from "@/lib/arcade/grapplerRace";
 import { flipNearMiss } from "@/lib/arcade/flipFx";
 import { HOVER_IMPULSE, HOVER_WORLD_W, hoverSurvived, type HoverPillar, type HoverState } from "@/lib/arcade/hover";
 import type { SvrState } from "@/lib/arcade/swerveRace";
@@ -401,6 +402,71 @@ export function swingSounds(): GameSounds<SwingState> {
       stopCueLoop("swing.jungle");
       stopCueLoop("swing.wings");
       stopCueLoop("swing.slideVine");
+    },
+  };
+}
+
+/**
+ * Grappler's race through the forest (swingRev 24): the rope taking his weight, the rope drawn in through the bottom of a swing, the
+ * wheel's three turns climbing in pitch and the chime as its gold opens (with a tick to the thumb: that is when to let go), a kick, a
+ * leap, a landing, the river and the pterodactyl. Joe's jungle recordings wherever they fit; the new slots (docs/sound-cues/swing.md) play
+ * a shared arcade sound until theirs are made.
+ */
+const GR_TOP_SPEED = 23 * 256;
+export function grapplerRaceSounds(): GameSounds<GrState> {
+  let prev: GrState | null = null;
+  const loops = (on: boolean, s: GrState | null): void => {
+    ambienceCue("swing.jungle", on);
+    loopCue("swing.wings", on && !!s && s.bird > 0 && Math.abs(s.x - s.bx) < 900 * 256);
+  };
+  return {
+    frame(state, running) {
+      beginFrame("swing", state);
+      const live = running && !state.done;
+      loops(live, state);
+      const p = prev, fast = Math.min(1, state.lastV / GR_TOP_SPEED);
+      if (p && state.tick > p.tick) {
+        if (state.done && !p.done) {
+          effectCue("swing.courseCleared");
+          feel("celebrate");
+        } else if (state.falls > p.falls) {
+          sfx("swing.splash", "arc_crash");
+          feel("impact");
+        } else if (state.birds > p.birds) {
+          sfx("swing.pteroCatch", "arc_crash");
+          feel("impact");
+        } else {
+          if (state.catches > p.catches) {
+            sfx("swing.vineCreak", "arc_grapple", 0.8, 0.9 + 0.25 * fast);
+            effectCue("swing.ropeSnap");
+          }
+          if (state.pulls > p.pulls) sfx("swing.pull", "arc_grapple", 0.3, 1.1 + 0.3 * fast, true);
+          if (state.overs > p.overs) sfx("swing.overTop", "arc_retro_note", 0.5, 1 + 0.2 * (state.turns - 1), true, true);
+          // The gold opens: the moment to let go of the wheel, heard and felt as well as seen.
+          if (grGold(state) && !grGold(p)) {
+            sfx("swing.goldOpen", "arc_fair_bell", 0.55, 1 + 0.12 * (state.turns - 1), true, true);
+            feel("tick");
+          }
+          if (state.flings > p.flings) sfx("swing.fling", "arc_laser_beam", 0.5, 0.9 + 0.1 * state.flung, true);
+          if (state.kicks > p.kicks) sfx("swing.kick", "arc_wood_knock", 0.7, 1, true);
+          else if (state.leaps > p.leaps) sfx("swing.leap", "arc_hover_tap", 0.45, 1, true);
+          else if (p.mode === GR_ROPE && state.mode === GR_AIR) {
+            effectCue("swing.release", 0, 0.85 + 0.4 * fast);
+            if (fast > 0.6) effectCue("swing.speedWhoosh");
+          }
+          if (state.mode === GR_PLANT && p.mode !== GR_PLANT) sfx("swing.plant", "arc_fair_thud", 0.4, 1, true);
+          if (state.lands > p.lands) effectCue("swing.land");
+          if (state.knocks > p.knocks) sfx("swing.knock", "arc_wood_knock", 0.5, 0.75, true);
+          if (state.bird && !p.bird) sfx("swing.pterodactyl", "arc_siren", 0.6);
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      loops(false, null);
+      stopCueLoop("swing.jungle");
+      stopCueLoop("swing.wings");
+      prev = null;
     },
   };
 }

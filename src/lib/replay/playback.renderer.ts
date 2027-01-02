@@ -69,6 +69,8 @@ import { orbitArtGame, orbitRev3ArtGame } from "@/lib/arcade/orbit.renderer";
 import { orbitCameraObserve } from "@/lib/arcade/orbitCamera";
 import { orbitRewardObserve } from "@/lib/arcade/orbitRewards.renderer";
 import { swingArtGame } from "@/lib/arcade/swing.renderer";
+import { isGrState } from "@/lib/arcade/grapplerRace";
+import { drawGrapplerRace } from "@/lib/arcade/grapplerRaceEnd.renderer";
 import { drawSnipArt } from "@/lib/arcade/snip.renderer";
 import { snipCamera, snipWorldH, SNIP_CONFIG, type SnipState } from "@/lib/arcade/snip";
 import { drawStormWatched, STORM_WORLD_H, STORM_WORLD_W } from "@/lib/arcade/storm.renderer";
@@ -195,7 +197,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   junction: () => junctionArtGame.draw as Draw,
   inkbridge: () => inkBridgeArtGame.draw as Draw,
   burst: (p) => burstArtGameFor(rev(p, "burstRev")).draw as Draw,
-  swing: () => swingArtGame.draw as Draw,
+  swing: () => ((ctx, state, size) => (isGrState(state) ? drawGrapplerRace(ctx, state, size, false) : swingArtGame.draw(ctx, state as never, size))) as Draw,
   tilt: () => tiltArtGame.draw as Draw,
   whack: (p) => (rev(p, "whackRev") === WHACK_REV_AGREED ? whackFairArtGame : whackArtGame).draw as Draw,
   clayshoot: (p) => clayArtGameFor(rev(p, "clayRev"), p.type === "clayshoot" ? p.pullLevel : undefined).draw as Draw,

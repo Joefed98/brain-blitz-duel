@@ -104,6 +104,9 @@ import { orbitRaceCourseForSeed } from "./orbitRaceBank.server";
 import { orbitCraftCourseForSeed } from "./orbitCraftBank.server";
 import { SWING_REV_FLOW, SWING_REV_HERO, SWING_REV_RACE, swingRaceLevelOf } from "@/lib/arcade/swingRace";
 import { swingDealSeedV21 } from "./swingDealV21.server";
+import { swingDeal24 } from "./swingDeal24.server";
+import { SWING_REV_FOREST } from "@/lib/arcade/grapplerRace";
+import { grLevelOf } from "@/lib/arcade/grapplerLevels";
 import { swingDealSeedV22 } from "./swingDealV22.server";
 import { orbitFuelCourseForSeed, orbitLadderCourseForSeed, orbitXpCourseForSeed, orbitHolesForBankSeed, orbitRev3BankEntryForSeed, orbitRev3PlanetsForSeed, encodeRev3Planets } from "./orbitRev3Course.server";
 import { proveSwingSeed } from "./swingProof.server";
@@ -1315,6 +1318,11 @@ export function pinSwingPreLadder(on: boolean): boolean {
   return setDealPin("swingPreLadder", on);
 }
 
+/** Checks written for swingRev 23: deal Grappler in the jungle as before the race through the forest, swingRev 24 (returns the previous setting). */
+export function pinSwingPreForest(on: boolean): boolean {
+  return setDealPin("swingPreForest", on);
+}
+
 /** Checks written for swingRev 21: deal Grappler as before the bigger Captain (returns the previous setting). */
 export function pinSwingPreHero(on: boolean): boolean {
   return setDealPin("swingPreHero", on);
@@ -1326,6 +1334,12 @@ export function pinSwingPreRace(on: boolean): boolean {
 }
 
 export function generateSwing(level?: Level): SwingPuzzleData {
+  // swingRev 24 (2 Jan 2027, docs/arcade-standard/swing.md "swingRev 24"): the race through the forest. Its own proved deal
+  // (swingDeal24.server.ts) gives the course and its proved best run, which the time points are measured against.
+  if (!(["swingPreForest", "swingPreHero", "actionPreFeel", "swingPreRace", "swingPreAssault", "swingPreRework", "swingPreDark", "swingPreSlide", "swingPreBig", "swingPreLadder", "swingPreLight"] as const).some((p) => dealPinned(p))) {
+    const course = swingDeal24(grLevelOf(level), arcadeSeed());
+    return { type: "swing", seed: course.seed, swingRev: SWING_REV_FOREST, best: course.best };
+  }
   // swingRev 21 (22 Dec 2026, docs/gameplay/games/swing.md): the race through the jungle, from its own proved deal (swingDealV21.server.ts).
   if (!(["swingPreRace", "swingPreAssault", "swingPreRework", "swingPreDark", "swingPreSlide", "swingPreBig", "swingPreLadder", "swingPreLight"] as const).some((p) => dealPinned(p)))
     // swingRev 22 (24 Dec 2026): the same race with a bigger body, on the same courses proved again (swingDealV22.server.ts).

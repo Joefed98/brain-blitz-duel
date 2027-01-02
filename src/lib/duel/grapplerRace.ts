@@ -30,9 +30,16 @@ export interface GrapplerResult extends FlatReplay<GrState, GrCheckpoint> {
   share: number;
   coursePts: number;
   timePts: number;
+  /** The most vines caught in a row without a fall. */
+  bestStreak: number;
 }
 /** The single place a swingRev 24 score is worked out. */
 export function replayGrapplerRun(seed: number, raw: string, level?: unknown, best?: number | null, observe?: (state: GrState) => void): GrapplerResult {
-  const r = runFor(level, best).replay(seed, raw, observe), s = r.state;
-  return { ...r, finished: s.done > 0, raceSeconds: Math.round((s.done || s.tick) / 6) / 10, share: grShare(s), coursePts: grCoursePoints(s), timePts: grTimePoints(s) };
+  let bestStreak = 0, from = 0, falls = 0;
+  const r = runFor(level, best).replay(seed, raw, (q) => {
+    if (q.falls > falls) [falls, from] = [q.falls, q.catches];
+    bestStreak = Math.max(bestStreak, q.catches - from);
+    observe?.(q);
+  }), s = r.state;
+  return { ...r, finished: s.done > 0, raceSeconds: Math.round((s.done || s.tick) / 6) / 10, share: grShare(s), coursePts: grCoursePoints(s), timePts: grTimePoints(s), bestStreak };
 }

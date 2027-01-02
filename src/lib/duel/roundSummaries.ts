@@ -2296,6 +2296,14 @@ const snipSummary: SummaryBuilder = (result) => {
 };
 
 const swingSummary: SummaryBuilder = (result) => {
+  // swingRev 24 (the race through the forest): the time over the line or how far, and the skills used.
+  if (result.extra?.["overs"] !== undefined) {
+    const x = (key: string) => Number(result.extra?.[key] ?? 0), at = x("finishTick"), some = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
+    return {
+      summary: at > 0 ? `Over the line in ${(Math.floor((at * 100) / 60) / 100).toFixed(2)} s` : `${Math.trunc(x("permille") / 10)} % of the course at the buzzer`,
+      detail: [`${some(x("high"), "high vine")}, ${x("overs")} over the top, ${some(x("kicks"), "kick")}`, x("falls") === 0 ? "No falls" : some(x("falls"), "fall")],
+    };
+  }
   // swingRev 21 (the race through the jungle): the time over the line, or how far.
   if (result.extra?.["finishTick"] !== undefined) {
     const at = Number(result.extra["finishTick"]);

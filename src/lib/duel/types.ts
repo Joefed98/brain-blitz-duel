@@ -3344,10 +3344,14 @@ export interface OrbitPuzzleData {
 
 export interface SwingPuzzleData {
   type: "swing";
-  /** 23 = the swing that flows, 30 Dec 2026; 4 = dragon chase; 5 = score bands; 6 = touch stars (Tuning A); 7 = about 10% lower (Tuning C); 8 = stars spread evenly (Tuning F); 9 = the taller 390 × 730 cavern; 13 = the 200 expansion; 14 = the assault course (sections of ledges, hooks and squeezes); 15 = the swinging course (mostly hook-to-hook swinging, short ledge runs); 16 = its dark ledge runs over 90 s (a longer course); 17 = sliding hooks and the clean-swing streak (no gems or stars); 21 = the race through the jungle, 22 Dec 2026 (swingRace.ts). */
+  /** 24 = the race through the forest, 2 Jan 2027 (grapplerRace.ts); 23 = the swing that flows, 30 Dec 2026; 4 = dragon chase; 5 = score bands; 6 = touch stars (Tuning A); 7 = about 10% lower (Tuning C); 8 = stars spread evenly (Tuning F); 9 = the taller 390 × 730 cavern; 13 = the 200 expansion; 14 = the assault course (sections of ledges, hooks and squeezes); 15 = the swinging course (mostly hook-to-hook swinging, short ledge runs); 16 = its dark ledge runs over 90 s (a longer course); 17 = sliding hooks and the clean-swing streak (no gems or stars); 21 = the race through the jungle, 22 Dec 2026 (swingRace.ts). */
   swingRev?: number;
   /** Draws the cavern — identical for everyone. */
   seed: number;
+  /** swingRev 24: the course's proved best run (ticks), which the time points are measured against. */
+  best?: number;
+  /** The level the course was dealt at (stamped by the deal; absent = Normal). */
+  level?: "easy" | "hard" | "expert";
 }
 
 /** Tilt and Hot Floor: fixed 90-second runs. The round clock adds three seconds of slack. */

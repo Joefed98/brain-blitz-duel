@@ -399,6 +399,8 @@ export const DEAL_PINS = {
   orbitPreCraft: { texts: false },
   /** arcade.server.ts: Grappler swingRev 20 and before, before the race through the jungle (swingRev 21, 22 Dec 2026). */
   swingPreRace: { texts: false },
+  /** arcade.server.ts: Grappler swingRev 23 and before (the jungle), before the race through the forest (swingRev 24, 2 Jan 2027). */
+  swingPreForest: { texts: false },
   /** arcade.server.ts: Grappler swingRev 21, before the bigger Captain (swingRev 22, 24 Dec 2026). */
   swingPreHero: { texts: false },
   /** arcade.server.ts: Moon Climb ricoRev 9, before the bigger Captain (ricoRev 10, 24 Dec 2026). */

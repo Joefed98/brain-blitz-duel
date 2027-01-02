@@ -180,7 +180,7 @@ export const OUTCOMES = {
     win: "the line is crossed",
     losses: ["clock", "grip"],
     setback:
-      "grip: `restarts` above 0 (a river fall, a failed ledge or the chase; each puts the hero back)",
+      "grip: in the forest race (swingRev 24) `falls` above 0 (a fall in the river); before it `restarts` above 0 (a river fall, a failed ledge or the chase; each puts the hero back)",
   },
   nightshift: {
     win: "the van is reached with all three bars",

@@ -47,7 +47,7 @@ import { BEAT_REV_STRICT } from "./beat";
 import { BEAT_REV_SONG, BEAT_SONG_STD, BEAT_V16_BAND_CURVE } from "./beatSong";
 import { SLICE_REV_STRICT, SLICE_REV_LINE, SLICE_V13_BAND_CURVE } from "./slice";
 import { SWING_REV_STRICT } from "./swing";
-import { SWING_FLOW_STD_SPEC, SWING_REV_FLOW, SWING_V21_BAND_CURVE } from "./swingRace";
+import { GR_BAND_CURVE, GR_STD_SPEC, SWING_REV_FOREST } from "./grapplerRace";
 import { BURST_REV_STRICT } from "./burst";
 import { BURST_FUSION_STD, BURST_REV_FUSION, BURST_V18_BAND_CURVE } from "./burstFusion";
 import { BULLSEYE_REV_STRICT } from "./bullseye";
@@ -250,7 +250,8 @@ export const LIVE_BANDS = {
   // lever and Normal's pars a little later; Normal's course line is unchanged (full at SWING_V17_FULL).
   // swingRev 21 (22 Dec 2026): the race through the jungle, Course 150 and Speed 50.
   // swingRev 22 (24 Dec 2026): the bigger Captain, the same race and parts.
-  swing: { field: "swingRev", rev: SWING_REV_FLOW, curve: SWING_V21_BAND_CURVE, strictRev: SWING_REV_STRICT, std: SWING_FLOW_STD_SPEC },
+  // swingRev 24 (2 Jan 2027): the race through the forest, Course 150 and Time 50.
+  swing: { field: "swingRev", rev: SWING_REV_FOREST, curve: GR_BAND_CURVE, strictRev: SWING_REV_STRICT, std: GR_STD_SPEC },
   // bullRev 9 (the arcade scoring standard, docs/arcade-standard/bullseye.md): the dart total on a straight line, plus the
   // bull streak and dead-centre darts.
   // Flightpath's comeback (bullRev 10, 18 Dec 2026): archery, 12 arrows in 4 ends; arrow total, inner tens, hoops, calm ends.

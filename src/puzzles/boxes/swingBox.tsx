@@ -36,7 +36,7 @@ export function SwingBox() {
   // The stored line is the race's own ("Over the line in 41.20 s"); the signed post says how it ended. Any other line is said as it is.
   const said = box.outcome.result === "win" ? "Flag reached" : box.outcome.cause === "grip" ? "Missed the last grip" : "Canopy closed";
   const line = twoRows(/^over the line|of the course$/i.test(box.line) ? said : box.line, 24);
-  const named = (name: string) => (name === "Course" ? (win ? "Finish" : "Progress") : name === "Speed" ? "Speed bonus" : name);
+  const named = (name: string) => (name === "Course" ? (win ? "Finish" : "Progress") : name === "Speed" ? "Speed bonus" : name === "Time" ? "Time bonus" : name);
   return (
     <div ref={ref} data-box="swing" style={{ position: "relative", width: "min(340px, 90vw)", aspectRatio: "340 / 340", transformOrigin: "62% 0%" }}>
       <svg viewBox="4 4 340 340" width="100%" height="100%" style={{ display: "block", overflow: "visible", filter: "drop-shadow(0 6px 6px rgba(3,18,14,.5))" }}>

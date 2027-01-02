@@ -703,6 +703,8 @@ export function grStep(s: GrState, e: Pick<ArcadeInputEvent, "a" | "b" | "c"> | 
 }
 
 export const grShare = (s: GrState): number => (s.done ? 100 : Math.min(99, Math.floor((100 * Math.max(0, s.far)) / grCourse(s.seed, s.level).finish)));
+/** The same in thousandths, 1000 only over the line. */
+export const grPermille = (s: GrState): number => (s.done ? 1000 : Math.min(999, Math.floor((1000 * Math.max(0, s.far)) / grCourse(s.seed, s.level).finish)));
 /** The course: 150 for the flag; short of it, up to 149 by how far he got. */
 export const grCoursePoints = (s: GrState): number => (s.done ? 150 : Math.min(149, Math.floor((149 * Math.max(0, s.far)) / grCourse(s.seed, s.level).finish)));
 /** Time: 50 at the course's proved best run or faster, none at the clock. */

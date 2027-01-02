@@ -65,6 +65,7 @@ import { inkCheckpoint } from "./inkBridge";
 import { burstCheckpoint } from "./burst";
 import { orbitCheckpoint } from "./orbit";
 import { swingCheckpoint } from "./swing";
+import { grCheckpoint, isGrState } from "./grapplerRace";
 import { tiltCheckpoint } from "./tilt";
 import { hotfloorCheckpoint } from "./hotFloor";
 import { snipCheckpoint } from "./snip";
@@ -161,7 +162,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   inkbridge: inkCheckpoint,
   burst: burstCheckpoint,
   orbit: orbitCheckpoint,
-  swing: swingCheckpoint,
+  swing: (s: any) => (isGrState(s) ? grCheckpoint(s) : swingCheckpoint(s)),
   tilt: tiltCheckpoint,
   hotfloor: hotfloorCheckpoint,
   snip: snipCheckpoint,

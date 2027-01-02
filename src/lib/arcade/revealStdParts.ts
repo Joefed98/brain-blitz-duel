@@ -10,6 +10,7 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { stdPart, type StdPart, type StdSpec } from "./arcadeStandard";
+import { grStdParts, isGrState } from "./grapplerRace";
 import { flipFlowScore, flipFlowUnits, flipGraceScore, flipGraceSpecOf, flipGraceUnits, flipSweetsTaken, FLIP_V11, FLIP_V8_SWEETS, type FlipState } from "./flip";
 import {
   swingAssaultCounts,
@@ -110,6 +111,7 @@ const SWING_V15_SPEC: StdSpec = {
 };
 
 function swingParts(s: SwingState): StdPart[] | null {
+  if (isGrState(s)) return grStdParts(s);
   if (isSwingRaceState(s)) return swingRaceStdParts(s);
   if (!s.slide && !s.rework) return null;
   const c = swingAssaultCounts(s);

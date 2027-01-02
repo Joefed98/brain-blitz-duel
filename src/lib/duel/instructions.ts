@@ -9,6 +9,7 @@ import { MINIGOLF_STD_SPEC_V5, MINIGOLF_STD_SPEC_V6 } from "@/lib/arcade/minigol
 import { poolStdSpecFor } from "@/lib/arcade/pool";
 import { PR_STD_SPEC, PR_STD_SPEC_V2 } from "@/lib/arcade/puckrush";
 import { SVR_FLY, SVR_RUN_TICKS } from "@/lib/arcade/swerveRace";
+import { GR_MOVE, GR_RUN_TICKS } from "@/lib/arcade/grapplerRace";
 import { clayQuickWindowText } from "./speedOverhaul";
 import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
@@ -2919,26 +2920,29 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveBandHelp("snip", `Each level’s fruit count ${SNIP_X_FEED_UNITS} between them and a leaf ${SNIP_X_STAR_UNITS}.`, { more: "More fruit and leaves", good: (u) => `counts ${u} – about ${Math.round(u / 20)} levels fed`, finish: `Feeding every fruit adds up to 10 for speed: the full 10 by 48 s. Skill adds up to ${SNIP_X_FEATURE_MAX} more: ${SNIP_X_GOLD_RAW / 10} a golden apple fed while golden, ${SNIP_X_PAR_RAW / 10} a level at par cuts, ${SNIP_X_STAR2_RAW / 10} a second leaf, up to ${SNIP_X_QUICK_RAW / 10} a level under its par time and ${SNIP_X_PERFECT_RAW / 10} for a perfect run (${SNIP_X_RAW_TOP / 10} in all). ${skillPayLine(bandCurve(SNIP_X_SKILL_PAY.units.map((u) => u / 10), SNIP_X_SKILL_PAY.points))}` }),
     },
     swing: {
-      goal: "First through the jungle wins.",
+      // The race through the forest (swingRev 24, 2 Jan 2027; docs/arcade-standard/swing.md "swingRev 24").
+      goal: "Reach the flag in 90 seconds.",
       how: [
-        { action: "Hold", detail: "to catch the nearest vine. Let go to fly." },
-        { action: "Swipe up or down", detail: "for a shorter or longer vine." },
-        { action: "The low ring", detail: "is safe; flying past is faster." },
-        { action: "Momentum:", detail: "you keep your speed when you catch. Swinging back and forth builds more, and a shorter vine swings quicker.", helpOnly: true },
-        { action: "The green ring", detail: "closes on the vine you would reach if you let go now. Let go a touch late and it still counts.", helpOnly: true },
-        { action: "When to let go:", detail: "early gives a low, flat flight. Late, on the way up, gives a high one.", helpOnly: true },
-        { action: "The brightest gold ring", detail: "is the one you would catch now. That is the nearest in front of you, or the nearest behind when nothing in front is in reach.", helpOnly: true },
-        { action: "Long crossings:", detail: "build speed first, then let go.", helpOnly: true },
-        { action: "Rocks and fallen trunks:", detail: "fly over a rock and under a trunk.", helpOnly: true },
-        { action: "Shortcuts:", detail: "a low vine waits before some long flights. Catch it early to be safe, or wait until you are past it and fly straight to the next one.", helpOnly: true },
-        { action: "Moving vines", detail: "slide along a short rail and stop where you catch them.", helpOnly: true },
-        { action: "Platforms:", detail: "land on top, then hold to swing off again. Some are narrow.", helpOnly: true },
-        { action: "A fall", detail: "into the river, a rock or a trunk puts you back on the last vine you held, or on the platform you set off from. You are never out, and the clock keeps running.", helpOnly: true },
-        { action: "The pterodactyl", detail: "follows you. If it catches you, it counts as a fall, and it waits a moment before it comes after you again.", helpOnly: true },
-        { action: "The streak", detail: "counts new vines caught without a fall. You see your best one at the end. It scores nothing.", helpOnly: true },
-        { action: "The run lasts 90 seconds.", detail: "If nobody crosses the line, the furthest vine or platform held wins.", helpOnly: true },
-        { action: "On a computer:", detail: "hold Space to catch and let go to fly. Up and Down shorten and lengthen the vine.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has a long reach, wide platforms, and no rocks, trunks, moving vines or pterodactyl. Normal has every challenge and a pterodactyl over the last quarter. Hard has more moving vines, narrower platforms and the pterodactyl from the start. Expert has a shorter reach, longer crossings and a faster pterodactyl.", helpOnly: true },
+        { action: "Hold", detail: "to catch the lit ring and swing." },
+        { action: "Drag down", detail: "at the bottom of the swing to pull the rope in: that is your speed." },
+        { action: "Lift", detail: "on the way up to fly." },
+        { action: "Tap", detail: "to kick off a trunk or leap off a branch." },
+        { action: "The lit ring", detail: "is the one a hold catches now. Hold early and the Captain takes it as soon as he can reach.", helpOnly: true },
+        { action: "The pull:", detail: "all of it counts as he passes the bottom, and less the further up he is. Your thumb’s gauge shows how much rope is in. Drag up to let a little out.", helpOnly: true },
+        { action: "The dotted line", detail: "shows where he would fly if you let go now. Gold marks a good place to end up.", helpOnly: true },
+        { action: "Three heights:", detail: "the treetops are the fastest way, the middle is steady, and the ground is slow. Get thrown up, or kick up a trunk, to reach the top.", helpOnly: true },
+        { action: "Over the top:", detail: "pull in hard on a brass wheel and keep holding to go right round it. Every turn throws you further, and there are three.", helpOnly: true },
+        { action: "When to let go of a wheel:", detail: "a part of the circle turns gold, with a chime. Lift anywhere in the gold and the wheel throws you on. After the third turn you run out of rope.", helpOnly: true },
+        { action: "Kicks:", detail: "a trunk in your way is a wall to kick off. The sooner you tap as his feet land, the higher and faster he goes.", helpOnly: true },
+        { action: "Branches and ground:", detail: "he runs by himself. Tap at the very end for the longest leap.", helpOnly: true },
+        { action: "Gates:", detail: "fly through the gap. The brambles only knock you back.", helpOnly: true },
+        { action: "The forest floor", detail: "is safe but slow. Low vines lift you off it again.", helpOnly: true },
+        { action: "The river", detail: `costs all your speed and ${GR_MOVE.hold / 60} seconds on the far bank, a little longer each time, up to ${GR_MOVE.holdMost / 60}.`, helpOnly: true },
+        { action: "Moving vines", detail: "stop where you catch them.", helpOnly: true },
+        { action: "The pterodactyl", detail: "follows the second part of the race. If it catches you, you drop with no speed.", helpOnly: true },
+        { action: "The course", detail: `is the same for everyone in the room, and a new one every round. You have ${GR_RUN_TICKS / 60} seconds.`, helpOnly: true },
+        { action: "On a computer:", detail: "hold Space to catch and let go to fly. Down pulls the rope in, Up lets it out.", helpOnly: true },
+        { action: "Levels:", detail: "each level up has longer gaps, tighter gates, wider rivers, faster moving vines and an earlier, quicker pterodactyl. The controls never change.", helpOnly: true },
       ],
       score: liveStdHelp("swing"),
     },
@@ -3583,7 +3587,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   bastion: { goal: "Hold the wall against five waves of tanks.", how: "Drag to aim; lift to fire." },
   nightshift: { goal: "Take the gold from three floors and reach the van.", how: "Tap a tile to walk there; keep out of the light." },
   flip: { goal: "Get through the cave’s 40 gates without a crash.", how: "Swipe at the wall you want. Tap to flip across." },
-  swing: { how: "Hold to grab, let go to fly." },
+  swing: { how: "Hold to catch, drag down to pull in, lift to fly." },
   // Ball Tracker btRev 11 (the Logic puzzle, comebacks build 2): the arcade run's short lines went with it.
   balltrack: { how: "Tap paddles, then press Go." },
   wordsearch: { goal: "Find every hidden word and read the leftover message.", how: "Drag in a straight line through a word." },
