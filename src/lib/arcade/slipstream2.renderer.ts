@@ -232,20 +232,21 @@ interface Supporter { at: P3; id: number; keen: number; pace: number; look: numb
 interface Boards { band: P3[]; pine: P3[]; planks: P3[][][]; joints: P3[][]; edge: P3[]; lines: P3[][] }
 /** How finely a piece of the track is cut: [cuts along it, planks across it, how far it reaches under the next (m)]. */
 const FINE = [[4, 14, 0.02], [1, 14, 0.02], [1, 14, 0.08], [1, 5, 0.08]] as const;
-const boards: Boards[] = [];
+const boards: Boards[] = [], plainBoards: Boards[] = [];
 /** A piece of the track: the blue band, the pine and its planks by colour, their joints close by, its white edge and lines. */
-function boardsOf(i: number, fine: 0 | 1 | 2 | 3): Boards {
-  const had = boards[i * 4 + fine];
+function boardsOf(i: number, fine: 0 | 1 | 2 | 3, coarse: boolean): Boards {
+  const cache = coarse ? plainBoards : boards;
+  const had = cache[i * 4 + fine];
   if (had) return had;
   const [cuts, n, past] = FINE[fine], from = i * STEP;
   const way = Array.from({ length: cuts + 1 }, (_, c) => from + (c * STEP) / cuts + (c === cuts ? past : 0)), back = way.slice().reverse();
   const strip = (at: (q: number, u: number) => P3, u0: number, u1: number): P3[] => [...way.map((q) => at(q, u0)), ...back.map((q) => at(q, u1))];
   const range = (k: number) => Array.from({ length: k }, (_, j) => j);
-  return (boards[i * 4 + fine] = {
+  return (cache[i * 4 + fine] = {
     band: strip(dayFlat, 0, -2.6),
     pine: strip(dayOn, 0.01, DAY_W),
-    planks: range(5).map((c) => range(n).filter((j) => (j * 7 + 3) % 5 === c).map((j) => strip(dayOn, Math.max(0.01, (j * DAY_W) / n), ((j + 1) * DAY_W) / n))),
-    joints: way.slice(0, cuts).flatMap((a, c) => range(14).filter((j) => f01(i * 4 + c, j) < 0.3).map((j): P3[] => [dayOn(a, j / 2), dayOn(a, j / 2 + 0.5), dayOn(a + 0.02, j / 2 + 0.5), dayOn(a + 0.02, j / 2)])),
+    planks: coarse ? [] : range(5).map((c) => range(n).filter((j) => (j * 7 + 3) % 5 === c).map((j) => strip(dayOn, Math.max(0.01, (j * DAY_W) / n), ((j + 1) * DAY_W) / n))),
+    joints: coarse ? [] : way.slice(0, cuts).flatMap((a, c) => range(14).filter((j) => f01(i * 4 + c, j) < 0.3).map((j): P3[] => [dayOn(a, j / 2), dayOn(a, j / 2 + 0.5), dayOn(a + 0.02, j / 2 + 0.5), dayOn(a + 0.02, j / 2)])),
     edge: strip(dayFlat, -2.74, -2.6),
     lines: DAY_LINES.map((u) => strip(dayOn, u - 0.03, u + 0.03)),
   });
@@ -490,7 +491,7 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
       }
     }
     // The track: the blue band, the pine laid along it in planks, its lines. Close by it is cut finer, so its curves stay curves.
-    const laid = boardsOf(i, z < 16 ? 0 : z < 30 ? 1 : z < 34 ? 2 : 3), inner = L.fill(laid.band, "#2a72d2"), pine = L.fill(laid.pine, PINE[1]!); // design-lint-ignore: game art (the band)
+    const laid = boardsOf(i, z < 16 ? 0 : z < 30 ? 1 : z < 34 ? 2 : 3, coarse), inner = L.fill(laid.band, "#2a72d2"), pine = L.fill(laid.pine, PINE[1]!); // design-lint-ignore: game art (the band)
     if (inner || pine) {
       // Its planks, a colour at a time (the second is down already).
       if (!coarse) for (const c of [0, 2, 3, 4]) L.fillAll(laid.planks[c]!, PINE[c]!);
@@ -499,9 +500,10 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
       laid.lines.forEach((q, j) => L.fill(q, [INK, RED, "#1f5fd6"][j]!)); // design-lint-ignore: game art (the stayers' line)
     }
     // The ribs' shadows.
-    if (i % 5 === 0) L.fill([dayFlat(A.s, -2.6), dayOn(A.s + 1.2, 0.02), dayOn(A.s + 3, DAY_W), dayOn(A.s + 3.6, DAY_W), dayOn(A.s + 1.8, 0.02), dayFlat(A.s + 0.6, -2.6)], "rgba(88,52,24,.17)"); // design-lint-ignore: game art (shadow)
+    if (!coarse && i % 5 === 0) L.fill([dayFlat(A.s, -2.6), dayOn(A.s + 1.2, 0.02), dayOn(A.s + 3, DAY_W), dayOn(A.s + 3.6, DAY_W), dayOn(A.s + 1.8, 0.02), dayFlat(A.s + 0.6, -2.6)], "rgba(88,52,24,.17)"); // design-lint-ignore: game art (shadow)
     // The boards round the top, bolts along them.
     if (L.fill([top, end, lift(end, 1.05), lift(top, 1.05)], NAVY)) {
+      if (coarse) continue;
       L.fill([top, end, lift(end, 0.09), lift(top, 0.09)], "#27b7d6"); // design-lint-ignore: game art (the boards)
       L.line([lift(top, 1.1), lift(end, 1.1)], 0.13, WHITE);
       const c = L.at(lift(dayOn(A.s + STEP / 2, DAY_W), 0.56));

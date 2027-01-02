@@ -151,7 +151,7 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
       if (p0 && p1 && (Math.max(p0.x, p1.x) < b.x0 || Math.min(p0.x, p1.x) > b.x1)) continue;
       ctx.beginPath();
       let on = false;
-      for (let j = 0, n = (pass ? 12 : 5) * (race ? 2 : 1); j <= n; j++) {
+      for (let j = 0, n = lean ? 6 : (pass ? 12 : 5) * (race ? 2 : 1); j <= n; j++) {
         const p = at(x, near + 1.5 + from + (to - from) * (j / n) ** 1.7);
         if (!p) continue;
         if (on) ctx.lineTo(p.x, p.y);
@@ -202,7 +202,7 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
     raceField(ctx, at, s0, flatMemory(s0), z0, Math.min(far, 90 + z0), put);
   }
   // Spruces, chalets and people beyond the nets, each from its own place's hash.
-  for (let k = Math.floor((z0 - 6) / 6); k * 6 < far + 40; k++) for (const e of [-1, 1]) {
+  for (let k = Math.floor((z0 - 6) / 6); k * 6 < (lean ? Math.min(far + 40, z0 + 90) : far + 40); k++) for (const e of [-1, 1]) {
     const n = k * 2 + (e > 0 ? 1 : 0), z = k * 6 + f01(n, 21) * 5, square = z > finishS - 10 && z < end + 60;
     const home = !square && k % 4 === (e > 0 ? 1 : 3) && f01(n, 22) < 0.85, x = e * (W + (home ? 9.5 + f01(n, 23) * 3 : 5 + f01(n, 24) ** 1.5 * 46));
     if (square ? k % 4 === 0 : home) {

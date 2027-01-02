@@ -13,6 +13,7 @@
  *  - a lower place: he sits up, head down; the camera rises behind him on the pack ahead; the lights dim blue, the
  *    exposure falls; the board shows his place in blue. The buzzer (time) dims the hall's lights as well.
  */
+import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 import { Points, ShaderMaterial, type Object3D } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { rivalAt, SLIPSTREAM_REV, SLIPSTREAM_REV_2, SLIPSTREAM_REV_3, slipstreamPlace, SS_DIST, SS_LAP, SS_LAPS, SS_M, SS_RIVALS, SS_RUN_TICKS, type SlipstreamState } from "@/lib/arcade/slipstream";
@@ -158,6 +159,7 @@ class SlipstreamView implements ThreeView<SlipstreamState> {
   }
 
   draw(state: Readonly<SlipstreamState>, size: CanvasSize, ratio: number, nowMs: number): void {
+    leave3dIfSlow(this.host);
     const dt = this.lastNow < 0 ? 16 : Math.min(100, Math.max(0, nowMs - this.lastNow));
     this.lastNow = nowMs;
     const aspect = size.width / size.height;
