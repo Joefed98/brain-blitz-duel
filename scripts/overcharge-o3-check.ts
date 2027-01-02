@@ -130,7 +130,7 @@ const CASES: Case[] = [
     rev: BASTION_REV_OC,
     before: 5,
     pin: "bastionPreOvercharge",
-    after: { pin: "bastionPreBig", rev: 9, dropped: true }, // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
+    after: { pin: "bastionPreBig", rev: 10, dropped: true }, // bastionRev 10: the difficulty pass, 2 Jan 2027. Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
     gameFor: (p, rev) => bastionTankGameFor(rev, lvl(p)) as never,
     units: (s) => s.destroyedHp as number,
     core: (s) => coreOf(bastionStdParts(s as never)),
@@ -149,7 +149,7 @@ const CASES: Case[] = [
     before: 17,
     pin: "orbitPreOvercharge",
     // Changed 25 Dec 2026 (Joe's standing rule): rooms deal orbitRev 21 (the bigger craft, 24 Dec 2026); before: rev: 20.
-    after: { pin: "orbitPreChase", rev: 21, dropped: true }, // Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
+    after: { pin: "orbitPreChase", rev: 22, dropped: true }, // orbitRev 22: the difficulty pass, 2 Jan 2027. Changed with Joe's approval, 19 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
     gameFor: (p, rev) => ({ ...orbitRev3Game, init: orbitStartForPuzzle({ ...(p as never), orbitRev: rev })! }) as never,
     units: (s) => orbitOcUnits(s as never),
     core: (s) => [orbitStdScore(s as never).core, 130],
