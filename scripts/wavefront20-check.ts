@@ -217,7 +217,8 @@ for (const level of LEVELS) {
   assert(idx(PART_WEAPON).every((i) => fleetPartOpen(mother, i)) && !fleetPartOpen(mother, idx(PART_CORE)[0]!));
   for (const i of idx(PART_WEAPON)) mother = calm(hitPart(mother, i, 99));
   const won = hitPart(mother, idx(PART_CORE)[0]!, 99);
-  assert(won.ended === 1 && won.bossKilled === 1 && fleetScore(won).features["mothership"] === 40, "the core's fall ends the run");
+  assert(won.ended === 1 && won.bossKilled === 1 && fleetScore(won).features["mothership"] === 30, "the core's fall ends the run");
+  assert([lv.lives, lv.lives - 1, 0].every((lives) => fleetScore({ ...won, lives }).features["lives"] === Math.trunc((10 * lives) / lv.lives)) && fleetScore(mother).features["lives"] === 0, "each life left pays its share of 10, and only once the mothership falls");
   assert.equal(stepN(mother, 1).ended, 0);
   // A destroyed part never attacks.
   const armed = calm(mother, {}, { attackAt: 0, parts: mother.fleet!.parts.map((p, i) => (p.k === PART_WEAPON && i % 2 ? { ...p, hp: 1 } : p)) });
