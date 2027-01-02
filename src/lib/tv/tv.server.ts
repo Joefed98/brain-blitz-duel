@@ -517,9 +517,8 @@ export async function tvCardsFor(client: Db, code: string, nowMs: number, watche
 export async function tvReplayFor(client: Db, code: string, round: number, nowMs: number, watcher?: string, slot?: number) {
   const open = await openedBy(client, code, nowMs, watcher);
   const room = typeof open === "string" ? null : open.room;
-  if (!room) return null;
-  if (TV_SHOW_ENABLED && (await roomHasShow(client, room.id, nowMs, room.host_user_id))) return (await import("@/lib/replay/replay.server")).loadShowRun(client, room, round, slot);
-  if (room.current_round !== round) return null;
+  if (TV_SHOW_ENABLED && room && (await roomHasShow(client, room.id, nowMs, room.host_user_id))) return (await import("@/lib/replay/replay.server")).loadShowRun(client, room, round, slot);
+  if (!room || room.current_round !== round) return null;
   const { loadRoundReplayForTv } = await import("@/lib/replay/replay.server");
   const answer = await loadRoundReplayForTv(client, room, round);
   return answer.ok ? answer.data : null;

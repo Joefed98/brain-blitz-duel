@@ -34,7 +34,7 @@ where the room has got to.
 | Round title | The round and its category, what it is worth, the gap at the top | 5 s |
 | Instructions | The game's picture and name. Where the game can be drawn live, a run of it playing | |
 | Play, a game with live scores | The stacks rise as points come. A finished player's locks where it is, with a tick. Beside them, up to two of the [games being played](#live-pictures) | |
-| Play, somebody far ahead of the rest | Somebody brilliant: their game large, and the figure that says so | A few seconds |
+| Play, somebody climbs two places within 15 s, or takes the lead | Somebody brilliant: their game, and everybody's places as lines with theirs thick. From five players, twice a round at most | 5 s |
 | Play, a game whose points can still be lost (Charge & Bank) | Points at risk: a dashed block on top of the stack until they are banked | |
 | Play, a puzzle | The stacks stand, and a ring round each badge fills with progress | |
 | The last ten seconds | The number, across the screen, over the two closest games | 10 s |
@@ -61,13 +61,15 @@ as on the TV today, with the show round them.
 
 Thirteen games have them: **Tempo, The Storm, Iron Wall, Charge & Bank** (the whole room at one moment) and **Hover, Roofbound, Grappler, Moon
 Climb, Orbit, Vertigo, Downhill, Slipstream, Apex** (a course). In 3D where the game is. No puzzle, board or hand is ever shown, nor anything in the last round, a
-rated room or a tournament.
+rated room or a tournament, nor a round played on the live server, which has its own view for the TV.
 
 The rule that no phone or person in the room can learn from the TV what is coming:
 
 1. A phone says its own run in pieces, about once a second, over the show channel. Only its inputs: the TV replays them.
 2. The live server holds a piece back until **everybody still playing has passed that moment** and, on a course, that place.
 3. Only televisions are sent pieces. Phones never are.
+4. What a phone sends isn't trusted: 20 messages a second at most, 4,000 characters in one, 400,000 kept for a player in a round. Past that it has
+   no more pictures.
 
 So a picture is a little behind the play. Somebody slow or silent holds everybody's back, and there may be none in a round; somebody finished or
 away holds back nobody. A page that is reloaded in the middle of a run has no picture until the next one. `src/lib/live/show/heldRuns.ts`
@@ -162,7 +164,6 @@ Every difference:
 | Title | "Ali's best is 184" | Not there | The TV isn't told it |
 | Title | The game's name from the start | The category for 5 s, then the name | The room keeps the game back until the phones have it |
 | Live, last ten | One or two players' games | The same in thirteen games. In the others the stacks use the whole floor, as in a puzzle | See "Live pictures" |
-| Brilliant | The player's game, with what they did | The same, with the figure that made it so | The TV knows scores, not feats |
 | Best moment | "0.2 s to spare", "Three others stopped at that gate" | When in the run, what it was, and the round's own fact | No game records either |
 | Interval | "3.8 s to the first gap", "One edge" | Scores and places | The same |
 | Interval | A game being played for each award | The same for games with a stored run; the poster for a puzzle or a board | |
