@@ -26,7 +26,7 @@ import {
   type InputRange,
 } from "./engine";
 import { stdEach, stdLine, stdPart, stdScore, type StdPart, type StdSpec } from "./arcadeStandard";
-import { rallyAttackFor, rallyAttackParts, rallyAttackSums, RALLY_REV_ATTACK, type RallyAttack } from "./rallyAttack";
+import { rallyAttackFor, rallyAttackParts, rallyAttackSums, RALLY_REV_ATTACK, RALLY_REV_BUILD, type RallyAttack } from "./rallyAttack";
 import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 
@@ -685,7 +685,8 @@ export function rallyGameFor(rev?: number | null, level?: Level | null): ArcadeG
   // rallyRev 15 (Overcharge, stage 12 O2): rallyRev 14 at the level, with one seeded window of double gold-ball hits.
   // rallyRev 16 (the Retro redesign, 18 Dec 2026): rallyRev 15's court at the level, placement scoring and the bigger ball.
   // rallyRev 17 (22 Dec 2026): setups and finishes with gold while blue stays alive (rallyAttack.ts).
-  if (rev === RALLY_REV_ATTACK) return rallyAttackFor(rallyPlaceFor(null), level ?? "normal");
+  // rallyRev 18 (2 Jan 2027, the difficulty pass): the same attack, paying far more for finishes, on its own levels.
+  if (rev === RALLY_REV_ATTACK || rev === RALLY_REV_BUILD) return rallyAttackFor(rallyPlaceFor(null), level ?? "normal", rev);
   if (rev === RALLY_REV_PLACE) return rallyPlaceFor(level);
   if (rev === RALLY_REV_OVERCHARGE) return rallyOverchargeFor(level);
   if (rev === RALLY_REV_LADDER) return withRetroLevel(rallyLadderGame, level && level !== "normal" ? RALLY_LEVELS_V14[level] : null, (s, lv) => ({ ...s, lives: lv.lives }));
@@ -833,13 +834,13 @@ export const rallyTallGame: ArcadeGame<RallyState, ArcadeInputEvent | null> = {
 
 /** The court height (px) a stored round's rallyRev plays on. */
 export function rallyWorldHFor(rev?: number | null): number {
-  if (rev === RALLY_REV_BONUS || rev === RALLY_REV_CURVE || rev === RALLY_REV_STD || rev === RALLY_REV_LIVES || rev === RALLY_REV_LADDER || rev === RALLY_REV_OVERCHARGE || rev === RALLY_REV_PLACE || rev === RALLY_REV_ATTACK) return RALLY_V10_H;
+  if (rev === RALLY_REV_BONUS || rev === RALLY_REV_CURVE || rev === RALLY_REV_STD || rev === RALLY_REV_LIVES || rev === RALLY_REV_LADDER || rev === RALLY_REV_OVERCHARGE || rev === RALLY_REV_PLACE || rev === RALLY_REV_ATTACK || rev === RALLY_REV_BUILD) return RALLY_V10_H;
   return rev === RALLY_REV_TALL || rev === RALLY_REV_TARGET || rev === RALLY_REV_STRICT ? RALLY_TALL_H : RALLY_WORLD_H;
 }
 
 /** The court width (px) a stored round's rallyRev plays on. */
 export function rallyWorldWFor(rev?: number | null): number {
-  return rev === RALLY_REV_BONUS || rev === RALLY_REV_CURVE || rev === RALLY_REV_STD || rev === RALLY_REV_LIVES || rev === RALLY_REV_LADDER || rev === RALLY_REV_OVERCHARGE || rev === RALLY_REV_PLACE || rev === RALLY_REV_ATTACK ? RALLY_V10_W : RALLY_WORLD_W;
+  return rev === RALLY_REV_BONUS || rev === RALLY_REV_CURVE || rev === RALLY_REV_STD || rev === RALLY_REV_LIVES || rev === RALLY_REV_LADDER || rev === RALLY_REV_OVERCHARGE || rev === RALLY_REV_PLACE || rev === RALLY_REV_ATTACK || rev === RALLY_REV_BUILD ? RALLY_V10_W : RALLY_WORLD_W;
 }
 
 /* ================= Scoring targets (rallyRev 7, 18 Oct 2026) ================= */

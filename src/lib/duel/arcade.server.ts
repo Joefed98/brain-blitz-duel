@@ -96,7 +96,7 @@ import { RALLY_REV_TARGET, RALLY_REV_STRICT, RALLY_REV_STD, RALLY_REV_LIVES, RAL
 import { ORBIT_REV_TARGET, ORBIT_REV_STRICT, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT } from "@/lib/arcade/orbit";
 import { rallyLevelDealSeed } from "./rallyLevelDeals.server";
 import { rallyRedesignDealSeed } from "./rallyRedesignDeals.server";
-import { BEAT_REV_SONG } from "@/lib/arcade/beatSong";
+import { BEAT_REV_BUILD, BEAT_REV_SONG } from "@/lib/arcade/beatSong";
 import { SONG_KEYS, songRotation, songTrackIndex, type SongKey } from "@/lib/arcade/beatSongTuning";
 import { BEAT_REV_TARGET, BEAT_REV_FLOOR, BEAT_REV_STD, BEAT_REV_LANES, BEAT_REV_OVERCHARGE, BEAT_REV_STREAK25 } from "@/lib/arcade/beat";
 import { beatDealSeedV13 } from "./beatDealV13.server";
@@ -164,7 +164,7 @@ const FLIGHT10_TIME_MS = (FP_RUN_TICKS / 60) * 1000 + 3000;
 import { CROSS_CARGO_RUN_TICKS, CROSS_REV_CARGO, CROSS_REV_TIMETABLE, CROSS_TIMETABLE_RUN_TICKS } from "@/lib/arcade/crossCargo";
 import { crossCargoDealSeed } from "./crossCargoDeals.server";
 import { crossTimetableDealSeed } from "./crossTimetableDeals.server";
-import { RALLY_REV_ATTACK } from "@/lib/arcade/rallyAttack";
+import { RALLY_REV_ATTACK, RALLY_REV_BUILD } from "@/lib/arcade/rallyAttack";
 import { rallyAttackDealSeed } from "./rallyAttackDeals.server";
 import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
 import { wavefrontFleetDealSeed } from "./wavefrontFleetDeals.server";
@@ -773,7 +773,8 @@ export function generateRally(level?: Level): RallyPuzzleData {
   // dealt only from seeds the placement planner held to the human limits has taken to 200 (rallyRedesignDeals.server.ts);
   // rallyPreRedesign: rallyRev 15 as rooms dealt it before.
   // rallyRev 17 (the gameplay build, 22 Dec 2026): setups and finishes, from its proved deal; rallyPreAttack: rallyRev 16.
-  if (!(["rallyPreOvercharge", "rallyPreRedesign", "rallyPreAttack"] as const).some((pin) => dealPinned(pin))) return { type: "rally", seed: rallyAttackDealSeed(level, arcadeSeed()), rallyRev: RALLY_REV_ATTACK };
+  // rallyRev 18 (2 Jan 2027, the difficulty pass): the same proved deal on its own levels and scoring.
+  if (!(["rallyPreOvercharge", "rallyPreRedesign", "rallyPreAttack"] as const).some((pin) => dealPinned(pin))) return { type: "rally", seed: rallyAttackDealSeed(level, arcadeSeed()), rallyRev: dealPinned("arcadePreDifficulty") ? RALLY_REV_ATTACK : RALLY_REV_BUILD };
   if (!dealPinned("rallyPreOvercharge") && !dealPinned("rallyPreRedesign")) return { type: "rally", seed: rallyRedesignDealSeed(level, arcadeSeed()), rallyRev: RALLY_REV_PLACE };
   return { type: "rally", seed: rallyLevelDealSeed(level, arcadeSeed()), rallyRev: dealPinned("rallyPreOvercharge") ? RALLY_REV_LADDER : RALLY_REV_OVERCHARGE };
 }
@@ -835,9 +836,11 @@ export function generateBeat(level?: Level, track?: BeatTrackPick): BeatPuzzleDa
   // 200, beat16-check); beatPreSong deals beatRev 15 as rooms dealt it before.
   if (!dealPinned("beatPreOvercharge") && !dealPinned("beatPreRedesign") && !dealPinned("beatPreSong")) {
     const seed = arcadeSeed();
-    if (!track) return { type: "beat", seed, beatRev: BEAT_REV_SONG };
+    // beatRev 17 (2 Jan 2027, the difficulty pass): its own charts and windows; arcadePreDifficulty deals beatRev 16.
+    const beatRev = dealPinned("arcadePreDifficulty") ? BEAT_REV_SONG : BEAT_REV_BUILD;
+    if (!track) return { type: "beat", seed, beatRev };
     const want = track === "rotation" ? songRotation(Date.now()) : SONG_KEYS.indexOf(track);
-    return { type: "beat", seed: seed - songTrackIndex(seed) + SONG_KEYS.length + want, beatRev: BEAT_REV_SONG };
+    return { type: "beat", seed: seed - songTrackIndex(seed) + SONG_KEYS.length + want, beatRev };
   }
   if (!dealPinned("beatPreOvercharge") && !dealPinned("beatPreRedesign")) return { type: "beat", seed: beatDealSeedV13(arcadeSeed(), level), beatRev: BEAT_REV_STREAK25 };
   return { type: "beat", seed: beatDealSeedV13(arcadeSeed(), level), beatRev: dealPinned("beatPreOvercharge") ? BEAT_REV_LANES : BEAT_REV_OVERCHARGE };

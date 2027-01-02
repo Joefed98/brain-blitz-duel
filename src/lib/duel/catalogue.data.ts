@@ -64,7 +64,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   curling: { name: "Curl Champ", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your stones", goal: "Stop your stones nearer the centre than the reds." },
   blockfall: { name: "Blockzone", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Clear rows and build connected shapes that clear again when they fall." },
   alleyroll: { name: "Ringer", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Roll nine balls up the lane into the turning ring of cups." },
-  puckrush: { name: "Puck Rush", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Score your goals past the keeper before time runs out." },
+  puckrush: { name: "Puck Rush", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Score ten goals past the keeper before time runs out." },
   vertigo: { name: "Vertigo", category: "arcade", timeLimitMs: 48000, revealMs: 6000, revealHeading: "Your run", goal: "Race the ball to the finish gate." },
   touchdown: { name: "Touchdown", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Land on every lunar pad in order with fuel to spare." },
   pastlives: { name: "Past Lives", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Pick up every power cell of every life without running into your own past." },

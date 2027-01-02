@@ -22,7 +22,7 @@ import type { Level } from "@/lib/levels/levels";
 import { clampInt, isqrt, rngBelow, setLength, ARCADE_INPUT_DRAG, TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { stdEach, stdPart, stdScore, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve, bandInit, bandStep } from "./scoreBands";
-import { RALLY_ATTACK_LEVELS, RALLY_ATTACK_TUNING as T, type RallyAttackLv } from "./rallyAttackTuning";
+import { RALLY_ATTACK_LEVELS, RALLY_ATTACK_TUNING as T, RALLY_BUILD_LEVELS, type RallyAttackLv } from "./rallyAttackTuning";
 import {
   rallyBonusInit, rallyCurveSpinFrom, rallyPaddleWOf, RALLY_BUMPER_R, RALLY_HUD_H, RALLY_MIN_VY, RALLY_PADDLE_LIFT, RALLY_RUN_TICKS, RALLY_SPEED_CAP,
   RALLY_SPEED_START, RALLY_TARGET_W, RALLY_V10_H, RALLY_V10_W, RALLY_V11_SPIN_DECAY, RALLY_V11_SPIN_END, RALLY_V11_STEEP, RALLY_V12_KICK_DEN,
@@ -30,6 +30,12 @@ import {
 } from "./rally";
 
 export const RALLY_REV_ATTACK = 17;
+/**
+ * rallyRev 18 (2 Jan 2027, the difficulty pass): the attack pays. Finishes 26 or 33 each to 130, setups 5 each to 20, gold
+ * returns 3 each to 30, blue returns 2 each to 20; a lit chance stays lit until it scores or its ball is lost; gold comes
+ * with the first rally; its own levels (RALLY_BUILD_LEVELS).
+ */
+export const RALLY_REV_BUILD = 18;
 /** The latest strike's kind (render only; rallyRev 16's kinds are 1 to 4). */
 export const RALLY_KIND_SETUP = 11;
 export const RALLY_KIND_STANDARD = 12;
@@ -60,6 +66,8 @@ export interface RallyAttack {
   serveRng: number;
   /** The tick the run reached 200 (0 before). */
   doneAt: number;
+  /** rallyRev 18 and later: the stamp. */
+  rev?: number;
 }
 
 export const RALLY_FINISH_PTS = { standard: 15, difficult: 20 } as const;
@@ -81,8 +89,22 @@ export const RALLY_ATTACK_STD: StdSpec = {
     { key: "blue", label: "Blue returns", max: RALLY_BLUE_MAX, how: `${RALLY_BLUE_PTS} each time you return the blue ball` },
   ],
 };
+export const RALLY_BUILD_PTS = { standard: 26, difficult: 33, setup: 5, gold: 3, blue: 2 } as const;
+export const RALLY_BUILD_MAX = { finishes: 130, setups: 20, gold: 30, blue: 20 } as const;
+export const RALLY_BUILD_STD: StdSpec = {
+  field: "rallyRev",
+  rev: RALLY_REV_BUILD,
+  parts: [
+    { key: "core", label: "Finishes", max: RALLY_BUILD_MAX.finishes, how: `${RALLY_BUILD_PTS.standard} for each wide finish and ${RALLY_BUILD_PTS.difficult} for each narrow one` },
+    { key: "setups", label: "Setups", max: RALLY_BUILD_MAX.setups, how: `${RALLY_BUILD_PTS.setup} each time your gold return strikes a pink pad` },
+    { key: "gold", label: "Gold returns", max: RALLY_BUILD_MAX.gold, how: `${RALLY_BUILD_PTS.gold} each time you return a gold ball` },
+    { key: "blue", label: "Blue returns", max: RALLY_BUILD_MAX.blue, how: `${RALLY_BUILD_PTS.blue} each time you return the blue ball` },
+  ],
+};
 /** The core line LIVE_BANDS lists: finish points one for one to 80. */
 export const RALLY_V17_BAND_CURVE = bandCurve([0, RALLY_FINISH_MAX], [0, RALLY_FINISH_MAX]);
+
+export const RALLY_V18_BAND_CURVE = bandCurve([0, RALLY_BUILD_MAX.finishes], [0, RALLY_BUILD_MAX.finishes]);
 
 const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -90,6 +112,13 @@ const many = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 export function rallyAttackParts(state: RallyState): StdPart[] | null {
   const a = state.atk;
   if (!a) return null;
+  if (a.rev)
+    return [
+      stdPart(RALLY_BUILD_STD, "core", Math.min(RALLY_BUILD_MAX.finishes, a.standards * RALLY_BUILD_PTS.standard + a.difficults * RALLY_BUILD_PTS.difficult), `${a.difficults} narrow, ${a.standards} wide`),
+      stdPart(RALLY_BUILD_STD, "setups", stdEach(a.setups, RALLY_BUILD_PTS.setup, RALLY_BUILD_MAX.setups), many(a.setups, "setup")),
+      stdPart(RALLY_BUILD_STD, "gold", stdEach(state.goldHits, RALLY_BUILD_PTS.gold, RALLY_BUILD_MAX.gold), many(state.goldHits, "gold return")),
+      stdPart(RALLY_BUILD_STD, "blue", stdEach(state.hits, RALLY_BUILD_PTS.blue, RALLY_BUILD_MAX.blue), many(state.hits, "blue return")),
+    ];
   const finishes = a.standards * RALLY_FINISH_PTS.standard + a.difficults * RALLY_FINISH_PTS.difficult;
   return [
     stdPart(RALLY_ATTACK_STD, "core", Math.min(RALLY_FINISH_MAX, finishes), `${a.difficults} narrow, ${a.standards} wide`),
@@ -99,6 +128,9 @@ export function rallyAttackParts(state: RallyState): StdPart[] | null {
   ];
 }
 const total = (state: RallyState): number => rallyAttackParts(state)!.reduce((sum, p) => sum + p.points, 0);
+
+/** What a stamp pays for a finish or a setup (render only). */
+export const rallyPtsOf = (a: RallyAttack): { standard: number; difficult: number; setup: number } => (a.rev ? RALLY_BUILD_PTS : { ...RALLY_FINISH_PTS, setup: RALLY_SETUP_PTS });
 
 /** Whether a gold ball's chance is lit (its next return is a finish, or is on its way to one). */
 export function rallyAttackLit(state: RallyState): boolean {
@@ -130,13 +162,14 @@ function layWall(atk: RallyAttack): { spots: number[]; standard: number; difficu
   return { spots: [Math.min(a, b), Math.max(a, b)], standard, difficult, wallRng: rng };
 }
 
-function attackInit(seed: number, level: Level): RallyState {
-  const lv = RALLY_ATTACK_LEVELS[level];
+function attackInit(seed: number, level: Level, rev: number): RallyState {
+  const lv = (rev >= RALLY_REV_BUILD ? RALLY_BUILD_LEVELS : RALLY_ATTACK_LEVELS)[level];
   const base = rallyBonusInit(seed, 4);
   const opening = setLength(base.vx, base.vy, lv.startSpeed);
   const atk: RallyAttack = {
     lv, standard: 0, difficult: 0, setups: 0, standards: 0, difficults: 0, missed: 0, due: lv.goldAtS.map((s) => s * TICKS_PER_SECOND), stale: 0,
     wallRng: (seed ^ 0x57a11a7) | 0, goldRng: (seed ^ 0x601dba11) | 0, serveRng: (seed ^ 0x5e27e) | 0, doneAt: 0,
+    ...(rev >= RALLY_REV_BUILD ? { rev } : {}),
   };
   const wall = layWall(atk);
   return bandInit({
@@ -207,6 +240,14 @@ function stepAttack(state: RallyState, input: ArcadeInputEvent | null): RallySta
     if (ball.ret !== 1) return;
     const finishing = ball.fin === 1;
     if (finishing) {
+      // rallyRev 18: the chance stays lit until it scores.
+      const hit = over(ball.x, atk.difficult, lv.difficultW) || over(ball.x, atk.standard, lv.standardW);
+      if (atk.rev && !hit) {
+        ball.fin = 0;
+        atk.missed += 1;
+        strike(RALLY_KIND_MISSED, ball.x);
+        return;
+      }
       ball.lit = 0;
       ball.fin = 0;
       atk.stale = 1;
@@ -310,10 +351,12 @@ function stepAttack(state: RallyState, input: ArcadeInputEvent | null): RallySta
           b.spun = spin !== 0 ? 1 : 0;
           if (b.fin === 1) {
             // A finishing return that a bumper sent back never reached the wall: the chance is spent.
-            b.fin = 0;
-            b.lit = 0;
             atk.missed += 1;
-            atk.stale = 1;
+            if (!atk.rev) {
+              b.fin = 0;
+              b.lit = 0;
+              atk.stale = 1;
+            }
           } else if (b.lit === 1) b.fin = 1;
           b.ret = 1;
         }
@@ -381,13 +424,14 @@ function stepAttack(state: RallyState, input: ArcadeInputEvent | null): RallySta
   return next;
 }
 
-const games = new Map<Level, ArcadeGame<RallyState, ArcadeInputEvent | null>>();
+const games = new Map<string, ArcadeGame<RallyState, ArcadeInputEvent | null>>();
 /** rallyRev 17 at a level, on the older game's canvas and input range. */
-export function rallyAttackFor(base: ArcadeGame<RallyState, ArcadeInputEvent | null>, level: Level = "normal"): ArcadeGame<RallyState, ArcadeInputEvent | null> {
-  let game = games.get(level);
+export function rallyAttackFor(base: ArcadeGame<RallyState, ArcadeInputEvent | null>, level: Level = "normal", rev: number = RALLY_REV_ATTACK): ArcadeGame<RallyState, ArcadeInputEvent | null> {
+  const key = `${rev}:${level}`;
+  let game = games.get(key);
   if (!game) {
-    game = { ...base, init: (seed) => attackInit(seed, level), step: bandStep(stepAttack), isOver: rallyAttackOver, score: (state) => stdScore(rallyAttackParts(state)!, Boolean(state.acted)) };
-    games.set(level, game);
+    game = { ...base, init: (seed) => attackInit(seed, level, rev), step: bandStep(stepAttack), isOver: rallyAttackOver, score: (state) => stdScore(rallyAttackParts(state)!, Boolean(state.acted)) };
+    games.set(key, game);
   }
   return game;
 }

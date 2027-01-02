@@ -458,7 +458,7 @@ function drawChoice(ctx: Ctx, state: BeatState, size: CanvasSize, lineY: number,
     retroText(ctx, pick === SONG_LET_GO ? "NO CHOICE: STANDARD" : gold ? "ADVANCED" : "STANDARD", bw / 2, bh * 0.2, 14, pick === SONG_LET_GO ? RETRO_RED : gold ? BH_GOLD : CHOICE_BLUE, "center", 3);
     return;
   }
-  const chart = songChart(song.track, song.level);
+  const chart = songChart(song.track, song.level, song.rev);
   const lanes = songLanes(song, at.fork.from);
   const now = songLanes(song, state.tick + 1);
   const top = Math.max(42, bh * 0.075);
