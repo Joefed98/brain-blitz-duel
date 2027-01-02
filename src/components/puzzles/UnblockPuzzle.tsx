@@ -480,7 +480,8 @@ export function UnblockPuzzle({
   // unblockRev 4 (the Pattern overhaul): Undo and Reset give the move back, so the count is the slides on the board,
   // as the server counts them; older stamps count every slide played.
   const undoable = useShownValue(stateKey, "undoable", history.length);
-  const moveCount = usesPatternNov15(puzzle, "unblock") ? undoable : moves.filter((move) => move.id >= 0).length;
+  const played = usesPatternNov15(puzzle, "unblock") ? history.length : moves.filter((move) => move.id >= 0).length;
+  const moveCount = useShownValue(stateKey, "moveCount", played);
 
   const par = (puzzle.unblockRev ?? 0) >= 1 && (puzzle.par ?? 0) > 0 ? puzzle.par! : null;
   // The December look draws its own count (PlayCount), so the frame gets none.

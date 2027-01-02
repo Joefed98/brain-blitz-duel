@@ -837,18 +837,21 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // A party room that shows its last round lets that be followed too (lastRound.ts).
   const followable = raceInput !== null && !liveDark(round, raceInput.roundCount) || (raceInput !== null && !roundDark);
   // Watching (2 Jan 2027, src/lib/live/look/): in a room let in, the signed screen in its place, for puzzles too and near real time.
+  // A rated or tournament match keeps Follow as it is.
+  const watching = has.watch && !ratedMatchId && !tournamentEvent;
   const watchRound =
-    has.watch && !ratedMatchId && !tournamentEvent && !roundDark && duel?.status === "in_progress" && phase === "puzzle" && puzzle && phaseStart !== null && watchedAs(puzzle)
+    watching && !roundDark && duel?.status === "in_progress" && phase === "puzzle" && puzzle && phaseStart !== null && watchedAs(puzzle)
       ? { startMs: phaseStart, endMs: phaseStart + puzzleTimeLimitMs(puzzle) + puzzlePauseMs(puzzle), arcade: watchedAs(puzzle) === "arcade" }
       : null;
   useLookStream(watchRound && duel && me && me.status !== "left" && !myResult ? { roomId: duel.id, round, seat: mySlot, arcade: watchRound.arcade, stateKey } : null);
   useFollowStream(
-    followable && !has.watch && raceInput && !myResult
+    followable && raceInput && !myResult && !watching
       ? { roomId: raceInput.roomId, round, roundCount: raceInput.roundCount, seat: mySlot, quietFromMs: raceInput.quietFromMs, dark: roundDark }
       : null,
   );
   const [following, setFollowingSeat] = useState<{ round: number; seat: number } | null>(null);
-  const followSeat = (has.watch ? watchRound !== null : followable) && following?.round === round ? following.seat : null;
+  const follow = (seat: number) => setFollowingSeat({ round, seat });
+  const followSeat = (watching ? watchRound !== null : followable) && following?.round === round ? following.seat : null;
   const [followLooks, setFollowLooks] = useState<{ key: string; looks: Record<string, GameLook> } | null>(null);
   const followLooksKey = followSeat !== null && duel && puzzle ? `${duel.id}:${round}` : null;
   // The followed players' equipped looks (their skins), read once a round on the first follow; a failure draws the default.
@@ -2575,7 +2578,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
                   tray={<ReactionTray myKey={myKey} onReact={(code) => void chat.react(code)} />}
                   floats={<ReactionFloats reactions={watchReactions.reactions} slotOf={(key) => players.find((p) => isSeat(p, key))?.player_slot} youKey={myKey} />}
                   reactionsLine={whilePlayingLine(watchReactions.sentWhilePlaying)}
-                  onFollow={(has.watch ? watchRound !== null : followable) ? (seat) => setFollowingSeat({ round, seat }) : undefined}
+                  onFollow={followable ? follow : watchRound ? follow : undefined}
                   covered={followSeat !== null}
                 />
                 {followSeat !== null && puzzle && duel ? (
