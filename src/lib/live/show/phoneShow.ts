@@ -2,6 +2,7 @@
  * Where the phone's screens meet the show channel: small enough to load with every room, and it does nothing until the
  * heartbeat says a TV is showing the room (never, while the channel is off). phoneLine.ts holds the line itself.
  */
+import { readFollowLog } from "../follow/log";
 import { onFar } from "./far";
 import type { PhoneShow, RoomSeen } from "./phoneLine";
 import type { ShowMoment } from "./protocol";
@@ -65,6 +66,12 @@ export async function showWantedFor(roomId: string, ticketAsker: () => Promise<A
     // The chunk didn't load: the next heartbeat tries again.
     if (room === roomId) room = null;
   }
+}
+
+/** The run being played on this phone, for the TV's live pictures: nothing where the room's TV isn't the show. */
+export function showRun(puzzle: { type: string }): void {
+  const log = show && readShowTv() ? readFollowLog() : null;
+  if (log) show?.run(puzzle, log);
 }
 
 /** The player has come back to this screen (usePhoneShow.ts). */

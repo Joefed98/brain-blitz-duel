@@ -5,7 +5,8 @@
  *    per code (and per device when it is signed in), so codes can't be guessed; `sound` (the TV's Sound on) is noted, so the
  *    room's phones know (tvShow.ts);
  *  - tvCardsFn({ code }): the players' cards (the look pass, 5 Dec 2026), asked for when the seats change;
- *  - tvReplayFn({ code, round }): the round winner's replay for the results moment, under the results screen's rule;
+ *  - tvReplayFn({ code, round }): the round winner's replay for the results moment, under the results screen's rule; `slot`:
+ *    another player's, for the game show's interval (show/interval.ts), which alone may ask for it;
  *  - tvWatchFn({ code, round }): the TV's ticket to watch the round's live match, where there is one it may show.
  * The reads run with or without a sign-in (optionalAuth.ts): a TV's browser may not be able to make a guest, and the
  * code is the secret. Only the signed-in TV is the room's watcher, whose live-score feed the database allows
@@ -90,9 +91,10 @@ export const tvCardsFn = createServerFn({ method: "POST" })
 
 export const tvReplayFn = createServerFn({ method: "POST" })
   .middleware([optionalSupabaseAuth])
-  .inputValidator((input: { code: string; round: number }) => {
+  .inputValidator((input: { code: string; round: number; slot?: number }) => {
     const b = record(input);
-    return { code: text(b["code"], 16, "code"), round: whole(b["round"], 1, 99, "round") };
+    const slot = optional(b["slot"], (x) => whole(x, 1, 99, "slot"));
+    return { code: text(b["code"], 16, "code"), round: whole(b["round"], 1, 99, "round"), ...(slot === undefined ? {} : { slot }) };
   })
   .handler(async ({ data, context }) => {
     const code = normaliseTvCode(data.code);
@@ -108,7 +110,7 @@ export const tvReplayFn = createServerFn({ method: "POST" })
       return null;
     const { tvReplayFor } = await import("./tv.server");
     try {
-      return await tvReplayFor(client, code, data.round, Date.now(), context.userId);
+      return await tvReplayFor(client, code, data.round, Date.now(), context.userId, data.slot);
     } catch {
       return null;
     }

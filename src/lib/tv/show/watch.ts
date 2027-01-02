@@ -4,7 +4,7 @@
  */
 
 /** A climb of two places within this long, or a new leader, is worth a look: twice a round at most, and never close together. */
-export const CLIMB = { places: 2, within: 15_000, apart: 15_000, most: 2, settled: 1_000, shown: 5_000, left: 15_500, from: 10_000 } as const;
+export const CLIMB = { places: 2, within: 15_000, apart: 15_000, most: 2, settled: 1_000, picture: 4_000, shown: 5_000, left: 15_500, from: 10_000 } as const;
 /** How far back the chart goes. */
 export const TRAIL_MS = 20_000;
 /** A TV that came in the middle of a round hears everybody's score over its first seconds: nobody climbed. */
@@ -36,6 +36,8 @@ export interface Seen {
   totals: ReadonlyMap<number, number>;
   /** What the best of them has made in this round. */
   best: number;
+  /** Whether a player's game is still being made ready for the look: it is waited for a little. */
+  making?: (slot: number) => boolean;
 }
 
 const placeOf = (totals: ReadonlyMap<number, number>, slot: number): number => 1 + [...totals.values()].filter((v) => v > (totals.get(slot) ?? 0)).length;
@@ -55,6 +57,10 @@ export class RoundWatch {
   /** Who climbed last, and how often first place has changed hands. */
   climber: number | null = null;
   leads = 0;
+  /** Whose game is wanted first: whoever a look is about to be at, else who climbed last. */
+  get looking(): number | null {
+    return this.pending?.slot ?? this.climber;
+  }
   /** Somebody passed sixty while this TV looked on. */
   moved = false;
   private under = false;
@@ -98,7 +104,8 @@ export class RoundWatch {
       else if (took) this.pending = { slot: leads, lead: true, from: 2, secs: 0, at: now };
       return null;
     }
-    if (now < this.pending.at + CLIMB.settled) return null;
+    const late = s.left !== null && s.left < CLIMB.left + 500;
+    if (now < this.pending.at + CLIMB.settled || (!late && now < this.pending.at + CLIMB.picture && s.making?.(this.pending.slot))) return null;
     const { slot, lead, from, secs } = this.pending;
     this.pending = null;
     const cut: Cut = { slot, lead, from, to: places.get(slot)!, secs, at: now, trail: this.samples.map(({ t, order: o }) => ({ t, order: o })) };

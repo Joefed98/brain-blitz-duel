@@ -9,6 +9,7 @@
  *  2. Lobby to winner: each step is on the TV well before its next ask two seconds later would have brought it; every
  *     name is there whole; live points reach the stacks; a stack locks when its player finishes, and is marked.
  *  3. Nothing early: no answer, no stored score before the round has ended, nothing at all of a dark last round.
+ *     Of the runs themselves, for the live pictures, the TV has only what everybody still playing has passed; no phone has any.
  *  4. Every score on the board, the lanes, the standings and the winner's screen is the one stored in the database.
  *  5. A TV that loses its line and comes back, and one that joins in the middle, show what the first TV shows.
  *  6. The door is shut in the middle of a game: the TV goes back to the usual screens by itself.
@@ -30,6 +31,7 @@ import { SIM_SECRET } from "./live-field-sim";
 import { LocalWorker, sleep, until } from "./live-rooms-harness";
 import { startSafeAreaServer } from "./safe-area-server";
 import { ANON_KEY, callServerFn, installServerFnPlugin, postgresBin, SERVICE_KEY, startLocalDb, startRestServer, userToken, type LocalDb } from "./server-fn-harness";
+import { logAt, storedRun } from "./tv-show/runs";
 import { tvShowSource, TV_SHOW_FILE } from "./tv-show/plugin";
 
 const check = checker("tv-show-room-check");
@@ -50,7 +52,8 @@ Bun.plugin({
 /** Names of every length the app allows, the longest 16 letters. */
 const NAMES = ["Jo", "Electromagnetic9", "Bartholomew_Smit", "Al", "CinnamonRocket88", "NorthernLights77", "Priya", "WWWWWWWWWWWWWWWW", "ElectricMarmot99", "Kit", "MountainRunner82", "Nkechi", "ThunderBadger_01", "Sam", "GrandmaWinsAgain", "Lu"];
 const TYPES = ["vertigo", "queens", "downhill"];
-const PUZZLES = TYPES.map((t) => puzzleFor(t));
+const FILM = storedRun("vertigo");
+const PUZZLES = TYPES.map((t) => (t === "vertigo" ? FILM.puzzle : puzzleFor(t)));
 /** Live and stored are apart on purpose: whatever the TV shows early would give itself away. */
 const liveOf = (slot: number, round: number) => 20 + ((slot * 37 + round * 11) % 90);
 const storedOf = (slot: number, round: number) => 101 + ((slot * 53 + round * 29) % 97);
@@ -160,7 +163,9 @@ async function run(local: LocalDb, browser: Browser, origin: string): Promise<vo
     const fresh = async () => ({ __harnessTv: await seen(room.code), __harnessTvTicket: await tvShowTicket(client, room.code, Date.now(), SIM_SECRET) });
     await page.addInitScript((v) => void Object.assign(window, { __harness: { puzzles: {}, verdict: { isCorrect: true, score: 0 }, latencyMs: 0, submissions: [], verdictAt: null, search: { code: "ZK4P" } }, __DUELZ_SHOW_CHANNEL__: true, ...(v as object) }), (await fresh()) as never);
     await page.goto(`${origin}/safe-area.html?mode=tv`, { timeout: 180_000 });
-    await page.waitForSelector("[data-tv-beat]", { timeout: 60_000 });
+    await page.waitForSelector("[data-tv-beat]", { timeout: 60_000 }).catch((e: Error) => {
+      throw new Error(`the TV never came on: ${errors.join(" | ") || "nothing wrong on the page"}; ${e.message}`);
+    });
     return {
       page, errors, heard, lines,
       /** The line is cut, and what asking would bring is what it is now. */
@@ -210,7 +215,9 @@ async function run(local: LocalDb, browser: Browser, origin: string): Promise<vo
     ok(await until(() => tv.heard.some((m) => m.includes('"m":"view"')), 10_000), "the TV's line is up, on the real channel");
     ok((await beat(room.id, host))["show"] === true, "now the heartbeat tells the phones to open theirs");
     const phones: PhoneShow[] = [];
-    const phone = (user: string) => phones.push(startPhoneShow((deps) => openBrowserLine(deps, urlOf), () => phoneShowTicket(client, room.id, user, Date.now(), SIM_SECRET), () => {}));
+    /** Every kind of thing a phone of this room has been told over the channel. */
+    const told = new Set<string>();
+    const phone = (user: string) => phones.push(startPhoneShow((deps) => openBrowserLine({ ...deps, onMessage: (msg) => (told.add(msg.m), deps.onMessage(msg)) }, urlOf), () => phoneShowTicket(client, room.id, user, Date.now(), SIM_SECRET), () => {}));
     people.forEach(phone);
     stops.push(() => phones.forEach((p) => p.stop()));
 
@@ -280,6 +287,30 @@ async function run(local: LocalDb, browser: Browser, origin: string): Promise<vo
     };
     ok(await same((slot) => liveOf(slot, 1), points), "everybody's live points are on their stacks");
     times.push(`${who}: live points, on the TV after ${Date.now() - sent} ms`);
+
+    /* The games themselves: each phone says its run, and the TV has what everybody has passed. */
+    const runTo = (slot: number, tick: number) => phones[slot - 1]!.run(FILM.puzzle, { ...logAt(FILM, tick), state: { best: tick * 100 } });
+    const seenOf = () => tv.heard.filter((m) => m.includes('"m":"pics"')).flatMap((m) => (JSON.parse(m) as { s: [number, { tk: number }][] }).s);
+    slots.slice(0, -1).forEach((slot) => runTo(slot, 1_500));
+    await sleep(700);
+    ok(seenOf().length === 0, "one player has said nothing of their game: the TV is told nothing of anybody's");
+    runTo(n, 1_000);
+    ok(await until(() => seenOf().length > 0, 3_000), "they are as far as the first moments");
+    await sleep(200);
+    ok(seenOf().every(([slot, piece]) => slot === n && piece.tk <= 1_000), `and only what they have passed goes (${[...new Set(seenOf().map(([slot]) => slot))].join(", ")})`);
+    const frames = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-tv-picture]")].filter((e) => e.dataset["tvPicture"]).map((e) => ({ slot: Number(e.dataset["tvPicture"]), name: e.querySelector(".tvs-run-name")?.textContent ?? "", tick: Math.max(0, ...[...e.querySelectorAll("canvas")].map((c) => Number(c.dataset["tick"] ?? 0))) })));
+    let far = 1_500;
+    const asked = Date.now();
+    let up: Awaited<ReturnType<typeof frames>> = [];
+    for (const end = Date.now() + 15_000; Date.now() < end && up.length < (n > 8 ? 1 : 2); ) {
+      slots.forEach((slot) => runTo(slot, far));
+      far += 30;
+      await sleep(500);
+      up = await frames();
+    }
+    times.push(`${who}: the live pictures, up after ${Date.now() - asked} ms`);
+    ok(up.length === (n > 8 ? 1 : 2) && up.every((f) => f.tick > 0 && f.tick <= far && f.name === NAMES[f.slot - 1]), `the games being played are on the TV, each under its player's name (${JSON.stringify(up)})`);
+    ok([...told].every((m) => m === "tv"), `and no phone is told any of it (${[...told].join(", ")})`);
     finish(1, 1);
     phones[0]!.moved({ at: "in_progress:puzzle", r: 1, f: true, who: `c${n}` });
     await page.waitForFunction(() => !!document.querySelector('.tvs-stack[data-tv-player="1"][data-finished]'), undefined, { timeout: 5_000 }).catch(() => undefined);
@@ -359,6 +390,23 @@ async function run(local: LocalDb, browser: Browser, origin: string): Promise<vo
     await move("standings", 2, "standings", 8_000);
     ok(await same((slot) => total(slot, 2), (s) => Number(s.total)), "after two rounds the totals are the stored ones");
 
+    /* The interval, in a game long enough to have one: after the standings' own time, on the same channel. */
+    const plainLength = (await seen(room.code)).phaseDueAtMs;
+    q(`UPDATE public.duels SET round_count = 4, selected_categories = selected_categories || '["interval:1"]'::jsonb WHERE id = '${room.id}'`);
+    await move("standings", 2, "standings", 6_000);
+    const rest = await seen(room.code);
+    ok(plainLength !== null && rest.phaseDueAtMs! - rest.phaseStartedAtMs! >= 18_000 && !!rest.show?.interval?.awards.length, `the interval: the standings last ten seconds longer (${rest.phaseDueAtMs! - rest.phaseStartedAtMs!} ms)`);
+    await move("standings", 2, "interval", rest.show!.interval!.at + 200);
+    await sleep(500);
+    const best = slots.reduce((a, b) => (storedOf(b, 1) > storedOf(a, 1) ? b : a));
+    const award = await page.evaluate(() => (document.querySelector("[data-tv-moment=interval]") as HTMLElement | null)?.innerText ?? "");
+    ok(award.includes(NAMES[best - 1]!) && award.includes(String(storedOf(best, 1))) && /Fastest start/.test(award) && (await page.locator("[data-tv-award=start]").count()) === 1, `its first award is the stored best of round one (${NAMES[best - 1]}, ${storedOf(best, 1)})`);
+    await callServerFn(duel.advancePhaseFn, { roomId: room.id }, userToken(host));
+    ok(q(`SELECT phase FROM public.duels WHERE id = '${room.id}'`) === "standings", "a phone's clock doesn't end it early");
+    await callServerFn(duel.advancePhaseFn, { roomId: room.id, hostNext: true }, userToken(host));
+    ok(q(`SELECT phase FROM public.duels WHERE id = '${room.id}'`) !== "standings", "the host's Continue does");
+    q(`UPDATE public.duels SET round_count = 3, selected_categories = selected_categories - 'interval:1' WHERE id = '${room.id}'`);
+
     /* The last round is dark. */
     await move("round_title", 3, "title", 1_000);
     await move("puzzle", 3, "live", 5_000);
@@ -411,6 +459,20 @@ async function run(local: LocalDb, browser: Browser, origin: string): Promise<vo
   let closing: { page: Page; phones: PhoneShow[]; id: string } | null = null;
   const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7).split(",").map(Number);
   await Promise.all([2, 8, 16].filter((n) => !only || only.includes(n)).map((n) => evening(n)));
+  // The interval is settled as a room starts: with the show on a TV then, and not without one.
+  if (!only || only.includes(2)) {
+    const start = async (watched: boolean): Promise<string> => {
+      const room = await makeRoom(host, "Priya");
+      await join(room.roomCode, "Sam");
+      if (watched) await seen(room.code);
+      const answer = await callServerFn(duel.startRoomFn, { roomId: room.id }, userToken(host));
+      const kept = q(`SELECT status || ' ' || selected_categories::text FROM public.duels WHERE id = '${room.id}'`);
+      return (answer as { ok: boolean }).ok ? kept : JSON.stringify(answer);
+    };
+    const [withTv, without] = [await start(true), await start(false)];
+    check(/^in_progress/.test(withTv) && withTv.includes('"interval:1"'), `a room that starts with the show on its TV has an interval (${withTv})`);
+    check(/^in_progress/.test(without) && !without.includes("interval"), `one with no TV has none (${without})`);
+  }
   if (closing) {
     const { page, phones } = closing as { page: Page; phones: PhoneShow[] };
     door(false);

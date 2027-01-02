@@ -41,6 +41,7 @@ import { TV_ATTACHED_MS, TV_ATTACHED_PUSHED_MS, tvSeenDue, tvSounding } from "./
 import { photoFinishRows, cleanSweepSlot } from "@/lib/fx/roomVoices";
 import { picksLine, readRoomSettings } from "@/lib/duel/roomSettings";
 import { LIVE_SCORE_GAMES } from "@/lib/gameFrame/scoreBug";
+import { TV_SHOW_ENABLED } from "@/config/tvShowConfig";
 import { roomHasShow, roomOnChannel } from "./show/door.server";
 import { tvShowPart } from "./show/facts.server";
 import { crowdFieldOf } from "@/lib/live/crowd/round";
@@ -513,10 +514,12 @@ export async function tvCardsFor(client: Db, code: string, nowMs: number, watche
  * results, never while anyone is still playing): the results screen's own replay under its own rule (replayRoundClosed),
  * for the room's current round only. Null for a refused code, another round or a round still open.
  */
-export async function tvReplayFor(client: Db, code: string, round: number, nowMs: number, watcher?: string) {
+export async function tvReplayFor(client: Db, code: string, round: number, nowMs: number, watcher?: string, slot?: number) {
   const open = await openedBy(client, code, nowMs, watcher);
   const room = typeof open === "string" ? null : open.room;
-  if (!room || room.current_round !== round) return null;
+  if (!room) return null;
+  if (TV_SHOW_ENABLED && (await roomHasShow(client, room.id, nowMs, room.host_user_id))) return (await import("@/lib/replay/replay.server")).loadShowRun(client, room, round, slot);
+  if (room.current_round !== round) return null;
   const { loadRoundReplayForTv } = await import("@/lib/replay/replay.server");
   const answer = await loadRoundReplayForTv(client, room, round);
   return answer.ok ? answer.data : null;

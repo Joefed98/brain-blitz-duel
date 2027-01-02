@@ -15,23 +15,45 @@
  *     never in a small room, the last ten or for a TV that has only just come.
  * 11. The Captain's own lines: written ones only, without a name or a number, none twice until its pool is empty, never two
  *     within 20 seconds nor six in a round, and none for a moment that has gone by.
+ * 12. Live pictures: only of the games where a moment can be past for everybody, and no piece of a run before it is. Whoever
+ *     says nothing holds them all back; a finished or reloaded player has none; a TV that comes late has what has gone.
+ * 13. What stands in the frames: nobody's until it is ready, each for its time, and played at its own pace.
+ * 14. The best moment: every other round at most, never in the interval's break, a last round, a live match's or a puzzle; a real
+ *     moment of the run that isn't its finish, on and landed inside the round board's own time.
+ * 15. The interval: once, after the middle round of four or more, only in a room whose start found the show on a TV, and the
+ *     server, the phones and the TV all count it. Its awards are what the stored results say, and only what they say.
+ * 16. A run is given for it only when the phones already have that round's answers, and never of a last round that is held.
  *
  *   bun scripts/tv-show-check.ts
  */
 import { readFileSync } from "node:fs";
 import { TV_SHOW_ENABLED } from "../src/config/tvShowConfig";
-import { answerRevealMs, leadChange, PACE_ANSWER_MS, PACE_OVERALL_MS, PACE_ROOM_VIEW_MS, PACE_ROUND_MS, PACE_TITLE_MS } from "../src/lib/duel/momentTimings";
+import { answerRevealMs, INTERVAL_MS, intervalMs, leadChange, middleRound, paceShiftMs, stampInterval, stampRoom, standingsPhaseMs, PACE_ANSWER_MS, PACE_OVERALL_MS, PACE_ROOM_VIEW_MS, PACE_ROUND_MS, PACE_TITLE_MS } from "../src/lib/duel/momentTimings";
 import { placingPoints } from "../src/lib/duel/scoringMode";
 import { LANE_COUNT_MS } from "../src/lib/duel/raceLanes";
 import { roomHasShow } from "../src/lib/tv/show/door.server";
-import { boardLanding, boardOf, contextOf, factOf, LANES_FROM_MS, lockScores, nowOf, showDraws, STAND, winsLine, type Locked, type ShowView } from "../src/lib/tv/show/model";
+import { bestRound, boardLanding, boardOf, contextOf, factOf, LANES_FROM_MS, lockScores, nowOf, showDraws, STAND, winsLine, type Locked, type ShowView } from "../src/lib/tv/show/model";
 import { CaptainLines, LINE, lineAsk, linesFor, type Pool } from "../src/lib/tv/show/captain";
 import { chartRows, CLIMB, cutFact, RoundWatch, type Cut } from "../src/lib/tv/show/watch";
 import { lobbyReady } from "../src/lib/duel/roomFlow";
 import { checker, same } from "./live-field-prove";
 import { HOSTS_SWITCHES } from "./live-hosts/plugin";
 import { TEST_SWITCHES } from "./test-address/config";
+import { HeldRuns } from "../src/lib/live/show/heldRuns";
+import { readShowClient } from "../src/lib/live/show/host";
+import { nextPieces } from "../src/lib/live/show/pieces";
+import { PICTURED_GAMES, pictureKind, placeIn } from "../src/lib/live/show/pictured";
+import { SHOW_PIECE_CHARS } from "../src/lib/live/show/protocol";
+import { BEST_IN_MS, bestClip, bestLands, momentName, tickOf } from "../src/lib/tv/show/best";
+import { awardsOf } from "../src/lib/tv/show/awards.server";
+import { awardMs, awardWords } from "../src/lib/tv/show/interval";
+import { momentsOf as runMoments } from "../src/lib/replay/analyse";
+import { MOMENT_TABLE } from "../src/lib/replay/moments";
+import { loadShowRun } from "../src/lib/replay/replay.server";
+import { LATE_TICKS, PICTURE_MS, PictureDesk, pictureBox, pictureCount, playOn, STUCK_MS, wanted } from "../src/lib/tv/show/pictures";
+import { puzzleFor } from "./arcade-viewport-lib";
 import { castOf, liveOf, shotView, type Shot } from "./tv-show/cast";
+import { logAt, storedRun } from "./tv-show/runs";
 import { TV_SHOW_FILE, tvShowPlugin, tvShowSource } from "./tv-show/plugin";
 
 const check = checker("tv-show-check");
@@ -286,6 +308,209 @@ check(/if \(!showDraws\(view\)\) return usual;/.test(read("src/routes/tv.tsx")) 
   const from = (standings.show.lead?.ms ?? 0) + STAND.line;
   check(lineAsk(standings, at(standings, from), null, quiet) !== null && lineAsk(standings, at(standings, from + LINE.late), null, quiet) === null, "a moment that has gone by isn’t spoken of");
   check(lineAsk(show({ players: 8, phase: "starting", round: 1, games: 1 }), { beat: "lineup", since: 2_700, next: null }, null, quiet) === null && lineAsk(show({ players: 8, phase: "starting", round: 1, games: 2 }), { beat: "lineup", since: 2_700, next: null }, null, quiet)?.pool === "again", "“We’ve been here before” is for the third show");
+}
+
+/* 12. What of a run may be seen, and when */
+{
+  check(PICTURED_GAMES.length === 13 && PICTURED_GAMES.every((t) => pictureKind(puzzleFor(t)) !== null), `${PICTURED_GAMES.length} games have live pictures, on the rules they are dealt today`);
+  check(["queens", "wordsearch", "swerve", "freekick", "pool", "puckrush"].every((t) => pictureKind(puzzleFor(t)) === null) && pictureKind({ type: "vertigo" }) === null, "a puzzle, a board and a game whose next wave comes early have none, nor older rules");
+  check(show({ players: 8, leaves: 40_000 }).show.pics?.by === "place" && ["intro", "reveal", "result"].every((phase) => show({ players: 8, phase }).show.pics === undefined), "the TV is told of pictures only while the round is played");
+  check(show({ players: 8, round: 6, leaves: 40_000 }).show.pics === undefined && show({ players: 2, leaves: 40_000, match: true }).show.pics === undefined && show({ players: 8, round: 4, leaves: 40_000 }).show.pics === undefined, "and never in a dark final, a match of two or a puzzle");
+
+  const p = (slot: number, away = false) => ({ slot, away });
+  const piece = (n: number, tk: number, at?: number) => ({ n, tk, e: `${tk}:1`, ...(at === undefined ? {} : { at }) });
+  const gone = (out: readonly [number, { tk: number }][]) => out.map(([slot, { tk }]) => `${slot}@${tk}`).join(" ");
+  let held = new HeldRuns();
+  held.take(1, piece(0, 100));
+  held.take(1, piece(1, 200));
+  check(gone(held.released("clock", [p(1), p(2)])) === "", "nothing goes while somebody playing has said nothing");
+  held.take(2, piece(0, 150));
+  check(gone(held.released("clock", [p(1), p(2)])) === "1@100 2@150", "a tick goes when everybody has passed it");
+  check(gone(held.released("clock", [p(1), p(2), p(3)])) === "" && gone(held.released("clock", [p(1), p(2), p(3, true)])) === "", "once only; somebody away who says nothing holds nobody back");
+  check(gone(held.released("clock", [p(1)])) === "1@200", "nor does somebody who has finished");
+  check(held.gone([p(1), p(2)]).map(gone).join("|") === "1@100 1@200|2@150" && held.gone([p(2)]).map(gone).join("|") === "2@150", "a TV that comes late has what has gone, and none of a finished player's");
+
+  held = new HeldRuns();
+  held.take(1, piece(0, 100, 900));
+  held.take(2, piece(0, 300, 500));
+  check(gone(held.released("place", [p(1), p(2)])) === "", "on a course the same tick isn't enough: nobody sees a place before the last has been there");
+  held.take(2, piece(1, 400, 900));
+  check(gone(held.released("place", [p(1), p(2)])) === "1@100", "and then it goes");
+  held = new HeldRuns();
+  held.take(1, piece(0, 100));
+  held.take(2, piece(0, 100, 5));
+  check(gone(held.released("place", [p(1), p(2)])) === "" && gone(held.released("place", [p(1)])) === "", "a course's piece that doesn't say where it is never goes");
+
+  held = new HeldRuns();
+  held.take(1, piece(0, 100));
+  held.take(1, piece(0, 50));
+  held.take(1, piece(1, 160));
+  check(gone(held.released("clock", [p(1)])) === "1@100 1@160", "a piece heard twice counts once");
+  held.take(1, piece(0, 300));
+  held.take(1, piece(1, 400));
+  check(gone(held.released("clock", [p(1)])) === "" && held.gone([p(1)]).length === 0, "a phone that began its run again has no more pictures this round");
+  held = new HeldRuns();
+  held.take(1, piece(0, 100));
+  held.take(1, piece(4, 200));
+  held.take(1, piece(5, 260));
+  check(gone(held.released("clock", [p(1)])) === "1@100", "nor does anything go past a gap");
+  held.clear();
+  check(held.gone([p(1)]).length === 0, "and a new round has none of the last one's");
+
+  // A whole run, sent as a phone sends it, a second at a time: every input arrives, in order, and no piece is too long.
+  const run = storedRun("vertigo");
+  const whole = logAt(run, 1e9);
+  const sent: { n: number; tk: number; e?: string }[] = [];
+  let next = 0;
+  for (let tick = 60; tick <= 4_200; tick += 60) {
+    const step = nextPieces(logAt(run, tick), next, null);
+    sent.push(...step.pieces);
+    next = step.next;
+  }
+  check(sent.every((s) => (s.e?.length ?? 0) <= SHOW_PIECE_CHARS && !/[^\d:,-]/.test(s.e ?? "")) && sent.filter((s) => s.e).map((s) => s.e).join(",").split(",").length === whole.events.length, `a run of ${whole.events.length} inputs in ${sent.length} pieces, none lost or too long`);
+  check(sent.every((s) => readShowClient(JSON.stringify({ v: 1, m: "pic", r: 1, ...s })) !== null), "the server reads each of them");
+  const bad = [{ n: -1 }, { n: 1.5 }, { tk: 1e9 }, { at: -1 }, { at: 1e15 }, { e: "1:2;" }, { e: "x".repeat(10) }, { e: "1,".repeat(1_900) }, { p: "1" }, { e: undefined }, { r: undefined }];
+  check(bad.every((b) => readShowClient(JSON.stringify({ v: 1, m: "pic", r: 1, n: 0, tk: 5, e: "1:2", ...b })) === null), "and nothing that isn't one");
+  check(placeIn({ ...run.puzzle }, { best: 12.7 }) === 12 && placeIn(run.puzzle, { best: NaN }) === null && placeIn(run.puzzle, undefined) === null, "how far along is a whole number, or not said");
+}
+
+/* 13. What stands in the frames */
+{
+  const runs = (ticks: Record<number, number>, heardAt: number) => new Map(Object.entries(ticks).map(([slot, tk]) => [Number(slot), { pieces: [], tk, heardAt }]));
+  const totals = new Map([[1, 500], [2, 450], [3, 445], [4, 300], [5, 100]]);
+  const ask = (now: number, over: Partial<Parameters<PictureDesk["see"]>[0]> = {}) => ({ playing: [1, 2, 3, 4, 5], players: 5, runs: runs({ 1: 900, 2: 900, 3: 900, 4: 900, 5: 900 }, now), now, totals, climber: null, ...over });
+  const all = new Set([1, 2, 3, 4, 5]);
+  check(wanted(ask(0)).slice(0, 2).join() === "3,2" && wanted(ask(0, { climber: 4 }))[0] === 4 && wanted(ask(0, { players: 2, playing: [1, 2] })).join() === "1,2", "whoever climbs, then the closest two; of two, both");
+  check(wanted(ask(0, { players: 16 }))[0] === 1, "among many, the leader");
+  check(pictureCount(8, false) === 2 && pictureCount(9, false) === 1 && pictureCount(4, true) === 1, "two beside up to eight, one beside more or on a slow screen");
+  let desk = new PictureDesk();
+  let d = desk.see(ask(0), 2, new Set());
+  check(d.shown.length === 0 && d.places === 0 && d.coming.join() === "3,2", "nothing stands there until it is ready, and the stacks keep the room");
+  d = desk.see(ask(100), 2, all);
+  check(d.shown.join() === "3,2" && d.places === 2 && d.coming.length === 0, "then both");
+  d = desk.see(ask(2_000, { climber: 5 }), 2, all);
+  check(d.shown.join() === "3,2" && d.coming.join() === "5", "somebody climbs: theirs is made ready, and the others have their time");
+  d = desk.see(ask(100 + PICTURE_MS, { climber: 5 }), 2, all);
+  check(d.shown.includes(5) && d.shown.length === 2, `after ${PICTURE_MS / 1_000} seconds it takes a place`);
+  d = desk.see(ask(6_000, { climber: 5, playing: [1, 2, 3, 4] }), 2, all);
+  check(!d.shown.includes(5) && d.shown.length === 2, "whoever finishes is cut from at once");
+  desk = new PictureDesk();
+  desk.see(ask(0), 2, all);
+  const late = desk.see(ask(1_000, { runs: runs({ 2: 900, 3: 900 - LATE_TICKS - 1 }, 1_000) }), 2, all);
+  const stuck = desk.see(ask(1_100 + STUCK_MS, { runs: runs({ 2: 900 }, 1_000) }), 2, all);
+  check(late.shown.join() === "2" && late.places === 2 && stuck.shown.length === 0, "so is a run far behind the others, or one that has stopped coming");
+  check(desk.see(ask(20_000, { runs: new Map() }), 2, all).places === 0, "and with none the stacks have the whole width again");
+  for (const n of [4, 8, 16]) for (const last of [false, true]) {
+    const boxes = Array.from({ length: pictureCount(n, false) }, (_, i) => pictureBox(n, i, last));
+    check(boxes.every((b) => b.x + b.w <= 1_868 && b.y + b.h === 886) && (boxes.length < 2 || boxes[1]!.x + boxes[1]!.w < boxes[0]!.x), `${n} players${last ? ", last ten" : ""}: the frames are inside the picture, side by side`);
+  }
+  // A piece a second: the picture never stops and never runs ahead.
+  let pos = 0;
+  let tk = 0;
+  let stops = 0;
+  for (let ms = 0; ms < 60_000; ms += 33) {
+    if (ms % 1_000 < 33) tk = Math.floor((ms * 60) / 1_000);
+    const to = playOn(pos, tk, 33);
+    if (ms > 4_000 && to - pos < 0.5) stops++;
+    if (to > tk) stops += 1_000;
+    pos = to;
+  }
+  check(stops === 0 && tk - pos < 200, `it runs smoothly a little behind (${stops} stops, ${Math.round(tk - pos)} ticks)`);
+  check(playOn(0, 3_000, 33) > 2_800, "and a TV that comes late goes straight to where the player is");
+
+  // A look waits a little for its game.
+  const look = (making: (t: number) => boolean, left = 90_000) => {
+    const w = new RoundWatch();
+    for (let t = 0; t < 60_000; t += 100) {
+      const cut = w.see({ key: "r", now: t, since: t, left: left - t, totals: new Map([1, 2, 3, 4, 5, 6].map((s) => [s, s === 6 ? (t < 30_000 ? 0 : 350) : s * 100])), best: 50, making: () => making(t) });
+      if (cut) return t;
+    }
+    return null;
+  };
+  const [ready, soon, never] = [look(() => false), look((t) => t < 32_500), look(() => true)];
+  check(ready !== null && ready < 31_500 && soon === 32_500 && never !== null && never <= 30_000 + CLIMB.picture + 200, `a look waits for its game, and no longer than ${CLIMB.picture / 1_000} seconds (${ready}, ${soon}, ${never})`);
+}
+
+/* 14. The best moment */
+{
+  const shot = (rounds: number, round: number, more: Partial<Shot> = {}): ShowView => show({ players: 8, rounds, round, phase: "result", ...more });
+  const which = (rounds: number) => Array.from({ length: rounds }, (_, i) => i + 1).filter((r) => bestRound({ ...shot(rounds, r), game: shot(6, 5).game }));
+  check(same([3, 4, 5, 6, 8, 10].map(which), [[2], [1, 3], [1, 3], [2, 4], [1, 3, 5, 7], [2, 4, 6, 8]]), `every other round, never the middle one or the last (${JSON.stringify([3, 4, 5, 6, 8, 10].map(which))})`);
+  check(!bestRound({ ...shot(8, 5), versus: { game: "vertigo", rev: 1 } }) && !bestRound(shot(8, 5, { categories: [] })) && bestRound(shot(8, 5)) && !bestRound({ ...shot(8, 5), game: shot(7, 4).game }), "not where a live match of two has the screen, in a room without the lanes, nor for a puzzle");
+  const games = ["vertigo", "orbit", "hover", "swing", "flip", "slipstream", "breaker", "freekick"];
+  for (const type of games) {
+    const run = storedRun(type);
+    const got = runMoments(run.puzzle, run.answer)!;
+    const best = bestClip(got.moments, got.endTick, run.puzzle);
+    check(!!best, `${type}: its stored run has one`);
+    if (!best) continue;
+    const { clip, name } = best;
+    const m = got.moments.find((x) => x.tick === clip.moment)!;
+    check(m.category !== "finish" && clip.start >= 0 && clip.end <= got.endTick && clip.end > clip.moment && clip.start < clip.moment, `${type}: it happened, it isn't the finish, and there is a before and an after`);
+    check(tickOf(clip, 0) === clip.start && tickOf(clip, 2_000) === clip.start + 60 && tickOf(clip, 60_000) === clip.end, `${type}: at half speed, and it stops where it ends`);
+    check(bestLands(clip) <= PACE_ROUND_MS - 2_000 && BEST_IN_MS + ((clip.end - clip.start) * 1000) / 30 <= PACE_ROUND_MS, `${type}: it lands with two seconds to read it in, and has played before the phase ends`);
+    check(/^[A-Z]/.test(name) && !/[(:!…]|[A-Z]{3}/.test(name) && name.length < 45, `${type}: in plain words (${name})`);
+  }
+  const named = (game: string, id: string, caption: string) => momentName({ game, id, caption } as never, {} as never);
+  check(same([named("ricochet", MOMENT_TABLE.find((r) => r.game === "ricochet" && r.name.includes(" or "))!.id, "Lantern taken or ridden"), named("hover", "zone", "ZONE 3"), named("minigolf", "under-par", "BIRDIE!"), named("slipstream", "nothing", "+15!")], [null, "Zone 3", "Birdie", null]), "a moment whose words don't say which of two it was is left alone; a count is the game's own");
+  check(MOMENT_TABLE.every((r) => !/[(:!']| or /.test(momentName({ game: r.game, id: r.id, caption: "SAID" } as never, {} as never) ?? "")), "no name of any game has a note to the builders in it");
+  check(bestClip([], 4_000, {} as never) === null, "a run with none has none");
+}
+
+/* 15. The interval */
+{
+  const TOKENS = stampInterval(stampRoom([], "room"));
+  const room = (rounds: number, round: number, tokens: string[] = TOKENS) => ({ round_count: rounds, current_round: round, selected_categories: tokens, puzzles_public: [] }) as never;
+  const where = (rounds: number) => Array.from({ length: rounds }, (_, i) => i + 1).filter((r) => intervalMs(room(rounds, r)) === INTERVAL_MS);
+  check(same([1, 2, 3, 4, 5, 6, 10].map(where), [[], [], [], [2], [2], [3], [5]]), `once, after the middle round, from four rounds (${JSON.stringify([1, 2, 3, 4, 5, 6, 10].map(where))})`);
+  check([1, 2, 3, 4, 5, 6].every((r) => intervalMs(room(6, r, stampRoom([], "room"))) === 0 && intervalMs(room(6, r, ["interval:1"])) === 0), "a room whose start found no show has none, nor one without the room's pace");
+  check(paceShiftMs(room(6, 3), "standings", undefined) - paceShiftMs(room(6, 3, stampRoom([], "room")), "standings", undefined) === INTERVAL_MS && paceShiftMs(room(6, 2), "standings", undefined) === paceShiftMs(room(6, 2, stampRoom([], "room")), "standings", undefined), "the one sum that the server and the phones count the standings by has it, in that round alone");
+  check(same(stampRoom(TOKENS, "room"), stampRoom([], "room")), "playing again asks again: the last game's is not kept");
+
+  const on = (round: number, more: Partial<Shot> = {}): ShowView => show({ players: 8, rounds: 10, round, phase: "standings", categories: TOKENS, ...more });
+  const v = on(5);
+  const rest = v.show.interval!;
+  check(!!rest && rest.awards.length === 3 && on(4).show.interval === undefined && on(5, { phase: "result" }).show.interval === undefined && on(5, { match: true }).show.interval === undefined && on(5, { categories: ["pace:1", "moments:1"] }).show.interval === undefined, "the TV is told of it in the standings of that round alone");
+  const due = v.phaseDueAtMs! - v.phaseStartedAtMs!;
+  check(due === standingsPhaseMs(v.show.lead as never) + INTERVAL_MS || due === (v.show.lead?.ms ?? 0) + PACE_OVERALL_MS + INTERVAL_MS, `the standings have their own time first, then it (${due})`);
+  check(at(v, rest.at - 1).beat !== "interval" && at(v, rest.at).beat === "interval" && at(v, due - 1).beat === "interval" && rest.at === due - INTERVAL_MS, "it begins when they end, and stands to the next round");
+  check([1, 2, 3].every((n) => awardMs(n) * n <= INTERVAL_MS && awardMs(n) * n > INTERVAL_MS - 600), "the awards share it out, however many there are");
+  check(contextOf(v, at(v, rest.at)) === "The interval" && factOf(v, at(v, rest.at), null, null) === null, "its name is at the top, and the Captain leaves the awards to speak");
+
+  // What the awards say, from a table made for it: seats 1 to 4, three rounds.
+  const table = (rows: number[][]) => rows.flatMap((scores, r) => scores.map((score, i) => ({ round_number: r + 1, player_slot: i + 1, score, is_correct: score > 0, ms_remaining: 1_000, extra: null })));
+  const seats = [1, 2, 3, 4].map((n) => ({ player_slot: n, display_name: `P${n}`, status: "active" }));
+  const types = ["vertigo", "queens", "orbit"] as never;
+  const places = (...list: number[][]) => list.map((row) => new Map(row.map((place, i) => [i + 1, place])));
+  const given = (rows: number[][], at_: Map<number, number>[]) => awardsOf(types, seats as never, table(rows) as never, at_).map((a) => [a.kind, a.slot, a.round, a.points ?? null, a.from ?? null, a.to ?? null, a.other ?? null]);
+  check(same(given([[180, 90, 60, 20], [50, 51, 100, 200], [10, 190, 20, 120]], places([1, 2, 3, 4], [2, 4, 3, 1], [2, 1, 4, 3])), [["start", 1, 1, 180, null, null, null], ["climb", 4, 2, null, 4, 1, null], ["close", 2, 3, 70, null, null, 4]]), `the best of round one, the biggest climb, the smallest gap (${JSON.stringify(given([[180, 90, 60, 20], [50, 51, 100, 200], [10, 190, 20, 120]], places([1, 2, 3, 4], [2, 4, 3, 1], [2, 1, 4, 3])))})`);
+  check(same(given([[180, 90, 60, 20], [50, 51, 100, 150], [10, 190, 20, 120]], places([1, 2, 3, 4], [1, 2, 3, 4], [2, 1, 3, 4]))[1]!.slice(0, 4), ["round", 2, 3, 190]), "nobody climbed two places: the biggest round since, in its place");
+  check(given([[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], places([1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1])).length === 0, "nobody has scored: no award at all");
+  check(given([[100, 0, 0, 0], [90, 0, 0, 0], [80, 0, 0, 0]], places([1, 2, 2, 2], [1, 2, 2, 2], [1, 2, 2, 2])).every((a) => a[0] !== "close"), "one player alone has no closest call");
+  const level = awardsOf(types, seats as never, table([[100, 20, 0, 0], [80, 80, 0, 0], [60, 10, 0, 0]]) as never, []).find((a) => a.kind === "close")!;
+  check(level.points === 0 && level.round === 2 && awardWords(level, "Crowns", (s) => `P${s}`).figure === "Level", `level is the closest there is (${JSON.stringify(level)})`);
+  const words = [...rest.awards, level].map((a) => Object.values(awardWords(a, "Vertigo", (s) => `P${s}`)).join(" | "));
+  check(words.every((w) => !/undefined|null|NaN|…/.test(w)), `and every one reads whole (${words.join("; ")})`);
+}
+
+/* 16. Whose run, and when */
+{
+  const run = storedRun("vertigo");
+  const rows = { players: [1, 2].map((n) => ({ id: `p${n}`, player_slot: n, display_name: `P${n}`, status: "active", submitted_round: 2 })), results: [{ round_number: 2, player_slot: 1, score: 150, answer: run.answer, ms_remaining: 1, extra: null, is_correct: true }, { round_number: 2, player_slot: 2, score: 120, answer: run.answer, ms_remaining: 1, extra: null, is_correct: true }] };
+  let reads = 0;
+  // The three reads the answer is built from; anything else would be a question it has no need of.
+  const client = { from: (name: string) => { reads++; const data = name.includes("player") ? rows.players : name.includes("result") ? rows.results : []; const q: Record<string, unknown> = {}; for (const k of ["select", "eq", "in", "order", "limit", "lte"]) q[k] = () => q; q["maybeSingle"] = async () => ({ data: name.includes("player") || name.includes("result") ? data[0] : { puzzles: [run.puzzle, run.puzzle, run.puzzle] }, error: null }); q["then"] = (ok: (x: unknown) => unknown) => Promise.resolve({ data, error: null }).then(ok); return q; }, rpc: async () => ({ data: null, error: null }) };
+  const ask = async (phase: string, round: number, rounds = 3, slot?: number) => {
+    reads = 0;
+    const duel = { id: "r", status: "in_progress", phase, current_round: 2, round_count: rounds, puzzles_public: [run.puzzle, run.puzzle, run.puzzle], round_order: ["vertigo", "vertigo", "vertigo"] };
+    return loadShowRun(client as never, duel as never, round, slot).catch((e: Error) => ({ failed: e.message }) as never);
+  };
+  for (const phase of ["starting", "round_title", "intro", "puzzle"]) check((await ask(phase, 2)) === null && reads === 0, `${phase}: no run of the round, and nothing read for one`);
+  const own = await ask("reveal", 2);
+  check((own as { winner?: { slot: number } } | null)?.winner?.slot === 1, `once the answers are out on the phones: the round winner's (${JSON.stringify(own)?.slice(0, 80)})`);
+  check((await ask("reveal", 2, 2)) === null && (await ask("result", 2, 2)) === null, "never of a last round that is held");
+  check((await ask("reveal", 3)) === null, "nor of a round still to come");
+  check((await ask("standings", 2, 3, 2))?.winner?.slot === 2, "in the interval, the run of whoever has the award");
 }
 
 check.report();

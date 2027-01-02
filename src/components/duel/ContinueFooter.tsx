@@ -11,6 +11,8 @@ export interface ContinueState {
   /** Players the screen waits for (connected and active). */
   waitingCount: number;
   onContinue: () => void;
+  /** The show is on the room's TV, and somebody else is the host: only they move it on (docs/live/tv-show.md). */
+  hostOnly?: boolean;
 }
 
 /**
@@ -31,11 +33,18 @@ export function ContinueFooter({
   autoSeconds: number;
   state: ContinueState;
 }) {
-  const { continued, continuedCount, waitingCount, onContinue } = state;
+  const { continued, continuedCount, waitingCount, onContinue, hostOnly = false } = state;
   return (
     <RoomFooter above={above}>
       <div className="flex min-w-0 flex-1" data-continue-footer>
-        {continued ? (
+        {hostOnly ? (
+          <p className="rs-status h-13 whitespace-nowrap" data-host-continues="">
+            <span>
+              {next} in {autoSeconds}s
+            </span>
+            <Dots />
+          </p>
+        ) : continued ? (
           <p className="rs-status h-[52px] whitespace-nowrap">
             <span>
               {continuedCount} of {waitingCount} ready, {next} in {autoSeconds}s

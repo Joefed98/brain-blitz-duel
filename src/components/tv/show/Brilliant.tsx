@@ -2,7 +2,7 @@
  * Somebody brilliant (signed: the "moment" sheet): a five-second look at a climb or a new leader, as places, since on a true
  * scale the points themselves lie almost flat. The climber's own line is thick and their name white.
  */
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import type { CardPlayer } from "@/design/identity/card";
 import { mixHex } from "@/lib/tv/show/mix";
 import { SLATE, WHITE } from "@/lib/tv/show/colours.data";
@@ -14,13 +14,14 @@ const TOP = 196;
 /** A change of place is a short slope, not a step. */
 const SLOPE_MS = 900;
 
-export function Brilliant({ cut, since, nameOf, player, colourOf, picture }: { cut: Cut; since: number; nameOf: (slot: number) => string; player: (slot: number, name: string) => CardPlayer; colourOf: (slot: number) => number; picture: ReactNode }) {
+export function Brilliant({ cut, since, nameOf, player, colourOf, picture }: { cut: Cut; since: number; nameOf: (slot: number) => string; player: (slot: number, name: string) => CardPlayer; colourOf: (slot: number) => number; /** Their game stands at the left (TvShow.tsx Pictures). */ picture: boolean }) {
   const clip = `tvs${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [came] = useState(since);
   const end = cut.trail.at(-1)!.order;
   const { first, rows } = chartRows(end.length, end.indexOf(cut.slot) + 1);
   const step = rows > 8 ? 78 : 88;
-  const left = picture ? 536 : 52;
+  // As it was when the look began: the chart doesn't move if the game stops coming.
+  const [left] = useState(picture ? 536 : 52);
   const x0 = left + 64;
   const x1 = 1360;
   const begin = Math.max(cut.trail[0]!.t, cut.at - TRAIL_MS);
@@ -47,7 +48,6 @@ export function Brilliant({ cut, since, nameOf, player, colourOf, picture }: { c
   const wait = (ms: number) => `${Math.round(ms - came)}ms`;
   return (
     <section data-tv-moment="brilliant" data-tv-cut={cut.slot}>
-      {picture}
       <svg width={1920} height={1080} style={at(0, 0)} aria-hidden="true">
         <defs>
           <clipPath id={clip}>

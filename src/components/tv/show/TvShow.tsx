@@ -23,15 +23,19 @@ import { INTRO_SHORT, PUZZLE_INSTRUCTIONS } from "@/lib/duel/instructions";
 import { resolvePlayerLooks } from "@/lib/duel/playerLook";
 import { REVEAL_CATEGORY_COLOURS } from "@/lib/duel/revealPalette";
 import { pickLabel } from "@/lib/duel/roomSettings";
-import type { PuzzleType } from "@/lib/duel/types";
+import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
+import { arcadeReducedLevel, onArcadeReducedChange } from "@/lib/fx/lowEnd";
 import { roundMomentSpec, type MomentSpec } from "@/lib/fx/roomMoments";
 import { SHOW_LINEUP_SPEC } from "@/lib/fx/showTimings";
 import { useRoomMomentCues } from "@/lib/fx/useRoomMoments";
 import { EMPTY_FEED, onShowFeed, readShowFeed } from "@/lib/live/show/tvFeed";
+import { readPics } from "@/lib/live/show/picsFeed";
+import { isPartyType } from "@/lib/party/catalogue";
 import type { ReplayRound } from "@/lib/replay/replay.server";
-import { boardOf, contextOf, crowdOf, factOf, LAST_MS, LINEUP_SHOW, lockScores, nowOf, REPLAY_UPTO, stillLine, winnerPlan, type Beat, type Board, type Locked, type Now, type ShowView } from "@/lib/tv/show/model";
+import { bestRound, boardOf, contextOf, crowdOf, factOf, LAST_MS, LINEUP_SHOW, lockScores, nowOf, REPLAY_UPTO, stillLine, winnerPlan, type Beat, type Board, type Locked, type Now, type ShowView } from "@/lib/tv/show/model";
 import { WHITE } from "@/lib/tv/show/colours.data";
 import { CaptainLines, lineAsk, tabLines } from "@/lib/tv/show/captain";
+import { pictureBox, pictureCount, PictureDesk } from "@/lib/tv/show/pictures";
 import { cutFact, RoundWatch } from "@/lib/tv/show/watch";
 import { mixHex } from "@/lib/tv/show/mix";
 import { TV_LOST_LINE, type TvCards } from "@/lib/tv/tv";
@@ -54,14 +58,18 @@ import "./show.css";
 
 const TvVersus = lazy(() => import("../versus/TvVersus"));
 const TvVersusResult = lazy(() => import("../versus/TvVersusResult"));
+const ShowPicture = lazy(() => import("./ShowPicture"));
+const ShowDemo = lazy(() => import("./ShowDemo"));
 const ShowReplay = lazy(() => import("./ShowReplay"));
+const BestMoment = lazy(() => import("./BestMoment"));
+const Interval = lazy(() => import("./Interval"));
 
 const HOST = APP_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
 /** The logo and the code dim once nothing on a screen has moved for this long, so they don't burn in. */
 const REST_MS = 120_000;
 /** What the room is looking at, as one picture: a change of it is a cross-fade, and within it things move. */
-const SCENE: Record<Beat, "lobby" | "lineup" | "title" | "stacks" | "winner"> = {
-  lobby: "lobby", lineup: "lineup", title: "title", intro: "title", live: "stacks", over: "stacks", lanes: "stacks", board: "stacks", lead: "stacks", standings: "stacks", held: "stacks", winner: "winner", final: "winner",
+const SCENE: Record<Beat, "lobby" | "lineup" | "title" | "stacks" | "interval" | "winner"> = {
+  lobby: "lobby", lineup: "lineup", title: "title", intro: "title", live: "stacks", over: "stacks", lanes: "stacks", board: "stacks", lead: "stacks", standings: "stacks", interval: "interval", held: "stacks", winner: "winner", final: "winner",
 };
 
 export interface TvShowProps {
@@ -71,7 +79,7 @@ export interface TvShowProps {
   soundOn?: boolean;
   onSoundOn?: () => void;
   clock?: () => number;
-  loadReplay?: (round: number) => Promise<ReplayRound | null>;
+  loadReplay?: (round: number, slot?: number) => Promise<ReplayRound | null>;
   watchMatch?: (round: number) => Promise<WatchTicket>;
   lost?: boolean;
 }
@@ -101,16 +109,47 @@ export function TvShow({ view, nowMs, cards = {}, soundOn = false, onSoundOn, cl
   kept.current = lockScores(kept.current, view, view.show.dark ? {} : scores);
 
   const left = now.beat === "live" && view.timeLimitMs !== null && view.phaseStartedAtMs !== null ? Math.max(0, view.timeLimitMs - (roomNow - view.phaseStartedAtMs)) : null;
-  const replay = useRun(view, now.beat, loadReplay);
+  const slow = useSyncExternalStore(onArcadeReducedChange, arcadeReducedLevel, () => 0);
+  const may = bestRound(view) && slow < 2;
+  const run = useRun(view, now.beat, loadReplay, may);
+  // The best moment has the round board's place if its picture was ready as the phase began, and is kept or not to its end.
+  const [made, setMade] = useState<{ round: number; lands: number } | null>(null);
+  const [onMade] = useState(() => (round: number, lands: number | null) => setMade(lands === null ? null : { round, lands }));
+  const chose = useRef({ round: 0, best: false });
+  if (now.beat !== "board") chose.current = { round: 0, best: false };
+  else if (chose.current.round !== view.round) chose.current = { round: view.round, best: may && made?.round === view.round && now.since < 1_500 };
+  const best = chose.current.best ? made : null;
+  useNextPicture({ beat: now.beat, next: best && now.since < best.lands ? best.lands - now.since : null });
+  const replay = now.beat !== "board" || best || view.players.length > REPLAY_UPTO ? null : run;
   const scene = SCENE[now.beat];
-  const board = scene === "stacks" ? boardOf(view, now, kept.current.scores, far, replay !== null, left, risks) : null;
   const versus = view.versus && ((now.beat === "live" && watchMatch) || (now.beat === "board" && loadReplay)) ? view.versus : null;
   const dark = now.beat === "held" || (view.show.dark && (now.beat === "live" || now.beat === "over"));
+  // The games being played, beside the stacks, where the room may be shown them (pictures.ts).
+  const [desk] = useState(() => new PictureDesk());
+  const [watch] = useState(() => new RoundWatch());
+  const deal = now.beat === "live" && !dark && !versus ? (view.show.pics?.deal ?? null) : null;
+  const [ready, setReady] = useState<ReadonlySet<number>>(() => new Set());
+  const [onReady] = useState(() => (slot: number, on: boolean) => setReady((was) => (was.has(slot) === on ? was : new Set(on ? [...was, slot] : [...was].filter((s) => s !== slot)))));
+  if (!deal) desk.clear();
+  const pictures = deal
+    ? desk.see(
+        {
+          playing: view.players.filter((p) => !p.finished).map((p) => p.slot),
+          players: view.players.length,
+          runs: readPics(view.round),
+          now: Date.now(),
+          totals: new Map(view.players.map((p) => [p.slot, (view.placings ? 0 : (view.standings.find((s) => s.slot === p.slot)?.total ?? 0)) + (kept.current.scores.get(p.slot) ?? 0)])),
+          climber: watch.looking,
+        },
+        slow > 1 ? 0 : pictureCount(view.players.length, slow > 0),
+        ready,
+      )
+    : null;
+  const board = scene === "stacks" ? boardOf(view, now, kept.current.scores, far, replay !== null, left, risks, pictures?.places ?? 0) : null;
   const last = now.beat === "live" && !dark && left !== null && left <= LAST_MS;
   const plan = winnerPlan(view);
   const gold = now.beat === "final" || (now.beat === "winner" && now.since >= plan.winnerName);
   // What this screen notices while the round is played, and what the Captain has to say about it.
-  const [watch] = useState(() => new RoundWatch());
   const watched = board && now.beat === "live" && !dark && !versus && kept.current.scores.size > 0;
   const cut = watched
     ? watch.see({
@@ -120,8 +159,12 @@ export function TvShow({ view, nowMs, cards = {}, soundOn = false, onSoundOn, cl
         left,
         totals: new Map(board.columns.map((c) => [c.slot, c.base + (c.gain ?? 0)])),
         best: Math.max(0, ...kept.current.scores.values()),
+        making: (slot) => pictures !== null && !ready.has(slot) && (pictures.shown.includes(slot) || pictures.coming.includes(slot)),
       })
     : null;
+  // A close look has its player's game if it was there when the look began: the chart is drawn to fit, and doesn't move after.
+  const close = useRef({ at: 0, game: false });
+  if (cut && close.current.at !== cut.at) close.current = { at: cut.at, game: pictures !== null && ready.has(cut.slot) };
   const [captain] = useState(() => new CaptainLines(view.roomCode, tabLines(view.roomCode)));
   const line = captain.line(lineAsk(view, now, left, { moved: !!watched && watch.moved, leads: watched ? watch.leads : 0, climbed: !!watched && watch.climber !== null, cut: cut !== null }), now.beat, view.round, roomNow);
   const nameOf = (slot: number) => view.players.find((p) => p.slot === slot)?.name ?? "";
@@ -133,14 +176,21 @@ export function TvShow({ view, nowMs, cards = {}, soundOn = false, onSoundOn, cl
       </Button>
     </span>
   ) : null;
-  const light = last ? "last" : dark ? "dark" : gold ? "gold" : "slate";
+  const light = last ? "last" : best ? "dim" : dark ? "dark" : gold ? "gold" : "slate";
   const resting = useResting(`${now.beat}:${view.players.length}`);
   const own = { view, now, player, colourOf };
   const scale = useStageScale();
 
   const stage = (
     <>
-      <Head view={view} now={now} left={left} last={last} dark={dark} lost={lost} resting={resting} />
+      {view.show.interval ? (
+        <ReplayBoundary>
+          <Suspense fallback={null}>
+            <Interval key={view.round} awards={view.show.interval.awards} since={now.beat === "interval" ? now.since : null} load={loadReplay} still={slow > 0} player={player} nameOf={nameOf} colourOf={colourOf} />
+          </Suspense>
+        </ReplayBoundary>
+      ) : null}
+      <Head says={best ? "Best moment / half speed" : null} view={view} now={now} left={left} last={last} dark={dark} lost={lost} resting={resting} />
       <Swap id={`${scene}:${scene === "stacks" || scene === "title" ? view.round : ""}`}>
         {scene === "lobby" ? <Lobby {...own} resting={resting} /> : null}
         {scene === "lineup" ? <LineUp {...own} /> : null}
@@ -149,14 +199,24 @@ export function TvShow({ view, nowMs, cards = {}, soundOn = false, onSoundOn, cl
         {board ? (
           <>
             {/* The stacks go on behind it, so nothing has to be made again when it cuts back. */}
-            <div style={{ visibility: cut ? "hidden" : undefined }}>
+            <div style={{ visibility: cut || best ? "hidden" : undefined }}>
               <Play {...own} board={board} left={left} last={last} dark={dark} replay={replay} roomNow={roomNow} />
             </div>
-            {cut ? <Brilliant key={cut.at} cut={cut} since={roomNow - cut.at} nameOf={nameOf} player={player} colourOf={colourOf} picture={null} /> : null}
+            {cut ? <Brilliant key={cut.at} cut={cut} since={roomNow - cut.at} nameOf={nameOf} player={player} colourOf={colourOf} picture={close.current.game} /> : null}
+            {may && run && typeof run === "object" && ["over", "lanes", "board"].includes(now.beat) && (now.beat !== "board" || best) ? (
+              <ReplayBoundary>
+                <Suspense fallback={null}>
+                  <BestMoment round={run} since={best ? now.since : null} colour={colourOf(run.winner!.slot)} name={nameOf(run.winner!.slot)} onReady={onMade} />
+                </Suspense>
+              </ReplayBoundary>
+            ) : null}
+            {deal && pictures ? (
+              <Pictures round={view.round} deal={deal} shown={pictures.shown} coming={pictures.coming} cut={cut ? (close.current.game ? cut.slot : -1) : null} onReady={onReady} players={view.players.length} last={last} nameOf={nameOf} colourOf={colourOf} />
+            ) : null}
           </>
         ) : null}
       </Swap>
-      <Captain beat={now.beat} players={view.players.length} gold={gold} />
+      <Captain beat={now.beat} players={view.players.length} gold={gold} claps={best !== null && now.since >= best.lands} />
       <Fact view={view} now={now} fact={fact} said={cut ? "cut" : (line ?? "")} />
       {sound}
     </>
@@ -165,7 +225,7 @@ export function TvShow({ view, nowMs, cards = {}, soundOn = false, onSoundOn, cl
     <MomentSoundsContext.Provider value={sounds.once}>
       <div className="game-screen tvs" data-tv-screen={view.phase} data-tv-show={moment} data-tv-beat={now.beat} data-tv-light={light} data-tv-players={view.players.length}>
         {view.phaseStartedAtMs !== null && (now.beat === "lineup" || now.beat === "title") ? <Cues key={`${now.beat}:${view.round}`} spec={now.beat === "lineup" ? SHOW_LINEUP_SPEC : roundMomentSpec(view.round, view.roundCount)} startedAt={view.phaseStartedAtMs} /> : null}
-        {(["slate", "last", "dark", "gold"] as const).map((name) => (
+        {(["slate", "last", "dim", "dark", "gold"] as const).map((name) => (
           <i key={name} className="tvs-light" data-light={name} data-on={light === name || name === "slate" ? "" : undefined} />
         ))}
         <div className="tvs-stage" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}>
@@ -202,7 +262,7 @@ interface Scene {
 /* ------------------------------------------------------------------ clocks and sizes */
 
 /** Draws again when the picture is next due to change by itself. */
-function useNextPicture({ next, beat }: Now): void {
+function useNextPicture({ next, beat }: Pick<Now, "next" | "beat">): void {
   const [, draw] = useReducer((n: number) => n + 1, 0);
   const due = next === null ? null : Math.max(0, Math.ceil(next));
   useEffect(() => {
@@ -239,11 +299,13 @@ function Cues({ spec, startedAt }: { spec: MomentSpec; startedAt: number }) {
 
 /**
  * The round winner's run for the board, in a room of up to eight: asked for as the round closes (the server refuses it
- * earlier). "coming" keeps its place beside the stacks; null: there is none, and the stacks have the floor.
+ * earlier), or as the answers go out where it may be the best moment. "coming" keeps its place beside the stacks; null:
+ * there is none, and the stacks have the floor.
  */
-function useRun(view: ShowView, beat: Beat, load: TvShowProps["loadReplay"]): ReplayRound | "coming" | null {
+function useRun(view: ShowView, beat: Beat, load: TvShowProps["loadReplay"], early: boolean): ReplayRound | "coming" | null {
   const [got, setGot] = useState<{ round: number; run: ReplayRound | null } | null>(null);
-  const want = beat === "board" && load && !view.versus && view.players.length <= REPLAY_UPTO && view.roundScores?.some((s) => s.score > 0) ? view.round : 0;
+  const scored = (view.show.lanes ?? view.roundScores)?.some((s) => s.score > 0);
+  const want = load && !view.versus && scored && ((beat === "board" && view.players.length <= REPLAY_UPTO) || (early && ["over", "lanes", "board"].includes(beat))) ? view.round : 0;
   useEffect(() => {
     if (!want || !load) return;
     let on = true;
@@ -258,10 +320,10 @@ function useRun(view: ShowView, beat: Beat, load: TvShowProps["loadReplay"]): Re
 
 /* ------------------------------------------------------------------ what is always there */
 
-function Head({ view, now, left, last, dark, lost, resting }: { view: ShowView; now: Now; left: number | null; last: boolean; dark: boolean; lost: boolean; resting: boolean }) {
+function Head({ says, view, now, left, last, dark, lost, resting }: { /** In place of its usual line. */ says: string | null; view: ShowView; now: Now; left: number | null; last: boolean; dark: boolean; lost: boolean; resting: boolean }) {
   const secs = left === null ? null : Math.ceil(left / 1000);
-  const context = contextOf(view, now);
-  const coded = !["lobby", "title", "intro", "winner", "final"].includes(now.beat);
+  const context = says ?? contextOf(view, now);
+  const coded = !["lobby", "title", "intro", "interval", "winner", "final"].includes(now.beat);
   return (
     <header>
       <div className="tvs-head">
@@ -300,8 +362,9 @@ const STILLS = {
   count: { w: 407, h: 925 },
   doubt: { w: 410, h: 873 },
   cheer: { w: 441, h: 793 },
+  applaud: { w: 400, h: 881 },
 } as const;
-/** One of the four made here is 0.72 of the signed picture, in which a height of 1118 is the sheet's measure of him. */
+/** One of those made here is 0.72 of the signed picture, in which a height of 1118 is the sheet's measure of him. */
 const STILL_SCALE = 0.72;
 
 const POSE: Partial<Record<Beat, { still: keyof typeof STILLS; x: number; base: number; high: number }>> = {
@@ -314,13 +377,13 @@ const POSE: Partial<Record<Beat, { still: keyof typeof STILLS; x: number; base: 
   standings: { still: "doubt", x: 196, base: 930, high: 690 },
 };
 
-function Captain({ beat, players, gold }: { beat: Beat; players: number; gold: boolean }) {
+function Captain({ beat, players, gold, claps }: { beat: Beat; players: number; gold: boolean; /** The best moment has landed. */ claps: boolean }) {
   const pose =
     beat === "lobby"
       ? players > 8 ? undefined : ({ still: "back", x: 1218, base: 930, high: 720 } as const)
       : beat === "winner" || beat === "final"
         ? gold ? ({ still: "cheer", x: 200, base: 926, high: 690 } as const) : ({ still: "presents", x: 194, base: 930, high: 680 } as const)
-        : POSE[beat];
+        : claps ? ({ still: "applaud", x: 206, base: 930, high: 690 } as const) : POSE[beat];
   return (
     <Swap id={pose?.still ?? "none"}>
       {pose ? <Standing {...pose} /> : null}
@@ -473,7 +536,8 @@ function Title({ view, now }: Scene) {
   const colour = own ? mixHex(own, WHITE, 0.35) : "var(--jz-gold)";
   const goal = type ? (INTRO_SHORT[type]?.goal ?? PUZZLE_INSTRUCTIONS[type]?.goal ?? "").replace(/\.$/, "") : "";
   const last = view.round >= view.roundCount && view.roundCount > 1;
-  const poster = type ? posterUrl(type) : null;
+  const poster = !type ? null : isPartyType(type) ? `/party/${type}.webp` : posterUrl(type);
+  const still = poster ? <img src={poster} alt="" className="tvs-poster" /> : type ? <Plain><TvIntroStill type={type} /></Plain> : null;
   return (
     <section data-tv-moment={type ? "intro" : "title"} data-tv-category={category ?? undefined}>
       <Swap id={type ?? "category"}>
@@ -503,7 +567,11 @@ function Title({ view, now }: Scene) {
         </div>
         <div className="tvs-frame" style={at(900, 148, 968, 738, { boxShadow: `0 0 0 4px ${own ? mixHex(own, WHITE, 0.25) : colour}` })} data-skin-off="" aria-hidden="true">
           {type ? (
-            poster ? <img src={poster} alt="" className="tvs-poster" /> : <Plain><TvIntroStill type={type} /></Plain>
+            <ReplayBoundary key={type} fallback={still}>
+              <Suspense fallback={still}>
+                <ShowDemo type={type} width={968} height={738} still={still} />
+              </Suspense>
+            </ReplayBoundary>
           ) : (
             <Plain colour={colour}>
               <span style={{ marginRight: 380 }}>
@@ -523,6 +591,33 @@ const Plain = ({ children, colour }: { children: ReactNode; colour?: string }) =
     <span style={{ position: "relative" }}>{children}</span>
   </div>
 );
+
+/**
+ * Whoever the room is looking at, each with their name under it. A picture is one thing for as long as it is up, whichever place
+ * it stands in and while a close look at its player goes on; the next one plays along out of sight.
+ */
+function Pictures({ round, deal, shown, coming, cut, onReady, players, last, nameOf, colourOf }: { round: number; deal: PuzzleData; shown: number[]; coming: number[]; /** Who a close look is at; −1: at somebody without their game. */ cut: number | null; onReady: (slot: number, on: boolean) => void; players: number; last: boolean; nameOf: (slot: number) => string; colourOf: (slot: number) => number }) {
+  return [...shown, ...coming].map((slot) => {
+    const i = shown.indexOf(slot);
+    const close = cut === slot;
+    const on = cut === null ? i >= 0 : close;
+    const box = close ? { x: 52, y: 148, w: 440, h: 738 } : pictureBox(players, Math.max(0, i), last);
+    const strip = close ? 76 : 64;
+    const paint = paintOf(colourOf(slot));
+    return (
+      <div key={slot} className="tvs-frame tvs-picture" data-tv-picture={on ? slot : undefined} style={at(box.x, box.y, box.w, box.h, { boxShadow: `0 0 0 4px ${paint.hot}`, visibility: on ? undefined : "hidden" })} data-skin-off="">
+        <ReplayBoundary>
+          <Suspense fallback={null}>
+            <ShowPicture round={round} slot={slot} deal={deal} width={box.w} height={box.h - strip} label={`${nameOf(slot)}’s game`} onReady={onReady} />
+          </Suspense>
+        </ReplayBoundary>
+        <p className="tvs-run-name" style={{ position: "absolute", left: 0, bottom: 0, width: box.w, height: strip }}>
+          <Fit text={nameOf(slot)} width={box.w - 32} size={close ? 42 : 34} style={{ color: paint.ink }} />
+        </p>
+      </div>
+    );
+  });
+}
 
 /** The stacks, and what stands beside them: the last seconds, the round winner's run, the lights going out. */
 function Play({ view, now, player, colourOf, board, left, last, dark, replay, roomNow }: Scene & { board: Board; left: number | null; last: boolean; dark: boolean; replay: ReplayRound | "coming" | null; roomNow: number }) {
