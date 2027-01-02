@@ -170,7 +170,7 @@ export const pacedRoom = (room: Pick<DuelRow, "selected_categories">): boolean =
 
 /** A room's stored settings with both stamps, as it starts. */
 export function stampRoom(selectedCategories: unknown, form: "room" | "again"): string[] {
-  const values = Array.isArray(selectedCategories) ? selectedCategories.filter((v): v is string => typeof v === "string" && v !== PACE_TOKEN && !v.startsWith("moments:")) : [];
+  const values = Array.isArray(selectedCategories) ? selectedCategories.filter((v): v is string => typeof v === "string" && v !== PACE_TOKEN && v !== INTERVAL_TOKEN && !v.startsWith("moments:")) : [];
   return stampMoments([...values, PACE_TOKEN], form);
 }
 
@@ -200,9 +200,23 @@ export function paceShiftMs(room: Timed, phase: string | null | undefined, puzzl
   if (!pacedRoom(room)) return 0;
   if (phase === "reveal") return settleMs(room, puzzle) + answerArrivalMs(room) + answerRevealMs(room, puzzle) - roomRevealMs(puzzle);
   if (phase === "result") return room.current_round >= total(room) ? 0 : PACE_ROUND_MS - NEXT_ROUND_AUTO_MS;
-  if (phase === "standings") return PACE_OVERALL_MS - STANDINGS_MS + (readingRoom(room) ? readingWait(room, "standings") : 0);
+  if (phase === "standings") return PACE_OVERALL_MS - STANDINGS_MS + (readingRoom(room) ? readingWait(room, "standings") : 0) + intervalMs(room);
   return 0;
 }
+
+/**
+ * The interval (signed 25 Dec 2026; docs/live/tv-show.md): once in a game of four rounds or more, after its middle round, the
+ * room's TV gives three awards. Its token is written as the room starts, and only where the game show is on a TV then; the
+ * standings of that round last so much longer, and the host may move on sooner. Any other room keeps its own length.
+ */
+const INTERVAL_TOKEN = "interval:1";
+export const INTERVAL_MS = 10_000;
+export const INTERVAL_FROM = 4;
+export const middleRound = (rounds: number): number => Math.floor(rounds / 2);
+export const stampInterval = (selectedCategories: string[]): string[] => [...selectedCategories, INTERVAL_TOKEN];
+/** How long the interval after this round is: 0 for every other round, and in every other room. */
+export const intervalMs = (room: Timed): number =>
+  pacedRoom(room) && (room.selected_categories as unknown[]).includes(INTERVAL_TOKEN) && total(room) >= INTERVAL_FROM && room.current_round === middleRound(total(room)) ? INTERVAL_MS : 0;
 
 /** When a paced round's play begins, while its 3-2-1 is still counting on `nowMs`; null once it has begun. */
 export function countingToMs(room: Pick<DuelRow, "selected_categories" | "phase" | "phase_started_at"> | null | undefined, nowMs: number): number | null {

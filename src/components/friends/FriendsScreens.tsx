@@ -46,6 +46,7 @@ import {
 import { friendsApi, type FriendCard, type FriendProfile, type Overview, type SearchHit } from "@/lib/friends/friendsApi";
 import type { CardLook } from "@/design/identity";
 import { REPORT_THANKS, type ReportReason } from "@/lib/safety/reports";
+import { featureBuilt } from "@/lib/roomFeatures/features";
 import { playCueSlot } from "@/lib/sound";
 
 /** How many offline friends show before "Show all". */
@@ -204,6 +205,7 @@ export function FriendsList({
   };
 
   const friends = overview?.friends ?? [];
+  const watchable = useWatchable(friends);
   const shown = useMemo(() => {
     const q = filter.trim().toLowerCase();
     return q ? friends.filter((f) => f.username.toLowerCase().includes(q)) : friends;
@@ -327,7 +329,7 @@ export function FriendsList({
                   <SectionHeader title="Online" right={<span className="fr-count">{online.length}</span>} />
                   <Panel>
                     {online.map((f) => (
-                      <FriendRow key={f.id} friend={f} now={now} onOpen={onOpen} />
+                      <FriendRow key={f.id} friend={f} now={now} onOpen={onOpen} watch={f.status.kind === "playing" && watchable.has(f.status.code) ? f.status.code : null} />
                     ))}
                   </Panel>
                 </section>
@@ -337,7 +339,7 @@ export function FriendsList({
                   <SectionHeader title="Offline" right={<span className="fr-count">{offline.length}</span>} />
                   <Panel>
                     {offlineShown.map((f) => (
-                      <FriendRow key={f.id} friend={f} now={now} onOpen={onOpen} />
+                      <FriendRow key={f.id} friend={f} now={now} onOpen={onOpen} watch={f.status.kind === "playing" && watchable.has(f.status.code) ? f.status.code : null} />
                     ))}
                   </Panel>
                   {offlineShown.length < offline.length ? (
@@ -390,14 +392,37 @@ export function FriendsList({
   );
 }
 
+const NO_ROOMS: ReadonlySet<string> = new Set();
+
+/** Which of the rooms friends are playing in may be watched (src/lib/live/look): asked only by a build that has it, as the rooms change. */
+function useWatchable(friends: Overview["friends"]): ReadonlySet<string> {
+  const [rooms, setRooms] = useState(NO_ROOMS);
+  const codes = featureBuilt("watch") ? [...new Set(friends.flatMap((f) => (f.status.kind === "playing" ? [f.status.code] : [])))].sort().join() : "";
+  useEffect(() => {
+    if (!codes) return setRooms(NO_ROOMS);
+    let gone = false;
+    void import("@/lib/live/look/look.functions")
+      .then(({ watchableRoomsFn }) => watchableRoomsFn({ data: { codes: codes.split(",") } }))
+      .then((may) => !gone && setRooms(new Set(may)))
+      .catch(() => undefined);
+    return () => {
+      gone = true;
+    };
+  }, [codes]);
+  return rooms;
+}
+
 function FriendRow({
   friend,
   now,
   onOpen,
+  watch,
 }: {
   friend: Overview["friends"][number];
   now: number;
   onOpen: (id: string) => void;
+  /** The room they are playing in, when it may be watched. */
+  watch: string | null;
 }) {
   const navigate = useNavigate();
   const status = friend.status;
@@ -417,6 +442,10 @@ function FriendRow({
       {room ? (
         <Button variant="secondary" size={44} onClick={() => void navigate({ to: "/duel/$code", params: { code: room } })} data-friend-join={room}>
           Join
+        </Button>
+      ) : watch ? (
+        <Button variant="secondary" size={44} onClick={() => void navigate({ to: "/friends", search: { watch, who: friend.username } as never })} data-friend-watch={watch}>
+          Watch
         </Button>
       ) : kind === "online" || kind === "practice" ? (
         <Button

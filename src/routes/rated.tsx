@@ -26,7 +26,7 @@ import { recordRatedEvent } from "@/lib/rated/ratedEvents";
 import { foundLine, ratedSeat } from "@/lib/rated/momentSeat";
 import { readyTape } from "@/lib/rated/tapeApi";
 import { noteRatedRoom } from "@/lib/rated/ratedRoom";
-import { ABORT_WAIT_LINE, abortLine, bestOfLabel, pickLabel, shownPicks } from "@/lib/rated/rules";
+import { ABORT_WAIT_LINE, abortLine, UNPLAYED_LINE, bestOfLabel, pickLabel, shownPicks } from "@/lib/rated/rules";
 import { shareResult } from "@/lib/share/shareResult";
 
 /**
@@ -385,6 +385,12 @@ function RatedScreen() {
           </Button>
         }
       />
+    );
+  } else if (phase.kind === "aborted" && phase.abort.unplayed) {
+    // Every game was live and none could be played (docs/rated/live-ranked.md): nobody left.
+    const { pick, format: same } = phase.abort;
+    body = (
+      <EmptyState layout="page" tone="alert" pose="ready" heading={1} title="Match cancelled" body={UNPLAYED_LINE} action={{ label: "Search now", onClick: () => again(pick, same) }} data-rated-screen="aborted" data-rated-abort="unplayed" />
     );
   } else if (phase.kind === "aborted") {
     const a = phase.abort;

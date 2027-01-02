@@ -21,7 +21,7 @@ import { CostLabel } from "@/components/puzzles/CostLabel";
 import { prePatternDec22Pinned, usesPatternDec22 } from "@/lib/duel/patternDec22";
 import { useGameKeys } from "@/lib/desktop";
 import { PATTERN_ACTION_LIMIT } from "@/lib/duel/patternTiming";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import {
   SLIDE_TIME_MS,
   type SlideDir,
@@ -158,8 +158,8 @@ function Stage({
   const fallsSeen = useRef(0);
   const reducedMotion = usePrefersReducedMotion();
   const inFrame = useInFrame();
-  const [animating, setAnimating] = useState(false);
-  const [visualBall, setVisualBall] = useState<{ cell: number; jump: boolean } | null>(null);
+  const [animating, setAnimating] = useShownState(stateKey, "animating", false);
+  const [visualBall, setVisualBall] = useShownState<{ cell: number; jump: boolean } | null>(stateKey, "visualBall", null);
   const slideTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const slidePath = useRef<number[]>([]);
   // Stage 2 (display only): the resting ball's moment, a settle as it stops or a bump against a wall; a new key plays it.
@@ -303,8 +303,14 @@ function Stage({
     onSubmit(encodeSlideMoves(moves));
   }, [replay.solved, full, moves, locked, animating, onSubmit]);
 
+  /** The newest direction asked for while the ball was still sliding: played as it comes to rest. */
+  const queued = useRef<SlideDir | null>(null);
   const slide = (dir: SlideDir) => {
-    if (locked || submitted.current || replay.solved || animating || full || slideTimers.current.length) return;
+    if (locked || submitted.current || replay.solved || full) return;
+    if (animating || slideTimers.current.length) {
+      queued.current = dir;
+      return;
+    }
     const outcome = slideOutcome(board, replay.cell, replay.mask, dir);
     if (!outcome.path.length) {
       // Straight into a wall or the edge: nothing moves and nothing counts; a tiny bump says so (a dull tap, and the
@@ -337,13 +343,22 @@ function Stage({
       setVisualBall(null);
       setAnimating(false);
       slideTimers.current = [];
+      // A fall starts the ball again: a slide meant for where it was going is not played from there.
+      if (outcome.fell) queued.current = null;
     }, elapsed));
     if (!fixed) setMoves((current) => [...current, dir]);
     // slideRev 6: a launched slide counts even if the clock runs out while the ball is still moving.
     else if (saves) onDraftAnswer?.(encodeSlideMoves([...moves, dir]));
   };
 
-  const swipe = useSwipe(slide, { disabled: locked || full || replay.solved || animating });
+  useEffect(() => {
+    const next = queued.current;
+    if (animating || next === null) return;
+    queued.current = null;
+    slide(next);
+  }, [animating]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const swipe = useSwipe(slide, { disabled: locked || full || replay.solved });
 
   const undo = () => {
     setBallFx(null);
@@ -409,7 +424,7 @@ function Stage({
           />
         </div>
         <div className="look-pad" data-game-controls="pad">
-          <ArrowPad modeSwitch={false} onPress={slide} disabled={locked || full || replay.solved || animating} />
+          <ArrowPad modeSwitch={false} onPress={slide} disabled={locked || full || replay.solved} />
         </div>
         <LookActions className="skid-actions" hidden={Boolean(clock)}>
           <LookButton data-puzzle-action="" data-puzzle-icon="undo" data-skid-dock="undo" aria-label="Undo, free" disabled={shut} onClick={undo}>
@@ -506,7 +521,7 @@ function Stage({
           replay.falls > 0 ? { id: "falls", label: replay.falls === 1 ? "Fall" : "Falls", value: replay.falls, tone: "warn" } : null,
         ]}
       />
-      <ArrowPad modeSwitch={false} onPress={slide} disabled={locked || full || replay.solved || animating} />
+      <ArrowPad modeSwitch={false} onPress={slide} disabled={locked || full || replay.solved} />
       <div data-game-controls="actions" className="flex shrink-0 justify-center gap-3 px-2">
         <button
           type="button"

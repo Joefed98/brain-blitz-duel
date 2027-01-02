@@ -32,6 +32,10 @@ interface CueRefs {
   setTip: (tip: PoolTip) => void;
   /** The shot's payload; the stage puts the tip back to the middle as it goes. */
   shoot: (angle: number, power: number) => PointerPayload;
+  /** Live Cue Ball only: while true the camera stays over the whole table (the other player's turn, the white in hand). */
+  above?: (s: PoolState) => boolean;
+  /** Live Cue Ball only: the view button was pressed. */
+  onView?: () => void;
 }
 
 const T = POOL9_TRIAL;
@@ -163,6 +167,8 @@ export function usePoolCue(refs: CueRefs) {
       }
       return null;
     }
+    // A finger that came down while the balls still rolled takes hold as they stop.
+    if (!held.current && kind === "move") return pointer("down", wx, wy, at);
     const h = held.current;
     if (!h) return null;
     h.moved += Math.hypot(x - h.x, y - h.y);
@@ -312,7 +318,7 @@ export function usePoolCue(refs: CueRefs) {
     // the view turns to its pocket when that is out of sight (pool3d); any other shot lifts the camera to show the roll.
     if (!s.over && cam.behindOk) {
       if (s.phase === POOL_ROLL && watch.current.shot !== s.shots) watch.current = { shot: s.shots, hold: poolForBlack(s) };
-      cam.follow(s.phase === POOL_ROLL && !watch.current.hold, t);
+      cam.follow((s.phase === POOL_ROLL && !watch.current.hold) || (latest.current.above?.(s) ?? false), t);
     }
     const up = cam.k(t);
     const power = pull().power;
@@ -378,15 +384,22 @@ export function usePoolCue(refs: CueRefs) {
     };
   }, [refs.on]);
 
-  const footer = (): ReactNode => (
+  const toggleView = () => {
+    latest.current.onView?.();
+    cam.toggle(now());
+  };
+  /** Live Cue Ball gives its own `rail`: the words in the tray's place, a taller bar, and no controls when it is not this player's shot. */
+  const footer = (rail?: { lead: ReactNode; controls: boolean }): ReactNode => (
     <div
       data-home-bar-clear="8"
       data-game-controls="power"
       data-pool-foot=""
-      className="relative z-[1] flex h-[52px] w-full shrink-0 touch-none select-none items-center gap-2 px-2.5"
+      className={`relative z-[1] flex ${rail ? "h-[60px]" : "h-[52px]"} w-full shrink-0 touch-none select-none items-center gap-2 px-2.5`}
       style={{ background: "linear-gradient(#5F3E33, #4A2D24 45%, #2A1914)", borderTop: "1px solid rgba(226,170,100,0.55)", boxShadow: "0 32px 0 0 #2A1914" }}
     >
-      <canvas ref={tray} role="img" aria-label="Your balls and the black" className="h-[34px] min-w-0 flex-1" />
+      {rail ? rail.lead : <canvas ref={tray} role="img" aria-label="Your balls and the black" className="h-[34px] min-w-0 flex-1" />}
+      {rail && !rail.controls ? null : (
+        <>
       <button
         ref={button}
         type="button"
@@ -396,7 +409,7 @@ export function usePoolCue(refs: CueRefs) {
         style={{ background: "#120C0A", border: "1px solid rgba(226,170,100,0.8)", opacity: 1 }}
         onClick={() => {
           cancel();
-          cam.toggle(now());
+          toggleView();
         }}
       >
         <svg viewBox="0 0 32 32" width={30} height={30} aria-hidden="true" fill="none" stroke="#F2C75C" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="group-data-[view=above]:rotate-180">
@@ -406,12 +419,14 @@ export function usePoolCue(refs: CueRefs) {
       </button>
       <canvas ref={gauge} role="img" aria-label="Power: pull the cue back, push it through" className="h-[34px] w-[13.4vw] max-w-[62px] shrink-0" />
       <TipTarget tip={refs.tip} setTip={refs.setTip} />
+        </>
+      )}
     </div>
   );
 
   const overlay = refs.on ? <canvas ref={map} data-pool-map="" aria-hidden="true" className="pointer-events-none absolute" style={{ opacity: 0, zIndex: 1 }} /> : null;
 
-  return { root, pointer, second, cancel: () => { cancel(); endPinch(); }, tick, pull, footer, overlay, toggleView: () => cam.toggle(now()) };
+  return { root, pointer, second, cancel: () => { cancel(); endPinch(); }, tick, pull, footer, overlay, toggleView };
 }
 
 /**

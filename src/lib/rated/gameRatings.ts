@@ -11,6 +11,7 @@
  * - 1v1 only: a match of 4 or 8 is decided on placings, so no single game in it is won or lost.
  * - A forfeit counts only the games both players have a score in, each on its own result: a game cut short by someone
  *   leaving says nothing about who plays it better. The match itself is already a full loss for the leaver.
+ * - A live game nobody has a result in (docs/rated/live-ranked.md) counts for neither: it isn't a drawn one.
  * - A new game starts from the player's Puzzles or Arcade rating as it stood before the match (1,000 with none), at the
  *   start RD, so their strongest and weakest games part from where they really are.
  * - A recorded run moves its owner at half, as the match does, only in a game they already have a rating in, and never
@@ -54,7 +55,7 @@ export function rateGames(match: RatedMatchResult, outcome: readonly RatedPlayer
   const [a, b] = changes;
   if (!a || !b) return [];
   const forfeit = (match.forfeit?.leavers?.length ?? 0) > 0;
-  const games = match.games.filter((g) => !forfeit || (g.scores[a.playerId]! > 0 && g.scores[b.playerId]! > 0));
+  const games = match.games.filter((g) => !g.noResult && (!forfeit || (g.scores[a.playerId]! > 0 && g.scores[b.playerId]! > 0)));
   const out: GameAfter[] = [];
   for (const [me, them] of [[a, b], [b, a]] as const) {
     if (me.frozen) continue;

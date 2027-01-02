@@ -1,0 +1,42 @@
+/* A live race on the room's TV (docs/live/races.md): the 1920 × 1080 stage, its top row and its line as a live match's (versus.css). */
+@layer components {
+  .tvr-camera { position: absolute; top: 128px; left: 52px; display: flex; width: 440px; height: 790px; flex-direction: column; overflow: hidden; border-radius: 12px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--jz-live-lost) 55%, var(--jz-live-page)); }
+  .tvr-camera > p { position: absolute; z-index: 20; bottom: 20px; right: 20px; left: 20px; display: flex; height: 60px; align-items: center; gap: 14px; padding: 0 24px; width: fit-content; margin: 0 auto; border-radius: 99px; background: var(--jz-live-pill); font-size: 32px; font-weight: 800; color: var(--jz-white); }
+  .tvr-camera > p > i { width: 20px; height: 20px; flex: none; border-radius: 50%; background: var(--ink); }
+  .tvr-board { position: absolute; top: 140px; right: 52px; left: 544px; --track-left: 420px; --track-right: 200px; }
+  .tvr-board[data-points] { --track-right: 304px; }
+  .tvr-board > ol { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
+  .tvr-board li { position: absolute; top: 0; right: 0; left: 0; display: grid; height: calc(var(--row) - 6px); align-items: center; border-radius: 12px; background: var(--jz-lit-1); column-gap: 16px; grid-template-columns: 62px 64px 246px minmax(0, 1fr) 168px 0; transition: transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1); font-variant-numeric: tabular-nums; }
+  .tvr-board[data-points] li { grid-template-columns: 62px 64px 246px minmax(0, 1fr) 168px 88px 0; }
+  .tvr-board li[data-eye] { box-shadow: inset 0 0 0 3px var(--jz-live-soft); }
+  .tvr-board li > b { font-size: 40px; font-weight: 900; font-stretch: 116%; text-align: center; color: var(--jz-live-soft); }
+  .tvr-board li[data-place="1"] > b { color: var(--jz-place-1); }
+  .tvr-board li[data-place="2"] > b { color: var(--jz-place-2); }
+  .tvr-board li[data-place="3"] > b { color: var(--jz-place-3); }
+  .tvr-board li > .jzcard-disc { justify-self: center; }
+  .tvr-name { font-size: 34px; font-weight: 800; color: var(--jz-white); }
+  .tvr-board li > em { font-size: 34px; font-style: normal; font-weight: 800; text-align: right; color: var(--jz-white); white-space: nowrap; }
+  .tvr-board li > strong { font-size: 38px; font-weight: 900; text-align: right; color: var(--jz-white); }
+  .tvr-way { position: relative; height: 100%; }
+  .tvr-way > u { position: absolute; top: 50%; right: 0; left: 0; height: 8px; margin-top: -4px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 62%, transparent), color-mix(in srgb, var(--ink) 62%, transparent)) no-repeat 0 0 / calc(var(--at) * 100%) 100%, color-mix(in srgb, var(--jz-white) 14%, transparent); }
+  .tvr-way > i { position: absolute; top: 50%; left: calc(var(--at) * 100%); width: min(40px, calc(var(--row) - 16px)); aspect-ratio: 1; border: 4px solid var(--jz-white); border-radius: 50%; background: var(--ink); transform: translate(-50%, -50%); }
+  .tvr-board li[data-away] { opacity: 0.55; }
+  /* The quarters, and the line: down through every row. */
+  .tvr-mark { position: absolute; z-index: 1; top: 0; bottom: 6px; left: calc(var(--track-left) + (100% - var(--track-left) - var(--track-right)) * var(--at)); width: 2px; background: color-mix(in srgb, var(--jz-white) 16%, transparent); }
+  .tvr-mark[data-line] { width: 10px; margin-left: -5px; background: repeating-conic-gradient(var(--jz-white) 0 25%, var(--jz-live-dark) 0 50%) 0 0 / 10px 10px; opacity: 0.7; }
+  .tvr-board[data-last] .tvr-mark[data-line] { opacity: 1; box-shadow: 0 0 0 3px var(--jz-white); }
+  .tvr-board[data-many] li { border-radius: 8px; }
+  .tvr-board[data-many] li > b { font-size: 30px; }
+  .tvr-board[data-many] :is(.tvr-name, li > em, li > strong) { font-size: 28px; }
+  /* So few that a row is a card. */
+  .tvr-board[data-few] { --track-left: 486px; }
+  .tvr-board[data-few] li { grid-template-columns: 82px 96px 260px minmax(0, 1fr) 168px 0; }
+  .tvr-board[data-few][data-points] li { grid-template-columns: 82px 96px 260px minmax(0, 1fr) 168px 88px 0; }
+  .tvr-board[data-few] li > b { font-size: 58px; }
+  .tvr-board[data-few] .tvr-name { font-size: 42px; }
+  .tvr-board[data-few] :is(li > em, li > strong) { font-size: 42px; }
+  .tvr-count { position: absolute; z-index: 21; top: 128px; left: 52px; display: grid; width: 440px; height: 790px; place-items: center; font-size: 260px; font-weight: 900; font-stretch: 118%; color: var(--jz-white); text-shadow: 0 6px 0 var(--jz-live-dark); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tvr-board li { transition: none; }
+}

@@ -1,7 +1,7 @@
 import { FitText } from "@/components/app/FitText";
 import { useMemo } from "react";
 
-import { CATEGORY_ORDER, PUZZLE_CATEGORIES, STANDARD_CATEGORIES } from "@/lib/duel/categories";
+import { CATEGORY_ORDER, MIXED_CATEGORIES, PUZZLE_CATEGORIES } from "@/lib/duel/categories";
 import { challengeRoundChoices } from "@/lib/duel/challenge";
 import { dealtTypesInCategory } from "@/lib/duel/catalogue";
 import type { PuzzleCategory } from "@/lib/duel/types";
@@ -10,7 +10,7 @@ import { GUEST_NAME_MAX } from "@/lib/names/username";
 
 /** The lobby's presets (RoomLobby), each with its line. */
 const PRESETS: { label: string; values: readonly PuzzleCategory[] }[] = [
-  { label: "Mixed", values: STANDARD_CATEGORIES },
+  { label: "Mixed", values: MIXED_CATEGORIES },
   { label: "Arcade only", values: ["arcade"] },
   { label: "Puzzles only", values: PUZZLE_CATEGORIES },
 ];

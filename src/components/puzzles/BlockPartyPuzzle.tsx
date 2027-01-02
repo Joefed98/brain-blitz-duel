@@ -15,7 +15,7 @@ import {
   PieceArt,
   sweepDelay,
 } from "@/components/puzzles/pattern/blockPartyArt";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import { gameFx, releaseGameFx } from "@/lib/fx/kit";
 import { soundCue, useSolveMoment } from "@/lib/fx/patternFx";
 
@@ -27,6 +27,7 @@ import {
   useDragSnap,
   usePrefersReducedMotion,
 } from "@/components/puzzles/GridDrag";
+import { TAP_SLIP_PX } from "@/components/puzzles/touch";
 import {
   absoluteCells,
   blockGeometry,
@@ -320,11 +321,11 @@ export function BlockPartyPuzzle({
   const [illegal, setIllegal] = useStageState(keep, "blockIllegal", () => 0);
   const [pose, setPose] = useStageState<Record<number, { rot: number; flip: boolean }>>(keep, "blockPose", () => ({}));
   // A single tap's turn, held back for the double-tap window: the pose the piece shows until then.
-  const [held, setHeld] = useState<{ piece: number; pose: { rot: number; flip: boolean } } | null>(null);
+  const [held, setHeld] = useShownState<{ piece: number; pose: { rot: number; flip: boolean } } | null>(keep, "held", null);
   const heldTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** The December 2026 look: the piece raised from the tray into the holder on the board (display only). */
-  const [holder, setHolder] = useState<number | null>(null);
-  const [ghost, setGhost] = useState<{ cells: number[]; legal: boolean; joins?: JoinState } | null>(null);
+  const [holder, setHolder] = useShownState<number | null>(keep, "holder", null);
+  const [ghost, setGhost] = useShownState<{ cells: number[]; legal: boolean; joins?: JoinState } | null>(keep, "ghost", null);
   const lastTap = useRef<{ piece: number; at: number } | null>(null);
   const lifted = useRef<number | null>(null);
   // The last legal drop (stage 2): the piece's drop effect and its squares' flash play once for each.
@@ -530,7 +531,7 @@ export function BlockPartyPuzzle({
     },
     onMove: (info) => {
       // The first real movement picks the piece up (a held turn shows at once: the drag uses the turned shape).
-      if (lifted.current === null && Math.abs(info.dx) + Math.abs(info.dy) >= 8) {
+      if (lifted.current === null && Math.hypot(info.dx, info.dy) > TAP_SLIP_PX) {
         lifted.current = info.item.piece;
         if (held?.piece === info.item.piece) releaseHeld(true);
         soundCue("blockparty.pickup");
@@ -555,10 +556,10 @@ export function BlockPartyPuzzle({
       // Whatever happens next, the lifted piece comes down (a legal drop then plays the kit's drop on its new spot).
       if (lifted.current !== null) releaseGameFx(liftOf(info.item));
       lifted.current = null;
-      const moved = Math.abs(info.dx) + Math.abs(info.dy);
+      const moved = Math.hypot(info.dx, info.dy);
 
       // A tap on a tray piece rotates it; preserve the existing alternate pose gesture.
-      if (moved < 8) {
+      if (moved <= TAP_SLIP_PX) {
         if (info.item.from === "board") {
           commit(placed.filter((entry) => entry.piece !== info.item.piece));
           soundCue("blockparty.pickup");

@@ -146,7 +146,7 @@ for (const seed of [1, 7, 42, 1234, 99991]) {
   const stage = readFileSync("src/puzzles/blockfall.tsx", "utf8");
   check(/createSoftDrop\(\)/.test(stage) && /discreteTick=\{discreteTick\}/.test(stage) && /soft\.lifted\(\)/.test(stage) && /softOn\("key"\)/.test(stage), "the Blockzone stage uses createSoftDrop for drags, releases, keys and every tick");
   const canvas = readFileSync("src/components/puzzles/ArcadeCanvasStage.tsx", "utf8");
-  check(/const extra = propsRef\.current\.discreteTick\?\.\(state\.current\);\s*if \(extra && queue\.current\.length < 4\) queue\.current\.push\(extra\);\s*const next = queue\.current\.shift\(\);/.test(canvas), "ArcadeCanvasStage calls discreteTick before reading the queue");
+  check(/const extra = propsRef\.current\.discreteTick\?\.\(state\.current, time - accumulator - \(ticks - 1 - i\) \* TICK_MS\);\s*if \(extra && queue\.current\.length < 4\) queue\.current\.push\(extra\);\s*const next = queue\.current\.shift\(\);/.test(canvas), "ArcadeCanvasStage calls discreteTick before reading the queue");
 }
 
 if (failures.length) {

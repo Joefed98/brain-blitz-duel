@@ -101,6 +101,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, practice }: PuzzleStag
 
   return (
     <ArcadeCanvasStage
+      fingers="taps"
       diagKey="freecell"
       label={`${gameDisplayName("freecell")}: tap a card to move it, or drag it to a pile${rev >= 2 ? "; Undo and Reset under the columns" : ""}`}
       background={signed ? SIGNED_BG : FC_BG}

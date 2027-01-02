@@ -13,6 +13,7 @@ import { puzzleDef } from "@/lib/duel/catalogue";
 import { usePuzzleSurfaces } from "@/components/puzzles/usePuzzleSurfaces";
 import { GameLayoutDevOverlay } from "./GameLayoutDevOverlay";
 import { GameColumnLayout } from "@/components/puzzles/gameColumn";
+import { useTwoThumbTaps } from "@/components/puzzles/useTwoThumbTaps";
 import { usePuzzleHaptics } from "@/components/puzzles/usePuzzleHaptics";
 import { usePuzzleRejections } from "@/components/puzzles/usePuzzleRejections";
 import { AppTabBar, type AppTab } from "@/components/app/AppTabBar";
@@ -148,6 +149,8 @@ interface PhoneShellProps {
  * screen it draws, and PhoneShell draws it on the right from 1024 px wide; never on a phone or tablet.
  */
 export const RoomPanelSlot = createContext<ReactNode>(null);
+/** A word beside the game's name in a live round's phone header (the room's TV lost); null: the header as ever. */
+export const HeaderNoteSlot = createContext<ReactNode>(null);
 
 /** Arcade games and the engine games on the arcade stage (Letterfall, Tenfall, Bonk, Pull!, Mixed Signals). */
 export function isArcadeScreenType(type: PuzzleType | undefined): boolean {
@@ -249,6 +252,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   const scheme = layoutMode === "desktop" ? chosen : null;
   // On-screen buttons on a computer (stage 2a PR 5): a direction-only pad hides, a choice pad gets key hints; both null / off elsewhere.
   const padHidden = frame ? hiddenPadFor(type, scheme) : null;
+  useTwoThumbTaps(regionRef, Boolean(frame && type), arcade);
   useKeyHints(regionRef, type, Boolean(frame) && keyHintsOn(type, scheme));
   // The thumb row (stage 2a PR 3): the frame's row for a game that has on-screen buttons; empty, and not drawn, until a game moves its buttons in.
   const thumbRowOn = Boolean(frame && type && hasThumbRow(type));
@@ -307,6 +311,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   // The round's mode, and the final round (lane B's signal; a room only): "FINAL ROUND" stands ahead of the strip in the round line.
   const mode = scoreModeOf(label);
   const room = mode === "room";
+  const headerNote = useContext(HeaderNoteSlot);
   const final = useFinalRoundActive() && room;
   // The live round's header (Hybrid A with the red countdown, signed Dec 2026; docs/mockups/game-header-dec-2026/final/README.md;
   // header-line.css): 52 px. Left, the 46 px timer ring round the game's 28 px motif (red seconds in its place for the last ten);
@@ -345,6 +350,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
         <HeaderLine arcade={arcade} room={room} final={final} />
         {ping}
       </div>
+      {headerNote}
       <div data-header-right className="game-frame-right">
         {score}
         {frame?.topAction}
@@ -696,9 +702,9 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
   };
   const definition = gameType ? puzzleDef(gameType) : undefined;
   const theme = definition?.theme;
-  const puzzleSurface = Boolean(gameScreen && definition && !definition.retired && !definition.arcadeRun && definition.category !== "arcade");
-  /** Arcade games and the engine games on the arcade stage (their live round is the arcade play screen, polish-layout/bottom.css). */
-  const arcadeScreen = Boolean(gameScreen && isArcadeScreenType(gameType));
+  const puzzleSurface = Boolean(gameScreen && !oneColumn && definition && !definition.retired && !definition.arcadeRun && definition.category !== "arcade");
+  /** Arcade games and the engine games on the arcade stage (their live round is the arcade play screen, polish-layout/bottom.css), and a round of any game played live. */
+  const arcadeScreen = Boolean(gameScreen && (oneColumn || isArcadeScreenType(gameType)));
   /** The live round of an arcade play screen: GameLayout owns the one compact header row. */
   const arcadePlay = arcadeScreen && play;
   useStandaloneShortfall(arcadePlay && constrained && !still);
@@ -734,7 +740,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
   /** Every game's live round (Polish 2): GameLayout's frame header replaces the app's top bar. */
   const framePlay = Boolean(gameScreen && play);
   /** A puzzle's game screen, intro or reveal: its edges and the page behind share the screen's own colour (polish-layout/bottom.css). */
-  const puzzleScreen = Boolean(definition && !definition.arcadeRun && definition.category !== "arcade");
+  const puzzleScreen = Boolean(definition && !oneColumn && !definition.arcadeRun && definition.category !== "arcade");
   const shellRef = useRef<HTMLDivElement | null>(null);
   // A `still` screen is only copied: its page effects (geometry hold, rejections, haptics) are given no screen to act on.
   const nowhere = useRef<HTMLDivElement | null>(null);

@@ -10,7 +10,7 @@ import { bridgesLine } from "@/components/puzzles/looksA/lines";
 import { useLookFinish } from "@/components/puzzles/looksA/play";
 import "@/polish-logic/bridges.css";
 import { useGameKeys } from "@/lib/desktop";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useShownValue, useStageState } from "@/lib/duel/stageState";
 import {
   bridgePairs,
   bridgesSolvedCounts,
@@ -39,6 +39,8 @@ export { BridgesBoard };
 
 /** Touch is judged in units of a hundred a cell, whatever the cell's px across and down. */
 const CELL = 100;
+/** A tap on a bridge may slide this far (client px), or a quarter of a square where that is more. */
+const BRIDGE_TAP_PX = 16;
 /** The islands' hit radius (the drag and bridge-tap tests read it). */
 const RADIUS = 36;
 function centre(size: number, cell: number): [number, number] {
@@ -152,8 +154,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   /** The bridge just built (its planks draw in from island to island), keyed so a rebuild draws again. */
   const [justBuilt, setJustBuilt] = useState<{ pair: number; key: number } | null>(null);
   const metSeen = useRef<Set<number> | null>(null);
-  const bridgeTap = useRef<{ bridge: number; x: number; y: number } | null>(null);
-  const [preview, setPreview] = useState<number | null>(null);
+  const bridgeTap = useRef<{ bridge: number; x: number; y: number; slip: number } | null>(null);
+  /** The finger that taps or drags: another one neither moves it nor lets it go. */
+  const finger = useRef<number | null>(null);
+  const [preview, setPreview] = useShownState<number | null>(stateKey, "preview", null);
   /** Boards before each change (a built or removed bridge, a reset), newest last; device memory only. */
   const [history, setHistory] = useState<number[][]>([]);
   const deg = islandDegrees(islands, pairs, current);
@@ -360,7 +364,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   };
 
   const built = current.some((v) => v > 0);
-  const canUndo = active && !submitted.current && history.length > 0;
+  const canUndo = useShownValue(stateKey, "undo", active && !submitted.current && history.length > 0);
   const canReset = active && !submitted.current && built;
   const undo = () => {
     if (!canUndo) return;
@@ -396,12 +400,23 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
         onPointerDown: (event) => {
           const at = toBoard(event.clientX, event.clientY);
           if (!at) return;
+          // Two quick thumbs: a tap on a bridge counts as the next finger lands; a bridge being drawn keeps its finger.
+          if (finger.current !== null && finger.current !== event.pointerId) {
+            if (drag.current && drag.current.pair !== null && !event.isPrimary) return;
+            const tap = bridgeTap.current;
+            bridgeTap.current = null;
+            drag.current = null;
+            setPreview(null);
+            if (tap) cycleBridge(tap.bridge);
+          }
+          finger.current = event.pointerId;
           const island = islandAt(at[0], at[1]);
           if (island === null) {
             const bridge = bridgeAt(at[0], at[1]);
             if (bridge !== null) {
               event.preventDefault();
-              bridgeTap.current = { bridge, x: at[0], y: at[1] };
+              const px = (event.currentTarget.getBoundingClientRect().width || 1) / size;
+              bridgeTap.current = { bridge, x: event.clientX, y: event.clientY, slip: Math.max(BRIDGE_TAP_PX, px / 4) };
             }
             return;
           }
@@ -415,10 +430,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           drag.current = { island, x: cx, y: cy, pair: null, reached: false };
         },
         onPointerMove: (event) => {
+          if (finger.current !== event.pointerId) return;
           const tap = bridgeTap.current;
           if (tap) {
-            const at = toBoard(event.clientX, event.clientY);
-            if (at && Math.hypot(at[0] - tap.x, at[1] - tap.y) > CELL * 0.25) bridgeTap.current = null;
+            if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > tap.slip) bridgeTap.current = null;
             return;
           }
           if (!drag.current) return;
@@ -426,6 +441,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           if (at) track(at[0], at[1]);
         },
         onPointerUp: (event) => {
+          if (finger.current !== event.pointerId) return;
+          finger.current = null;
           const tap = bridgeTap.current;
           bridgeTap.current = null;
           if (tap) return cycleBridge(tap.bridge);
@@ -434,7 +451,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           if (at) track(at[0], at[1]);
           commit();
         },
-        onPointerCancel: () => {
+        onPointerCancel: (event) => {
+          if (finger.current !== event.pointerId) return;
+          finger.current = null;
           bridgeTap.current = null;
           drag.current = null;
           setPreview(null);

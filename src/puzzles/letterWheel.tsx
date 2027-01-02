@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { LW_JAR_DROPS, lwFreeMissesOf, lwDecode, lwDecodeLog, lwEncodeLog, lwGrade, lwJarDrops, lwJarKept, lwSlotCells, lwUsesJar, lwUsesLog, LW_MAX_TRACES } from "@/lib/duel/letterWheel";
 import { openCrossings, replayRoundabout, withExposedWords } from "@/lib/duel/wordPlay/roundabout";
 import { usesWordPlay } from "@/lib/duel/wordPlay/stamps";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import { LETTERWHEEL_TIME_MS, type LetterWheelPuzzleData, type LetterWheelSlot } from "@/lib/duel/types";
 import { prefersReducedMotion } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
@@ -296,19 +296,23 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   // wheelRev 7: a slot whose every square its crossings filled is done too.
   const filled = useMemo(() => (play && data ? withExposedWords(data.slots, data.cols, traced) : traced), [play, data, traced]);
   /** wheelRev 7: the slot picked on the crossword. */
-  const [slotAt, setSlotAt] = useState<number | null>(null);
+  const [slotAt, setSlotAt] = useShownState<number | null>(stateKey, "slotAt", null);
   // wheelRev 1: every submitted trace, in order (the answer), and the phone's own count of "Not a word" verdicts.
   const [log, setLog] = useStageState<string[]>(key, "lwLog", () => []);
   const [misses, setMisses] = useStageState<number>(key, "lwMisses", () => 0);
   // wheelRev 2: the bonus words in the jar, as the server's live check told them (the server scores the log itself).
   const [bonus, setBonus] = useStageState<string[]>(key, "lwBonus", () => []);
   const jarRef = useRef<HTMLDivElement | null>(null);
-  const [path, setPath] = useState<number[]>([]);
+  const [path, setPath] = useShownState<number[]>(stateKey, "path", []);
+  /** The word so far, read at once: a quick flick lets go before React has drawn its last letter. */
+  const pathNow = useRef<number[]>([]);
+  /** The word tapped before a trace began, put back if the trace proves a tap. */
+  const tappedWord = useRef<number[] | null>(null);
   const [shake, setShake] = useState(false);
   const [quietShake, setQuietShake] = useState(false);
   // Keep just the latest trace's status in the hub. Every verdict still updates its
   // own slot, bonus or miss. An older reply must never blank a newer message.
-  const [flash, setFlash] = useState<string | null>(null);
+  const [flash, setFlash] = useShownState<string | null>(stateKey, "flash", null);
   const latestTrace = useRef(0);
   useEffect(() => {
     if (!flash || flash === "Checking") return;
@@ -317,9 +321,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   }, [flash]);
   // The Word overhaul: a miss and a harmless repeat look different (a red tint and "Not a word" for a miss; a quiet
   // shake and a grey note for a repeat).
-  const [missFlash, setMissFlash] = useState(false);
+  const [missFlash, setMissFlash] = useShownState(stateKey, "missFlash", false);
   const [accepted, setAccepted] = useState<AcceptedWordMoment | null>(null);
-  const [order, setOrder] = useState(() => Array.from({ length: data?.letters.length ?? 0 }, (_, i) => i));
+  const [order, setOrder] = useShownState(stateKey, "order", () => Array.from({ length: data?.letters.length ?? 0 }, (_, i) => i));
   const submitted = useRef(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
@@ -473,20 +477,26 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
 
   const tapLetter = (i: number) => {
     if (done) return;
-    setPath((p) => {
-      if (p.at(-1) === i) return p;
-      if (p.at(-2) === i) return p.slice(0, -1);
-      if (p.includes(i)) return p;
-      return [...p, i];
-    });
+    const p = tappedWord.current ?? pathNow.current;
+    setWord(p.at(-1) !== i && p.at(-2) === i ? p.slice(0, -1) : p.includes(i) ? p : [...p, i]);
+  };
+  const setWord = (next: number[]) => {
+    tappedWord.current = null;
+    pathNow.current = next;
+    setPath(next);
+  };
+  const traceWord = (next: number[]) => {
+    tappedWord.current ??= pathNow.current;
+    pathNow.current = next;
+    setPath(next);
   };
 
-  const clear = () => setPath([]);
+  const clear = () => setWord([]);
 
   const release = () => {
     if (submitted.current || lockedNow.current) return;
-    const word = path.map((i) => wheel[i]).join("");
-    setPath([]);
+    const word = pathNow.current.map((i) => wheel[i]).join("");
+    setWord([]);
     const trace = ++latestTrace.current;
     setFlash(null);
     // wheelRev 7: a word already played goes nowhere: a quiet shake, no attempt logged.
@@ -591,7 +601,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       <RoundaboutLook
         root={stageRef} cols={data.cols} rows={data.rows} slots={data.slots} square={puzzleLevel(data) === "easy"} letters={shown} filled={filledCount}
         picked={slot ? new Set(lwSlotCells(slot, data.cols)) : undefined} onCell={done ? undefined : pickCell}
-        wheel={wheel} order={order} path={path} onPath={setPath} onRelease={release} onClear={clear} onTap={tapLetter}
+        stateKey={key} wheel={wheel} order={order} path={path} onPath={traceWord} onRelease={release} onClear={clear} onTap={tapLetter}
         onShuffle={() => setOrder((previous) => shuffleLetterOrder(previous))}
         shake={shake} quietShake={quietShake} missFlash={missFlash} current={current} have={have} flash={flash} done={done} fin={fin}
       />
@@ -688,10 +698,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
             }}
             onPointerCancelCapture={() => {
               tracing.current = false;
-              setGrown(false);
+              if (pathNow.current.length === 0) setGrown(false);
             }}
           >
-            <Wheel letters={wheel} order={order} path={path} onPath={setPath} onRelease={release} onCancel={clear} onTap={tapLetter} disabled={done} shake={shake} quietShake={quietShake} missed={missFlash} />
+            <Wheel letters={wheel} order={order} path={path} onPath={traceWord} onRelease={release} onCancel={clear} onTap={tapLetter} disabled={done} shake={shake} quietShake={quietShake} missed={missFlash} />
             {/* Spelled by taps: the word sits over the grown wheel, Submit in its centre and Clear at its corner (a traced
                 word goes in on release, as today). */}
             {grown && path.length > 0 ? (
