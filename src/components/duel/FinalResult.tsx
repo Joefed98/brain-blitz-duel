@@ -204,8 +204,6 @@ export function FinalResult({
       <PodiumAwards awards={awards} looks={looks} names={names} mySlot={mySlot} />
 
       {playOfTheGame}
-      {/* The room to spare is the play's, so the scores hold still as it comes and goes (Joe, 2 Jan 2027); what follows stands at the foot. */}
-      <div aria-hidden="true" className="min-h-0 flex-1" />
 
       {challenge}
 
