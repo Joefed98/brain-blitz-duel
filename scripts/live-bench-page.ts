@@ -47,6 +47,8 @@ export interface LiveBenchGame<S extends { tick: number }, Scene extends LiveSce
   me(seen: FieldPhone<S>, bench: LiveBench<Scene>, seat: 0 | 1): (now: number, ms: number) => void;
   /** The rival: the same phone code, and a script that gives it inputs. */
   rival(phone: FieldPhone<S>, bench: LiveBench<Scene>, seat: 0 | 1): (now: number, ms: number) => void;
+  /** What the rival shows of its hand while it is its turn (absent: nothing), asked about every 100 ms. */
+  shows?(phone: FieldPhone<S>, bench: LiveBench<Scene>, seat: 0 | 1): FieldClientMessage | null;
   /** More to keep up to date for the check, from the match as it stands. */
   note?(state: S, bench: LiveBench<Scene>, seat: 0 | 1): void;
 }
@@ -196,6 +198,11 @@ export async function liveBenchPage<S extends { tick: number }, Scene extends Li
     const out = rivalOut ? null : rival.outgoing(Date.now());
     if (out) setTimeout(() => void up(1 - mySeat, JSON.stringify(out)), hop);
   }, 25);
+  if (spec.shows)
+    setInterval(() => {
+      const show = rivalOut || rival.phase !== "playing" ? null : spec.shows!(rival, bench, mySeat ? 0 : 1);
+      if (show) setTimeout(() => void up(1 - mySeat, JSON.stringify(show)), hop);
+    }, 100);
 
   /* The room: the match's result stored as the settle route does, and the phases after it. */
   const room = w.__harness.room;

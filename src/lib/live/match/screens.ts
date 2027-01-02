@@ -4,6 +4,7 @@
  */
 import type { ComponentType } from "react";
 import { LIVE_PUCK_RUSH_ENABLED } from "@/config/livePuckRushConfig";
+import { LIVE_CUE_BALL_ENABLED } from "@/config/liveCueBallConfig";
 import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
 import type { PuzzleData } from "@/lib/duel/types";
 import type { MatchLineState } from "./line";
@@ -53,6 +54,7 @@ export interface LiveReplayProps {
 export const LIVE_SCREENS: Readonly<Record<string, () => Promise<{ default: ComponentType<LiveScreenProps> }>>> = {
   ...(LIVE_RALLY_ENABLED ? { "rallylive@1": () => import("../games/rally/RallyLive") } : {}),
   ...(LIVE_PUCK_RUSH_ENABLED ? { "puckrushlive@1": () => import("../games/puckrush/PuckRushLive") } : {}),
+  ...(LIVE_CUE_BALL_ENABLED ? { "cueball@1": () => import("../games/cueball/CueBallLive") } : {}),
 };
 /** Each game's picture on the round's intro. */
 export const LIVE_STILLS: Readonly<Record<string, () => Promise<{ default: ComponentType }>>> = {
@@ -62,4 +64,6 @@ export const LIVE_STILLS: Readonly<Record<string, () => Promise<{ default: Compo
 export const LIVE_RESULTS: Readonly<Record<string, () => Promise<{ Result: ComponentType<LiveResultProps>; Replay: ComponentType<LiveReplayProps> }>>> = {
   "rallylive@1": () => import("../games/rally/after"),
   "puckrushlive@1": () => import("../games/puckrush/after"),
+  "cueball@1": () => import("../games/cueball/Still"),
+  "cueball@1": () => import("../games/cueball/after"),
 };

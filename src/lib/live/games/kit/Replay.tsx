@@ -49,6 +49,10 @@ export interface LiveReplayShellProps {
   onJump(): void;
   /** False for a game both players see from the same place. */
   turns?: boolean;
+  /** A game that turns its camera and not its ends: the last button's words, and no name over the table. */
+  lookWord?: string;
+  /** What lies under the shell's own canvas, for a game whose table is a view of its own. */
+  under?: ReactNode;
   /** The game's own mark, for its checks: "playing" or "paused". */
   mark?: `data-${string}`;
   onClose(): void;
@@ -59,6 +63,7 @@ export const LEAD_TICKS = 150;
 
 export function LiveReplayShell(props: LiveReplayShellProps) {
   const { name, sub, type, me, rival, end, starts, step, moment, story, onJump, turns = true, mark, onClose } = props;
+  const { name, sub, me, rival, end, starts, step, moment, story, onJump, turns = true, lookWord, under, mark, onClose } = props;
   const [playing, setPlaying] = useState(true);
   const [half, setHalf] = useState(false);
   const [turned, setTurned] = useState(false);
@@ -111,12 +116,13 @@ export function LiveReplayShell(props: LiveReplayShellProps) {
         </button>
         <h1>
           {name}
-          <small>{turned ? `From ${rival.name}’s end` : sub}</small>
+          <small>{turned && !lookWord ? `From ${rival.name}’s end` : sub}</small>
         </h1>
       </div>
       <div className="rll-replay-court" ref={wrap}>
+        {under}
         <canvas ref={canvas} role="img" aria-label="The match" />
-        {turns ? (
+        {turns && !lookWord ? (
           <span className="rll-plate" style={{ ["--ink" as string]: ink }}>
             <Disc who={far} size={28} ink={ink} />
             <FitName text={turned ? "You" : rival.name} />
@@ -172,7 +178,7 @@ export function LiveReplayShell(props: LiveReplayShellProps) {
                 setTurned(!turned);
               }}
             >
-              Turn round
+              {lookWord ?? "Turn round"}
             </button>
           ) : null}
         </div>

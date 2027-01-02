@@ -36,6 +36,17 @@ const LIVE_WORDS: Readonly<Record<string, LiveWords>> = {
     ],
     score: "40 for each goal. Whoever wins the match takes the higher score.",
     seconds: 60,
+  "cueball@1": {
+    goal: "Pot any four of yours, then the black.",
+      { action: "Strike first:", detail: "you both send a white up the table and back. Nearest the foot breaks." },
+      { action: "Line up, pull back", detail: "and push through the white. Pot one of yours and you go again." },
+      { action: "Twelve seconds", detail: "a shot, or the turn passes. The clock waits while the balls roll.", helpOnly: true },
+      { action: "A foul", detail: "(their ball, the wrong ball first or none at all) gives the other player the white to put anywhere. So does potting the white.", helpOnly: true },
+      { action: "The black", detail: "wins the match once four of yours are down. Too soon, or with a foul, and it loses.", helpOnly: true },
+      { action: "After three minutes", detail: "whoever has more points wins. Level is a draw, except in a last round that has to settle the room: then the next lead wins.", helpOnly: true },
+    ],
+    score: "35 a ball, 30 for the black, and up to 30 for leaving yourself the next pot. A foul costs 10. Whoever wins the match takes the higher score.",
+    seconds: 180,
   },
 };
 
