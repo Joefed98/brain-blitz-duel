@@ -11,6 +11,7 @@ import { splitPuzzle } from "../src/lib/duel/secrets";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { DEMOS_FIXTURE, exampleDeal, exampleDealFull, type DemoGame } from "./attention-demos-lib";
 import { LOGIC_DEMOS_FILE } from "./logic2-demos-lib";
+import { FIXTURE as NUMBER_DEMOS } from "./number-demos-record";
 import { exampleFor } from "./shots/examples";
 import { makeStepper } from "../src/lib/replay/steppers";
 import { dealtSignature } from "../src/lib/duel/dealSignature";
@@ -76,6 +77,15 @@ for (const type of ["tubes", "tower", "sudoku", "nonogram", "flood"]) {
   const row = JSON.parse(text) as Row;
   if (carry(type, row, publicOf(type), exampleFor(type as PuzzleType))) writeFileSync(file, JSON.stringify(row, null, text.includes("\n  ") ? 2 : undefined) + (text.endsWith("\n") ? "\n" : ""));
 }
+
+const number = readFileSync(NUMBER_DEMOS, "utf8");
+const n = JSON.parse(number) as { demos: Record<string, Row> };
+for (const [game, row] of Object.entries(n.demos)) {
+  if (game === "kakuro") continue; // its intro plays the staged demo; this older run stays on its own deal
+  const today = publicOf(game);
+  if (JSON.stringify(row.puzzle) !== JSON.stringify(today)) carry(`number ${game}`, row, today, exampleFor(game as PuzzleType));
+}
+writeFileSync(NUMBER_DEMOS, JSON.stringify(n, null, number.includes("\n \"") ? 1 : number.includes("\n  ") ? 2 : undefined) + (number.endsWith("\n") ? "\n" : ""));
 
 for (const game of stagedGames()) {
   const file = fixturePath(game);

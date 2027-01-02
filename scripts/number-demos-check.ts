@@ -70,7 +70,8 @@ if (!present.length) fail("fixture", "no demos in scripts/fixtures/number-demos.
 const fullOf = new Map<string, any>();
 for (const game of present) {
   const demo = demos[game]!;
-  const full = exampleFor(game as never);
+  // Changed 2 Jan 2027 (the level pace): Kakuro's intro plays its staged demo (staged-demos-check); this older run stays on the example it was recorded on.
+  const full = game === "kakuro" ? withDealOptions({ pins: ["preLevelPace"] }, () => exampleFor("kakuro")) : exampleFor(game as never);
   fullOf.set(game, full);
   // 1. The example deal.
   const pub = splitPuzzle(full).pub as PuzzleData;
