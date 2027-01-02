@@ -18,6 +18,6 @@ export default {
   beginner: band(bot, "tripeaks", "weak", facts),
   good: band(bot, "tripeaks", "good", facts),
   master: band(bot, "tripeaks", "elite", facts),
-  rules: { "tap any card that plays, else the stock (one a second)": rule(60, false), "tap the lowest card that plays, else the stock (one a second)": rule(60, true) },
+  rules: { "tap any card that plays, else the stock (one a second)": rule(60, false), "tap the lowest card that plays, else the stock (one a second)": rule(60, true), "tap any card that plays, else the stock (one every 1.8 s)": rule(108, false) },
   about: "The repo's skill-band player on the park rules. Beginner: about 1.8 s a tap, plays what it sees. Good: 1 s a tap, looks a few plays ahead. Master: 0.4 s a tap, reads the covered cards and the next stock card.",
 } satisfies Players;

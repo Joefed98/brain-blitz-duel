@@ -1312,5 +1312,17 @@
    "hard": "57 of 300",
    "expert": "57 of 300"
   }
- }
+ },
+ "hands": [
+  "drag right over 0.4 s: 27 recorded, first 8 ticks after the finger; k7 a195 b0 | k7 a200 b0 | k7 a204 b0",
+  "   finger at 312 of 390, ship at 312",
+  "a finger put down far from the ship (200 px left): 2 recorded, first 2 ticks after the finger; k7 a98 b0 | k7 a98 b0",
+  "   finger at 98 of 390, ship at 98",
+  "a flick right (0.1 s): 8 recorded, first 3 ticks after the finger; k7 a117 b0 | k7 a143 b0 | k7 a169 b0",
+  "   finger at 273 of 390, ship at 273",
+  "hold 1.1 s and lift: the heavy blast: 2 recorded, first 2 ticks after the finger; k7 a273 b0 | k7 a273 b0",
+  "lift and touch again at once (60 ms): 4 recorded, first 4 ticks after the finger; k7 a195 b0 | k7 a195 b0 | k7 a195 b0",
+  "to the edge: 15 recorded, first 3 ticks after the finger; k7 a195 b0 | k7 a210 b0 | k7 a224 b0",
+  "   finger at 386 of 390, ship at 363"
+ ]
 }

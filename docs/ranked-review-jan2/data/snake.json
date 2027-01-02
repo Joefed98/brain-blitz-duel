@@ -1196,5 +1196,13 @@
    "hard": "164 of 300",
    "expert": "164 of 300"
   }
- }
+ },
+ "hands": [
+  "a plain swipe of 60 px (up): 2 recorded (wanted 1, DIFFERENT), first 20 ticks after the finger; k4 a0 b0 | k4 a0 b0",
+  "a very quick one, 40 px in 30 ms (across): 1 recorded (wanted 1), first 8 ticks after the finger; k4 a1 b0",
+  "a crooked one, 35 degrees off (up): 2 recorded (wanted 1, DIFFERENT), first 16 ticks after the finger; k4 a0 b0 | k4 a0 b0",
+  "a short one, 20 px (across): 0 recorded (wanted 1, DIFFERENT)",
+  "a long one, 200 px (across): 6 recorded (wanted 1, DIFFERENT), first 9 ticks after the finger; k4 a1 b0 | k4 a1 b0 | k4 a1 b0",
+  "a U turn in one stroke, finger kept down: 4 recorded (wanted 2, DIFFERENT), first 12 ticks after the finger; k4 a1 b0 | k4 a1 b0 | k4 a0 b0"
+ ]
 }

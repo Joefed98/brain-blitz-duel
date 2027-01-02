@@ -727,5 +727,23 @@
    "hard": "100 of 300",
    "expert": "95 of 300"
   }
- }
+ },
+ "hands": [
+  "slide right 40 px and hold 0.3 s, lift: 7 recorded, first 73 ticks after the finger; k2 a4 b0 | k2 a16 b0 | k2 a28 b0",
+  "   u 0.00 push 0 air 0 hops 0 spins 0 falls 0 -> u -0.26 push 0 air 0 hops 0 spins 0 falls 0",
+  "slide left 40 px and hold 0.3 s, lift: 7 recorded, first 61 ticks after the finger; k2 a-4 b0 | k2 a-16 b0 | k2 a-28 b0",
+  "   u -0.13 push 0 air 0 hops 0 spins 0 falls 0 -> u 0.00 push 0 air 0 hops 0 spins 0 falls 3",
+  "a plain tap (hop): 0 recorded (wanted 1, DIFFERENT)",
+  "   u 0.00 push 0 air 0 hops 0 spins 0 falls 3 -> u 0.00 push 0 air 0 hops 0 spins 0 falls 4",
+  "a very quick tap (25 ms): 0 recorded (wanted 1, DIFFERENT)",
+  "   u 0.00 push 0 air 0 hops 0 spins 0 falls 4 -> u 0.00 push 0 air 1 hops 0 spins 0 falls 4",
+  "a tap with 8 px of drift: 4 recorded (wanted 1, DIFFERENT), first 109 ticks after the finger; k2 a2 b0 | k2 a4 b0 | k2 a8 b0",
+  "   u 0.00 push 0 air 1 hops 0 spins 0 falls 4 -> u 0.00 push 0 air 0 hops 0 spins 0 falls 6",
+  "tap, then swipe down in the air (back spin): 0 recorded",
+  "   u 0.00 push 0 air 0 hops 0 spins 0 falls 6 -> u 0.00 push 0 air 0 hops 0 spins 0 falls 8",
+  "tap, then a crooked swipe up in the air: 6 recorded, first 145 ticks after the finger; k2 a8 b0 | k2 a14 b0 | k2 a22 b0",
+  "   u 0.00 push 0 air 0 hops 0 spins 0 falls 8 -> u 0.00 push 0 air 0 hops 0 spins 0 falls 10",
+  "steering with the left thumb, hop with the right: 3 recorded, first 61 ticks after the finger; k2 a66 b0 | k2 a66 b1 | k2 a0 b0",
+  "   u 0.00 push 0 air 0 hops 0 spins 0 falls 10 -> u 0.33 push 0 air 0 hops 0 spins 0 falls 11"
+ ]
 }

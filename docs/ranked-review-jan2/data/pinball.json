@@ -1264,5 +1264,14 @@
    "hard": "57 of 300",
    "expert": "57 of 300"
   }
- }
+ },
+ "hands": [
+  "a tap on the waiting ball (most people's first try): 2 recorded, first 4 ticks after the finger; k12 a0 b2 | k12 a0 b0",
+  "pull down 80 px and let go: 19 recorded, first 4 ticks after the finger; k12 a0 b2 | k12 a2 b2 | k12 a5 b2",
+  "left flipper, 0.15 s: 2 recorded (wanted 2), first 3 ticks after the finger; k11 a1 b0 | k11 a0 b0",
+  "right flipper, a quick dab (30 ms): 2 recorded (wanted 2), first 4 ticks after the finger; k11 a2 b0 | k11 a0 b0",
+  "both at once: 2 recorded (wanted 2), first 3 ticks after the finger; k11 a3 b0 | k11 a0 b0",
+  "left, then right while left is held: 3 recorded, first 3 ticks after the finger; k11 a1 b0 | k11 a3 b0 | k11 a0 b0",
+  "a dab 3 px right of the middle: 2 recorded (wanted 2), first 4 ticks after the finger; k11 a2 b0 | k11 a0 b0"
+ ]
 }

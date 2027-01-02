@@ -9,16 +9,12 @@ import { join } from "node:path";
 import { hashText } from "../puzzle-fairness/kit";
 import { probePage } from "../shots/playthrough/probe";
 import { dealFor, eventsOf, makeRng, type Level, type Players } from "./lib";
+import { SLOW } from "./slow";
 import { launch, openRound, targets, tickNow } from "./look";
 
 const args = process.argv.slice(2), opt = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const type = args.find((a) => !a.startsWith("--"))!;
 if (!process.env["RR_SLOT"]) process.exit(await Bun.spawn([join(import.meta.dir, "slot.sh"), "browser", "2", "bun", import.meta.path, ...args], { stdout: "inherit", stderr: "inherit" }).exited);
-export const SLOW = (k: number) => `(() => { const k = ${k}, p0 = performance.now(), d0 = Date.now(), now = performance.now.bind(performance), date = Date.now, raf = window.requestAnimationFrame.bind(window), st = window.setTimeout.bind(window), si = window.setInterval.bind(window);
-  window.__slowFrom = null; const at = (t) => window.__slowFrom === null ? t : window.__slowFrom + (t - window.__slowFrom) / k;
-  performance.now = () => at(now()); Date.now = () => Math.round(d0 + performance.now() - p0);
-  window.requestAnimationFrame = (f) => raf((t) => f(at(t)));
-  window.setTimeout = (f, ms, ...a) => st(f, window.__slowFrom === null ? ms : (ms || 0) * k, ...a); window.setInterval = (f, ms, ...a) => si(f, window.__slowFrom === null ? ms : (ms || 0) * k, ...a); void date; window.__slowNow = now; })();`;
 const slow = Number(opt("slow") ?? 3), dir = join(opt("out") ?? "/tmp/claude-0/s/759276648600/scratchpad/look", type);
 mkdirSync(dir, { recursive: true });
 const P = (await import(join(import.meta.dir, "players", `${type}.ts`))).default as Players;
@@ -47,7 +43,7 @@ for (const r of (opt("runs") ?? "normal:none:1,10").split(";")) {
     await page.locator("[data-game-stage]").first().waitFor({ timeout: 90_000 });
     const over = () => page.evaluate(() => !document.querySelector("[data-game-stage]") || !!document.querySelector("[data-round-end-box],[data-reveal-score],[data-arcade-reveal]"));
     let last = -1, seen = Date.now();
-    const stuck = async () => { const t = await tickNow(page); if (t !== last) { last = t; seen = Date.now(); } return Date.now() - seen > 25_000; };
+    const stuck = async () => { const t = await tickNow(page); if (t !== last) { last = t; seen = Date.now(); } return Date.now() - seen > 90_000; };
     for (const s of at.split(",").map(Number)) {
       while (last < s * 60 && !(await over()) && !(await stuck())) await rest(30);
       if ((await over()) || (await stuck())) break;
