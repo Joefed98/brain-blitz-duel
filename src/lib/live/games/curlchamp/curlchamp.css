@@ -137,16 +137,23 @@
   font-weight: var(--jz-weight-bold);
   line-height: 16px;
 }
+/* What is left of the last seconds, round the ice from the top. */
 .ccl-edge {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  border: 6px solid var(--jz-timer-5);
+  border-radius: inherit;
+  mask-image: conic-gradient(black calc(var(--left) * 1turn), transparent 0);
   pointer-events: none;
 }
-.ccl-edge path {
-  fill: none;
-  stroke: var(--jz-timer-5);
-  stroke-width: 14px;
-  vector-effect: non-scaling-stroke;
+/* The words of the wait and the count stand on the ice, which is light. */
+.ccl-veil {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--jz-live-dark) 44%, transparent);
+  pointer-events: none;
+}
+.ccl-veil[data-deep] {
+  background: linear-gradient(color-mix(in srgb, var(--jz-live-dark) 82%, transparent), color-mix(in srgb, var(--jz-live-dark) 58%, transparent));
 }
