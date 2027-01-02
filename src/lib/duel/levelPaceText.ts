@@ -39,7 +39,7 @@ export function paceSpeedText(score: string, type: string): string {
   const what = /^Speed: (.*?) (?:within|by) \d/.exec(line) ?? /^Speed: (.*?) sooner for more/.exec(line);
   if (!what) return score;
   const act = type === "roundtrip" ? "make your last close" : what[1];
-  return `${score.slice(0, at)}Speed: ${act} within ${fullByText(pace)} for all of it, falling to 0 at the buzzer${score.slice(end!.index)}`;
+  return `${score.slice(0, at)}Speed: ${act} within ${fullByText(pace)}${type === "pairmatch" ? " of the cards turning over" : ""} for all of it, falling to 0 at the buzzer${score.slice(end!.index)}`;
 }
 
 /** The "Levels:" lines of the games whose boards the level pace changes (or whose line can't simply lose its seconds). */

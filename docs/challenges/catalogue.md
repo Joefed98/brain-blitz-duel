@@ -334,7 +334,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Golden couple | Finish with at most two memory mistakes. | Classic | Target | finish, `parts.efficiency` ≥ 16 |  | `pairmatch.golden-couple` |
 | Total recall | Finish without a memory mistake. | Classic | Clean | finish, `parts.efficiency` ≥ 20 |  | `pairmatch.total-recall` |
-| Speed dating | Find all 15 pairs within 32 s, the look included. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 32 s) |  | `pairmatch.speed-dating` |
+| Speed dating | Find all 15 pairs within 38 s, the look included. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 38 s) |  | `pairmatch.speed-dating` |
 
 #### Bomb Defusal (`bomb`)
 

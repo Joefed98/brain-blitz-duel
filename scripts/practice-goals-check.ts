@@ -257,7 +257,9 @@ for (const c of PRACTICE_CHALLENGES) {
     if (rule && g.kind === "bonus") check(g.max === rule.bonus && g.max > 0, `${c.id}: bonus ${g.max} is the rule's ${rule.bonus}`);
     // Changed with Joe's approval, 22 Nov 2026: a Hard or Expert goal of the D4 games quotes its level's own speed line (stamped on the deal).
     // Changed 2 Jan 2027 (the level pace, paceRev 1): a paced game's goal quotes its level's full-speed time (levelPace.data.ts).
-    const fullBy = LEVEL_PACE[c.type]?.[c.level === "classic" ? "normal" : c.level].fullByS ?? (c.type === "pipes" && c.level !== "classic" ? PIPES_AUTO_LEVELS[c.level].fullByS : c.level !== "classic" && PL_LEVEL_SPEED_GAMES.includes(c.type) ? settingsFullByS(gameLevelSettings(c.type, c.level)) : null) ?? rule?.fullByS;
+    const look = c.type === "pairmatch" ? PAIR_PLAY_LEVELS.normal.previewMs / 1000 : 0; // its speed counts from when the cards turn over
+    const pace = LEVEL_PACE[c.type]?.[c.level === "classic" ? "normal" : c.level].fullByS;
+    const fullBy = (pace === undefined ? undefined : pace + look) ?? (c.type === "pipes" && c.level !== "classic" ? PIPES_AUTO_LEVELS[c.level].fullByS : c.level !== "classic" && PL_LEVEL_SPEED_GAMES.includes(c.type) ? settingsFullByS(gameLevelSettings(c.type, c.level)) : null) ?? rule?.fullByS;
     if (rule && g.kind === "speed") check(g.max === rule.speed && g.withinS === fullBy && c.text.includes(`${fullBy} s`), `${c.id}: speed ${g.max} within ${g.withinS} s is the rule's ${rule.speed} by ${fullBy} s`); // Changed with Joe's approval, 22 Nov 2026
     if (rule) check(rule.speed + rule.bonus <= 50, `${c.id}: speed and bonus both fit a finish's 50 (standardFinish never trims either)`);
   } else if (g.kind === "score") {

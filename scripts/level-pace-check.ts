@@ -6,7 +6,9 @@
  *   3. a game whose boards the pace leaves alone (SAME_BOARDS) deals exactly the board it did, clock fields aside;
  *   4. every deal can reach 200 through the server: a player who makes no mistake and wastes no time does, or the board's
  *      own proved route does (OWN_200 names the check that has it);
- *   5. the "?" help and the level lines name the table's seconds and no others.
+ *   5. the server pays speed by that second: every speed point at it, half of them midway from it to the buzzer (a game graded
+ *      on its log's own times: the points its finish earned on that line);
+ *   6. the "?" help and the level lines name the table's seconds and no others.
  *
  * `bun scripts/level-pace-check.ts [--part=k/n] [--seeds=3] [--games=a,b]`
  */
@@ -22,7 +24,8 @@ import type { PuzzleData, PushPuzzleData, PuzzleType } from "../src/lib/duel/typ
 import { levelAbout } from "../src/lib/levels/levelAbout";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { speedLevelLine } from "../src/lib/levels/speedLevels";
-import { play } from "./difficulty/measure";
+import { play, type Run } from "./difficulty/measure";
+import { lastSent } from "./standard-lib";
 import { dealAt } from "./level-tune";
 import { NUMBER_PEOPLE } from "./number-human";
 import { PL_PEOPLE } from "./pattern-logic-human";
@@ -79,10 +82,34 @@ function pushRun(p: PushPuzzleData, leftMs: number): number {
 }
 
 const games = [...new Set([...(Object.keys(LEVEL_PACE) as PuzzleType[]), ...LEVEL_PACE_SETTINGS])].filter((t, i) => (only ? only.includes(t) : i % parts === part - 1));
+/** Games graded on the times inside the answer, never on when it was sent. */
+const LOG_TIMED = new Set<PuzzleType>(["wordhunt", "wordsearch", "wordthief", "balltrack", "roundtrip", "codebreaker", "untangle", "trio", "blueprint"]);
+/** Points shown are whole, and a log's last step can come a moment after the finish it makes. */
+const SPEED_SLACK = 1.5;
+/** Whether the server pays a finish's speed by the level's line. True once a finish could show it. */
+function speedLine(p: PuzzleData, run: Run, limit: number, fullByS: number, at: string): boolean {
+  const max = { flood: 15, roundtrip: 25 }[p.type as string] ?? 30;
+  if (LOG_TIMED.has(p.type)) {
+    if (run.speed === undefined || run.s >= limit / 1000) return false;
+    const due = max * Math.min(1, (limit / 1000 - run.s) / (limit / 1000 - fullByS));
+    ok(Math.abs(run.speed - due) <= SPEED_SLACK, `${at}: a finish at ${run.s} s is paid ${due.toFixed(1)} for speed (got ${run.speed})`);
+    return true;
+  }
+  // Matchmaker counts from when the cards turn over, so its line runs over the play time alone.
+  const look = p.type === "pairmatch" ? ((p as { play?: { previewMs?: number } }).play?.previewMs ?? 0) : 0;
+  const speedAt = (s: number) => Number((gradeAnswer(p, lastSent.answer, limit - look - s * 1000).extra as { parts?: { speed?: number } } | undefined)?.parts?.speed ?? NaN);
+  const [full, half] = [speedAt(fullByS), speedAt((fullByS + (limit - look) / 1000) / 2)];
+  // A few games pay a little less speed for a finish off par; half of what this finish can get is still half.
+  ok(full > 0 && full <= max && !(speedAt(fullByS / 2) > full), `${at}: every speed point at ${fullByS} s (${full})`);
+  ok(Math.abs(half - full / 2) <= SPEED_SLACK, `${at}: half of them midway to the buzzer (${half} of ${full})`);
+  return true;
+}
+
 for (const type of games) {
   const pace = LEVEL_PACE[type];
   for (const level of LEVELS) {
     let best = 0;
+    let line = !pace; // the speed line, proved on the first finish whose answer the server graded whole
     for (let seed = 0; seed < SEEDS; seed++) {
       const at = `${type} ${level} deal ${seed}`;
       const p = dealAt(type, level, 900 + seed) as PuzzleData & { paceRev?: number; levelFullByS?: number };
@@ -100,11 +127,16 @@ for (const type of games) {
       if (OWN_200.has(type)) continue;
       let score = type === "pairmatch" ? pairRun(p as never, limit - (pace![level].fullByS - 1) * 1000) : 0;
       // A player's own luck (a guess, a falling letter) can cost a point, so a deal gets a few players.
-      for (let salt = 0; salt < 60 && score < 200; salt++) score = Math.max(score, play(structuredClone(p), "master", salt).score);
+      for (let salt = 0; salt < 60 && score < 200; salt++) {
+        const run = play(structuredClone(p), "master", salt);
+        score = Math.max(score, run.score);
+        if (!line && run.done) line = speedLine(p, run, limit, pace![level].fullByS, `${type} ${level}`);
+      }
       if (type === "push" && score < 200) score = pushRun(p as never, limit - (pace![level].fullByS - 1) * 1000);
       ok(score === 200, `${at}: reaches 200 through the server (best ${score})`);
       best = Math.max(best, score);
     }
+    if (!OWN_200.has(type)) ok(line, `${type} ${level}: its speed line was read off a finish`);
     console.log(`  ${type} ${level}: ${OWN_200.get(type) ?? best}`);
   }
 

@@ -110,7 +110,9 @@ function ch(
   const coins = (coin ? (level === "expert" ? 250 : 100) : 0) as 0 | 100 | 250;
   const made = { id: id ?? `${type}.${slug(name)}`, type, name, text, level, style, coins, reward: coins ? `${coins} coins` : "", goal };
   // A speed goal is "every speed point", so since the level pace (levelPace.data.ts, 2 Jan 2027) its time is its level's own.
-  const paced = goal.kind === "speed" ? LEVEL_PACE[type]?.[level === "classic" ? "normal" : level].fullByS : undefined;
+  const own = goal.kind === "speed" ? LEVEL_PACE[type]?.[level === "classic" ? "normal" : level].fullByS : undefined;
+  // Matchmaker's speed counts from when the cards turn over: its goal names the clock, Normal's six-second look included.
+  const paced = own !== undefined && type === "pairmatch" ? own + 6 : own;
   return paced === undefined || goal.kind !== "speed" ? made : { ...made, text: text.replace(/within \d+ s/, `within ${paced} s`), goal: { ...goal, withinS: paced } };
 }
 

@@ -184,7 +184,7 @@ function expectations(): Record<string, Expect> {
     // pairRev 6 (22 Dec 2026): no gold pair and no streak points; the memory points of 20, less 2 a mistake.
     "pairmatch.golden-couple": { say: [[2, 2]], th: [[16, PAIR_PLAY_STD.accuracy - 2 * PAIR_PLAY_STD.perMistake]] },
     "pairmatch.total-recall": { th: [[20, PAIR_PLAY_STD.accuracy]] },
-    "pairmatch.speed-dating": { say: [[15, helpCount("pairmatch", "pairs")], [32, LEVEL_PACE.pairmatch!.normal.fullByS]] },
+    "pairmatch.speed-dating": { say: [[15, helpCount("pairmatch", "pairs")], [38, LEVEL_PACE.pairmatch!.normal.fullByS + PAIR_PLAY_LEVELS.normal.previewMs / 1000]] },
     "laser.one-shot": { say: [[6, helpCount("laser", "gems")]], th: [[1, 1]] },
     "laser.hall-of-mirrors": { say: [[6, helpCount("laser", "gems")]], th: [[20, Number(/Mirrors:[^.]*up to (\d+)/.exec(help("laser"))?.[1])], [1, 1]] },
     "laser.speed-of-light": { say: [[6, helpCount("laser", "gems")]] },
