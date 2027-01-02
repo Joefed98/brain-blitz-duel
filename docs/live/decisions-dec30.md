@@ -207,6 +207,8 @@ limit moved.
 | `live-gate-check.ts` and `live-golden.json`, how each game plays | 26 recordings, then 53 with the live versus games | 90. All 53 are as they were. A race is recorded on a course that was dealt |
 | `server-input-check.ts`, what each server call accepts | | `{ file: RA, name: "ratedStayFn", good: { roomId: P1 }, fields: { roomId: "text" } }` and `{ file: RA, name: "ratedQueuePollFn", good: {}, fields: {}, allowsNothing: true }` added, and for the TV show `{ file: DU, name: "lobbyReadyFn", good: { roomId: ROOM }, fields: { roomId: "text" } }` |
 | `.github/ci/shards.ts`, how many parts the theme check is cut into (more screens; the most a part may hold stays 40) | `parts: 120` | `parts: 136` |
+| `.github/ci/shards.ts`, how many parts the no-wrap check is cut into, for the TV show's second lap (the most a part may hold stays 40) | `parts: 153` | `parts: 171` |
+| `.github/ci/shards.ts` and `full-suite.yml`, a job for the TV show's three browser checks | | `play34` added |
 | `haptics-check.tsx`, how many times each buzz is asked for (follows from adding the games) | `error: 20, impact: 73` | `error: 23, impact: 77` |
 
 **J. Two lines the live versus session changed**, recorded in its merge as approved by you on 2 January. They came in with its branch.
