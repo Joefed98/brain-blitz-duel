@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AsyncRun, useRunWarm } from "@/components/async/runScreens";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
 import { TournamentEventScreen } from "@/components/tournaments/TournamentEvent";
-import { Icon } from "@/design/components";
+import { Button, Icon } from "@/design/components";
 import { APP_NAME } from "@/lib/brand";
 import { useHomeBed } from "@/lib/useScreenMusic";
 import { parseEventId } from "@/lib/tournaments/rules";
@@ -36,9 +36,9 @@ function TournamentPage() {
         onDone={() => setRun(null)}
         leave={
           // As the Daily's: the full sentence on a button squeezed the round's title onto three lines (2 Jan 2027).
-          <button type="button" onClick={() => setRun(null)} className="press tap-target -ml-2 flex items-center gap-1 px-2 jz-text-label font-semibold jz-em-name">
+          <Button variant="quiet" size={44} className="-ml-4" onClick={() => setRun(null)}>
             <Icon name="back" size={18} className="-m-px" /> Event
-          </button>
+          </Button>
         }
       />
     );

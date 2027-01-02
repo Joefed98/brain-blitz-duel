@@ -36,7 +36,7 @@ import { placingFor, useDeviceRoomRecord } from "@/lib/duel/deviceHistory";
 import { roomUsesPlaceRev } from "@/lib/duel/placeRule";
 import { DuelStart } from "@/components/duel/DuelStart";
 import { ROUND_WAIT_AFTER_MS, RoundOnItsWay, RoundTitle } from "@/components/duel/RoundTitle";
-import { countingToMs, handMs, hasTape, LEAD_SHORT_MS, leadChange, momentsOf, PACE_ANSWER_MS, PACE_GO_EARLY_MS, PACE_TITLE_MS, pacedRoom, paceShiftMs, prepareMs, revealPhaseMs, samePeopleAgain, settleMs, standingsPhaseMs, startMomentMs, TITLE_SHORT_MS, titleMs } from "@/lib/duel/momentTimings";
+import { answerArrivalMs, countingToMs, handMs, hasTape, LEAD_SHORT_MS, leadChange, momentsOf, PACE_ANSWER_MS, PACE_GO_EARLY_MS, PACE_TITLE_MS, pacedRoom, paceShiftMs, prepareMs, revealPhaseMs, samePeopleAgain, settleMs, standingsPhaseMs, startMomentMs, TITLE_SHORT_MS, titleMs } from "@/lib/duel/momentTimings";
 import { ROOM_REVEAL_MIN_MS } from "@/lib/roundEnd/timing";
 import { DarkRoom, FinalMoment, HandMoment, LeadMoment, momentSeats, opensInDark, PrepareMoment, SealMoment, StartGate, TitleMoment, useCaptainReady, useCardPictures, useHand, useWakeAt } from "@/components/moments/stage/moments";
 import { FINAL_MUSIC_MS } from "@/components/moments/stage/cues";
@@ -2195,7 +2195,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
           round={round}
           revealMs={roomRevealMs(currentReveal?.puzzle ?? puzzle) + paceMs - (overAt !== null ? settleMs(duel, puzzle) : 0)}
           // With the pace, the room's view comes at the same moment on every phone; two players meet head to head.
-          roomViewAt={overAt !== null ? overAt + handMs(duel) + PACE_ANSWER_MS : undefined}
+          roomViewAt={overAt !== null ? overAt + handMs(duel) + answerArrivalMs(duel) + PACE_ANSWER_MS : undefined}
           totalRounds={duel.round_count ?? TOTAL_ROUNDS}
           puzzle={currentReveal?.puzzle ?? puzzle}
           answersReady={!!currentReveal && !currentReveal.awaitingAnswer}

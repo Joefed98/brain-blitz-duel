@@ -76,7 +76,7 @@ import {
 } from "./playerLook.server";
 import { acceptsAnswers } from "./answerWindow";
 import { seatFor } from "./roomSeats";
-import { leadChange, momentsOf, prepareMs, PACE_GO_EARLY_MS, pacedRoom, paceShiftMs, prepareStartsAtMs, revealPhaseMs, samePeopleAgain, stampRoom, titleMs } from "./momentTimings";
+import { leadChange, momentsOf, prepareMs, PACE_GO_EARLY_MS, pacedRoom, paceShiftMs, prepareStartsAtMs, revealPhaseMs, samePeopleAgain, stampNewRoom, titleMs } from "./momentTimings";
 import { WINNER_REVEAL_MS } from "./startPresentation";
 import { winnerRevealMsFor } from "./winnerScene";
 import {
@@ -760,7 +760,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
   // still the ones the deal read) takes it with everything else. Not written (the claim was lost, or the settings
   // changed): the start answers "lost" by itself.
   const again = samePeopleAgain(room.tournament_history, players);
-  const settings = asJson(stampRoom(claim.selected_categories, again ? "again" : "room"));
+  const settings = asJson(stampNewRoom(claim.selected_categories, again ? "again" : "room"));
   const { error: stampError } = await writeStartStamp(client, room.id, claim, settings);
   if (stampError) {
     await releaseRoomDeal(client, room.id, claim.claimed_at);

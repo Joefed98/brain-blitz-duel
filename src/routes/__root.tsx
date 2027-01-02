@@ -13,7 +13,7 @@ import {
 import { installGameLookSource } from "@/lib/identity/gameLooks";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import openingCss from "../opening.css?url";
+import "../opening.css";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { ensureSession } from "../lib/duel/session";
@@ -103,7 +103,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "mobile-web-app-capable", content: "yes" },
     ],
     links: [
-      // Fetch both immediately. Only the dial's sheet blocks the first paint. APPEARANCE_BOOT
+      // The dial is inline in production. Start the app stylesheet immediately. APPEARANCE_BOOT
       // activates the full sheet in its original position, preserving the route styles' precedence.
       ...(import.meta.env.PROD
         ? [
@@ -149,8 +149,6 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Start the opening shell before the route's module preloads compete for connections. */}
-        {import.meta.env.PROD && <link rel="stylesheet" href={openingCss} precedence="default" fetchPriority="high" />}
         <HeadContent />
         {/* Before the first paint: which late Play tab cards to reserve (lib/playCards.ts). */}
         <script dangerouslySetInnerHTML={{ __html: PLAY_CARDS_BOOT }} />
@@ -288,10 +286,10 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      {/* Put the cover before the route in the HTML stream. A partial page must never show bare Home controls. */}
+      <LaunchSplash />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
-      {/* The launch screen: only until the app has started here (src/components/nav/LaunchSplash.tsx). */}
-      <LaunchSplash />
       <RouteWait />
       <AppUpdateOverlay />
       {celebrate ? <CelebrationLayer /> : null}
