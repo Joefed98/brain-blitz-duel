@@ -23,7 +23,7 @@ import { run } from "./captain2d/run.data";
 import { soar } from "./captain2d/soar.data";
 import { swing } from "./captain2d/swing.data";
 import { wall } from "./captain2d/wall.data";
-import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
+import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts, RIVAL_ALPHA } from "./courseGhosts.renderer";
 import type { CanvasSize } from "./engine";
 import { GR_FP, GR_LOW, GR_SLIDE, GR_TOP, GR_WATER, GR_WHEEL, grCourse, type GrRing } from "./grapplerCourse";
 import { grThumb } from "./grapplerRace.live";
@@ -472,6 +472,24 @@ function thumb(g: Ctx, size: CanvasSize, f: GrFrame, s: GrState): void {
   disc(g, x, y + 38 * clamp01(t.pull), 6.6, full ? "#FFD24A" : GR_LIT, "#06231A", 1.4);
 }
 
+/** The rope a ranked race's ghost swings on, in its colour: to the ring it holds, while that is near enough to be held. */
+function rivalRope(g: Ctx, f: GrFrame, s: GrState, ring: number, x: number, y: number, colour: string): void {
+  const q = grCourse(s.seed, s.level).rings[ring];
+  if (!q) return;
+  const rx = grX(f, grRingX(s, q)), ry = grY(f, q.y);
+  if (Math.hypot(rx - x, ry - y) > 260) return;
+  g.save();
+  g.globalAlpha = RIVAL_ALPHA;
+  g.strokeStyle = colour;
+  g.lineWidth = 3;
+  g.setLineDash([7, 5]);
+  g.beginPath();
+  g.moveTo(rx, ry);
+  g.lineTo(x, y);
+  g.stroke();
+  g.restore();
+}
+
 export function drawGrPlay(c: Ctx, s: GrState, size: CanvasSize): void {
   const m = grMemory(c, s), clock = s.tick / 60, still = reducedMotion();
   // For the framed desktop screen's side board.
@@ -490,6 +508,7 @@ export function drawGrPlay(c: Ctx, s: GrState, size: CanvasSize): void {
         grBird(q, f, s, clock);
         for (const e of nearestCourseGhosts(courseGhostsNow(), s.x, s.y)) {
           const [x, y] = [grX(f, e.gx), grY(f, e.gy)];
+          if (e.rival && e.held) rivalRope(q, f, s, e.held - 1, x, y, e.colour);
           drawGhostFigure(q, e, { x: x - 34, y: y - 36, w: 68, h: 72 }, (g2) => swDraw(g2 as Ctx, { d: soar, hold: GR_MID_OF.get(soar)!, x, y, tall: GR_TALL * f.u, turn: 0.2 }, { plain: true }), SW_W);
         }
         if (!still) swTrail(q, grCame(f, m), s.flung ? 9 : 6, s.flung ? 1 : fast * 0.95);
