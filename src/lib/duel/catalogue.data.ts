@@ -124,7 +124,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   bridges: { name: "Island Link", category: "logic", timeLimitMs: 90000, revealMs: 8000, revealHeading: "The solution", goal: "Link all islands in one network and match every reef." },
   kakuro: { name: "Kakuro", category: "number", timeLimitMs: 120000, revealMs: 8000, revealHeading: "The solution", goal: "Make every run add up to its clue." },
   queens: { name: "Crowns", category: "logic", timeLimitMs: 90000, revealMs: 8000, revealHeading: "The crowns", goal: "Give every row, column and region its crowns." },
-  commonground: { name: "Common Ground", category: "attention", timeLimitMs: 60000, revealMs: 7000, revealHeading: "Your pairs", goal: "Find the one picture both cards share, 22 times." },
+  commonground: { name: "Common Ground", category: "attention", timeLimitMs: 60000, revealMs: 7000, revealHeading: "Your pairs", goal: "Find the one picture both cards share, 24 times." },
   cups: { name: "Three Cups", category: "attention", timeLimitMs: 120000, revealMs: 6000, revealHeading: "Your picks", goal: "Follow the charge. Get 7 of 8 heats right." },
   snap: { name: "Snap", category: "speed", timeLimitMs: 70000, revealHeading: "Your reactions", goal: "Tap when the new card matches the one before." },
   blowfirst: { name: "Who Blows First", category: "number", timeLimitMs: 90000, revealHeading: "Your cuts", goal: "Always cut the bomb that blows next." },
