@@ -4,7 +4,12 @@
 }
 /* Up to three figures beside each name. */
 .rll-head:has([data-storm-hits]) .rll-score {
-  font-size: 20px;
+  font-size: 17px;
+  font-stretch: 92%;
+}
+.rll-head:has([data-storm-hits]) .rll-side {
+  gap: 5px;
+  padding-left: 6px;
 }
 .rll-out {
   color: var(--jz-live-soft);
@@ -20,4 +25,8 @@
 }
 .rll-page[data-storm-result] .rll-big > i {
   font-size: 22px;
+}
+/* The spark waits where the storm starts it, a little under the middle: "You're in" stands above it. */
+.rll[data-storm-live] .rll-seat[data-side="me"] {
+  top: 57%;
 }

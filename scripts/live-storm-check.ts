@@ -9,7 +9,7 @@
  *     a good line never sees their own arena corrected, whatever the other's does; and the server's cost of a tick.
  *  5. The switch is off, the control is Practice's, and the rules have no clock, fractions or loose randomness.
  *
- *   bun scripts/live-storm-check.ts          CHECKS_FULL=1: more storms and matches
+ *   bun scripts/live-storm-check.ts [@k/n of run-checks]          CHECKS_FULL=1: more storms and matches
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,18 +23,13 @@ import { LIVE_STAGES } from "../src/lib/live/match/gate";
 import { checker, proveFieldGame, proveMatch } from "./live-field-prove";
 import { playSim } from "./live-field-sim";
 import { StormBot } from "./live-storm-bot";
+import { partOf } from "./theme-screens";
 import { checkFairness, checkMatches, checkRules, checkWayOut } from "./live-storm-rules";
 
 const check = checker("live-storm-check");
 const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
 
-checkRules(check);
-checkMatches(check);
-checkWayOut(check, FULL);
-checkFairness(check, FULL);
-
-await proveFieldGame(check, { game, bot: (_, seed) => new StormBot(seed, "good") });
-{
+async function lines(): Promise<void> {
   let landed = 0;
   let cost = 0;
   let ticks = 0;
@@ -61,7 +56,21 @@ await proveFieldGame(check, { game, bot: (_, seed) => new StormBot(seed, "good")
   check(each < 400, `a tick costs the server well under its time (${each.toFixed(0)} µs)`);
 }
 
-/* 5. Off, Practice's control, and whole numbers only. */
+const jobs: (() => void | Promise<void>)[] = [
+  () => checkRules(check),
+  () => checkWayOut(check, FULL),
+  () => checkMatches(check),
+  () => checkFairness(check, FULL),
+  () => proveFieldGame(check, { game, bot: (_, seed) => new StormBot(seed, "good") }),
+  () => lines(),
+];
+for (const job of partOf(jobs, process.argv.slice(2))) {
+  const from = performance.now();
+  await job();
+  if (process.env["SAY_TIMES"]) console.log(String(job).slice(6), `${Math.round(performance.now() - from)} ms`);
+}
+
+/* 5. In every part: off, Practice's control, and whole numbers only. */
 const read = (f: string): string => readFileSync(join(import.meta.dir, "..", f), "utf8");
 check((LIVE_STORM_ENABLED as boolean) === false && !LIVE_STAGES.some((key) => key.startsWith("stormlive")), "switch: off, and no round is dealt it");
 check(fieldGameFor("stormlive", STORM_LIVE_REV) === game as never, "registered: a ticket finds the game");

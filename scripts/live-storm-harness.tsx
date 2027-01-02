@@ -10,6 +10,8 @@ interface Player {
   skill: StormSkill;
   /** Goes and stands in lightning sent at it. */
   walksIn?: boolean;
+  /** Takes no gold, so nothing sent at it is ever taken off. */
+  leaves?: boolean;
   /** Between these ticks it stands where it is. */
   rests?: [number, number][];
 }
@@ -21,7 +23,7 @@ export interface StormScene extends LiveScene {
 }
 
 function script(seen: FieldPhone<StormLiveState>, player: Player, seed: number, seat: 0 | 1, put: (x: number, y: number, now: number) => void, out?: () => void) {
-  const thumb = new StormThumb(seed, player.skill);
+  const thumb = new StormThumb(seed, player.skill, !player.walksIn, !player.leaves);
   let tick = 0;
   return (now: number): void => {
     const s = seen.frames(now).at(-1);
@@ -67,14 +69,15 @@ await liveBenchPage<StormLiveState, StormScene>({
   note(s, bench, seat) {
     const was = (bench as { was?: StormLiveState }).was ?? s;
     (bench as { was?: StormLiveState }).was = s;
+    // What has settled is a quarter of a second behind what is drawn.
     const see = ((bench as unknown as { see?: Partial<Record<StormTag, number>> }).see ??= {});
     const [me, them, me0, them0] = [s.seats[seat], s.seats[seat ? 0 : 1], was.seats[seat], was.seats[seat ? 0 : 1]];
     const on = (tag: StormTag, yes: boolean) => void (yes && (see[tag] = s.tick));
     on("sent", me.lane.sent > me0.lane.sent);
     on("off", me.lane.answered > me0.lane.answered);
     on("coming", me.lane.waiting.length > 0);
-    on("marked", !!me.volley && s.tick > me.volley.at + 30 && s.tick < me.volley.go);
-    on("strikes", !!me.volley && s.tick >= me.volley.go && s.tick < me.volley.end);
+    on("marked", !!me.volley && s.tick < me.volley.go - 26);
+    on("strikes", !!me.volley && s.tick >= me.volley.go - 12 && s.tick < me.volley.end);
     on("struck", me.struck > me0.struck);
     on("spared", me.volley?.hit === 2 && me0.volley?.hit !== 2);
     on("hitThem", them.struck > them0.struck);

@@ -83,6 +83,8 @@ export class StormLiveAction {
         // The newest strike whose gold this player had.
         let c = cells.length - 1;
         while (c > 0 && !(inStrikesWay(c) && cells[c]!.end < tick && mine.run.got & (1 << c))) c--;
+        // One of each at a time, so two never lie over each other.
+        this.floats = this.floats.filter((f) => f.sent !== sent);
         this.floats.push({ text: sent ? `Sent ${n}` : `Took ${n} off`, x: cells[c]!.x / 256, y: cells[c]!.y / 256 + (sent ? 0 : 20), sent, at: now });
       };
       if (lane.answered > was.answered) {

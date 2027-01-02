@@ -9,7 +9,7 @@
  *  - The intro says the live game. The result says the stored scores; the replay plays, pauses, moves, turns and closes.
  *  - Nothing is cut or spills, with the longest name too; no page error.
  *
- * About two minutes a half (a match is a minute and a half).   bun scripts/live-storm-screen-check.ts [@k/n]
+ * About a hundred seconds a third (a match is a minute and a half).   bun scripts/live-storm-screen-check.ts [@k/n]
  */
 import { existsSync } from "node:fs";
 import { chromium, type Page } from "playwright";
@@ -124,19 +124,25 @@ async function whole(size: Size, rival: string): Promise<void> {
   await it.close(at);
 }
 
-/** Hits both ways, out and back, and out for good. */
+/** Hit by theirs, the last hit, the rival out and back, and out for good. */
 async function hits(size: Size): Promise<void> {
-  const it = await open({ seed: 1037, me: { ...NEAR, walksIn: true, rests: [[3_640, 5_400]] }, them: { ...NEAR, walksIn: true, rests: [[2_000, 3_600]] } }, size);
+  const it = await open({ seed: 1037, me: { ...NEAR, walksIn: true, leaves: true, rests: [[3_640, 5_400]] }, them: { ...NEAR, rests: [[2_000, 3_600]] } }, size);
   await until(it.page, `!!document.querySelector("[data-watching]")`);
   await it.page.waitForTimeout(600);
   const list = await it.seen();
   const tags = await it.tags();
-  check(!tags.struck || (has(list, "play", /Marlowe’s lightning hit you/) && list.some((s) => s.flash === "them")), `${size.w}: hit by theirs, it says so and lights their side`);
-  check(!tags.hitThem || (has(list, "play", /You hit Marlowe/) && list.some((s) => s.flash === "me")), `${size.w}: hitting them, it says so and lights this side`);
-  check(Boolean(tags.struck ?? tags.hitThem), `${size.w}: at least one of the two happened (${Object.keys(tags).join(", ")})`);
+  check(Boolean(tags.struck) && (has(list, "play", /Marlowe’s lightning hit you/) && list.some((s) => s.flash === "them")), `${size.w}: hit by theirs, it says so and lights their side`);
+  check(Boolean(tags.spared) && has(list, "play", /Your last hit is safe/), `${size.w}: and with one hit left, that it is safe (${Object.keys(tags).join(", ")})`);
   check(has(list, "play", /Marlowe’s out of this storm/) && list.some((s) => /Out, \d+ s/.test(s.headText)) && has(list, "play", /Marlowe’s back in/), `${size.w}: the rival out is said, counted in the header, and said to be back`);
   check(list.some((s) => s.watching && /You’re out\. Watching Marlowe/.test(s.text)) && list.some((s) => /You Out(?!,)/.test(s.headText)), `${size.w}: out of the last storm, it shows the rival's arena and says so`);
   await it.close(`${size.w}, hits`);
+}
+async function theirs(size: Size): Promise<void> {
+  const it = await open({ seed: 1037, me: NEAR, them: { ...NEAR, walksIn: true, leaves: true } }, size);
+  await until(it.page, `window.__seen.some((s) => s.text.includes("You hit Marlowe"))`);
+  const list = await it.seen();
+  check(has(list, "play", /You hit Marlowe/) && list.some((s) => s.flash === "me"), `${size.w}: hitting them, it says so and lights this side`);
+  await it.close(`${size.w}, hitting them`);
 }
 async function back(size: Size): Promise<void> {
   const it = await open({ seed: 1074, me: { ...NEAR, rests: [[1, 1_800]] }, them: NEAR }, size);
@@ -202,6 +208,8 @@ try {
     () => lines(SMALL),
     () => back(SMALL),
     () => back(PHONE),
+    () => theirs(PHONE),
+    () => theirs(SMALL),
     () => never(),
     () => ordinary(PHONE),
     () => ordinary(SMALL),
@@ -216,7 +224,7 @@ try {
       if (process.env["SAY_TIMES"]) console.log(String(job).slice(6), `${Date.now() - from} ms`);
     }
   };
-  await Promise.all([next(), next(), next()]);
+  await Promise.all([next(), next(), next(), next()]);
 } catch (error) {
   check(false, `threw ${error instanceof Error ? error.stack?.split("\n").slice(0, 3).join(" | ") : String(error)}`);
 } finally {

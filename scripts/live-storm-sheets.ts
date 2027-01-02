@@ -24,12 +24,13 @@ const SCENES: { scene: StormScene; shots: Shot[]; intro?: boolean }[] = [
     shots: [["Waiting for the rival", mode("wait", says("You’re in"))], ["The count", mode("count")], ["Sent", seen("sent", 20)], ["Coming", says(" coming")], ["Taken off", seen("off", 20)], ["Marked", seen("marked")], ["It strikes", seen("strikes", 4)]],
   },
   {
-    scene: { seed: 1037, me: { skill: "near", walksIn: true, rests: [[3700, 5400]] }, them: { skill: "near", walksIn: true } },
-    shots: [["Hit by theirs", seen("struck", 16)], ["The last hit is safe", seen("spared", 16)], ["You hit them", seen("hitThem", 40)], ["Out of the last storm, watching", `document.querySelector("[data-watching]") && r.tick > r.see.last - 0 + 30`]],
+    scene: { seed: 1037, me: { skill: "near", walksIn: true, leaves: true, rests: [[3700, 5400]] }, them: { skill: "near" } },
+    shots: [["Hit by theirs", seen("struck", 16)], ["The last hit is safe", seen("spared", 16)], ["Out of the last storm, watching", says("Watching Marlowe")]],
   },
+  { scene: { seed: 1037, me: { skill: "near" }, them: { skill: "near", walksIn: true, leaves: true } }, shots: [["You hit them", says("You hit Marlowe")]] },
   {
     scene: { seed: 1074, me: { skill: "near", rests: [[200, 1800]] }, them: { skill: "great", rests: [[2000, 3600]] } },
-    shots: [["Out of this storm", says("You’re out of this storm")], ["Waiting it out", `${seen("out")} && r.tick > 1200`], ["Back in", says("You’re back in")], ["The rival is out", `${seen("theyOut")} && ${says("out of this storm")}`], ["The rival still out", `${seen("theyOut")} && r.tick > 3000`], ["Time nearly up", "r.tick > 4900"], ["The result", `!!document.querySelector("[data-storm-result]")`], ["The replay", "REPLAY"], ["From their side", "TURN"]],
+    shots: [["Out of this storm", says("You’re out of this storm")], ["Waiting it out", `${seen("out")} && r.tick > 1200`], ["Back in", says("You’re back in")], ["The rival is out", `${seen("theyOut")} && ${says("out of this storm")}`], ["The rival still out", `${seen("theyOut")} && r.tick > 2800`], ["Time nearly up", "r.tick > 4900"], ["The result", `!!document.querySelector("[data-storm-result]")`], ["The replay", "REPLAY"], ["From their side", "TURN"]],
   },
   {
     scene: { seed: 1111, me: { skill: "near" }, them: { skill: "near" }, drops: [{ who: "them", tick: 300, forMs: 5_000 }, { who: "me", tick: 900, forMs: 5_500 }] },

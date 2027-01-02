@@ -32,11 +32,11 @@ export class StormThumb {
   private next = 0;
   private sent = "";
   private pending: [number, number, number][] = [];
-  /** `dodges`: false plays on as if nothing had been sent. */
-  constructor(seed: number, readonly skill: StormSkill, private readonly dodges = true) {
+  /** `dodges`: false plays on as if nothing had been sent. `gold`: false leaves it all. */
+  constructor(seed: number, readonly skill: StormSkill, private readonly dodges = true, gold = true) {
     this.human = new Human("storm", seed, skill);
     const shape = SHAPES[skill];
-    this.opts = { ...ORACLE_OPTS, ...shape, grazes: false, cells: true, safe: skill === "great" || skill === "near" || skill === "elite" ? 2 : 4 };
+    this.opts = { ...ORACLE_OPTS, ...shape, grazes: false, cells: gold, safe: skill === "great" || skill === "near" || skill === "elite" ? 2 : 4 };
   }
 
   target(seat: StormSeat): { x: number; y: number } | null {
