@@ -256,10 +256,20 @@ export function StormRunPicture({ puzzle, myAnswer }: RunPictureProps) {
     return () => watch.disconnect();
   }, []);
 
+  // A narrower fit can supersede the first box in the same layout pass.
+  // Keep the timeline when only the height changes and skip identical fits.
+  const drawn = useRef<{ summary: typeof summary; w: number; h: number; tw: number; ratio: number } | null>(null);
   useEffect(() => {
+    if (!summary || !box) {
+      drawn.current = null;
+      return;
+    }
+    const last = drawn.current;
     const ratio = arcadeCanvasRatio();
+    const fresh = !last || last.summary !== summary || last.ratio !== ratio;
+    drawn.current = { summary, ...box, ratio };
     const pic = picture.current;
-    if (pic && summary && box) {
+    if (pic && (fresh || last.w !== box.w || last.h !== box.h)) {
       pic.width = Math.round(box.w * ratio);
       pic.height = Math.round(box.h * ratio);
       const ctx = pic.getContext("2d");
@@ -269,7 +279,7 @@ export function StormRunPicture({ puzzle, myAnswer }: RunPictureProps) {
       }
     }
     const tl = timeline.current;
-    if (tl && summary && box) {
+    if (tl && (fresh || last.tw !== box.tw)) {
       tl.width = Math.round(box.tw * ratio);
       tl.height = Math.round(STORM_TIMELINE_H * ratio);
       const ctx = tl.getContext("2d");

@@ -2,7 +2,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useGameColumnLayout } from "@/components/puzzles/gameColumn";
 import { Undo2 } from "lucide-react";
 import { playWrong } from "@/lib/sound";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
 
@@ -43,7 +43,7 @@ import { EXACT_PAR_BONUS, closestExactResult, exactFewestRoute, exactParOf } fro
 import { EXACT_ROUNDS_PAR, exactRoundsDealt } from "@/lib/duel/exactParRounds";
 import { parPoints } from "@/lib/duel/standard/shape";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
-import { inIntroDemo, useSceneSize } from "@/components/puzzles/number/looks";
+import { inIntroDemo, sameLockedBoard, useSceneSize } from "@/components/puzzles/number/looks";
 import { ExactBox, exactScene, expressions, ExactLoss, ExactWin, keyFont, lineFont, place, RevealPlates, signFace, TargetPlate, waiting } from "@/components/puzzles/number/exactLook";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { exactLine } from "@/components/puzzles/number/resultLines";
@@ -1080,7 +1080,7 @@ export const targetNumberPuzzle: PuzzleDefinition = {
     return replay.distance === 0;
   },
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: { win: 3400, loss: 3500 }, Box: ExactBox, line: exactLine }),

@@ -956,12 +956,34 @@ export class VertigoStoneView implements ThreeView<VgState> {
     return s.ended ? 0 : Math.min(1, s.boost / 14);
   }
 
+  // Software GL has no moving sun shadows. Once the ball has left the fixed
+  // fall camera, the compositor can keep the last 3D frame. Save a copy for
+  // the reflected strip, which still needs the changing 2D nightfall above it.
+  private drop: { key: string; scene: HTMLCanvasElement } | null = null;
+
   /** The 2D layer and what stands under it are one frame, so they are drawn together. */
   overlay(ctx: CanvasRenderingContext2D, state: Readonly<VgState>, size: CanvasSize): void {
     const s = state as VgState;
     const k = castStone(() => this.paint2d(ctx, s, size), !this.lite);
     const v = k.scene;
     if (!v || !k.gate) return;
+    let key = "";
+    if (v.dropView && this.lite && !this.host.lost && s.ended) {
+      // Test the entire ball against the bottom plane. The side bleed only
+      // widens the horizontal view, so it cannot hide a visible ball here.
+      const clip = new Matrix4().fromArray(v.cam.proj).multiply(new Matrix4().fromArray(v.cam.view)).elements;
+      const a = clip[1]! + clip[3]!, b = clip[5]! + clip[7]!, c = clip[9]! + clip[11]!;
+      const centre = k.ball?.pose.centre;
+      if (!centre || a * centre[0] + b * centre[2] - c * centre[1] + clip[13]! + clip[15]! < -2 * VG_BALL.r * Math.hypot(a, b, c)) {
+        const bleed = this.host.renderer.domElement.dataset;
+        key = [size.width, size.height, this.ratio, bleed["bleedL"], bleed["bleedR"], s.tick, ...clip].join();
+        if (this.drop?.key === key) {
+          foot3d(ctx, this.drop.scene, size, v.holdFoot);
+          return;
+        }
+      }
+    }
+    this.drop = null;
     this.eye.set(v.eye[0], v.eye[2], -v.eye[1]);
     this.lay(k, v, s);
     const g = k.gate;
@@ -998,6 +1020,17 @@ export class VertigoStoneView implements ThreeView<VgState> {
     }
     this.host.setCamera(v.cam);
     this.host.render(size.width, size.height, this.ratio);
+    if (key && typeof document !== "undefined") {
+      const from = this.host.renderer.domElement;
+      const scene = document.createElement("canvas");
+      scene.width = from.width;
+      scene.height = from.height;
+      const copy = scene.getContext("2d");
+      if (copy) {
+        copy.drawImage(from, 0, 0);
+        this.drop = { key, scene };
+      }
+    }
     if (v.rush) this.streak(ctx, v.rush, size);
     foot3d(ctx, this.host.renderer?.domElement, size, v.holdFoot);
   }

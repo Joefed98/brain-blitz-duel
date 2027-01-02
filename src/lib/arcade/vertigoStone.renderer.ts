@@ -91,6 +91,8 @@ export interface Scene {
   lean?: boolean;
   /** The finish: tiles before this place have already dropped. */
   gone?: number;
+  /** Fixed fall camera. The road and land stay still beneath the falling ball. */
+  dropView?: boolean;
   /** The drop has settled and the reflected scenery no longer moves. */
   holdFoot?: boolean;
   /** 0 to 1: how bright the gate's lamps burn; 1.6 and up on the win. */

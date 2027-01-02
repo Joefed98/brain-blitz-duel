@@ -11,8 +11,16 @@ import { flushSync } from "react-dom";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { roundEndProgress, useRoundEnd } from "@/lib/roundEnd/moment";
+import type { PuzzleStageProps } from "@/puzzles/types";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 import "@/polish-number/looks.css";
+
+// These number boards no longer consult the clock or accept input once
+// locked. Their own moment subscriptions, state and resize observers stay live.
+export function sameLockedBoard(a: PuzzleStageProps, b: PuzzleStageProps): boolean {
+  return a.locked && b.locked && a.puzzle === b.puzzle && a.stateKey === b.stateKey
+    && a.practice === b.practice && a.phaseStartedAt === b.phaseStartedAt;
+}
 
 export interface SceneSize {
   width: number;

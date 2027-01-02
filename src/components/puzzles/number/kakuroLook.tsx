@@ -9,6 +9,7 @@ import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { lineLength, scoreLength } from "@/components/puzzles/number/boxText";
 import { kakuroRunBroken, kakuroRuns, kakuroRunState } from "@/lib/duel/kakuro";
 import type { KakuroPuzzleData } from "@/lib/duel/types";
+import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { squareBoard } from "@/lib/gameFrame/placement";
 import { span, useWinPaint, type FinishClock } from "./looks";
 import "@/polish-number/looks-kakuro.css";
@@ -101,6 +102,17 @@ export function KakuroLookBoard({
   const lastGap = lost && board.white.filter((cell) => !values[cell]).length === 1 && !states.includes("bad");
   const grid = useRef<HTMLDivElement>(null);
   const last = moves?.last;
+  useBeforePaint(() => {
+    const root = grid.current;
+    if (!won || !root) return;
+    return () => {
+      for (const tile of root.querySelectorAll<HTMLElement>(".nkk-tile")) {
+        tile.removeAttribute("data-up");
+        tile.parentElement?.removeAttribute("data-lifted");
+        for (const name of ["--up", "--g", "transform", "transform-origin"]) tile.style.removeProperty(name);
+      }
+    };
+  }, [won]);
   // Keep the clue blocks, notes and all resting tiles mounted. Only write a
   // tile while its own wave is passing. No geometry reads during motion.
   useWinPaint("kakuro", useCallback(() => {
@@ -108,7 +120,7 @@ export function KakuroLookBoard({
     if (!won || !root) return;
     const tiles = Array.from(root.querySelectorAll<HTMLElement>(".nkk-tile"), (node) => {
       const cell = Number(node.parentElement?.dataset["kakuroCell"]);
-      return { node, row: Math.floor(cell / size), col: cell % size, final: cell === last, resting: false };
+      return { node, row: Math.floor(cell / size), col: cell % size, final: cell === last, up: -1, gold: -1, impact: -1 };
     });
     return (progress) => {
       root.style.setProperty("--gold", String(span(progress, 0.3, 0.45)));
@@ -117,11 +129,17 @@ export function KakuroLookBoard({
         const { node, row, col, final } = entry;
         const tile = winTile(progress, row, col, rows, size, final);
         const impact = final ? Math.sin(Math.PI * span(progress, 0.87, 0.94)) : 0;
-        const resting = tile.up === 0 && impact < 0.001 && tile.gold === 1;
-        if (resting && entry.resting) continue;
-        entry.resting = resting;
-        node.toggleAttribute("data-up", tile.up > 0.04);
-        node.style.setProperty("--g", String(tile.gold));
+        if (entry.gold !== tile.gold) {
+          entry.gold = tile.gold;
+          node.style.setProperty("--g", String(tile.gold));
+        }
+        if (entry.up === tile.up && entry.impact === impact) continue;
+        if (entry.up < 0 || (entry.up > 0.04) !== (tile.up > 0.04)) {
+          node.toggleAttribute("data-up", tile.up > 0.04);
+          node.parentElement?.toggleAttribute("data-lifted", tile.up > 0.04);
+        }
+        entry.up = tile.up;
+        entry.impact = impact;
         node.style.setProperty("--up", String(tile.up));
         node.style.transformOrigin = impact > 0.001 ? "bottom" : "";
         node.style.transform = impact > 0.001

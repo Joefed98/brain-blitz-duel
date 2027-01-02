@@ -46,7 +46,7 @@
 .nkk-board[data-finish="win"] .nkk-block:not(.nkk-clue)::before { filter: brightness(calc(1 + 0.16 * var(--lift))); }
 .nkk-board[data-finish="win"] .nkk-sum { color: color-mix(in srgb, #fbf97e calc(var(--gold) * 100%), #7dffc4); text-shadow: 0 0 5px color-mix(in srgb, rgb(160 255 120 / 0.55) calc(var(--gold) * 100%), rgb(98 255 184 / 0.6)); }
 .nkk-board[data-finish="win"] .nkk-cell { background: linear-gradient(#1d7a5f, #1d7a5f) 0 0 / 100% calc(100% - 2.5px) no-repeat; }
-.nkk-board[data-finish="win"] .nkk-cell:has([data-up])::before { content: ""; position: absolute; inset: 0 0 1px; border-radius: 4px; background: linear-gradient(#ffb02c, #ffc53e); box-shadow: inset 0 0 0 1.6px #fff28a; }
+.nkk-board[data-finish="win"] .nkk-cell[data-lifted]::before { content: ""; position: absolute; inset: 0 0 1px; border-radius: 4px; background: linear-gradient(#ffb02c, #ffc53e); box-shadow: inset 0 0 0 1.6px #fff28a; }
 .nkk-board[data-finish="win"] .nkk-tile { inset: 1px 1px 5.5px 0.8px; border-radius: 5px; color: color-mix(in srgb, #59310c calc(var(--g) * 100%), #14442f); background: #fffef6; box-shadow: inset 0 0 0 1px #ffffff, 0 2px 0 #d8d2b6, 0 3.6px 0 #a9a58c; }
 .nkk-board[data-finish="win"] .nkk-tile::before { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: var(--g); background: linear-gradient(166deg, #ffffec 3%, #ffffb4 20%, #ffff94 40%, #ffee70 58%, #ffe05a 68%, #fff684 82%, #ffffb0); box-shadow: inset 0 0 0 1px #fffee0, 0 2px 0 #f9a93a, 0 3.8px 0 #b9661a; }
 .nkk-board[data-finish="win"] .nkk-tile > * { position: relative; }

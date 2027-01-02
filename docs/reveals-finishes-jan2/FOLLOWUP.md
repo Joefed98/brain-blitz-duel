@@ -214,3 +214,29 @@ The shorter first pass found higher mean finish gaps in Vertigo, The Storm, Kaku
 | `vertigo-race-check` | PASS |  |
 
 The earlier `cast-check` failure was reproduced on the batch and left alone. The branch-wide `git diff --check` flags two inherited whitespace-only lines in the shared duel route. The finish, reveal and gallery changes pass the whitespace check. The lockfile matches the batch. No thresholds or assertions changed. All browser results are desktop Chromium.
+
+## Rework after the six-game sample
+
+[Performance comparisons and interval files](PERFORMANCE.md). The first comparison still has regressions. No ready sign-off. Premium had open slower results, so the comparison used temporary combined sources without merging that branch.
+
+| Check | Result |
+| --- | --- |
+| `design-lint-check` | PASS |
+| `finish-visibility-check` | PASS |
+| `game-guide-check` | PASS |
+| `number-overhaul-balance-target-check` | PASS |
+| `number-overhaul-checkout-kakuro-check` | PASS |
+| `number-word-review-fixes-check` | PASS |
+| `puzzle-finish-check` | PASS |
+| `ranked-ghost-check` | PASS |
+| `reduced-motion-end-check` | PASS |
+| `reveal-score-check` | PASS |
+| `round-end-check` | PASS |
+| `sound-on-demand-check` | PASS |
+| `storm-check` | PASS |
+| `storm-three-check` | PASS |
+| `vertigo-3d-check` | PASS |
+| `vertigo-race-check` | PASS |
+| `tsc --noEmit --pretty false` | PASS |
+| `signed-finish-check kakuro target balance` | PASS, first rework including reduced motion |
+| `git diff --cached --check` | PASS, rework only |

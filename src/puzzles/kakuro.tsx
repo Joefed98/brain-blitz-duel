@@ -1,9 +1,9 @@
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { useAnswerAsked } from "@/lib/duel/noClockAnswer";
 import { KakuroBox, KakuroDusk, KakuroKey, kakuroLayout, KakuroLookBoard, KakuroSparks, KakuroTool } from "@/components/puzzles/number/kakuroLook";
-import { inIntroDemo, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
+import { inIntroDemo, sameLockedBoard, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { kakuroLine } from "@/components/puzzles/number/resultLines";
 import { useStageState } from "@/lib/duel/stageState";
@@ -661,7 +661,7 @@ export const kakuroPuzzle: PuzzleDefinition = {
   check: (answer, puzzle) => puzzle.type === "kakuro" && kakuroSolvedGrid(puzzle, decodeKakuro(answer, puzzle)),
   revealHeading: "The solution",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: { win: 3600, loss: 3500 }, Box: KakuroBox, line: kakuroLine }),
