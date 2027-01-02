@@ -4,7 +4,7 @@
  * No words, no chips. The push-to-pass button is the stage's own (src/puzzles/racing.tsx).
  */
 import { ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
-import { RACING_LAPS, RACING_LAP_SEGS, RACING_SEG, RACING_STICK_MAX, RACING_TOTAL, racingExitMark, racingKmh, racingLap, type RacingState } from "./racing";
+import { RACING_LAPS, RACING_LAP_SEGS, RACING_SEG, RACING_STICK_MAX, RACING_TOTAL, racingDusty, racingExitMark, racingKmh, racingLap, type RacingState } from "./racing";
 import { racingStickOrigin, racingSteerThrow, RACING_STICK_R } from "./racing.renderer";
 import { racingSteerLive } from "./racingSteer";
 
@@ -12,6 +12,7 @@ const FONT = ARCADE_FX_DISPLAY_FONT;
 const INK = "#EEF2FF"; // design-lint-ignore: 3D game art (dials over the world)
 const SOFT = "#C3CDE6"; // design-lint-ignore: 3D game art (dials over the world)
 const GOLD = "#E2B04A"; // design-lint-ignore: 3D game art (dials over the world)
+const DUST = "#FF6B5E"; // design-lint-ignore: 3D game art (dials over the world)
 const DISC = "rgba(9,14,32,0.62)"; // design-lint-ignore: 3D game art (dials over the world)
 const FAINT = "rgba(238,242,255,0.24)"; // design-lint-ignore: 3D game art (dials over the world)
 type Ctx = CanvasRenderingContext2D;
@@ -75,7 +76,7 @@ export function drawLapDial(ctx: Ctx, width: number, state: Readonly<RacingState
   ctx.restore();
 }
 /** The speed, in a three-quarter dial. */
-export function drawSpeedDial(ctx: Ctx, height: number, kmh: number, mark: number | null = null, surge = false): void {
+export function drawSpeedDial(ctx: Ctx, height: number, kmh: number, mark: number | null = null, surge = false, dusty = false): void {
   const cx = 12 + SIZE / 2, cy = height - 14 - SIZE / 2;
   ctx.save();
   disc(ctx, cx, cy);
@@ -88,8 +89,8 @@ export function drawSpeedDial(ctx: Ctx, height: number, kmh: number, mark: numbe
     ctx.stroke();
   };
   arc(1, FAINT);
-  if (kmh > 0) arc(Math.min(1, kmh / 330), surge ? GOLD : "#FFFFFF"); // design-lint-ignore: 3D game art (dials over the world)
-  // racingRev 7: the gold mark is the speed to keep through the next sharp corner; a surge out of one turns the dial gold.
+  if (kmh > 0) arc(Math.min(1, kmh / 330), surge ? GOLD : dusty ? DUST : "#FFFFFF"); // design-lint-ignore: 3D game art (dials over the world)
+  // racingRev 7: the gold mark is the speed to keep through the next sharp corner; a surge out of one turns the dial gold, and dusty tyres red.
   if (mark !== null) {
     const a = from + Math.PI * 1.5 * Math.min(1, mark / 330);
     ctx.strokeStyle = GOLD;
@@ -182,5 +183,5 @@ export function drawRacing6Hud(ctx: Ctx, box: Racing6HudBox, state: Readonly<Rac
   }
   drawLapDial(ctx, box.width, state);
   const mark = racingExitMark(state as RacingState);
-  drawSpeedDial(ctx, box.height, hud.kmh, mark === null ? null : racingKmh(mark), (state.surge ?? 0) > 0);
+  drawSpeedDial(ctx, box.height, hud.kmh, mark === null ? null : racingKmh(mark), (state.surge ?? 0) > 0, racingDusty(state as RacingState));
 }

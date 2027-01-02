@@ -102,9 +102,9 @@ export const earlier: StdEntry = {
   },
 };
 
-/* slipstreamRev 4 (2 Jan 2027, the difficulty pass): five laps on a 90 s clock; the distance 120, over the line 30, the finish time 50. */
+/* slipstreamRev 4 (2 Jan 2027, the difficulty pass): five laps on a 90 s clock; the distance 110, over the line 40, the finish time 50. */
 const g4 = slipstreamGameFor("normal", 4);
-/** `v` 120ths of the race ridden at the buzzer; 120 the finish, on the last tick of the clock, which earns no time. */
+/** `v` 110ths of the race ridden at the buzzer; 110 the finish, on the last tick of the clock, which earns no time. */
 function laps(v: number): SlipstreamState {
   const s = slipstreamInit(3, "normal", 4);
   const late = s.rivals.run;
@@ -130,23 +130,23 @@ export const entry: StdEntry = {
     ),
   played: () => [
     { label: "a press, then hardly moved at the buzzer", score: g4.score({ ...laps(0), pos: 0 }), want: 1 },
-    { label: "half the race at the buzzer", score: g4.score(laps(60)), want: 60 },
+    { label: "half the race at the buzzer", score: g4.score(laps(55)), want: 55 },
   ],
   idle: () => [
     { label: "an untouched init(12)", score: g4.score(slipstreamInit(12, "normal", 4)) },
-    { label: "no input, cruising over the line", score: g4.score({ ...laps(120), acted: 0 }) },
+    { label: "no input, cruising over the line", score: g4.score({ ...laps(110), acted: 0 }) },
   ],
   help: { terms: ["for finishing", "fastest rival"] },
   core: { fullAt: SS_V4_SHORT_MAX, at: laps, parts: slipstreamStdParts, finishParts: ["home"] },
   older: () => slipstreamStdParts({ ...slipstreamInit(5), rev: 0, acted: 1 }) === null,
   extra(ok) {
-    const home = laps(120);
+    const home = laps(110);
     const target = slipstreamTargetTick(home);
     const at = (t: number, over: Partial<SlipstreamState> = {}) => rec({ ...home, endTick: t, ...over });
     ok(at(target).time === 50 && at(target - 200).time === 50 && at(target + 12).time! < 50, "slipstream: the time part is full for crossing before the fastest rival, and only then");
     const half = (target + home.rivals.run) >> 1;
     ok(Math.abs(at(half).time! - 25) <= 1 && at(home.rivals.run - 1).time === 0 && g4.score(home) === 150, "slipstream: the time falls in a straight line to none at 90 s; any finish is 150 or more");
-    ok(g4.score({ ...laps(119), pos: home.rivals.dist - 1 }) === 119, "slipstream: a metre short of the line is under 120");
+    ok(g4.score({ ...laps(109), pos: home.rivals.dist - 1 }) === 109, "slipstream: a metre short of the line is under 110");
     ok(JSON.stringify(at(target + 60)) === JSON.stringify(at(target + 60, { beaten: 31, draftTicks: 2000, slings: 5, swoops: 4, covers: 3 })), "slipstream: rivals beaten, drafting and technique score nothing of their own");
   },
 };

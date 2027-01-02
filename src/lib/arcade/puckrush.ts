@@ -39,7 +39,7 @@
  * it. Goals, accuracy, speed, quotas, courses, rails and the keeper are puckRev 2's.
  */
 import { inputRange, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
-import { stdEach, stdLine, stdPart, stdScore, stdSpeed, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
+import { stdEach, stdLine, stdPart, stdScore, stdSpeed, stdSpeedInt, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve, type BandParts } from "./scoreBands";
 import { hashInts } from "./cards/cards";
 import { icos, isin, isqrt } from "./trig";
@@ -202,9 +202,11 @@ const PR3_BODY: PrBody = {
 /** puckRev 4's: what the signed picture measures (the stick about 180 px across at 390, the puck 61 to 69). */
 export const PR4_BODY: PrBody = {
   puckR: u(0.148), stickR: u(0.34), pillarR: u(0.1), stickX: u(0.66), stickLow: u(-1.46), stickHigh: u(-0.425),
-  stickRest: [0, u(-1.25)], spotX: u(0.45), spotY: [u(-0.64), u(-0.46)],
+  stickRest: [0, u(-1.25)], spotX: u(0.5), spotY: [u(-0.64), u(-0.46)],
 };
 export const prBodyOf = (s: { rev?: number | null }): PrBody => (puckRevOf(s.rev) >= PUCKRUSH_REV_BUILD ? PR4_BODY : PR3_BODY);
+/** puckRev 4: serves drop at least this far to one side, where a shot straight up the table meets the end wall, so each has to be aimed. */
+export const PR4_SPOT_IN = u(0.4);
 /** puckRev 4's keeper: its radius as signed. */
 export const PR4_KEEPER_R = u(0.228);
 /** puckRev 4: your end of the table tilts. Past these lines a slow puck gathers this much speed a tick, up to this, back to the middle of your half, and settles there. */
@@ -216,9 +218,10 @@ const PR4_COMING = u(0.01);
 /** One quarter of a puckRev 4 run: what stands on the table, how the keeper plays, and how wide each serve's proved opening is. */
 export interface PrStage {
   course: PrCourse;
-  /** How far the keeper glides either side of the middle, and how fast (sim units a tick). */
+  /** How far the keeper glides either side of the middle, how fast (sim units a tick), and how much further it would have gone while it waits at that side. */
   sway: number;
   glide: number;
+  stay: number;
   /** Once it has seen a shot coming (`delay` ticks late) it goes for it at this speed, no further than `reach` from the middle. */
   keeperSpeed: number;
   delay: number;
@@ -231,25 +234,36 @@ export interface PrBuildRules {
   stages: readonly [PrStage, PrStage, PrStage, PrStage];
 }
 const deg = (n: number) => Math.round((n * 65536) / 360);
-const stage = (course: PrCourse, sway: number, glide: number, keeperSpeed: number, delay: number, reach: number, open: number): PrStage => ({ course, sway: u(sway), glide: u(glide), keeperSpeed: u(keeperSpeed), delay, reach: u(reach), open: deg(open) });
+const stage = (course: PrCourse, sway: number, stay: number, glide: number, keeperSpeed: number, delay: number, reach: number, open: number): PrStage => ({ course, sway: u(sway), stay: u(stay), glide: u(glide), keeperSpeed: u(keeperSpeed), delay, reach: u(reach), open: deg(open) });
 /** puckRev 4's levels: ten goals, and a run in quarters by the goals made, each harder than the last. */
 export const PR4_LEVELS: Readonly<Record<PrLevel, PrBuildRules>> = {
-  easy: { target: 10, stages: [stage("open", 0.52, 0.005, 0.01, 36, 0.06, 3), stage("open", 0.52, 0.006, 0.013, 33, 0.08, 3), stage("open", 0.5, 0.007, 0.015, 30, 0.1, 2.8), stage("open", 0.5, 0.009, 0.017, 28, 0.12, 2.5)] },
-  normal: { target: 10, stages: [stage("open", 0.5, 0.007, 0.013, 32, 0.1, 2.8), stage("open", 0.48, 0.009, 0.015, 29, 0.12, 2.5), stage("pillar", 0.47, 0.01, 0.018, 26, 0.16, 2.2), stage("bar", 0.45, 0.012, 0.021, 23, 0.18, 2)] },
-  hard: { target: 10, stages: [stage("pillar", 0.47, 0.01, 0.017, 26, 0.15, 2.2), stage("bar", 0.45, 0.012, 0.02, 23, 0.18, 2), stage("both", 0.43, 0.013, 0.022, 21, 0.2, 1.8), stage("both", 0.42, 0.015, 0.025, 19, 0.22, 1.5)] },
-  expert: { target: 10, stages: [stage("pillar", 0.45, 0.011, 0.02, 23, 0.18, 2), stage("bar", 0.43, 0.0125, 0.022, 21, 0.2, 1.8), stage("both", 0.42, 0.014, 0.025, 19, 0.22, 1.5), stage("both", 0.4, 0.016, 0.028, 17, 0.24, 1.3)] },
+  easy: { target: 10, stages: [stage("open", 0.38, 0.4, 0.0065, 0.01, 36, 0.06, 3.3), stage("open", 0.38, 0.4, 0.0078, 0.013, 33, 0.08, 3.3), stage("open", 0.38, 0.4, 0.0091, 0.015, 30, 0.1, 3.1), stage("open", 0.38, 0.4, 0.0117, 0.017, 28, 0.12, 2.8)] },
+  normal: { target: 10, stages: [stage("open", 0.38, 0.3, 0.007, 0.013, 32, 0.1, 3.2), stage("open", 0.38, 0.3, 0.009, 0.015, 29, 0.12, 2.9), stage("pillar", 0.38, 0.3, 0.01, 0.018, 26, 0.16, 2.5), stage("bar", 0.38, 0.3, 0.012, 0.021, 23, 0.18, 2.3)] },
+  hard: { target: 10, stages: [stage("pillar", 0.36, 0.25, 0.01, 0.017, 26, 0.15, 2.2), stage("bar", 0.36, 0.25, 0.012, 0.02, 23, 0.18, 2), stage("both", 0.36, 0.25, 0.013, 0.022, 21, 0.2, 1.8), stage("both", 0.36, 0.25, 0.015, 0.025, 19, 0.22, 1.5)] },
+  expert: { target: 10, stages: [stage("pillar", 0.36, 0.25, 0.011, 0.02, 23, 0.18, 2), stage("bar", 0.36, 0.25, 0.0125, 0.022, 21, 0.2, 1.8), stage("both", 0.36, 0.25, 0.014, 0.025, 19, 0.22, 1.5), stage("both", 0.36, 0.25, 0.016, 0.028, 17, 0.24, 1.3)] },
 };
 /** The quarter a goal count plays in. */
 export const prStageAt = (goals: number, target: number): number => Math.min(3, Math.floor((goals * 4) / target));
 /** Which way the keeper sets off on a serve of puckRev 4. */
-const prWay = (seed: number, serve: number): number => ((hashInts([seed >>> 0, serve, 0x676c6964]) >>> 3) & 1 ? 1 : -1);
-/** Where a gliding keeper means to be `t` ticks into a serve: from the middle out, back across, and round again. */
-function prGlideX(q: { sway: number; glide: number }, t: number, way: number): number {
-  const v = (t * q.glide) % (4 * q.sway);
-  return way * (v <= q.sway ? v : v <= 3 * q.sway ? 2 * q.sway - v : v - 4 * q.sway);
+export const prWay = (seed: number, serve: number): number => ((hashInts([seed >>> 0, serve, 0x676c6964]) >>> 3) & 1 ? 1 : -1);
+/** Where a gliding keeper means to be `t` ticks into a serve: from the middle out, a wait at that side (`stay`), back across, and round again. */
+function prGlideX(q: { sway: number; glide: number; stay: number }, t: number, way: number): number {
+  const far = q.sway + q.stay;
+  const v = (t * q.glide) % (4 * far);
+  const x = v <= far ? v : v <= 3 * far ? 2 * far - v : v - 4 * far;
+  return way * Math.max(-q.sway, Math.min(q.sway, x));
 }
 /** When puckRev 4's proof may strike (ticks after the serve is ready). */
 const PR4_PROOF_WAITS: readonly number[] = Array.from({ length: 10 }, (_, i) => 42 + 5 * i);
+
+/**
+ * puckRev 4's proof has to be home for full Speed too (PR4_SPEED_FULL, 1440 ticks). It nearly always is, by about 120 ticks; the last
+ * three serves are drawn again until what has been spent leaves a quick serve's ticks for each one still to come.
+ */
+const PR4_PROOF_END = 1436;
+/** A quick serve of the last quarter: the drop, a 47 tick wait and the puck's way in, then the show after it (none after the tenth goal). */
+const PR4_PROOF_SERVE = 127;
+const PR4_PROOF_TRIES = 150;
 
 /** The proof's strikes (the puck's speed a tick; the stick moves at 16/21 of that) and when they land. */
 const PR3_PROOF_SPEED = u(0.145);
@@ -281,7 +295,7 @@ export interface PrDeal {
   /** The pieces' sizes. */
   body: PrBody;
   /** puckRev 4: the keeper's glide. */
-  sway?: { sway: number; glide: number };
+  sway?: { sway: number; glide: number; stay: number };
 }
 
 export interface PrShot {
@@ -366,6 +380,9 @@ export interface PrState {
   openTick?: number;
   /** puckRev 4: the quarter of the run being played (0 to 3, by the goals made when the puck was served). */
   stage?: number;
+  /** puckRev 4: the shots already taken when this serve dropped, and the goals made with a serve's first shot. */
+  before?: number;
+  clean?: number;
   /** puckRev 3: the stick's centre, where the thumb wants it and whether it is touching. */
   mx?: number;
   my?: number;
@@ -882,8 +899,7 @@ function prKeeperAt(deal: PrDeal, barT: number, way: number): { kx: number; read
 }
 
 /** What a puck struck from (x, y) at (vx, vy), `barT` ticks into its serve, does with the stick out of the way. */
-export function prTryStrike(deal: PrDeal, x: number, y: number, barT: number, vx: number, vy: number, way = 1): { out: number; ticks: number } {
-  const k = prKeeperAt(deal, barT, way);
+export function prTryStrike(deal: PrDeal, x: number, y: number, barT: number, vx: number, vy: number, way = 1, k = prKeeperAt(deal, barT, way)): { out: number; ticks: number } {
   const w: World3 = { x, y, vx, vy, rails: 0, kx: k.kx, ktx: 0, kdir: 0, reads: k.reads.slice(), barT, event: 0, hit: 0, way };
   for (let t = 1; t <= PR3_TRIAL.shotLimit; t++) {
     physTick3(w, deal, null);
@@ -946,12 +962,25 @@ const PR3_PROOF_ANGLES: readonly number[] = ORACLE_ANGLES.slice(0, 65);
  * angle (units off straight up), `b` the puck's speed, `c` when it lands (ticks after the serve is ready: the player may
  * wait for the sliding bar).
  */
-function prProofStrike(deal: PrDeal, x: number, y: number, wide: boolean, open = 182, way = 1): PrShot | null {
+function prProofStrike(deal: PrDeal, x: number, y: number, wide: boolean, open = 182, way = 1, stood: Map<number, ReturnType<typeof prKeeperAt>> = new Map()): PrShot | null {
+  // Where the keeper stands at each wait is the same for every angle, and every spot tried for a serve: worked out once.
+  const keeper = (wait: number) => stood.get(wait) ?? (stood.set(wait, prKeeperAt(deal, wait, way)), stood.get(wait)!);
   const goes = (angle: number, speed: number, wait: number) =>
-    prTryStrike(deal, x, y, wait, trunc((isin(angle) * speed) / 16384), trunc((icos(angle) * speed) / 16384), way).out === PR_OUT_GOAL;
+    prTryStrike(deal, x, y, wait, trunc((isin(angle) * speed) / 16384), trunc((icos(angle) * speed) / 16384), way, keeper(wait)).out === PR_OUT_GOAL;
   const speed = PR3_PROOF_SPEED;
+  // puckRev 4: a keeper only ever stops a shot, so a line that misses an empty goal is left out once for every wait.
+  const empty: PrDeal = { ...deal, rules: { ...deal.rules, bar: null, keeperR: -deal.body.puckR } };
+  const lanes = new Map<number, boolean>();
+  const lane = (angle: number): boolean => {
+    const had = lanes.get(angle);
+    if (had !== undefined) return had;
+    const goal = prTryStrike(empty, x, y, 0, trunc((isin(angle) * speed) / 16384), trunc((icos(angle) * speed) / 16384), way, { kx: 0, reads: new Array<number>(deal.delay).fill(0) }).out === PR_OUT_GOAL;
+    lanes.set(angle, goal);
+    return goal;
+  };
   for (const wait of deal.sway ? PR4_PROOF_WAITS : deal.rules.bar ? (wide ? PR3_PROOF_WAITS_WIDE : PR3_PROOF_WAITS) : PR3_PROOF_WAITS.slice(0, 1))
     for (const angle of PR3_PROOF_ANGLES) {
+      if (deal.sway && !(lane(angle) && lane(angle - open) && lane(angle + open))) continue;
       if (!goes(angle, speed, wait) || !goes(angle - open, speed, wait) || !goes(angle + open, speed, wait)) continue;
       if (open > 182 && (!goes(angle - (open >> 1), speed, wait) || !goes(angle + (open >> 1), speed, wait))) continue;
       if (!goes(angle, speed, wait - 3) || !goes(angle, speed, wait + 3)) continue;
@@ -996,11 +1025,13 @@ export function prDeal(seed: number, level: PrLevel, rev: number = PUCKRUSH_REV)
   const faster = (v: number) => v + trunc((v * pace) / 100);
   const quarters = build?.stages.map((q) => {
     const own = course(q.course);
-    return { ...own, rules: { ...own.rules, reach: q.reach }, keeperSpeed: faster(q.keeperSpeed), delay: q.delay + late, sway: { sway: q.sway, glide: faster(q.glide) }, spots, proof };
+    return { ...own, rules: { ...own.rules, reach: q.reach }, keeperSpeed: faster(q.keeperSpeed), delay: q.delay + late, sway: { sway: q.sway, glide: faster(q.glide), stay: q.stay }, spots, proof };
   });
+  let spent = 0;
   for (let i = 0; i < PR_SERVES; i++) {
+    const stood = new Map<number, ReturnType<typeof prKeeperAt>>();
     for (let tries = 0; ; tries++) {
-      const sx = v3 ? -body.spotX + draw(2 * body.spotX + 1) : u(-0.6) + draw(u(1.2) + 1);
+      const sx = build ? (draw(2) ? 1 : -1) * (PR4_SPOT_IN + draw(body.spotX - PR4_SPOT_IN + 1)) : v3 ? -body.spotX + draw(2 * body.spotX + 1) : u(-0.6) + draw(u(1.2) + 1);
       const sy = v3 ? body.spotY[0] + draw(body.spotY[1] - body.spotY[0] + 1) : u(-1.0) + draw(u(0.4) + 1);
       if (i >= rules.target) {
         spots.push([sx, sy]);
@@ -1008,13 +1039,15 @@ export function prDeal(seed: number, level: PrLevel, rev: number = PUCKRUSH_REV)
       }
       const at = build ? prStageAt(i, build.target) : 0;
       const shot = build
-        ? prProofStrike(quarters![at]!, sx, sy, false, build.stages[at]!.open, prWay(seed, i))
+        ? prProofStrike(quarters![at]!, sx, sy, false, build.stages[at]!.open, prWay(seed, i), stood)
         : v3
         ? prProofStrike(course(prCourseAt(level, i)), sx, sy, tries >= PR3_WIDE_AFTER)
         : v2
         ? prAnyGoal(course(prCourseAt(level, i)), sx, sy, PR2_ORACLE_WAIT, PR2_PROOF_MAX_TICKS)
         : prBestShot(base, sx, sy, PR_ORACLE_WAIT, PR_PROOF_MAX_TICKS);
-      if (shot) {
+      const took = build && shot ? PR_SERVE_TICKS + shot.c + prTryStrike(quarters![at]!, sx, sy, shot.c, trunc((isin(shot.a) * shot.b) / 16384), trunc((icos(shot.a) * shot.b) / 16384), prWay(seed, i)).ticks + (i < rules.target - 1 ? PR_SHOW_TICKS : 0) : 0;
+      if (shot && (!build || i < rules.target - 3 || tries > PR4_PROOF_TRIES || spent + took <= PR4_PROOF_END - Math.max(0, PR4_PROOF_SERVE * (rules.target - 1 - i) - PR_SHOW_TICKS))) {
+        spent += took;
         spots.push([sx, sy]);
         proof.push(shot);
         break;
@@ -1044,7 +1077,7 @@ export function prInit(seed: number, level: PrLevel = "normal", rev: number = PU
     goals: 0, beats: 0, shots: 0, saves: 0, out: PR_OUT_NONE, outTick: 0, log: [], acted: 0, rejects: 0, ended: 0, endTick: 0, std: 1,
     ...(puckRevOf(rev) >= PUCKRUSH_REV_AGREED ? { openTick: -1 } : {}),
     ...(stick ? { mx, my, tx: mx, ty: my, on: 0, m1x: 0, m1y: 0, m2x: 0, m2y: 0, struck: 0, hx: 0, hy: 0, hvx: 0, hvy: 0, hits: 0, hitTick: -999, hitV: 0 } : {}),
-    ...(puckRevOf(rev) >= PUCKRUSH_REV_BUILD ? { stage: 0 } : {}),
+    ...(puckRevOf(rev) >= PUCKRUSH_REV_BUILD ? { stage: 0, before: 0, clean: 0 } : {}),
   };
 }
 
@@ -1070,7 +1103,7 @@ export function prCanShoot(s: PrState): boolean {
 function serveNext(s: PrState, deal: PrDeal): PrState {
   const serve = Math.min(s.serve + 1, deal.spots.length - 1);
   const [sx, sy] = deal.spots[serve]!;
-  return { ...s, phase: PR_SERVE, phaseTick: s.tick, serve, x: sx, y: s.rev >= PUCKRUSH_REV_STICK ? sy : PR_SPOT_START_Y, vx: 0, vy: 0, spin: 0, touched: 0, rails: 0, crossed: 0, wrong: 0, ktx: 0, ...(s.stage === undefined ? {} : { stage: prStageAt(s.goals, deal.rules.target) }) };
+  return { ...s, phase: PR_SERVE, phaseTick: s.tick, serve, x: sx, y: s.rev >= PUCKRUSH_REV_STICK ? sy : PR_SPOT_START_Y, vx: 0, vy: 0, spin: 0, touched: 0, rails: 0, crossed: 0, wrong: 0, ktx: 0, ...(s.stage === undefined ? {} : { stage: prStageAt(s.goals, deal.rules.target), before: s.shots }) };
 }
 
 /** One tick of a live puck and its keeper; `late` counts the ticks a shot plays on past the buzzer (puckRev 2). */
@@ -1158,7 +1191,7 @@ function playTick3(state: PrState, deal: PrDeal, m: StickMove | null, late = 0):
   if (event === 4) {
     if (openShot(s)) s = { ...closeShot(s, PR_OUT_SAVE, true), saves: s.saves + 1 };
   } else if (event === PR_OUT_GOAL) {
-    s = { ...closeShot(s, PR_OUT_GOAL, true), goals: s.goals + 1, phase: PR_SHOW, phaseTick: s.tick };
+    s = { ...closeShot(s, PR_OUT_GOAL, true), goals: s.goals + 1, phase: PR_SHOW, phaseTick: s.tick, ...(s.clean !== undefined && s.shots - s.before! <= 1 ? { clean: s.clean + 1 } : {}) };
     if (s.goals >= deal.rules.target) return { ...s, ended: 1, endTick: s.tick };
   } else if (event === PR_OUT_MISS) s = { ...closeShot(s, PR_OUT_MISS, openShot(s)), phase: PR_SHOW, phaseTick: s.tick };
   else {
@@ -1302,21 +1335,27 @@ export const PR_STD_SPEC_V3: StdSpec = {
 };
 
 /**
- * puckRev 4's parts: goals, a saved shot counting half of one (it was on target; the first six only, so goals stay the
- * game); accuracy and speed as on puckRev 3.
+ * puckRev 4's parts: goals, with a little for a shot the keeper saves; goals made with a serve's first shot; and speed. Each of them
+ * only ever rises while a run is played (puckRev 3 and older paid accuracy as a share, which fell with every miss).
  */
-export const PR4_GOALS_MAX = 150;
-export const PR4_ACC_MAX = 20;
-export const PR4_SPEED_MAX = 30;
-/** The saved shots of a run that count. */
-export const PR4_SAVES = 6;
+export const PR4_GOALS_MAX = 140;
+/** Of a goal's 14, this much is for being on target: a saved shot earns it too, for the first so many shots on target of a run. */
+export const PR4_TARGET_EACH = 3;
+export const PR4_TARGET_SHOTS = 10;
+/** Each goal made with the first shot of its serve. */
+export const PR4_CLEAN_EACH = 2;
+export const PR4_CLEAN_MAX = 20;
+/** The last points are a master's: all of them for a win inside 24 s, none from 50 s. */
+export const PR4_SPEED_MAX = 40;
+export const PR4_SPEED_FULL = 24 * 60;
+export const PR4_SPEED_NONE = 50 * 60;
 export const PR_STD_SPEC_V4: StdSpec = {
   field: "puckRev",
   rev: PUCKRUSH_REV_BUILD,
   parts: [
-    { key: "core", label: "Goals", max: PR4_GOALS_MAX, item: "goal", how: `a straight line over the goals, all of it at the level’s target; the first ${PR4_SAVES} shots the keeper saves count half a goal each` },
-    { key: "accuracy", label: "Accuracy", max: PR4_ACC_MAX, how: "the share of your shots over halfway that scored, times the share of the target reached" },
-    { key: "speed", label: "Speed", max: PR4_SPEED_MAX, how: `reach the target fast: all of it within ${PR2_PAR_PER_GOAL / 60} s a goal, none at the buzzer` },
+    { key: "core", label: "Goals", max: PR4_GOALS_MAX, item: "goal", how: `14 for each goal, up to ten; a shot the keeper saves earns ${PR4_TARGET_EACH}, for your first ${PR4_TARGET_SHOTS} shots on target` },
+    { key: "first", label: "First shots", max: PR4_CLEAN_MAX, item: "goal", how: `${PR4_CLEAN_EACH} more for each goal scored with the first shot after the puck drops` },
+    { key: "speed", label: "Speed", max: PR4_SPEED_MAX, how: `reach the target fast: all of it inside ${PR4_SPEED_FULL / 60} s, none after ${PR4_SPEED_NONE / 60} s` },
   ],
 };
 
@@ -1331,9 +1370,9 @@ export function puckRushStdParts(state: PrState): StdPart[] | null {
   const won = state.ended === 1;
   if (state.rev >= PUCKRUSH_REV_BUILD)
     return [
-      stdPart(PR_STD_SPEC_V4, "core", stdLine(PR4_GOALS_MAX, state.goals * 2 + Math.min(state.saves, PR4_SAVES), target * 2), `${state.goals} of ${target} goals, ${state.saves} saved`),
-      stdPart(PR_STD_SPEC_V4, "accuracy", state.shots ? stdLine(PR4_ACC_MAX, state.goals * Math.min(state.goals, target), state.shots * target) : 0, `${state.goals} of ${state.shots} shots, ${state.goals} of ${target} goals`),
-      stdPart(PR_STD_SPEC_V4, "speed", won ? stdSpeed(PR4_SPEED_MAX, state.endTick, target * PR2_PAR_PER_GOAL, PR_RUN_TICKS) : 0, won ? `${Math.max(0, Math.floor((PR_RUN_TICKS - state.endTick) / 60))} s left` : "no win"),
+      stdPart(PR_STD_SPEC_V4, "core", stdLine(PR4_GOALS_MAX - PR4_TARGET_SHOTS * PR4_TARGET_EACH, state.goals, target) + PR4_TARGET_EACH * Math.min(PR4_TARGET_SHOTS, state.goals + state.saves), `${state.goals} of ${target} goals, ${state.saves} saved`),
+      stdPart(PR_STD_SPEC_V4, "first", stdEach(state.clean ?? 0, PR4_CLEAN_EACH, PR4_CLEAN_MAX), `${state.clean ?? 0} with the first shot`),
+      stdPart(PR_STD_SPEC_V4, "speed", won ? stdSpeedInt(PR4_SPEED_MAX, state.endTick, PR4_SPEED_FULL, PR4_SPEED_NONE) : 0, won ? `${Math.max(0, Math.floor((PR_RUN_TICKS - state.endTick) / 60))} s left` : "no win"),
     ];
   if (state.rev >= PUCKRUSH_REV_AGREED)
     return [
@@ -1355,7 +1394,7 @@ export function puckRushScore(state: PrState): number {
   return stdScore(puckRushStdParts(state) ?? [], Boolean(state.acted));
 }
 
-export const PR_BAND_CURVE = bandCurve([0, 1], [0, PR2_GOALS_MAX]);
+export const PR_BAND_CURVE = bandCurve([0, 1], [0, PR4_GOALS_MAX]);
 
 export function puckRushBandParts(state: PrState): BandParts {
   const parts = puckRushStdParts(state) ?? [];

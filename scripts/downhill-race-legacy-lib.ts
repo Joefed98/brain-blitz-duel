@@ -1,6 +1,6 @@
 /**
  * What downhill-race-legacy-record writes and downhill-race-legacy-check replays: a stored Downhill round on one of the four stamps dealt
- * before the race (downhillRev 5, 31 Dec 2026), its input log, all the server's own grading gave it, and hashes of its dealt course, of
+ * before the race (downhillRev 5, 31 Dec 2026), or on the race as first built (downhill-steps-legacy-check), its input log, all the server's own grading gave it, and hashes of its dealt course, of
  * every tick on the way down and of the final state.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -36,7 +36,7 @@ export function legacyOutcome(puzzle: PuzzleData, answer: string): Omit<LegacyRu
   const graded = gradeAnswer(puzzle, answer, 0) as { score: number };
   console.error = log;
   const p = puzzle as any;
-  const game = downhillGameFor(p.level ?? "normal", p.downhillRev);
+  const game = downhillGameFor(p.level ?? "normal", p.downhillRev, p.parAt);
   const events = new Map(checkInputEvents(decodeInputEvents(parseRun(answer).inputField), game.runTicks, game.inputRanges ?? []).events.map((e) => [e.t, e]));
   let state = game.init(p.seed);
   const course = stateHash(state);

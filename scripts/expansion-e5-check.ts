@@ -39,7 +39,7 @@ import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { playRevOf } from "./scoring-targets-revs";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { pinBinTossPreComeback, pinBullseyePreComeback } from "../src/lib/duel/arcade.server";
-import { BULLSEYE_REV_SETS, BULLSEYE_REV_TRUE } from "../src/lib/arcade/flight10";
+import { BULLSEYE_REV_SETS, BULLSEYE_REV_BUILD } from "../src/lib/arcade/flight10";
 import { BINTOSS_REV_FLICK } from "../src/lib/arcade/swish10";
 import { ROUND_MAX, roundMaxFor } from "../src/lib/duel/roundMax";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
@@ -172,7 +172,7 @@ for (const type of TYPES) {
   const dealt = (generatePuzzle("bullseye") as unknown as Record<string, unknown>).bullRev;
   pinBullseyePreComeback(false);
   // The arcade scoring standard (29 Oct 2026): bullRev 9 keeps bullRev 8's play (playRevOf; bullseye-standard-check).
-  ok(playRevOf("bullseye", dealt as number) === BULLSEYE_REV_EXPAND && LIVE_BANDS.bullseye.rev === BULLSEYE_REV_TRUE && LIVE_BANDS.bullseye.strictRev === BULLSEYE_REV_STRICT, `bullseye: rooms deal E9's bullRev ${BULLSEYE_REV_EXPAND}, after bullRev ${BULLSEYE_REV_STRICT} (got ${String(dealt)}), then the comeback's bullRev 10 and the agreed gameplay's ${BULLSEYE_REV_SETS}, then the steady camera's ${BULLSEYE_REV_TRUE} (LIVE_BANDS)`);
+  ok(playRevOf("bullseye", dealt as number) === BULLSEYE_REV_EXPAND && LIVE_BANDS.bullseye.rev === BULLSEYE_REV_BUILD && LIVE_BANDS.bullseye.strictRev === BULLSEYE_REV_STRICT, `bullseye: rooms deal E9's bullRev ${BULLSEYE_REV_EXPAND}, after bullRev ${BULLSEYE_REV_STRICT} (got ${String(dealt)}), then the comeback's bullRev 10 and the agreed gameplay's ${BULLSEYE_REV_SETS}, then the steady camera's 12 and the difficulty pass's ${BULLSEYE_REV_BUILD} (LIVE_BANDS)`);
   ok(ROUND_MAX.bullseye === 200, "bullseye: ROUND_MAX is 200 since expansion E9");
 }
 

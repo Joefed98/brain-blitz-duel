@@ -3583,6 +3583,8 @@ function gradeUnderRev(
         ...(puzzle.wavRev ? { wavRev: puzzle.wavRev, bossHits: run.bossHits, bossKilled: run.bossKilled, rammed: run.rammed } : {}),
         // wavRev 19: each boss's hits dealt, and how the run ended.
         ...(run.state.fleet ? { gunship: run.state.fleet.dmg[3], gunshipOf: run.state.fleet.tot[3], mothership: run.state.fleet.dmg[6], mothershipOf: run.state.fleet.tot[6], breached: run.state.fleet.breached, turned: run.state.fleet.turned } : {}),
+        // wavRev 20: lives lost (its levels start with different numbers of them).
+        ...(run.state.fleet?.lost ? { livesLost: run.state.fleet.lost.reduce((a, b) => a + b, 0) } : {}),
         lives: run.lives,
         survived: run.survived,
         endedSeconds: run.endedSeconds,

@@ -312,7 +312,7 @@ export const LIVE_BANDS = {
   // tripeaksRev 3 (7 Nov 2026): cards 105, speed 25 (half the speed moved onto the cards).
   // tripeaksRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): tripeaksRev 4's play and lines, one seeded 8 s window of double cards.
   // tripeaksRev 8 (22 Dec 2026, docs/gameplay/games/tripeaks.md): cards 140, longest run 30, stock par 30; no speed, no Overcharge.
-  // tripeaksRev 9 (2 Jan 2027, the difficulty pass): cards 112, longest run 40, the stock target 48.
+  // tripeaksRev 9 (2 Jan 2027, the difficulty pass): cards 60 (the first fifteen), long runs 80, the stock target 60.
   tripeaks: { field: "tripeaksRev", rev: TP_REV_DEALT, curve: SUMMIT9_BAND_CURVE, std: SUMMIT9_STD_SPEC, born: true },
   // pokerSquaresRev 2 (Full House, 31 Oct 2026): the core full at the elite median.
   pokersquares: { field: "pokerSquaresRev", rev: PS_REV, curve: PS_V2_BAND_CURVE, std: PS_STD_SPEC, born: true },
@@ -354,13 +354,14 @@ export const LIVE_BANDS = {
   // Ringer (alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup, four parts.
   // Downhill (Sports, Dec 2026): born on the arcade scoring standard at downhillRev 1 (gates 130, gold flags 30, speed 40);
   // downhillRev 2 since 22 Dec 2026 (the race: course 150, time 50); 3 since 23 Dec 2026 (the long mountain, the same parts);
-  // 4 since 26 Dec 2026 (the clean run: course 100, clean gates 60, time 40); 5 since 31 Dec 2026 (the race: course 150, time 50).
+  // 4 since 26 Dec 2026 (the clean run: course 100, clean gates 60, time 40); 5 since 31 Dec 2026 (the race: course 150, time 50);
+  // 6 since 2 Jan 2027 (the race on levels that really differ, the same parts).
   downhill: { field: "downhillRev", rev: DOWNHILL_REV, curve: stdCoreCurve(DOWNHILL_STD_SPEC), std: DOWNHILL_STD_SPEC, born: true },
   // Slipstream (slipstreamRev 2, 22 Dec 2026; born on the standard at slipstreamRev 1): the race 150, its finish time 50.
   slipstream: { field: "slipstreamRev", rev: SLIPSTREAM_REV_DEALT, curve: stdCoreCurve(SLIPSTREAM_V4_STD_SPEC), std: SLIPSTREAM_V4_STD_SPEC, born: true },
   // Stampede (Action, 27 Dec 2026): born on the arcade scoring standard at stampedeRev 1 (gates 100, walls 50, clean passes 30, men 20); stampedeRev 2 (30 Dec 2026) scores the same.
   stampede: { field: "stampedeRev", rev: STAMPEDE_REV_DEALT, curve: stdCoreCurve(ST_STD_SPEC_V2), std: ST_STD_SPEC_V2, born: true },
-  // Puck Rush (puckRev 4, 2 Jan 2027; born on the standard at puckRev 1): goals, accuracy and speed at every level.
+  // Puck Rush (puckRev 4, 2 Jan 2027; born on the standard at puckRev 1): goals, first shots and speed at every level.
   puckrush: { field: "puckRev", rev: PUCKRUSH_REV_DEALT, curve: PR_BAND_CURVE, std: PR_STD_SPEC_V4, born: true },
   // Vertigo (Dec 2026): born on the arcade scoring standard; vertigoRev 2 (22 Dec 2026) is the race, Course 150 and Speed 50; vertigoRev 3 (23 Dec 2026) its drag from anywhere, scored the same; vertigoRev 4 (31 Dec 2026) is the rolling race, the same parts.
   vertigo: { field: "vertigoRev", rev: VERTIGO_REV_DEALT, curve: VR_CURVE, std: VG_STD_SPEC_ROLL, born: true },

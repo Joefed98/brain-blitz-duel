@@ -1,4 +1,4 @@
-/** Downhill (downhillRev 5): the rebuild's own three computer skiers (scripts/downhill-race-players.ts), and one-rule skiers of this review's own. */
+/** Downhill (downhillRev 5 and 6): the rebuild's own three computer skiers (scripts/downhill-race-players.ts), and one-rule skiers of this review's own. */
 import { DR_MS, downhillRaceDeal, type SkiBody } from "../../../src/lib/arcade/downhillRace";
 import { playRun, PLAYERS } from "../../downhill-race-players";
 import { eventsOf, fromEvents, type Level, type Players, type Who } from "../lib";
@@ -6,7 +6,7 @@ import { endOf, live } from "../sports-kit";
 
 const facts = (s: any) => ({ home: s.ski.y >= s.plan.finish * 256 ? 1 : 0, missed: s.ski.missed, falls: s.ski.falls, skids: s.ski.skids, pushes: s.ski.full, seconds: Math.round(s.tick / 60) });
 const ski = (who: keyof typeof PLAYERS): Who => (puzzle, rng, level: Level) => {
-  const run = playRun(downhillRaceDeal(puzzle.seed, level), PLAYERS[who], rng.int(1, 1e6));
+  const run = playRun(downhillRaceDeal(puzzle.seed, level, puzzle.downhillRev), PLAYERS[who], rng.int(1, 1e6));
   const out = fromEvents(puzzle, run.events);
   return { ...out, facts: facts(endOf(puzzle, eventsOf(out.answer).events)) };
 };

@@ -4,14 +4,14 @@
  * card on show, and weigh what is left: cards open to play, and how many ranks those would answer. The rest of the stock is not looked at.
  */
 import { TP_CARDS, TP_INPUT_TAP, TP_STOCK_PILE, tpFree, type TpState } from "../../src/lib/arcade/cards/tripeaks";
-import { summitApply, summitCanPark, summitParkPlays, TP_INPUT_PARK, TP_PARK_PILE } from "../../src/lib/arcade/cards/tripeaks";
+import { SUMMIT9_RUN_MAX, summitApply, summitCanPark, summitParkPlays, TP_INPUT_PARK, TP_PARK_PILE } from "../../src/lib/arcade/cards/tripeaks";
 
 export interface Planner {
   /** Positions kept at each step of the look ahead. */
   width: number;
   /** Stock cards past the discard the player can read. */
   seen: number;
-  /** What a run of ten is worth chasing (0: takes the cards as they come). */
+  /** What a run of ten is worth chasing (0: takes the cards as they come); on tripeaksRev 9, what half of the long runs' points are. */
   run: number;
 }
 interface Node { s: TpState; first: { k: number; a: number } | null; draws: number; v: number }
@@ -35,9 +35,11 @@ function covered(s: TpState): number {
   for (let i = 0; i < TP_CARDS; i++) if (!s.cleared[i] && !tpFree(s, i)) n++;
   return n;
 }
+/** What the runs so far are worth, in tens: the longest to ten, or on tripeaksRev 9 what they pay and how near this one is to paying. */
+const runs = (s: TpState): number => (s.climb === undefined ? Math.min(10, s.bestRun) : Math.min(SUMMIT9_RUN_MAX, s.climb) / 4 + Math.min(4, s.run) / 4);
 function worth(s: TpState, draws: number, p: Planner): number {
-  if (s.clearedCount === TP_CARDS) return 1000 - 12 * draws + p.run * Math.min(10, s.bestRun);
-  return 10 * s.clearedCount - 9 * draws + p.run * Math.min(10, s.bestRun) + 1.6 * answers(s) - 2.2 * covered(s) - (s.parkUsed ? 7 : 0) - ((s.parked ?? -1) >= 0 ? 5 : 0);
+  if (s.clearedCount === TP_CARDS) return 1000 - 12 * draws + p.run * runs(s);
+  return 10 * s.clearedCount - 9 * draws + p.run * runs(s) + 1.6 * answers(s) - 2.2 * covered(s) - (s.parkUsed ? 7 : 0) - ((s.parked ?? -1) >= 0 ? 5 : 0);
 }
 
 /** The best line the player finds from here, as its first action; null when nothing can be done. */
@@ -51,7 +53,7 @@ export function summitPlan(state: TpState, p: Planner): { k: number; a: number }
       const push = (k: number, a: number, draws: number) => {
         const s = summitApply(n.s, k, a);
         if (!s) return;
-        const key = `${s.cleared.join("")}${s.top % 13},${s.stockPos},${s.parked},${Math.min(10, s.bestRun)},${Math.min(10, s.run)}`;
+        const key = `${s.cleared.join("")}${s.top % 13},${s.stockPos},${s.parked},${s.climb ?? Math.min(10, s.bestRun)},${Math.min(10, s.run)}`;
         if (seen.has(key)) return;
         seen.add(key);
         next.push({ s, first: n.first ?? { k, a }, draws, v: worth(s, draws, p) });

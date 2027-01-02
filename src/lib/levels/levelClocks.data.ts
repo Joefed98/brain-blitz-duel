@@ -26,7 +26,7 @@ export const LEVEL_CLOCK_MS: Readonly<Record<string, Readonly<Record<string, num
   target: { hard: 100000, expert: 120000 },
   tower: { expert: 120000 },
   trail: { easy: 60000, hard: 90000, expert: 110000 },
-  tripeaks: { easy: 93000, hard: 53000, expert: 43000 },
+  tripeaks: { easy: 93000, normal: 78000, hard: 58000, expert: 43000 },
   tubes: { expert: 120000 },
   wordhunt: { hard: 80000, expert: 75000 },
   wordsearch: { easy: 90000, hard: 90000 },

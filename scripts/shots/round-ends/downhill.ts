@@ -1,5 +1,5 @@
 /**
- * Downhill's round ends by real play on the live stamp (downhillRev 5, the race), as the input log. The win is the deal's stored
+ * Downhill's round ends by real play on the live stamp (downhillRev 6, the race), as the input log. The win is the deal's stored
  * best run; the losses are a run straight down the hill past the gates (penalty), a beginner whose last word is a part behind
  * the best run (slower). The clock alone has no recipe: par is the best run there is, so a run that misses nothing and is never
  * behind it always gets home; that picture is asked for.

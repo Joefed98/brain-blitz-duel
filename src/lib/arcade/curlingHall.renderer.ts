@@ -755,7 +755,16 @@ export function curlHeldSeen(s: CurlingState, aim: CurlAim | null, v: CurlView):
 /** The level's share of the way your stone would go, as far as the aim shows it (curlRev 9). */
 export function curlGuideWay(s: CurlingState, aim: CurlAim): readonly { x: number; y: number }[] | null {
   const look = aim.guide?.look;
-  return look && s.phase === CURL_AIM ? curlAimShown(look.path, aim.aids9!.path) : null;
+  const way = look && s.phase === CURL_AIM ? curlAimShown(look.path, aim.aids9!.path) : null;
+  if (!way?.length || s.rev < 10) return way;
+  // curlRev 10: the waiting stone is drawn on the rail, past where the throw's bend begins, so the way is led out of it: all the
+  // way over at the rail and nothing by halfway up the sheet, long before any stone it could meet.
+  const from = way[0]!;
+  const off = (aim.startX ?? 0) - from.x;
+  return way.map((p) => {
+    const t = Math.max(0, 1 - (from.y - p.y) / (from.y / 2));
+    return { x: p.x + off * t * t, y: p.y };
+  });
 }
 
 /** One frame of the world (2D), from the aim to the settled finish. */

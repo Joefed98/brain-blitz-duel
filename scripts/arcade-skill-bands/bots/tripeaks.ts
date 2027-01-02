@@ -43,7 +43,7 @@ export const bot: SkillBot = ({ game, seed, human }) => {
   // tripeaksRev 8 (the park): players who read the covered ranks and the next stock card (cards/summitParkBots.ts); flawless
   // plays the deal's stored line.
   if (isSummitPark(init.rev)) {
-    const line = level === "perfect" ? summitParkLine("normal", init.deal) : null;
+    const line = level === "perfect" ? summitParkLine("normal", init.deal, init.rev) : null;
     const player = SUMMIT_PLAYERS[level === "weak" ? "weak" : level === "average" ? "average" : level === "good" ? "good" : "great"];
     const rnd = summitRandom(seed);
     let due = human.thinkTicks(THINK_MS * 1.5);

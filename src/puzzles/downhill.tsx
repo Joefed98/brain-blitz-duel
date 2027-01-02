@@ -28,7 +28,7 @@ import { showToChecks } from "@/lib/checkOverride";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { MAX_INPUT_EVENTS } from "@/lib/arcade/engine";
-import { downhillCheckpoint, downhillClock, downhillGateCount, downhillLevelOf, downhillRace, downhillWorld, DH3_TUCK_LEAN, DH_CHECKPOINT_INTERVAL, DH_GOLD, DOWNHILL_REV, DOWNHILL_REV_V1, DOWNHILL_LEVELS_V4, DOWNHILL_REV_V3, downhillTime, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_PUSH, DH_STAND, DH_TUCK, type DownhillState } from "@/lib/arcade/downhill";
+import { downhillCheckpoint, downhillClock, downhillGateCount, downhillLevelOf, downhillRace, downhillWorld, DH3_TUCK_LEAN, DH_CHECKPOINT_INTERVAL, DH_GOLD, DOWNHILL_REV, DOWNHILL_REV_V1, DOWNHILL_REV_V5, DOWNHILL_LEVELS_V4, DOWNHILL_REV_V3, downhillTime, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_PUSH, DH_STAND, DH_TUCK, type DownhillState } from "@/lib/arcade/downhill";
 import { raceTakenRows } from "@/lib/arcade/downhillRaceShow";
 import { RaceThumb } from "@/lib/arcade/downhillThumb";
 import { saveDownhillBest } from "@/lib/arcade/downhillBest";
@@ -187,7 +187,7 @@ function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
   const parAt = data?.parAt;
   const game = useMemo(() => downhillPlayGame(level, rev, parAt), [level, rev, parAt]);
   /** downhillRev 5: the race is on one thumb of its own (downhillThumb.ts), with a board for the splits and the missed gates. */
-  const race = rev >= DOWNHILL_REV;
+  const race = rev >= DOWNHILL_REV_V5;
   const [thumb] = useState(() => new RaceThumb());
   const board = useRef<DownhillRaceBoardHandle>(null);
   const flags = useMemo(() => {

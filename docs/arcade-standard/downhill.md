@@ -1,4 +1,48 @@
-# Downhill (`downhill`, `downhillRev` 5), a Sports game
+# Downhill (`downhill`, `downhillRev` 6), a Sports game
+
+## Levels that really differ (downhillRev 6, 2 Jan 2027)
+
+The ranked review (`docs/ranked-review-jan2/README.md`) found that the level changed nothing: the same skier scored almost the same from Easy to
+Expert, and a beginner did better the harder it got. A harder mountain on downhillRev 5 was steeper, which made him faster, and shorter,
+which took the harder course back again. downhillRev 6 is the same race, the same skis, hut, clock, parts and scoring on four mountains that ask
+for more level by level. Only the numbers of `DOWNHILL_LEVELS_V6` (`src/lib/arcade/downhillRace.ts`) are new. Rooms deal it at every level; 1 to 5
+replay and score as before (`downhill-steps-legacy-check`, `downhill-race-legacy-check`, `race-levels-legacy-check`; era pin `downhillPreLevels`).
+
+| Level | Length | Drop | Gates | Wide gates, across and half width | Slalom, apart and half width | Gates round the trees | Best runs |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| Easy | 1,544 m | 335 m | 37 | 6.2 m, 4.8 m | 17.8 m, 2.7 m | 3 and 5 | 66.5 to 70.9 s |
+| Normal | 1,629 m | 365 m | 42 | 6.8 m, 4.1 m | 16.6 m, 2.5 m | 3 and 5 | 69.9 to 74.8 s |
+| Hard | 1,694 m | 385 m | 49 | 7.0 m, 3.9 m | 16.0 m, 2.4 m | 6 and 5 | 73.0 to 77.8 s |
+| Expert | 1,796 m | 425 m | 54 | 7.3 m, 3.8 m | 15.9 m, 2.4 m | 7 and 6 | 77.7 to 83.2 s |
+
+- **Longer, not slower.** Every level is a longer mountain than the one before, and a little steeper, so he is never slower on a harder one.
+- **More asked on the way down**: more gates, each narrower than the level before's and standing wider across, a slalom that is closer and longer, and on
+  Hard and Expert more gates on the long way round the trees (`round`), further from the middle. The rolls sharpen as on downhillRev 5.
+- **Par is still a proved best run** and half a second. Its runs are in `scripts/fixtures/downhill-v6-best.json.gz`, its deal in
+  `src/lib/duel/downhillDealV6.server.ts`: 60 mountains a level, each at exactly 200 through the server's replay.
+
+**Computer players**, 20 dealt courses a level, scored as a room would, medians (`bun scripts/arcade-difficulty.ts downhill`):
+
+| Level | Player | downhillRev 5 | Home | To spare | downhillRev 6 | Home | To spare |
+|---|---|--:|--:|--:|--:|--:|--:|
+| Easy | beginner | 108.5 | 0/20 | – | **123.5** | 0/20 | – |
+| Easy | good | 171 | 20/20 | 8.1 s | **174.5** | 20/20 | 10.6 s |
+| Easy | master | 194 | 20/20 | 16.5 s | **196** | 20/20 | 19.6 s |
+| Normal | beginner | 119 | 0/20 | – | **112** | 0/20 | – |
+| Normal | good | 173 | 20/20 | 10.0 s | **169** | 18/20 | 6.9 s |
+| Normal | master | 190 | 20/20 | 17.1 s | **194.5** | 20/20 | 14.9 s |
+| Hard | beginner | 129.5 | 0/20 | – | **102** | 0/20 | – |
+| Hard | good | 169 | 20/20 | 8.0 s | **155** | 13/20 | 3.5 s |
+| Hard | master | 190.5 | 20/20 | 17.3 s | **190.5** | 20/20 | 11.2 s |
+| Expert | beginner | 134.5 | 1/20 | 1.2 s | **98.5** | 0/20 | – |
+| Expert | good | 172 | 19/20 | 9.4 s | **141** | 1/20 | 2.4 s |
+| Expert | master | 185.5 | 20/20 | 16.6 s | **177.5** | 20/20 | 4.8 s |
+
+The ranked review's one-rule skiers on 16 dealt mountains, Easy to Expert (on downhillRev 5 in brackets): push, then point at the next gate 121, 105, 102, 90
+(113, 110, 107, 112); push in rhythm and never steer 97, 87, 85, 83 (89, 86, 85, 90); tucked all the way 82, 83, 78, 68 (81, 79, 74, 87); never touch it 0.
+
+Checks: `downhill-race-check` (every dealt mountain at 200 through the server, the rules below and the steps above; `--rev=5` for the stamp before),
+`downhill-steps-legacy-check` (64 downhillRev 5 rounds, tick for tick), `arcade-difficulty-check downhill`.
 
 ## The race (downhillRev 5, 31 Dec 2026)
 

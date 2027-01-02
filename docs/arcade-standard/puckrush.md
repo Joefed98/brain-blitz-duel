@@ -34,21 +34,34 @@ puckRev 3 pin `arcadePreDifficulty`. The sim's figures are `PR4_BODY`, `PR4_LEVE
   wide stick cannot dig a puck out of a corner, and the corners are off the screen.
 
 **The play.** The goal and its mouth are as before (and as signed), so a keeper this wide would fill it standing still.
-It now **glides across its goal** and back until the puck is struck: shoot for the side it has left. It still reacts `delay`
-ticks after the hit, and a hard strike gets there first.
+It now **glides to one side of its goal, waits there a moment, and glides across to the other** until the puck is struck: shoot for
+the side it has left. It still reacts `delay` ticks after the hit, and a hard strike gets there first.
+
+**It has to be looked at.** The ranked review's players who never look ("straight up the table, hard, every time", and "at the middle of
+the goal") came within 16 points of a good player on puckRev 3 and beat one on Hard. Two things stop them. Pucks drop 0.4 to 0.5 to
+one side (`PR4_SPOT_IN`), where straight up the table meets the end wall; and the keeper never goes further out than its own width
+(0.36 to 0.38, it was 0.4 to 0.52), so the middle of the goal is never open. The better of the two
+now scores 67 / 69 / 74 / 69 from Easy to Expert (medians of 40 deals), where the review's good player scores 166 / 152 / 133 / 95;
+`arcade-difficulty-check puckrush` holds them at or under 100 on Normal. Aiming at the corner the keeper is further from is the game's skill,
+not a way round it: with a master's hands it scores 147 on Normal, under the good player, who also looks for the open line.
 
 **It builds.** A run is ten goals in quarters (after 3, 5 and 8 goals): each quarter's keeper glides, dashes and reacts
 quicker, and the obstacles come out (`PR4_LEVELS`; `quarters` in gameLevels.ts). Which quarter a serve is played in is fixed when it
-drops. The deal re-rolls each of the first ten serves until one plain strike scores on it in its own quarter with 1.3 to 3 degrees
-and three ticks to spare either way, so every deal reaches 200; full Speed is still 3 s a goal.
+drops. The deal re-rolls each of the first ten serves until one plain strike scores on it in its own quarter with 1.3 to 3.3 degrees
+and three ticks to spare either way, so every deal reaches 200. The proof is home inside
+24 s too, which is where Speed is full: the last three serves would be drawn again in a deal where it was not (`PR4_PROOF_END`; none in 4,600).
 
-**The score** is the agreed three parts, and every shot on target now counts for something:
+**The score only ever rises.** Joe: it went down during play, which reads as a mistake (accuracy was a share of the shots, so every miss
+took some back). Each part now only adds, and the figure on screen is the server's own at every tick (`arcade-standard-check puckrush`
+plays runs with misses at each level and asks). puckRev 3 and older keep their own scores and their own display.
 
 | Part | Max | How |
 |---|---|---|
-| Goals | 150 | a straight line to ten goals; the first 6 shots the keeper saves count half a goal each |
-| Accuracy | 20 | the share of your shots that scored, times the share of the target reached (was 30) |
-| Speed | 30 | the tenth goal inside 30 s, a straight line to none at the buzzer (was 20) |
+| Goals | 140 | 14 for each of ten goals; a saved shot earns 3, for the first ten shots on target |
+| First shots | 20 | 2 more for each goal scored with the first shot after the puck drops |
+| Speed | 40 | the tenth goal inside 24 s, a straight line to none at 50 s |
+
+Speed is where a master's last points are: a good player makes the ten goals, but not at that pace, so 200 is a master's.
 
 ## puckRev 3: the stick (23 Dec 2026)
 

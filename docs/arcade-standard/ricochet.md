@@ -14,12 +14,18 @@ to it." Both are in this one stamp.
 | | Easy | Normal | Hard | Expert |
 |---|---|---|---|---|
 | Summit | 550 m | 525 m | 490 m | 480 m |
-| Least gap between blades, floor to summit (px) | 580 to 420 | 480 to 330 | 400 to 240 | 340 to 210 |
-| Chance of a star a lane, floor to summit (first, second) | 0 to 25 %, none | 20 to 60 %, 0 to 25 % | 40 to 85 %, 0 to 40 % | 60 to 95 %, 20 to 60 % |
+| Least gap between blades, floor to summit (px) | 600 to 445 | 560 to 405 | 420 to 260 | 320 to 200 |
+| Chance of a star a lane, floor to summit (first, second) | 0 to 15 %, none | 20 to 60 %, 0 to 25 % | 40 to 85 %, 0 to 40 % | 60 to 95 %, 20 to 60 % |
 | A star's crossing (ticks, at least) | 160 | 130 | 115 | 100 |
-| A hit knocks him down | 3 m | 4 m | 5 m | 6 m |
+| A hit knocks him down | 5 m | 7 m | 7 m | 8 m |
 | Lanterns together | 1 | 1 | 1 | 2 |
 
+- **Drumming no longer climbs** (2 Jan 2027, the ranked review: a thumb drumming four times a second scored 168 on ricoRev 11, above a
+  beginner, and up to 146 on this stamp's first tuning). The second jump always gave its full lift, so two hasty taps climbed nearly as
+  well as one judged leap. Now **the second jump is as strong as the crouch he leapt from** (`MR_FLIP_TALL`): at least 2040, or 552 more
+  than he has, after a full crouch; at least 1200, or 100 more, after none. A hasty leap leaves at 2400 (was 2520) and one from a full
+  crouch at 4200 (was 3758). A hit costs more height, and Easy and Normal have more room between blades, so a player who looks is
+  hit less and is paid for it.
 - **The moves go a fifth further up and down** (the leaps, the second jump, the slides, the vine, the lantern's ride), because he is two
   fifths taller. Their times, and so their feel, are ricoRev 11's. A full crouch now takes 16 px off his height instead of 12.
 - **The pin** `arcadePreDifficulty` deals ricoRev 11 as before. Older rounds keep their sizes, their 60 seconds and their scores.
@@ -39,14 +45,21 @@ drawn, within 2 px.
 
 **How it plays** (`bun scripts/arcade-difficulty.ts ricochet`, 20 room deals a level; medians, then seconds to spare):
 
-| | Beginner | Good | Master |
-|---|---|---|---|
-| Easy | 125 | 165 (5.5 s) | 198.5 (16.6 s) |
-| Normal | 112 | 157.5 (7.8 s) | 199 (16.6 s) |
-| Hard | 88 | 129.5 | 200 (19.5 s) |
-| Expert | 80 | 120 | 199.5 (17.1 s) |
+| | Beginner | Good | Master | Best player with no skill |
+|---|---|---|---|---|
+| Easy | 123 | 184 (11.6 s) | 200 (22.0 s) | 117.5 |
+| Normal | 105.5 | 155 (7.6 s) | 200 (18.9 s) | 89 |
+| Hard | 88 | 135 (5.2 s) | 200 (20.3 s) | 56 |
+| Expert | 80 | 131.5 (5.3 s) | 200 (18.3 s) | 42.5 |
+| Easy, second hands | 119 | 139 (5.4 s) | 185 (11.9 s) | |
+| Normal, second hands | 81.5 | 130.5 | 180 (11.4 s) | |
+| Hard, second hands | 60 | 115.5 | 171.5 (8.7 s) | |
+| Expert, second hands | 58.5 | 105.5 | 178 (10.2 s) | |
 
-The master beats the good player on all 20 deals of every level. ricoRev 11 on Normal: 150.5, 185 (18.7 s), 200 (29.7 s).
+The master beats the good player on 18, 19, 19 and 19 of 20 deals. The players with no skill (`noSkill` in
+`scripts/arcade-difficulty/players/ricochet.ts`, `bun scripts/arcade-difficulty/noSkill.ts ricochet`) are the ranked review's drummers and
+blind leapers and their near relatives: three to six beats a second, and five set waits. The best drum scores 56.5 on Normal.
+arcade-difficulty-check keeps the best of all of them at or under 100 on Normal.
 
 **The deal.** 120 seeds a level (`moonDeal12.server.ts`), built by `bun scripts/moon-tall-deal.ts` with each one's winning run in
 `scripts/fixtures/moon12-deal-witness.json.gz`. `moon-tall-check` replays them through the server at exactly 200, and holds the sizes,

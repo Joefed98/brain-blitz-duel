@@ -336,6 +336,15 @@ export function circuitScore(state: CtState): number {
   return stdScore(circuitStdParts(state) ?? [], Boolean(state.acted));
 }
 
+/**
+ * The score shown while the run is on (circuitRev 3; display only): what has been earned, which only ever rises. The points for
+ * sparks left are settled at the buzzer, so they join it there, and the last figure is exactly the score the server stores.
+ */
+export function circuitShownScore(state: CtState): number {
+  if (!isC3(state) || state.ended) return circuitScore(state);
+  return stdSum(c3Parts(state).filter((p) => p.key !== "sparks"));
+}
+
 export function circuitPartsSum(state: CtState): number {
   return stdSum(circuitStdParts(state) ?? []);
 }

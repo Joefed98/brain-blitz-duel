@@ -345,6 +345,11 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   pinball: PINBALL14_TIME_MS,
   // Mahjong's mahjongRev 8 (2 Jan 2027) deals each level on its own clock: Normal's 90 s run.
   mahjong: MAHJONG_CLOCKS_TIME_MS,
+  // The difficulty pass (2 Jan 2027): Moon Climb's ricoRev 12 and Slipstream's slipstreamRev 4 deal every level on a
+  // 90 s run, and Summit's tripeaksRev 9 deals each level on its own clock: Normal's 75 s.
+  ricochet: 93_000,
+  slipstream: 93_000,
+  tripeaks: 78_000,
   // Downhill's downhillRev 5 (the race, 31 Dec 2026) deals every level on a 90 s run.
   downhill: DOWNHILL5_TIME_MS,
   // Home Run's homerunRev 10 (three innings, 26 Dec 2026) deals every level on an 80 s run.

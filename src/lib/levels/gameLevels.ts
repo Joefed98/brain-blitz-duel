@@ -870,12 +870,12 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // Moon Climb (ricoRev 12, the 90 second race; docs/arcade-standard/ricochet.md "ricoRev 12"): the sim reads the stored
   // level (moonRace.ts MOON_TALL_LEVELS, mirrored; moon-race-check holds them equal): the summit, the time for all the
   // speed points, the least gap between blades at the top (px), the share of the wall patches' weight that is ice (Normal 1 in 3 of
-  // ice, moss and vines), the knock-down and the lanterns in a chain. Normal: 525 m, 73 s, 330 px, 4 m, one lantern.
+  // ice, moss and vines), the knock-down and the lanterns in a chain. Normal: 525 m, 73 s, 405 px, 7 m, one lantern.
   ricochet: {
     levels: {
-      easy: { settings: { summitM: 550, targetS: 4400 / 60, bladeGapPx: 420, ice: 0.17, knockM: 3, lanterns: 1 } },
-      hard: { settings: { summitM: 490, targetS: 4400 / 60, bladeGapPx: 240, ice: 0.5, knockM: 5, lanterns: 1 } },
-      expert: { settings: { summitM: 480, targetS: 4400 / 60, bladeGapPx: 210, ice: 0.5, knockM: 6, lanterns: 2 } },
+      easy: { settings: { summitM: 550, targetS: 4400 / 60, bladeGapPx: 445, ice: 0.17, knockM: 5, lanterns: 1 } },
+      hard: { settings: { summitM: 490, targetS: 4400 / 60, bladeGapPx: 260, ice: 0.5, knockM: 7, lanterns: 1 } },
+      expert: { settings: { summitM: 480, targetS: 4400 / 60, bladeGapPx: 200, ice: 0.5, knockM: 8, lanterns: 2 } },
     },
   },
   // Orbit (orbitRev 20, the race to the sun, 22 Dec 2026; docs/arcade-standard/orbit.md "orbitRev 20"): the sim reads the
@@ -913,9 +913,9 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   },
   tripeaks: {
     levels: {
-      // tripeaksRev 9 (2 Jan 2027, SUMMIT9_SECONDS, SUMMIT_DRAWS): the lever is seconds on the clock 90 / 60 (Normal) / 50 / 40; one park a game.
+      // tripeaksRev 9 (2 Jan 2027, SUMMIT9_SECONDS, SUMMIT_DRAWS): the lever is seconds on the clock 90 / 75 (Normal) / 55 / 40; one park a game.
       easy: { settings: { seconds: 90, stockTurns: 23, glow: true, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
-      hard: { settings: { seconds: 50, stockTurns: 18, glow: false, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
+      hard: { settings: { seconds: 55, stockTurns: 18, glow: false, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
       expert: { settings: { seconds: 40, stockTurns: 14, glow: false, wrap: true, parks: 1, undos: 0, hints: "none" }, oneSolution: { proof: "scripts/summit-park-check.ts" } },
     },
   },
@@ -1113,14 +1113,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   },
   // Puck Rush (puckRev 4, 2 Jan 2027; docs/arcade-standard/puckrush.md "Levels"): plain data mirroring PR4_LEVELS
   // (arcade-difficulty-check proves they agree). A run in quarters by the goals made, each: what stands on the table, how far
-  // the keeper glides either side of the middle and how fast, its dash, how many ticks late it reacts, how far it dashes, and
+  // the keeper glides either side of the middle, how much further it would have gone while it waits there, how fast, its dash, how many ticks late it reacts, how far it dashes, and
   // the degrees either way a serve's proved strike still scores. Distances in table units (the table is 2 wide, 3.6 long),
   // speeds in table units a tick. Every serve of every deal is proved (the deal re-rolls a serve until a strike scores on it).
   puckrush: {
     levels: {
-      easy: { settings: { target: 10, quarters: [["open", 0.52, 0.005, 0.01, 36, 0.06, 3], ["open", 0.52, 0.006, 0.013, 33, 0.08, 3], ["open", 0.5, 0.007, 0.015, 30, 0.1, 2.8], ["open", 0.5, 0.009, 0.017, 28, 0.12, 2.5]] } },
-      hard: { settings: { target: 10, quarters: [["pillar", 0.47, 0.01, 0.017, 26, 0.15, 2.2], ["bar", 0.45, 0.012, 0.02, 23, 0.18, 2], ["both", 0.43, 0.013, 0.022, 21, 0.2, 1.8], ["both", 0.42, 0.015, 0.025, 19, 0.22, 1.5]] } },
-      expert: { settings: { target: 10, quarters: [["pillar", 0.45, 0.011, 0.02, 23, 0.18, 2], ["bar", 0.43, 0.0125, 0.022, 21, 0.2, 1.8], ["both", 0.42, 0.014, 0.025, 19, 0.22, 1.5], ["both", 0.4, 0.016, 0.028, 17, 0.24, 1.3]] } },
+      easy: { settings: { target: 10, quarters: [["open", 0.38, 0.4, 0.0065, 0.01, 36, 0.06, 3.3], ["open", 0.38, 0.4, 0.0078, 0.013, 33, 0.08, 3.3], ["open", 0.38, 0.4, 0.0091, 0.015, 30, 0.1, 3.1], ["open", 0.38, 0.4, 0.0117, 0.017, 28, 0.12, 2.8]] } },
+      hard: { settings: { target: 10, quarters: [["pillar", 0.36, 0.25, 0.01, 0.017, 26, 0.15, 2.2], ["bar", 0.36, 0.25, 0.012, 0.02, 23, 0.18, 2], ["both", 0.36, 0.25, 0.013, 0.022, 21, 0.2, 1.8], ["both", 0.36, 0.25, 0.015, 0.025, 19, 0.22, 1.5]] } },
+      expert: { settings: { target: 10, quarters: [["pillar", 0.36, 0.25, 0.011, 0.02, 23, 0.18, 2], ["bar", 0.36, 0.25, 0.0125, 0.022, 21, 0.2, 1.8], ["both", 0.36, 0.25, 0.014, 0.025, 19, 0.22, 1.5], ["both", 0.36, 0.25, 0.016, 0.028, 17, 0.24, 1.3]] } },
     },
   },
   // Vertigo (vertigoRev 1, Dec 2026; docs/arcade-standard/vertigo.md "Levels"): plain data mirroring the sim's
@@ -1166,16 +1166,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { reds: 2, thrown: 1, minCm: 20, maxCm: 70, houseZone: false, aimLine: "none" } },
     },
   },
-  // Downhill (Dec 2026, downhillRev 5 since 31 Dec 2026, the race; docs/arcade-standard/downhill.md "Levels"): one length of
-  // mountain, one pair of skis and one 90 s clock for all; the levers are its steepness, the gates of each part (how many, metres/10 between
-  // them, across and half their width), how sharp the rolls' lips are and how far a gate is dealt off its place. Plain data mirroring the
-  // sim's DOWNHILL_LEVELS_V5 (downhill-race-check proves they agree); each level deals from its own proved bank
-  // (downhillDealV5.server.ts), every seed at 200.
+  // Downhill (Dec 2026; the race since 31 Dec 2026, levels that really differ since downhillRev 6, 2 Jan 2027; docs/arcade-standard/downhill.md
+  // "Levels"): one pair of skis and one 90 s clock for all; the levers are the mountain's steepness, the gates of each part (how many, metres/10
+  // between them, across and half their width), how sharp the rolls' lips are, how long the village's run in is and how far a gate is dealt off
+  // its place. Plain data mirroring the sim's DOWNHILL_LEVELS_V6 (downhill-race-check proves they agree); each level deals from its own
+  // proved bank (downhillDealV6.server.ts), every seed at 200.
   downhill: {
     levels: {
-      easy: { settings: { steep: 900, wide: [7, 470, 65, 46], chute: [5, 440, 45, 38], slalom: [12, 170, 20, 25], rollHalf: 42, roundHalf: 48, lip: [130, 160], village: 3100, loose: 10 } },
-      hard: { settings: { steep: 1095, wide: [7, 430, 80, 38], chute: [6, 400, 53, 32], slalom: [13, 147, 23, 22], rollHalf: 33, roundHalf: 40, lip: [160, 200], village: 2500, loose: 14 } },
-      expert: { settings: { steep: 1150, wide: [7, 415, 84, 36], chute: [6, 380, 55, 31], slalom: [13, 140, 24, 21], rollHalf: 30, roundHalf: 36, lip: [170, 215], village: 1900, loose: 16 } },
+      easy: { settings: { steep: 1040, wide: [7, 480, 62, 48], chute: [5, 450, 46, 41], slalom: [12, 178, 20, 27], rollHalf: 42, roundHalf: 48, lip: [130, 160], village: 3500, loose: 10 } },
+      hard: { settings: { steep: 1070, wide: [11, 495, 70, 39], chute: [5, 435, 48, 38], slalom: [17, 160, 18, 24], rollHalf: 32, roundHalf: 36, lip: [160, 200], village: 2400, loose: 14, round: [6, 95, 180] } },
+      expert: { settings: { steep: 1090, wide: [14, 485, 73, 38], chute: [6, 425, 49, 37], slalom: [17, 159, 18, 24], rollHalf: 30, roundHalf: 33, lip: [170, 215], village: 1700, loose: 16, round: [7, 90, 187] } },
     },
   },
 };

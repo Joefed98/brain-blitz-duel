@@ -45,16 +45,16 @@ export const FLEET_LEVELS: Readonly<Record<Level, FleetLevel>> = {
 
 /**
  * wavRev 20 (2 Jan 2027, the difficulty pass): the same levers, but a run builds. A wave starts from the level's own row and
- * moves towards its `late` figures, all the way there for wave five and the mothership.
+ * moves towards its `late` figures, all the way there from the gunship on.
  */
 export const FLEET20_LEVELS: Readonly<Record<Level, FleetLevel>> = {
-  easy: { lives: 4, shotEvery: 185, attackEvery: 400, warnTicks: 66, boltFp: 950, gapPx: 155, stepTicks: 24, dropPx: 9, leaderHp: 2, cannonHp: 3, midCoreHp: 6, generatorHp: 3, weaponHp: 2, coreHp: 8, reinforce: 2, parSeconds: 66, late: { shotEvery: 42, attackEvery: 105, warnTicks: 44, boltFp: 1900, gapPx: 112 } },
-  normal: { lives: 3, shotEvery: 150, attackEvery: 320, warnTicks: 66, boltFp: 1100, gapPx: 155, stepTicks: 24, dropPx: 9, leaderHp: 2, cannonHp: 4, midCoreHp: 6, generatorHp: 3, weaponHp: 2, coreHp: 8, reinforce: 2, parSeconds: 70, late: { shotEvery: 36, attackEvery: 95, warnTicks: 42, boltFp: 1350, gapPx: 108 } },
-  hard: { lives: 3, shotEvery: 130, attackEvery: 280, warnTicks: 58, boltFp: 1300, gapPx: 155, stepTicks: 24, dropPx: 9, leaderHp: 2, cannonHp: 5, midCoreHp: 6, generatorHp: 3, weaponHp: 2, coreHp: 8, reinforce: 3, parSeconds: 74, late: { shotEvery: 28, attackEvery: 75, warnTicks: 38, boltFp: 1450, gapPx: 104 } },
-  expert: { lives: 3, shotEvery: 60, attackEvery: 240, warnTicks: 50, boltFp: 900, gapPx: 155, stepTicks: 20, dropPx: 12, leaderHp: 2, cannonHp: 5, midCoreHp: 8, generatorHp: 3, weaponHp: 2, coreHp: 12, reinforce: 3, parSeconds: 76, late: { shotEvery: 48, attackEvery: 100, warnTicks: 38, boltFp: 1450, gapPx: 104 } },
+  easy: { lives: 5, shotEvery: 195, attackEvery: 420, warnTicks: 66, boltFp: 930, gapPx: 155, stepTicks: 24, dropPx: 9, leaderHp: 2, cannonHp: 3, midCoreHp: 6, generatorHp: 3, weaponHp: 2, coreHp: 8, reinforce: 2, parSeconds: 57, late: { shotEvery: 84, attackEvery: 258, warnTicks: 59, boltFp: 1600, gapPx: 131 } },
+  normal: { lives: 4, shotEvery: 170, attackEvery: 350, warnTicks: 66, boltFp: 950, gapPx: 155, stepTicks: 24, dropPx: 9, leaderHp: 2, cannonHp: 4, midCoreHp: 6, generatorHp: 3, weaponHp: 2, coreHp: 8, reinforce: 2, parSeconds: 57, late: { shotEvery: 53, attackEvery: 192, warnTicks: 48, boltFp: 2112, gapPx: 120 } },
+  hard: { lives: 4, shotEvery: 130, attackEvery: 280, warnTicks: 58, boltFp: 1300, gapPx: 155, stepTicks: 24, dropPx: 9, leaderHp: 2, cannonHp: 5, midCoreHp: 6, generatorHp: 3, weaponHp: 2, coreHp: 8, reinforce: 3, parSeconds: 57, late: { shotEvery: 36, attackEvery: 138, warnTicks: 40, boltFp: 2600, gapPx: 112 } },
+  expert: { lives: 3, shotEvery: 100, attackEvery: 240, warnTicks: 50, boltFp: 900, gapPx: 155, stepTicks: 20, dropPx: 12, leaderHp: 2, cannonHp: 5, midCoreHp: 8, generatorHp: 3, weaponHp: 2, coreHp: 12, reinforce: 3, parSeconds: 58, late: { shotEvery: 34, attackEvery: 150, warnTicks: 40, boltFp: 2500, gapPx: 112 } },
 };
 /** How far each stage is from the level's start to its `late` figures, per cent: waves one to three, the gunship, waves four and five, the mothership. */
-export const FLEET_BUILD = [0, 15, 35, 50, 75, 100, 100] as const;
+export const FLEET_BUILD = [0, 40, 90, 100, 100, 100, 100] as const;
 
 export const FLEET_TUNING = {
   runSeconds: 90,

@@ -267,7 +267,7 @@ function expectations(): Record<string, Expect> {
     "snake.star-eater": { say: [[30, METEOR_RUSH_LEVELS.normal.starsFull / RUSH_WORTH_MAX]], th: [[30, METEOR_RUSH_LEVELS.normal.starsFull / RUSH_WORTH_MAX], [35, LOOP_STARS_FULL], [120, SNAKE_STD_CORE_MAX]] },
     "snake.golden-comet": { say: [[6, 6]], th: [[6, 6], [8, LOOP_GOLDS_FULL], [7, SNAKE_STD_GOLDS]] },
     "wavefront.boss-fight": { th: [[1, 1]] },
-    "wavefront.not-a-scratch": { th: [[1, 1], [3, WAV_LIVES]] },
+    "wavefront.not-a-scratch": { th: [[1, 1], [0, 0], [3, WAV_LIVES]] },
     // Comebacks build 1 (18 Dec 2026): Ringer's and Swish's challenges for their comeback stamps.
     // alleyRollRev 4 (22 Dec 2026) has one part, so the three read the stored counts (4 banks, 5 in a row, 5 gold cups).
     // Six balls in a row are 5 after the first; the tower's 6 is the streak's ball (rev 3's 30).

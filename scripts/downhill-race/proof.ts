@@ -1,17 +1,17 @@
 /**
- * Downhill, downhillRev 5: the race (31 Dec 2026; docs/build-dec-2026/races-final-dec31.md, docs/arcade-standard/downhill.md). The same shape
- * as the other Sports proofs (scripts/sports-gameplay/proof.ts); its flawless run on a dealt seed is the stored best run
- * (scripts/fixtures/downhill-v5-best.json.gz, found by downhill-race-deal.ts).
+ * Downhill's race (31 Dec 2026; docs/build-dec-2026/races-final-dec31.md, docs/arcade-standard/downhill.md): downhillRev 6, its levels made steps
+ * (2 Jan 2027), and downhillRev 5, as it was first built. The same shape as the other Sports proofs (scripts/sports-gameplay/proof.ts); its
+ * flawless run on a dealt seed is the stored best run (scripts/fixtures/downhill-v6-best.json.gz and downhill-v5-best.json.gz, found by downhill-race-deal.ts).
  */
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { decodeInputEvents, MAX_INPUT_EVENTS } from "../../src/lib/arcade/engine";
 import {
-  DH_CHECKPOINT_INTERVAL, DH_CHECKPOINT_KEYS, DH_INPUT_ACT, DH_INPUT_LEAN, DH_STAND, DH_TUCK, DOWNHILL_REV, DOWNHILL_STD_SPEC, downhillCheckpoint, downhillGameFor, downhillScore, downhillStdParts, downhillTime, downhillWorld,
+  DH_CHECKPOINT_INTERVAL, DH_CHECKPOINT_KEYS, DH_INPUT_ACT, DH_INPUT_LEAN, DH_STAND, DH_TUCK, DOWNHILL_REV, DOWNHILL_REV_V5, DOWNHILL_STD_SPEC, DOWNHILL_STD_SPEC_V5, downhillCheckpoint, downhillGameFor, downhillScore, downhillStdParts, downhillTime, downhillWorld,
   type DownhillState,
 } from "../../src/lib/arcade/downhill";
 import {
-  DOWNHILL_LEVELS_V5, DR_BLOCK_GAIN, DR_EV, DR_HOLDS, DR_HUT, DR_MISS_TICKS, DR_MS, DR_RUN_TICKS, DR_VILLAGE, downhillIslandAt, downhillRaceDeal, skiCos, skiSin, skiStart, skiTick, type DownhillRacePlan, type SkiBody,
+  DOWNHILL_LEVELS_V5, DOWNHILL_LEVELS_V6, DR_BLOCK_GAIN, DR_EV, DR_HOLDS, DR_HUT, DR_MISS_TICKS, DR_MS, DR_RUN_TICKS, DR_VILLAGE, downhillIslandAt, downhillRaceDeal, skiCos, skiSin, skiStart, skiTick, type DownhillRacePlan, type SkiBody,
 } from "../../src/lib/arcade/downhillRace";
 import { RACE_FLAT, RaceMemory } from "../../src/lib/arcade/downhillRaceShow";
 import { downhillRivals, downhillStanding } from "../../src/lib/arcade/downhillRivals";
@@ -19,19 +19,24 @@ import { DRAG_FULL, RaceThumb } from "../../src/lib/arcade/downhillThumb";
 import { downhillStateCam, dvX, dvZ } from "../../src/lib/arcade/downhillView";
 import { project } from "../../src/lib/arcade/chaseCam";
 import { DOWNHILL5_DEAL } from "../../src/lib/duel/downhillDealV5.server";
+import { DOWNHILL6_DEAL } from "../../src/lib/duel/downhillDealV6.server";
 import { DOWNHILL5_TIME_MS } from "../../src/lib/duel/downhill";
 import type { PuzzleData } from "../../src/lib/duel/types";
 import { LEVELS, type GameplayProof, type Level } from "../sports-gameplay/proof";
 
-const best = JSON.parse(gunzipSync(readFileSync(new URL("../fixtures/downhill-v5-best.json.gz", import.meta.url))).toString()) as Record<Level, Record<string, string>>;
-export const parAtOf = (level: Level, seed: number): number[] => DOWNHILL5_DEAL[level].find((r) => r[0] === seed)!.slice(1);
+export type RaceRev = 5 | 6;
+export const DEAL_OF = { 5: DOWNHILL5_DEAL, 6: DOWNHILL6_DEAL } as const;
+type Best = Record<Level, Record<string, string>>;
+const kept: Partial<Record<RaceRev, Best>> = {};
+const best = (rev: RaceRev): Best => (kept[rev] ??= JSON.parse(gunzipSync(readFileSync(new URL(`../fixtures/downhill-v${rev}-best.json.gz`, import.meta.url))).toString()) as Best);
+export const parAtOf = (level: Level, seed: number, rev: RaceRev = 6): number[] => DEAL_OF[rev][level].find((r) => r[0] === seed)!.slice(1);
 /** The stored best run of a dealt seed. */
-export const bestEvents = (level: Level, seed: number) => (best[level][seed] ? decodeInputEvents(best[level][seed]) : null);
+export const bestEvents = (level: Level, seed: number, rev: RaceRev = 6) => { const log = best(rev)[level][seed]; return log ? decodeInputEvents(log) : null; };
 
 /** The skis on every tick of that run. */
-export const bestTrail = (level: Level, seed: number): SkiBody[] => trailOf(level, seed, parAtOf(level, seed), bestEvents(level, seed)!);
-export function trailOf(level: Level, seed: number, parAt: readonly number[], events: readonly { t: number; k: number; a: number; d: number }[]): SkiBody[] {
-  const game = downhillGameFor(level, DOWNHILL_REV, parAt), by = new Map(events.map((e) => [e.t, e]));
+export const bestTrail = (level: Level, seed: number, rev: RaceRev = 6): SkiBody[] => trailOf(level, seed, parAtOf(level, seed, rev), bestEvents(level, seed, rev)!, rev);
+export function trailOf(level: Level, seed: number, parAt: readonly number[], events: readonly { t: number; k: number; a: number; d: number }[], rev: RaceRev = 6): SkiBody[] {
+  const game = downhillGameFor(level, rev, parAt), by = new Map(events.map((e) => [e.t, e]));
   const trail: SkiBody[] = [];
   for (let s = game.init(seed); !s.ended; ) trail.push((s = game.step(s, by.get(s.tick + 1) ?? null)).ski!);
   return trail;
@@ -52,28 +57,28 @@ const ms = (q: SkiBody) => q.v / DR_MS;
 /** Down for `held` ticks of every `beat`. */
 const poles = (beat: number, held: number) => (i: number) => (i % beat === 0 ? 2 : i % beat === held ? 3 : 0);
 
-export const proof: GameplayProof = {
+const raceProof = (rev: RaceRev): GameplayProof => ({
   type: "downhill",
   field: "downhillRev",
-  rev: DOWNHILL_REV,
-  spec: DOWNHILL_STD_SPEC,
-  game: (level, puzzle) => downhillGameFor(level, DOWNHILL_REV, (puzzle as unknown as { parAt: number[] }).parAt),
+  rev,
+  spec: rev === 6 ? DOWNHILL_STD_SPEC : DOWNHILL_STD_SPEC_V5,
+  game: (level, puzzle) => downhillGameFor(level, rev, (puzzle as unknown as { parAt: number[] }).parAt),
   checkpoint: downhillCheckpoint,
   keys: DH_CHECKPOINT_KEYS,
   interval: DH_CHECKPOINT_INTERVAL,
   parts: downhillStdParts,
-  puzzle: (level, seed) => ({ type: "downhill", seed, downhillRev: DOWNHILL_REV, ...(level === "normal" ? {} : { level }), parAt: parAtOf(level, seed), timeLimitMs: DOWNHILL5_TIME_MS }) as PuzzleData,
-  oracle: bestEvents,
-  seeds: (level) => DOWNHILL5_DEAL[level].map((r) => r[0]!),
-  levels: DOWNHILL_LEVELS_V5,
+  puzzle: (level, seed) => ({ type: "downhill", seed, downhillRev: rev, ...(level === "normal" ? {} : { level }), parAt: parAtOf(level, seed, rev), timeLimitMs: DOWNHILL5_TIME_MS }) as PuzzleData,
+  oracle: (level, seed) => bestEvents(level, seed, rev),
+  seeds: (level) => DEAL_OF[rev][level].map((r) => r[0]!),
+  levels: rev === 6 ? DOWNHILL_LEVELS_V6 : DOWNHILL_LEVELS_V5,
   rules(ok) {
-    const w = downhillWorld(DOWNHILL_REV);
-    ok(DOWNHILL_REV === 5 && w.runTicks === 5400 && DR_RUN_TICKS === 5400 && DOWNHILL5_TIME_MS === 93_000, "a 90 s clock");
+    const w = downhillWorld(rev), deal = DEAL_OF[rev], parAtOfRev = (level: Level, seed: number) => parAtOf(level, seed, rev), seedsOf = (level: Level) => deal[level].map((r) => r[0]!);
+    ok(DOWNHILL_REV === 6 && DOWNHILL_REV_V5 === 5 && w.runTicks === 5400 && DR_RUN_TICKS === 5400 && DOWNHILL5_TIME_MS === 93_000, "a 90 s clock");
     ok(w.courseMax === 150 && w.timeMax === 50 && w.unfinishedMax < 150 && w.missTicks === 120 && DR_MISS_TICKS === 120, "150 for finishing and 50 for time, under 150 short of the finish, and two seconds for a missed gate");
 
     /* ---- the mountain: six parts, dealt so differently that none can be learnt */
     for (const level of LEVELS) {
-      const plans = DOWNHILL5_DEAL[level].map((r) => downhillRaceDeal(r[0]!, level));
+      const plans = deal[level].map((r) => downhillRaceDeal(r[0]!, level, rev));
       ok(plans.every((p) => p.parts.length === 6 && p.parts[0]!.kind === DR_HUT && p.parts[5]!.kind === DR_VILLAGE && new Set(p.parts.map((q) => q.kind)).size === 6 && p.parts.every((q, i) => i === 0 || q.y0 === p.parts[i - 1]!.y1)), `${level}: six parts end to end, the hut first and the village last`);
       ok(new Set(plans.map((p) => p.finish)).size === 1, `${level}: the mountain is the same length on every deal (${plans[0]!.finish / 20} m)`);
       ok(new Set(plans.map((p) => p.parts.map((q) => q.kind).join())).size >= 16, `${level}: ${new Set(plans.map((p) => p.parts.map((q) => q.kind).join())).size} orders of its parts are dealt`);
@@ -89,8 +94,13 @@ export const proof: GameplayProof = {
       ok(share[0]! >= 0.15 && mid >= 0.85, `${level}: any two dealt courses differ in at least ${Math.round(share[0]! * 100)}% of their gates, and two picked at random in ${Math.round(mid * 100)}%`);
       ok(plans.every((p) => p.gates.every((g) => Math.abs(g.x - 195) + g.hw <= 432 + 26 && (!downhillIslandAt(p.island, g.y) || Math.abs(g.x - p.island.x) - g.hw >= downhillIslandAt(p.island, g.y)))), `${level}: every gate stands on the piste and clear of the trees`);
     }
-    const L = LEVELS.map((l) => DOWNHILL_LEVELS_V5[l]);
-    ok(L.every((l, i) => i === 0 || (l.steep > L[i - 1]!.steep && l.wide[3] < L[i - 1]!.wide[3] && l.slalom[1] < L[i - 1]!.slalom[1] && l.lip[1] > L[i - 1]!.lip[1])), "each level is steeper, its gates narrower and closer, and its rolls sharper than the one before");
+    if (rev === 5) {
+      const L = LEVELS.map((l) => DOWNHILL_LEVELS_V5[l]);
+      ok(L.every((l, i) => i === 0 || (l.steep > L[i - 1]!.steep && l.wide[3] < L[i - 1]!.wide[3] && l.slalom[1] < L[i - 1]!.slalom[1] && l.lip[1] > L[i - 1]!.lip[1])), "each level is steeper, its gates narrower and closer, and its rolls sharper than the one before");
+    } else {
+      const L = LEVELS.map((l) => DOWNHILL_LEVELS_V6[l]), long = LEVELS.map((l) => downhillRaceDeal(1, l, 6).finish / 20);
+      ok(L.every((l, i) => i === 0 || (long[i]! >= long[i - 1]! + 40 && l.steep > L[i - 1]!.steep && l.wide[2] > L[i - 1]!.wide[2] && l.wide[3] < L[i - 1]!.wide[3] && l.slalom[1] < L[i - 1]!.slalom[1] && l.slalom[3] <= L[i - 1]!.slalom[3] && l.lip[1] > L[i - 1]!.lip[1])), `each level is a longer mountain (${long.join(", ")} m), steeper, its turns wider across, its gates narrower, its slalom closer and its rolls sharper than the one before`);
+    }
 
     /* ---- the skis: a clean carve keeps its speed, a skid loses it */
     const run = (ask: (i: number) => number) => {
@@ -150,7 +160,7 @@ export const proof: GameplayProof = {
     ok(flown.high > 0.4 && flown.air > 25 && soaked.low === 1 && soaked.high < flown.high / 2 && soaked.air < flown.air / 2 && soaked.v > flown.v, `standing over a roll he flies ${flown.high.toFixed(1)} m high for ${(flown.air / 60).toFixed(1)} s; crouched before the lip, ${soaked.high.toFixed(1)} m and he is quicker`);
 
     /* ---- the clock, live */
-    const seed = proof.seeds("normal")[0]!, parAt = parAtOf("normal", seed), game = downhillGameFor("normal", DOWNHILL_REV, parAt), log = new Map(bestEvents("normal", seed)!.map((e) => [e.t, e]));
+    const seed = seedsOf("normal")[0]!, parAt = parAtOfRev("normal", seed), game = downhillGameFor("normal", rev, parAt), log = new Map(bestEvents("normal", seed, rev)!.map((e) => [e.t, e]));
     let s = game.init(seed) as DownhillState, splits = 0, middle = true;
     const memory = new RaceMemory(), knocked = new Set<number>();
     while (!game.isOver(s)) {
@@ -189,15 +199,15 @@ export const proof: GameplayProof = {
 
     /* ---- the five others */
     for (const level of LEVELS) {
-      const p = downhillGameFor(level, DOWNHILL_REV, parAtOf(level, proof.seeds(level)[1]!)).init(proof.seeds(level)[1]!) as DownhillState, five = downhillRivals(p.plan), ends = five.map((r) => r.splits[5]!);
+      const p = downhillGameFor(level, rev, parAtOfRev(level, seedsOf(level)[1]!)).init(seedsOf(level)[1]!) as DownhillState, five = downhillRivals(p.plan), ends = five.map((r) => r.splits[5]!);
       ok(five.length === 5 && new Set(ends).size === 5 && Math.min(...ends) > p.plan.par && ends.every((e) => five.every((r) => r.splits.every((t, i) => i === 0 || t > r.splits[i - 1]!)) && e < DR_RUN_TICKS * 1.2), `${level}: five others, home between ${(Math.min(...ends) / 60).toFixed(1)} and ${(Math.max(...ends) / 60).toFixed(1)} s, none as quick as the best run`);
     }
     {
       // Side by side with the best run: each keeps his own side, and slides over where their ways cross.
       let beside = 0, close = 0, most = 0;
-      for (const level of LEVELS) for (const seed of proof.seeds(level).slice(0, 6)) {
-        const p = downhillGameFor(level, DOWNHILL_REV, parAtOf(level, seed)).init(seed) as DownhillState, m = new RaceMemory(), was: number[] = [];
-        bestTrail(level, seed)!.forEach((q, k) => downhillRivals(p.plan).forEach((r, i) => {
+      for (const level of LEVELS) for (const seed of seedsOf(level).slice(0, 6)) {
+        const p = downhillGameFor(level, rev, parAtOfRev(level, seed)).init(seed) as DownhillState, m = new RaceMemory(), was: number[] = [];
+        bestTrail(level, seed, rev)!.forEach((q, k) => downhillRivals(p.plan).forEach((r, i) => {
           const x = dvX(q.x / 256), at = dvZ(q.y / 256), o = r.at(k + 1), off = m.aside(i, o.x - x, o.s - at, at, k + 1);
           if (at > 45 && Math.abs(o.s - at) < 1) {
             beside++;
@@ -235,4 +245,8 @@ export const proof: GameplayProof = {
     const tilt = thumb((t, i) => ((t.tilt = 30), i === 40 ? t.touch("down", 200, 400) : i > 40 && i < 46 ? t.touch("move", 200, 400 + (i - 40) * 10) : i === 50 ? t.touch("up", 200, 450) : undefined), 80);
     ok(tilt.lean === 30 && tilt.acts.length === 2, "with tilt on, the phone leans him and the finger still pushes");
   },
-};
+});
+/** The race as rooms deal it. */
+export const proof: GameplayProof = raceProof(6);
+/** The race as first built: rooms dealt it until 2 Jan 2027. */
+export const proofV5: GameplayProof = { ...raceProof(5), laterPin: "downhillPreLevels", laterLevels: true };

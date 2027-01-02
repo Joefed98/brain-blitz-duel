@@ -63,17 +63,35 @@ export const FLEET_STD: StdSpec = {
     { key: "speed", label: "Completion speed", max: FLEET_SPEED_POINTS, how: "for defeating the mothership, less the longer you take" },
   ],
 };
-/** wavRev 20's points: less for the calm early waves, more for the mothership at the end. */
-export const FLEET20_POINTS = { waves: [15, 20, 25, 35, 35], gunship: 20, mothership: 40, speed: 10 } as const;
-const WAVE_TOTAL_20 = 130;
+/**
+ * wavRev 20's points. The ships themselves pay less than they did; the rest is for the play: each leader by how many of the ships
+ * it leads still stand when it falls, and each fight from wave three on got through without losing a life.
+ */
+export const FLEET20_POINTS = {
+  waves: [20, 20, 15, 10, 10],
+  gunship: 5,
+  mothership: 20,
+  /** The leaders of waves one to four, and each of the last wave's two. */
+  leaders: [5, 5, 5, 10, 10, 10],
+  /** By stage: waves one to three, the gunship, waves four and five, the mothership. */
+  clean: [0, 0, 10, 10, 15, 5, 10],
+  speed: 5,
+} as const;
+/** A leader pays all of its points with this many of its ships standing (by the ships it leads), and nothing with one or none. */
+export const FLEET20_LED_FULL: Readonly<Record<number, number>> = { 7: 6, 5: 4 };
+const WAVE_TOTAL_20 = 75;
+const LED_TOTAL_20 = 45;
+const CLEAN_TOTAL_20 = 50;
 export const FLEET20_STD: StdSpec = {
   field: "wavRev",
   rev: WAV_REV_BUILD,
   parts: [
-    { key: "core", label: "Waves", max: WAVE_TOTAL_20, how: "15, 20, 25, 35 and 35 for the five waves, by the share of each you destroy" },
+    { key: "core", label: "Waves", max: WAVE_TOTAL_20, how: "20, 20, 15, 10 and 10 for the five waves, by the share of each you destroy" },
     { key: "gunship", label: "Gunship", max: FLEET20_POINTS.gunship, how: "by the share of it you destroy" },
     { key: "mothership", label: "Mothership", max: FLEET20_POINTS.mothership, how: "by the share of it you destroy" },
     { key: "speed", label: "Completion speed", max: FLEET20_POINTS.speed, how: "for defeating the mothership, less the longer you take" },
+    { key: "leaders", label: "Leaders first", max: LED_TOTAL_20, how: "5, 5, 5 and 10 for the leaders of waves 1 to 4, 10 for each of the last two: the more of its ships still standing when it falls, the more it pays" },
+    { key: "clean", label: "Clean fights", max: CLEAN_TOTAL_20, how: "for clearing wave 3, the gunship, waves 4 and 5 and the mothership without losing a life in it: 10, 10, 15, 5 and 10" },
   ],
 };
 export const WAV_V20_BAND_CURVE = bandCurve([0, WAVE_TOTAL_20], [0, WAVE_TOTAL_20]);
@@ -177,6 +195,9 @@ export interface FleetFields {
   flown: number;
   parts: FleetPart[];
   breached: number;
+  /** wavRev 20: how many of its linked ships stood when each leader fell (waves one to four, then the last wave's two; −1 while it stands), and the lives lost in each stage. */
+  led?: number[];
+  lost?: number[];
 }
 
 /* ------------------------------------------------ The seed's plan ------------------------------------------------ */
@@ -392,7 +413,7 @@ function init(seed: number, level: Level, rev: number): WavState {
     lv: { lives: lv.lives } as NonNullable<WavState["lv"]>,
     fleet: {
       lv, ...(rev >= WAV_REV_BUILD ? { level } : {}), stage: 0, slots: [], hp: [], extra: [], plate: [], groups: [], dmg: tot.map(() => 0), tot, from: 0, shots: 0, shotAt: 0, attacks: 0, attackAt: 0,
-      warn: null, pulse: 0, turned: 0, hitTick: -1000, saucerAt: 0, gift: 0, flown: 0, parts: [], breached: 0,
+      warn: null, pulse: 0, turned: 0, hitTick: -1000, saucerAt: 0, gift: 0, flown: 0, parts: [], breached: 0, ...(rev >= WAV_REV_BUILD ? { led: [-1, -1, -1, -1, -1, -1], lost: tot.map(() => 0) } : {}),
     },
   };
   startStage(s, 0, 0);
@@ -408,6 +429,7 @@ function shipHit(s: WavState): void {
     return;
   }
   s.lives -= 1;
+  if (s.fleet!.lost) s.fleet!.lost[s.fleet!.stage]! += 1;
   s.invuln = T.protectTicks;
   s.fleet!.hitTick = s.tick;
 }
@@ -432,6 +454,7 @@ function hitSlot(s: WavState, i: number, damage: number, strong: boolean, x: num
   s.shapesDown += 1;
   s.waveKills += 1;
   s.bursts.push({ x, y, t: s.tick, c: (code - 1) % 3 });
+  if (f.led) f.groups.forEach((g, k) => { if (g.slot === i) f.led![fleetWaveOf(f.stage) + k] = g.members.filter((m) => s.shapes[m]).length; });
   // A leader's fall ends what it gave.
   for (const g of f.groups) if (g.slot === i && g.kind === LEAD_ARMOUR) for (const m of g.members) f.plate[m] = 0;
 }
@@ -449,6 +472,7 @@ function step(state: WavState, input: ArcadeInputEvent | null): WavState {
   const f: FleetFields = {
     ...state.fleet!,
     hp: state.fleet!.hp.slice(), plate: state.fleet!.plate.slice(), dmg: state.fleet!.dmg.slice(), parts: state.fleet!.parts.map((p) => ({ ...p })),
+    ...(state.fleet!.led ? { led: state.fleet!.led.slice(), lost: state.fleet!.lost!.slice() } : {}),
   };
   const s: WavState = {
     ...state, tick, fleet: f, shapes: state.shapes.slice(), bolts: state.bolts.map((b) => ({ ...b })), reds: state.reds.map((b) => ({ ...b })),
@@ -779,6 +803,12 @@ export function fleetScore(s: WavState): StdBreakdown {
       gunship: at(3, pts.gunship),
       mothership: at(6, pts.mothership),
       speed: s.bossKilled ? stdSpeedInt(pts.speed, s.endedTick, f.lv.parSeconds * 60, FLEET_RUN_TICKS) : 0,
+      ...(s.rev === WAV_REV_BUILD
+        ? {
+            leaders: sum(f.led!.map((left, k) => stdLine(FLEET20_POINTS.leaders[k]!, Math.max(0, left - 1), FLEET20_LED_FULL[k < 4 ? T.linkedOne : T.linkedTwo]! - 1))),
+            clean: sum(FLEET20_POINTS.clean.map((points, stage) => ((f.stage > stage || (stage === 6 && s.bossKilled)) && f.lost![stage] === 0 ? points : 0))),
+          }
+        : {}),
     },
     penalty: 0,
   };

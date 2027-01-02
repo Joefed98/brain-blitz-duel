@@ -12,7 +12,7 @@ const rider = (skill: SkillLevel): Who => (puzzle, rng, level: Level) => {
   return { ...run, facts: facts(endOf(puzzle, eventsOf(run.answer).events)) };
 };
 /** Holds Sprint whenever `when` says so; nothing else, ever. */
-const hold = (when: (s: SlipstreamState, t: number) => boolean) => live(() => {
+export const hold = (when: (s: SlipstreamState, t: number) => boolean) => live(() => {
   let on = 0;
   return (t, s: SlipstreamState) => {
     const want = when(s, t) ? 1 : 0;

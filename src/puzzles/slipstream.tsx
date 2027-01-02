@@ -206,7 +206,7 @@ export const slipstreamPuzzleParts = {
       { action: "Swipe left or right", detail: "to change lane. When a rival attacks, swipe to his side before the gold ring closes to ride on his wheel." },
       { action: "Swipe up in a bend", detail: "to climb the banking, then down when the arrows turn gold: a big burst, and energy back." },
     ],
-    score: "Race: up to 120 for how far you get. Over the line: 30 for finishing. Finish time: up to 50 more, all of it for crossing before the fastest rival. Total 200.",
+    score: "Race: up to 110 for how far you get. Over the line: 40 for finishing. Finish time: up to 50 more, all of it for crossing before the fastest rival. Total 200.",
   } satisfies PuzzleInstructions,
   IntroExample: SlipstreamIntroExample,
   Stage: SlipstreamStage,

@@ -76,32 +76,32 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
     "easy": {
       "goal": "Clear the three peaks, one up or down from the discard, in 90 seconds.",
       "how": [
-        "90 seconds and 23 stock cards; the easiest deals.",
+        "90 seconds and 23 stock cards; runs pay from the third card.",
         "Playable cards glow; an Ace goes with a King and a Two.",
         "Park one card a game: your run carries on, and you play it back like any other card."
       ],
       "intro": "Clear the peaks in long runs, with few stock cards. Up to 200.",
-      "score": "Cards cleared: 4 for each of the 28 peak cards; a parked card counts once you play it, up to 112. Longest run: 4 for each card in your longest run, up to ten, up to 40. Stock target: clear all 28 within the deal’s stock target for all of it, 6 off for each draw over, up to 48. Total 200."
+      "score": "Cards cleared: 4 for each of the first 15 peak cards; a parked card counts once you play it, up to 60. Long runs: from the fifth card of a run each card pays 3 more than the last, up to 21 (on Easy from the third card, up to 9), up to 80. Stock target: clear all 28 within the deal’s stock target for all of it, 8 off for each draw over, up to 60. Total 200."
     },
     "hard": {
-      "goal": "Clear the three peaks, one up or down from the discard, in 50 seconds.",
+      "goal": "Clear the three peaks, one up or down from the discard, in 55 seconds.",
       "how": [
-        "50 seconds and 18 stock cards; deals with fewer ways through.",
+        "55 seconds and 18 stock cards; runs pay from the fifth card.",
         "No glow: find the playable cards yourself; an Ace goes with a King and a Two.",
         "Park one card a game: your run carries on, and you play it back like any other card."
       ],
       "intro": "Clear the peaks in long runs, with few stock cards. Up to 200.",
-      "score": "Cards cleared: 4 for each of the 28 peak cards; a parked card counts once you play it, up to 112. Longest run: 4 for each card in your longest run, up to ten, up to 40. Stock target: clear all 28 within the deal’s stock target for all of it, 6 off for each draw over, up to 48. Total 200."
+      "score": "Cards cleared: 4 for each of the first 15 peak cards; a parked card counts once you play it, up to 60. Long runs: from the fifth card of a run each card pays 3 more than the last, up to 21 (on Easy from the third card, up to 9), up to 80. Stock target: clear all 28 within the deal’s stock target for all of it, 8 off for each draw over, up to 60. Total 200."
     },
     "expert": {
       "goal": "Clear the three peaks, one up or down from the discard, in 40 seconds.",
       "how": [
-        "40 seconds and 14 stock cards; the deals with the fewest ways through.",
+        "40 seconds and 14 stock cards; runs pay from the fifth card.",
         "No glow: find the playable cards yourself; an Ace goes with a King and a Two.",
         "Park one card a game: your run carries on, and you play it back like any other card."
       ],
       "intro": "Clear the peaks in long runs, with few stock cards. Up to 200.",
-      "score": "Cards cleared: 4 for each of the 28 peak cards; a parked card counts once you play it, up to 112. Longest run: 4 for each card in your longest run, up to ten, up to 40. Stock target: clear all 28 within the deal’s stock target for all of it, 6 off for each draw over, up to 48. Total 200."
+      "score": "Cards cleared: 4 for each of the first 15 peak cards; a parked card counts once you play it, up to 60. Long runs: from the fifth card of a run each card pays 3 more than the last, up to 21 (on Easy from the third card, up to 9), up to 80. Stock target: clear all 28 within the deal’s stock target for all of it, 8 off for each draw over, up to 60. Total 200."
     }
   },
   "fivehands": {

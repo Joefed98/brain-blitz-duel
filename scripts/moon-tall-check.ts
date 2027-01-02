@@ -19,7 +19,7 @@ import { createCanvas, Path2D } from "@napi-rs/canvas";
 
 import type { CaptainDrawing } from "../src/lib/arcade/captain2d.renderer";
 import { MOON_RACE_LEVELS, MOON_REV_FLIP, MOON_REV_TALL, MOON_TALL_LEVELS, MOON_TALL_STD_SPEC, MOON_TALL_TICKS, moonRaceBody, moonRaceGameFor, moonRaceInit, moonRaceScore, moonRaceStep, moonRaceTicks, moonRaceTower, moonRules, MR, type MoonRaceState } from "../src/lib/arcade/moonRace";
-import { MODE_CLING, MODE_FLIGHT, MOON_HERO_BODY, MOON_TALL_BODY, moonSizesOf, NINJA_BODY, NINJA_RUN_TICKS, ninjaBodyFor } from "../src/lib/arcade/ricochetNinja";
+import { MODE_CLING, MODE_FLIGHT, MOON_HERO_BODY, MOON_TALL_BODY, moonSizesOf, NINJA_BODY, NINJA_INPUT_TAP, NINJA_RUN_TICKS, ninjaBodyFor } from "../src/lib/arcade/ricochetNinja";
 import { generateRicochet } from "../src/lib/duel/arcade.server";
 import { withDealOptions } from "../src/lib/duel/dealEra";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -98,6 +98,19 @@ if (PART === 1) {
     const near = moonRaceStep({ ...s, ended: 0, tick: MOON_TALL_TICKS - 1, mode: MODE_FLIGHT, y: s.race.top - 256, best: s.race.top - 256, vy: 2000, prog: 1, ft: 30, toX: s.fromX }, null);
     ok(near.ended === 2 && near.tick === MOON_TALL_TICKS, `clock: ${level}: the summit on the last tick is a finish`);
   }
+
+  /* 4b. The second jump is as strong as the crouch he leapt from: two hasty taps gain little, and ricoRev 11's always kicks. */
+  const second = (rev: number, crouch: number): number => {
+    const s0 = moonRaceInit(1, "normal", rev);
+    const press = (s: MoonRaceState, b: number) => moonRaceStep(s, { t: s.tick + 1, k: NINJA_INPUT_TAP, a: 0, b, c: 0, d: 0 });
+    let s = press({ ...s0, acted: 1, race: { ...s0.race, crouch } }, 1);
+    s = press(s, -1);
+    for (let i = 0; i < 8; i++) s = moonRaceStep(s, null);
+    return press(s, 1).vy - moonRaceStep(s, null).vy;
+  };
+  const gains = [0, 120, 240].map((c) => second(REV, c));
+  ok(gains[0]! < gains[1]! && gains[1]! < gains[2]! && gains[0]! * 4 < gains[2]!, `jump: the second jump adds ${gains.join(", ")} after no crouch, half and a full one`);
+  ok(second(MOON_REV_FLIP, 0) >= 460, "jump: ricoRev 11's still kicks him up after any leap");
 
   /* 6. The older stamps. */
   ok(moonRaceTicks(MOON_REV_FLIP) === NINJA_RUN_TICKS && moonRaceGameFor("normal", MOON_REV_FLIP).runTicks === 3600, "older: ricoRev 9 to 11 keep 60 seconds");
