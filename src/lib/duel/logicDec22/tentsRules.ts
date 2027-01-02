@@ -30,6 +30,14 @@ export const TENTS_CAMP_LEVELS: Readonly<Record<LogicDec22Level, TentsCampLevel>
   expert: { height: 12, pairs: [17, 18], hidden: 0.5, gates: 1, hedges: [6, 9], access: 2, person: [4, 40], timeLimitMs: 115_000, fullByS: 85 },
 };
 
+/** The level pace's boards (paceRev 1, 2 Jan 2027): Hard and Expert are smaller fields a good player can finish. `fullByS` here is only the time the proof allows a person-style solver; the round's clock and par are levelPace.data.ts's. */
+export const TENTS_PACE_LEVELS: Readonly<Record<LogicDec22Level, TentsCampLevel>> = {
+  ...TENTS_CAMP_LEVELS,
+  easy: { ...TENTS_CAMP_LEVELS.easy, pairs: [6, 7], person: [0, 3] },
+  hard: { height: 9, pairs: [12, 14], hidden: 0.4, gates: 2, hedges: [0, 0], access: 2, person: [3, 5], timeLimitMs: 120_000, fullByS: 69 },
+  expert: { height: 10, pairs: [14, 15], hidden: 0.45, gates: 1, hedges: [4, 7], access: 2, person: [4, 6], timeLimitMs: 120_000, fullByS: 75 },
+};
+
 export const TENTS_CAMP_SCORE = {
   speed: 30,
   clean: 20,

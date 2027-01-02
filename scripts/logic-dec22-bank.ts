@@ -13,12 +13,15 @@ import { cpus } from "node:os";
 import { readFileSync, writeFileSync } from "node:fs";
 
 import { withSeededRandom } from "../src/lib/duel/random";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { LOGIC_DEC22_LEVELS, type LogicDec22Level } from "../src/lib/duel/logicDec22/live";
 
 export interface BankSpec {
   file: string;
   /** Boards a level keeps. */
   size: number | Readonly<Record<LogicDec22Level, number>>;
+  /** The levels it holds (every level without it). */
+  levels?: readonly LogicDec22Level[];
   /** One try under the seeded randomness: a proved entry, or null. */
   attempt(level: LogicDec22Level): unknown | null;
   /** Tries in a worker's block. */
@@ -36,8 +39,20 @@ export const LOGIC_DEC22_BANKS: Readonly<Record<string, () => Promise<BankSpec>>
   bridges: async () => ({ file: "bridgesBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/bridges.server")).tryReefs, block: 1500 }),
   safe: async () => ({ file: "safeBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/safeSlips.server")).trySafeSlips, block: 30 }),
   sudoku: async () => ({ file: "boxBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/box.server")).tryBox, block: 60 }),
+  // The level pace's boards (paceRev 1, 2 Jan 2027): only the levels whose boards changed.
+  tentsPace: async () => ({ file: "tentsPaceBank.server.json", size: 200, levels: ["easy", "hard", "expert"], attempt: (await import("../src/lib/duel/logicDec22/tents.server")).tryTentsCamp, block: 60 }),
+  shikakuPace: async () => ({ file: "shikakuPaceBank.server.json", size: 200, levels: ["normal", "hard", "expert"], attempt: (await import("../src/lib/duel/logicDec22/shikaku.server")).tryShikaku, block: 400 }),
+  lampPace: async () => ({ file: "lampPaceBank.server.json", size: 200, attempt: (await import("../src/lib/duel/logicDec22/lamp.server")).tryLamp, block: 400 }),
+  bridgesPace: async () => ({ file: "bridgesPaceBank.server.json", size: 200, levels: ["hard", "expert"], attempt: (await import("../src/lib/duel/logicDec22/bridges.server")).tryReefs, block: 1500 }),
+  boxPace: async () => ({ file: "boxPaceBank.server.json", size: 200, attempt: (await import("../src/lib/duel/logicDec22/box.server")).tryBox, block: 60 }),
+  trailPace: async () => ({ file: "../puzzlesB/trailPaceBank.server.json", size: 60, levels: ["easy", "hard", "expert"], attempt: (await import("../src/lib/duel/puzzlesB/trail.server")).tryTrailTurns, block: 2 }),
   shikaku: async () => ({ file: "shikakuBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/shikaku.server")).tryShikaku, block: 400 }),
 };
+
+/** The banks before the level pace are built and proved on the rules of their day. */
+export function bankEra(game: string): void {
+  setDealPin("preLevelPace", !game.endsWith("Pace"));
+}
 
 const LEVEL_SEED: Readonly<Record<LogicDec22Level, number>> = { easy: 20261222, normal: 20262222, hard: 20263222, expert: 20264222 };
 
@@ -98,6 +113,7 @@ if (import.meta.main) {
   const only = args.find((a) => a.startsWith("--level="))?.slice(8);
   const asWorker = args.find((a) => a.startsWith("--worker="))?.slice(9) as LogicDec22Level | undefined;
   if (asWorker) {
+    bankEra(games[0]!);
     const spec = await LOGIC_DEC22_BANKS[games[0]!]!();
     for await (const line of console) {
       const [from, n] = line.split(" ").map(Number);
@@ -112,9 +128,11 @@ if (import.meta.main) {
   }
   let failed = 0;
   for (const game of games.length ? games : Object.keys(LOGIC_DEC22_BANKS)) {
+    bankEra(game);
     const spec = await LOGIC_DEC22_BANKS[game]!();
+    const held = spec.levels ?? LOGIC_DEC22_LEVELS;
     const bank = readBank(spec);
-    for (const level of LOGIC_DEC22_LEVELS) {
+    for (const level of held) {
       if (only && level !== only) continue;
       const started = Date.now();
       if (args.includes("--check")) {
@@ -126,7 +144,7 @@ if (import.meta.main) {
         continue;
       }
       bank[level] = await buildLevel(game, spec, level);
-      writeFileSync(bankPath(spec), `{\n${LOGIC_DEC22_LEVELS.map((l) => `  "${l}": [\n${(bank[l] ?? []).map((e) => `    ${JSON.stringify(e)}`).join(",\n")}\n  ]`).join(",\n")}\n}\n`);
+      writeFileSync(bankPath(spec), `{\n${held.map((l) => `  "${l}": [\n${(bank[l] ?? []).map((e) => `    ${JSON.stringify(e)}`).join(",\n")}\n  ]`).join(",\n")}\n}\n`);
       console.log(`${game} ${level}: ${bank[level].length} boards, the last from try ${bank[level].at(-1)?.i} (${Math.round((Date.now() - started) / 1000)} s)`);
     }
   }

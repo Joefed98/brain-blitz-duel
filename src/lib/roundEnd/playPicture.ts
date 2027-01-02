@@ -82,6 +82,29 @@ function copyPlay(): PlayPicture | null {
   return { canvas, width, height };
 }
 
+// WebGL can discard its buffer before a clock expiry is delivered. The
+// mounted stage can still paint the same state with its normal 2D renderer.
+let fallback: { key: string; paint: () => PlayPicture } | null = null;
+
+export function registerEndPicture(type: string, seed: number, paint: () => PlayPicture) {
+  const entry = { key: keyOf(type, seed), paint };
+  fallback = entry;
+  return () => {
+    if (fallback === entry) fallback = null;
+  };
+}
+
+/** A direct reveal can unmount play before the next animation frame. */
+export function keepLastFrame(type: string, seed: unknown): void {
+  const key = keyOf(type, seed);
+  try {
+    const picture = copyPlay() ?? (fallback?.key === key ? fallback.paint() : null);
+    if (picture) kept = { key, picture };
+  } catch {
+    // RunScene can still replay the submitted answer.
+  }
+}
+
 /** How many frames to wait for a 3D view that skipped one (Battery saver draws every other frame) or a canvas not drawn yet. */
 const TRIES = 30;
 

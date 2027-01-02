@@ -376,7 +376,15 @@ export async function bindW3(): Promise<RatedBackend> {
           offer,
           poll: async () => {
             const poll = await rated.ratedQueuePollFn();
-            return busy(poll) ? "busy" : poll;
+            if (busy(poll)) return "busy";
+            // Accept also polls the queue. If that call collected the match first,
+            // the ordinary poll sees an empty queue. Only recover the offered
+            // match when the server confirms this player has a seat in it.
+            if (poll.state === "idle" && held && !signal.aborted) {
+              const match = await rated.ratedMatchFn({ data: { matchId: held.id } });
+              if (match) return { state: "found" as const, match };
+            }
+            return poll;
           },
           leave: () => rated.ratedQueueLeaveFn(),
           sleep: (ms) => sleep(ms, signal),

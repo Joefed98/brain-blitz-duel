@@ -16,10 +16,11 @@ import { fromJSON } from "seroval";
 import { exampleFor } from "./shots/examples";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { LOGIC_DRIVERS } from "./shots/drivers/logic";
+import { serverFnName } from "./staged-demos/lib";
 import { playFromCatalogue } from "./practice-side-lib";
 import type { PuzzleType } from "../src/lib/duel/types";
 
-const KEY = "local-logic-demos";
+const KEY = process.env["INTRO_DEMO_KEY"] ?? "local-logic-demos"; // staged-demos-serve.ts's is "localdemokey"
 const args = process.argv.slice(2);
 const opt = (n: string) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const GAMES = (args.filter((a) => !a.startsWith("--")) as PuzzleType[]).length
@@ -44,15 +45,6 @@ if (!origin) {
   }
 }
 
-const nameOf = (url: string) => {
-  const id = url.split("/_serverFn/")[1]?.split("?")[0] ?? "";
-  try {
-    return Buffer.from(decodeURIComponent(id), "base64").toString("utf8");
-  } catch {
-    return id;
-  }
-};
-
 const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
 let failed = 0;
 try {
@@ -61,7 +53,7 @@ try {
     const page: Page = await context.newPage();
     let saved: unknown = null;
     await page.route("**/_serverFn/**", async (route) => {
-      const name = nameOf(route.request().url());
+      const name = serverFnName(route.request().url());
       if (/savePuzzleDemo/.test(name)) {
         try {
           saved = fromJSON(JSON.parse(route.request().postData() ?? "{}"));
@@ -126,6 +118,8 @@ try {
         await driver.partial?.({ page, puzzle, wait: (ms) => page.waitForTimeout(ms) });
         await driver.solve?.({ page, puzzle, wait: (ms) => page.waitForTimeout(ms) });
       }
+      // The finish card stands over the board until its Continue.
+      await page.getByRole("button", { name: "Continue" }).first().click({ timeout: 30_000 });
       const save = page.getByRole("button", { name: /intro demo/i }).first();
       await save.waitFor({ timeout: 30_000 });
       await save.click();

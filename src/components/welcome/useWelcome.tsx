@@ -5,6 +5,7 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 
+import { LoadingLine } from "@/design/components";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { loadPracticeRound } from "@/components/practice/practiceRound";
 import { loadBox } from "@/components/roundEnd/useRoundEndSequence";
@@ -95,10 +96,17 @@ export function useWelcome(w: WelcomeInput): { screen: ReactNode; over: ReactNod
     welcomeDrawn();
     // Both games' code, the round's screens and its result box, while the player looks at the cards: from the deal on, the
     // first game can lose its connection and still be played, finished and named.
-    quietly(loadPracticeRound());
-    quietly(loadBox());
-    quietly(loadGameDef(WELCOME_GAMES.puzzle));
-    quietly(loadGameDef(WELCOME_GAMES.arcade));
+    // Let the browser show the choice before compiling the two games.
+    // A tap can still import the selected game immediately through w.load.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!document.querySelector('[data-welcome="choice"]')) return;
+      const screens = loadedWelcome();
+      if (screens) quietly(screens.loadLesson());
+      quietly(loadPracticeRound());
+      quietly(loadBox());
+      quietly(loadGameDef(WELCOME_GAMES.puzzle));
+      quietly(loadGameDef(WELCOME_GAMES.arcade));
+    }));
   }, []);
 
   if (step === null) return { screen: asked ? <PhoneShell skin="play" bare>{null}</PhoneShell> : null, over: null };
@@ -135,7 +143,7 @@ export function useWelcome(w: WelcomeInput): { screen: ReactNode; over: ReactNod
   if (step === "try" && w.puzzle)
     return {
       screen: (
-        <Suspense fallback={<PhoneShell skin="play" bare>{null}</PhoneShell>}>
+        <Suspense fallback={<PhoneShell skin="play" bare><LoadingLine label="Getting your game" size={24} /></PhoneShell>}>
           <WelcomeTry
             kind={kind}
             puzzle={w.puzzle}

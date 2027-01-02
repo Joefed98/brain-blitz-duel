@@ -7,7 +7,9 @@ import { WORDSMITH_CENTRE_INDEX, wordsmithMinLength, wordsmithPointsAt, type Wor
 import { checkWordsmithWord, isPluralForm, type WordVerdict } from "../wordsmith.server";
 import { rngBelow, seededRng, wordGameSeed } from "../wordSeed.server";
 import type { PlayInput } from "./grade.server";
-import { NUCLEUS_PLAY, nucleusPrice, runNucleus } from "./nucleus";
+import { levelPaceLive } from "../levelPace";
+import { NUCLEUS_PACE_EASY_TARGET, NUCLEUS_PLAY, nucleusPrice, runNucleus } from "./nucleus";
+import { NUCLEUS_PACE_EASY } from "./nucleusPaceBank.server";
 import { NUCLEUS_PLAY_BANK, type NucleusBankEntry } from "./nucleusBank.server";
 import { playEfficiency, playFinish, playSpeed, playUnfinished } from "./score";
 import { WORD_PLAY_STAMPS } from "./stamps";
@@ -18,7 +20,7 @@ export function nucleusWords(letters: readonly string[], minLength: number): str
   return wordsFrom(letters.join("").toLowerCase(), minLength, true).filter((w) => w.includes(centre) && !isPluralForm(w)).map((w) => w.toUpperCase());
 }
 
-export function nucleusPuzzle(level: Level, [ring, usesPar]: NucleusBankEntry): WordsmithPuzzleData {
+export function nucleusPuzzle(level: Level, [ring, usesPar]: NucleusBankEntry, target: number = NUCLEUS_PLAY[level].target): WordsmithPuzzleData {
   const s = NUCLEUS_PLAY[level];
   const letters = [...ring];
   const words = nucleusWords(letters, s.minLength)
@@ -34,7 +36,7 @@ export function nucleusPuzzle(level: Level, [ring, usesPar]: NucleusBankEntry): 
     source: words.find((w) => w.word.length === letters.length)?.word ?? "",
     wordsmithRev: WORD_PLAY_STAMPS.wordsmith!.rev,
     ...(s.minLength === 4 ? {} : { minLength: s.minLength }),
-    target: s.target,
+    target,
     usesPar,
     timeLimitMs: s.timeLimitMs,
     fullByMs: s.fullByMs,
@@ -42,6 +44,9 @@ export function nucleusPuzzle(level: Level, [ring, usesPar]: NucleusBankEntry): 
 }
 
 export function dealNucleusPlay(level: Level, seed: number | undefined): WordsmithPuzzleData {
+  if (level === "easy" && levelPaceLive()) {
+    return nucleusPuzzle(level, NUCLEUS_PACE_EASY[rngBelow(seededRng(wordGameSeed("wordsmith:pace:easy", seed)), NUCLEUS_PACE_EASY.length)]!, NUCLEUS_PACE_EASY_TARGET);
+  }
   const bank = NUCLEUS_PLAY_BANK[level];
   return nucleusPuzzle(level, bank[rngBelow(seededRng(wordGameSeed(`wordsmith:play:${level}`, seed)), bank.length)]!);
 }

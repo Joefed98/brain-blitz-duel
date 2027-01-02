@@ -221,6 +221,11 @@ export async function kitFinishAt(puzzle: any, seconds: number, seed: number): P
   if (puzzle.type === "flow") return { answer: encodeFlowPaths(puzzle.solution), left };
   const best = await kitAnswer(puzzle, "best", seed);
   if (!best) throw new Error(`${puzzle.type}: no kit`);
+  // Turntable's log carries each turn's time: the same turns, paced to end then.
+  if (puzzle.type === "rings") {
+    const end = Math.max(...best.answer.split(",").map((e) => Number(e.split(".")[1])));
+    return { answer: best.answer.split(",").map((e) => { const [turn, at] = e.split("."); return `${turn}.${Math.round((Number(at) * seconds * 1000) / end)}`; }).join(","), left };
+  }
   // Ball Tracker's log carries its own release time.
   return { answer: puzzle.type === "balltrack" ? best.answer.replace(/g\.\d+$/, `g.${seconds * 1000}`) : best.answer, left };
 }

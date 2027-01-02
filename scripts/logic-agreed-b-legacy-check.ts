@@ -11,8 +11,11 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { LEGACY_FIXTURE, LEGACY_TYPES, legacyDeal, legacyGrade, type LegacyDeal, type LegacyType } from "./logic-agreed-b-legacy-lib";
 import { AGREED_PINS } from "../src/lib/duel/agreed/deals";
-import { activeDealPins, type DealPin } from "../src/lib/duel/dealEra";
+import { setDealPin, activeDealPins, type DealPin } from "../src/lib/duel/dealEra";
 import type { PuzzleData } from "../src/lib/duel/types";
+
+// The level pace (2 Jan 2027) has its own check (level-pace-check); this one keeps reading the deals it was written for.
+setDealPin("preLevelPace", true);
 
 const STAMP: Record<LegacyType, string> = {
   tubes: "tubesRev", fillomino: "fillominoRev", fences: "fencesRev", tower: "towerRev", flood: "floodRev",
@@ -43,6 +46,7 @@ for (const type of LEGACY_TYPES) {
   }
   console.log(`  ${type}: ${mine.length} deals and ${answers} grades as recorded; deals ${STAMP[type]} ${pin ? "one up" : "unchanged"}`);
 }
+setDealPin("preLevelPace", false);
 if (activeDealPins().length) fail(`left pinned: ${activeDealPins().join(", ")}`);
 if (failed) {
   console.log(`FAIL logic-agreed-b-legacy: ${failed}`);

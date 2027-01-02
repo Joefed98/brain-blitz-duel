@@ -37,11 +37,15 @@ import {
 } from "../../src/lib/duel/tower";
 import { canPour, decodeTubeMoves, encodeTubeLog, encodeTubeMoves, pour, tubesCapacity, tubesSolved, type TubeMove, type TubeState, type TubeToken } from "../../src/lib/duel/tubes";
 import { floodMoveLimit, tubesPourLimit, tubesSendsUndo } from "../../src/lib/duel/moveLimits";
+import { isSafeSlips } from "../../src/lib/duel/logicDec22/safeRules";
+import { safeSlipsNothing, safeSlipsPlay, safeSlipsSpam } from "./kits-dec22";
 import { clueHolds, encodeSafeDraft, encodeSafeTries, safeShapeOf, SAFE_SHAPE_TODAY } from "../../src/lib/duel/safe";
 import { puzzleScoreRevOf } from "../../src/lib/duel/puzzleScoreRev";
 import { canonicalBombOrder, decodeBombActions, decodeBombConstraints, encodeBombActions, bombPredecessors } from "../../src/lib/duel/bomb";
 import { encodeNonoCells, nonoCellsOf, nonoDimsOf, type NonoMarks } from "../../src/lib/duel/nonogram";
-import { usesFloodAgreed } from "../../src/lib/duel/agreed/flood";
+import { floodRulesOf, usesFloodAgreed, usesFloodPlan } from "../../src/lib/duel/agreed/flood";
+import { floodLookStep } from "../../src/lib/duel/agreed/floodBuild.server";
+import { floodFrontStart, floodFrontsDone } from "../../src/lib/duel/agreed/floodFronts";
 import { encodeFloodMoves, floodApply, floodColoursOf, floodColsOf, floodSolved } from "../../src/lib/duel/flood";
 import { encodeTents, orthNeighbours } from "../../src/lib/duel/tents";
 import { encodeShikaku, rectHas, rectValid, rectsOverlap, type ShikakuRect } from "../../src/lib/duel/shikaku";
@@ -573,8 +577,9 @@ const SAFE_CLICK = 0.25;
 
 const safeKit: PuzzleKit = {
   type: "safe",
-  nothing: () => encodeSafeTries([]),
+  nothing: (p) => (isSafeSlips(p as SafePuzzleData) ? safeSlipsNothing(p) : encodeSafeTries([])),
   spam(p, rng) {
+    if (isSafeSlips(p as SafePuzzleData)) return safeSlipsSpam(p, rng);
     const pz = p as SafePuzzleData;
     const rand = () => Array.from({ length: SAFE_DIALS }, () => rng.below(10));
     // Spin each dial to satisfy the single-dial clues only (parity, prime, square), random otherwise.
@@ -593,6 +598,7 @@ const safeKit: PuzzleKit = {
     ];
   },
   play(p, rng, skill) {
+    if (isSafeSlips(p as SafePuzzleData)) return safeSlipsPlay(p, rng, skill);
     const pz = p as SafePuzzleData;
     // A level's card (the Logic overhaul's levels): its own dials, range and tries (safeShapeOf; today's otherwise).
     const shape = safeShapeOf(pz);
@@ -834,6 +840,34 @@ function floodFrontsPlay(pz: FloodPuzzleData, rng: Rng, skill: Skill): { steps: 
   return { steps };
 }
 
+/**
+ * floodRev 5 (2 Jan 2027): each player looks ahead and paints what they see, with no plan handed to them. A newcomer weighs two
+ * paints and misjudges them, a good player three, a strong one three without misjudging; a slip is a paint that takes something,
+ * picked without looking, and it costs its move (there is no Undo). Weighing two corners ahead takes a fifth longer than one tap.
+ */
+function floodPlanPlay(pz: FloodPuzzleData, rng: Rng, skill: Skill): { steps: Step[] } {
+  const colours = floodColoursOf(pz);
+  const cols = floodColsOf(pz);
+  const rules = floodRulesOf(pz);
+  const base = FLOOD_BASE * 1.2 * (1 + Math.max(0, colours - 5) * 0.2) * Math.sqrt(pz.grid.length / 196);
+  const [depth, share] = skill.pace > 1.2 ? [2, 0.4] : skill.pace > 0.7 ? [3, 0.15] : [3, 0];
+  const blur = share ? { share, next: () => rng.next() } : undefined;
+  let b = floodFrontStart(pz.grid, cols);
+  let t = 0;
+  const moves: number[] = [];
+  const steps: { answer: string; atMs: number }[] = [];
+  while (!floodFrontsDone(b) && moves.length < (pz.moveLimit ?? 60)) {
+    const slip = rng.chance(skill.err);
+    const next = floodLookStep(b, cols, colours, rules, slip ? 1 : depth, slip ? { share: 1, next: () => rng.next() } : blur);
+    if (!next) break;
+    t += thinkMs(rng, base, skill);
+    b = next.board;
+    moves.push(next.move);
+    steps.push({ answer: encodeFloodMoves(moves), atMs: t });
+  }
+  return { steps };
+}
+
 const floodKit: PuzzleKit = {
   type: "flood",
   nothing: () => encodeFloodMoves([]),
@@ -861,6 +895,7 @@ const floodKit: PuzzleKit = {
   },
   play(p, rng, skill) {
     const pz = p as FloodPuzzleData;
+    if (usesFloodPlan(pz)) return floodPlanPlay(pz, rng, skill);
     if (usesFloodAgreed(pz)) return floodFrontsPlay(pz, rng, skill);
     let grid = pz.grid;
     const moves: number[] = [];
