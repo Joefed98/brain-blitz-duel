@@ -107,6 +107,59 @@ async function seat(width: number) {
       return route.continue({ url: inbox.url + u.pathname + u.search });
     });
   }
+  if (process.argv.includes("--opening")) {
+    const music: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/sounds/music")) music.push(r.url().split("/").pop()!);
+    });
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "duelz_sound_settings_v2",
+        JSON.stringify({ music: { muted: true, volume: 0, lastVolume: 0.8, set: true } }),
+      );
+      const start = AudioBufferSourceNode.prototype.start;
+      Object.assign(window, { loops: 0 });
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (this.loop) (window as unknown as { loops: number }).loops++;
+        return start.apply(this, args);
+      };
+    });
+    for (const path of ["/", "/daily", "/shop", "/"]) {
+      await cdp.send("Network.clearBrowserCache");
+      await page.goto(state.origin + path, { waitUntil: "commit" });
+      await page.waitForSelector("[data-launch][data-done]", { state: "attached", timeout: 90000 });
+      log(
+        width,
+        path,
+        await page.evaluate(() => ({
+          fcp: performance.getEntriesByName("first-contentful-paint")[0]?.startTime,
+          ttfb: Math.round(
+            (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming)
+              .responseStart,
+          ),
+          done: Math.round(performance.now()),
+          text: document.body.innerText.slice(0, 60),
+          transfer: performance
+            .getEntriesByType("resource")
+            .reduce((n, r) => n + (r as PerformanceResourceTiming).transferSize, 0),
+        })),
+      );
+      if (path === "/shop") {
+        await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+        await cdp.send("Network.emulateNetworkConditions", {
+          offline: false,
+          latency: 80,
+          downloadThroughput: 200000,
+          uploadThroughput: 250000,
+        });
+      }
+    }
+    await page.touchscreen.tap(3, 210);
+    await page.waitForTimeout(12000);
+    log(width, "muted", { music, loops: await page.evaluate(() => Reflect.get(window, "loops")) });
+    await page.close();
+    return page;
+  }
   await page.goto(state.origin + "/settings", { waitUntil: "commit" });
   await page.waitForSelector("[data-launch][data-done]", { state: "attached", timeout: 90000 });
   const visit = async (url: string, sel: string) => {
@@ -232,7 +285,7 @@ try {
     }
   }
   const pages = [await seat(390), await seat(375)];
-  if (!inbox && !process.argv.includes("--shop"))
+  if (!inbox && !process.argv.includes("--shop") && !process.argv.includes("--opening"))
     await Promise.all(pages.map((p) => play(p, process.argv.includes("--daily"))));
 } finally {
   await browser.close();
