@@ -5,7 +5,7 @@
  * the reveal and the intro still, any stamp (codebreakerRev 1 has no free row). The finish plays on it (CodeFinish.tsx).
  * Look: src/puzzles/codebreaker.css.
  */
-import { useId, type ReactNode } from "react";
+import { memo, useId, type ReactNode } from "react";
 
 import { ColourMark } from "@/components/puzzles/ColourMark";
 import { useMoreContrast } from "@/lib/motion";
@@ -65,7 +65,8 @@ export const rowMid = (g: CodeGeometry, r: number): number => rowTop(g, r) + g.r
 export const pegX = (g: CodeGeometry, i: number): number => g.cx + i * g.col;
 
 /** The gradients every peg and shelf reads, one set an svg (`id` keeps two boards on a page apart). */
-export function CodeDefs({ id }: { id: string }) {
+// The local gradient component would otherwise remount every SVG stop on every clock tick.
+export const CodeDefs = memo(function CodeDefs({ id }: { id: string }) {
   const V = ({ n, stops }: { n: string; stops: [number, string][] }) => (
     <linearGradient id={`${id}-${n}`} x1="0" y1="0" x2="0" y2="1">
       {stops.map(([o, c]) => (
@@ -108,7 +109,7 @@ export function CodeDefs({ id }: { id: string }) {
       ))}
     </defs>
   );
-}
+});
 
 /** One glass peg, centred on 0, `d` across. `bare`: without its brass rim (seated in the winning shelf's clasps). */
 export function CodePeg({ id, c, d, bare }: { id: string; c: number; d: number; bare?: boolean }) {

@@ -132,14 +132,16 @@ function sky(c: Ctx, h: number, stage: number, enter: number, t: number): void {
   };
   if (k < 1) lay(was, 1);
   lay(now, k);
+  const lean = arcadeReducedEffects();
   for (const s of STARS) {
+    if (lean && !s.near) continue;
     c.globalAlpha = s.a;
     c.fillStyle = s.near ? "#D5F6FF" : "#969CC9";
     const d = s.near ? 1.6 : 1;
     c.fillRect(s.x, (s.y * h + t * (s.near ? 0.02 : 0.006)) % h, d, d);
   }
   c.globalAlpha = 1;
-  if (now > 1 || was > 1)
+  if (!lean && (now > 1 || was > 1))
     for (const [x, y] of GLINTS) {
       halo(c, x * W, y * h, 7, "#B8D8FF", 0.5);
       c.fillStyle = "#FFFFFF";
@@ -487,6 +489,7 @@ function heavy(c: Ctx, m: Memo, s: WavState, y: (v: number) => number): void {
 /** Where the formation stands, and what it is told to do. */
 function fleet(c: Ctx, g: number, s: WavState, y: (v: number) => number, t: number, marks: Mark[]): void {
   const f = s.fleet!;
+  const lean = arcadeReducedEffects();
   const still = reducedMotion();
   const divers = new Map((s.divers ?? []).map((d) => [d.cell, d]));
   const at = (i: number) => ({ x: s.fx + f.slots[i]![0] + 14, y: s.fy + f.slots[i]![1] + 14 });
@@ -516,11 +519,11 @@ function fleet(c: Ctx, g: number, s: WavState, y: (v: number) => number, t: numb
     const cy = top + 22 * tall;
     const lead = f.groups.find((q) => q.slot === i);
     if (lead) {
-      halo(c, p.x, cy, 40, "#FFB82C", 0.3);
+      if (!lean) halo(c, p.x, cy, 40, "#FFB82C", 0.3);
       ship(c, g, "lead", p.x, cy, { tall });
       if (!d) marks.push({ text: LEAD_MARK[lead.kind]!, x: p.x, y: cy + 1, ink: LEAD_INK[lead.kind]!, plate: true });
     } else if (f.plate[i]) {
-      halo(c, p.x, cy, 32, "#7C5CFF", 0.28);
+      if (!lean) halo(c, p.x, cy, 32, "#7C5CFF", 0.28);
       ship(c, g, "plated", p.x, cy, { tall });
     } else if (d) {
       // Peeled off: a dart, nose along the way it flies.

@@ -10,6 +10,7 @@
  *
  * Display only: it reads the sim's state (lib/arcade/tightfit.ts) and never writes to it.
  */
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import { artCanvas, artContext, deviceLayer, type ArtCanvas } from "./cache.renderer";
@@ -220,6 +221,7 @@ function litArch(n: number, rgb: string, wide: number): Painted | HTMLImageEleme
 
 /** The arches, the light in their crystals and the studs of the path, `run` units further along than at the start; only those nearer than `from`. */
 function drawArches(ctx: CanvasRenderingContext2D, v: TightFitView, run: number, rgb: string, from: number, to: number): void {
+  const lean = arcadeReducedEffects();
   const bay = Math.floor(run / BAY);
   const off = run - bay * BAY;
   // Canvas pixels to a world px, for the size of picture to draw from.
@@ -228,14 +230,14 @@ function drawArches(ctx: CanvasRenderingContext2D, v: TightFitView, run: number,
   const lift = m?.f ?? 0;
   for (let i = 6; i >= -2; i--) {
     const z = i * BAY - off;
-    if (z > from || z <= to || z < -44) continue;
+    if (z > from || z <= to || z < -44 || (lean && z > 65)) continue;
     const k = scaleAt(z);
     const fog = clamp01(1.15 - z / 135);
     const nth = bay + i;
     ctx.save();
     ctx.globalAlpha = fog;
     // The path: two cut stones to a bay set in the floor, either side; the near ones throw a little light.
-    for (const far of [z + BAY / 2, z]) {
+    if (!lean) for (const far of [z + BAY / 2, z]) {
       const k0 = scaleAt(far);
       const k1 = scaleAt(far + 7);
       const k2 = scaleAt(far + 3.5);
