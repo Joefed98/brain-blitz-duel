@@ -30,7 +30,7 @@ Nothing here has been looked at on a phone.
 10. **Long text** wraps or shrinks; the "…" is gone from the country picker, the customise page, board headings and page titles.
 11. **Red text** on a card is a shade lighter in the dark theme, so it stays readable on the card's brighter top.
 
-## 1. The tabs (`1-tabs-*.png`)
+## 1. The tabs (`1-tabs-*.jpg`)
 
 Home, Games, a game's page, Compete, Shop and You. These were the better half, so they set the style and changed least.
 
@@ -42,7 +42,7 @@ Home, Games, a game's page, Compete, Shop and You. These were the better half, s
 - **Compete, before Ranked opens:** its first card is lit and 4 px taller; Play today's Daily is gold metal, Practise a game raised.
 - **Shop, You:** Customise card and the shop's lesser buttons are the raised button. Nothing else moved by more than 2 px.
 
-## 2. Practice, the Daily and challenges (`2-daily-practice-*.png`)
+## 2. Practice, the Daily and challenges (`2-daily-practice-*.jpg`)
 
 - **The Daily:** the title is beside Back, not under it, and "Closes in" is plain text on the right (it was a pill). The page
   starts about 48 px higher, so the top 100 shows without scrolling on the small phone.
@@ -55,7 +55,7 @@ Home, Games, a game's page, Compete, Shop and You. These were the better half, s
 - **Happening now:** the chosen chip is navy metal, not blue, and the chips have a hairline; the page starts higher.
 - **Welcome:** the game cards are unchanged; their headings are 32 px, and Go to Home is raised.
 
-## 3. Rooms, lobbies and results (`3-rooms-*.png`)
+## 3. Rooms, lobbies and results (`3-rooms-*.jpg`)
 
 - **Rooms:** the title is on the left beside Back. Display name and code are wells with one line.
 - **Lobby:** the ⋮ has a face like every menu button. Every player's row is lit; yours keeps its gold outline. Share, Copy link
@@ -68,12 +68,12 @@ Home, Games, a game's page, Compete, Shop and You. These were the better half, s
 - **Veto and knockout:** lit cards and a raised chat button; "OUT" is a shade lighter.
 - **Chat:** the sheet has the card's face and its quick phrases are the same chips as everywhere.
 
-## 4. Ranked, leaderboards and tournaments (`4-ranked-*.png`)
+## 4. Ranked, leaderboards and tournaments (`4-ranked-*.jpg`)
 
 - **Searching, Match found:** the signed stages are kept. Side gutter 32, was 40, so the cards are 16 px wider. Cancel is raised.
 - **Ranked result, four and eight player standings:** the gutter was 40 to 64 px and is 16. The Puzzles and Arcade changes fit
   on one line, names are larger, and the next game's bar is the page's colour rather than a box.
-- **Tiers:** the box round all its cards is gone (a style meant for Compete's card was catching this page). Each tier's lines
+- **Tiers:** Back stands beside the title (the before picture's test page left it out). The box round all its cards is gone (a style meant for Compete's card was catching this page). Each tier's lines
   have room to stand on one or two lines rather than three.
 - **Promoted:** only the button changed.
 - **Leaderboards:** the chosen scope is navy metal on every board (it was cyan, or the board's category). Rows and the top three
@@ -82,9 +82,10 @@ Home, Games, a game's page, Compete, Shop and You. These were the better half, s
 - **Tournaments:** the event page's gutter is 16, was 40. "Tournament" and "Rules" stand beside Back, were centred.
 - **Match report:** the page starts higher; the score, rating and report are as they were.
 
-## 5. Profile, shop sheets, pass, settings and sign-in (`5-you-*.png`)
+## 5. Profile, shop sheets, pass, settings and sign-in (`5-you-*.jpg`)
 
-- **Profile, squad:** the squad page starts higher; its tiles are lit.
+- **Profile, squad:** the squad page starts higher; its tiles are lit. In the light theme Captain Joulz's panel is navy, as in the dark
+  one: his name was white on near-white.
 - **Badges, Friends, a friend's profile, Customise:** the header is higher, the cards are lit, "Choose" is cyan like every way
   onward, search has its well. The player card on a friend's profile and at the end of sign-up is centred; it was to one side.
 - **Settings, Account:** lit cards. "United Kingdom" shows whole (it ended in "…"). "Match my device" fits its switch (it was
@@ -94,7 +95,7 @@ Home, Games, a game's page, Compete, Shop and You. These were the better half, s
 - **Terms:** the bar with I agree is the page's colour.
 - **Shop, pass, Plus:** the pass level and Plus plans are lit. The buy sheet has the card's face and a metal button.
 
-## 6. The frame round a game (`6-frame-*.png`)
+## 6. The frame round a game (`6-frame-*.jpg`)
 
 The live header, timer, ticker, 3-2-1, Prepare to Duel, the round title and the answer reveal's layout are signed looks. They
 were measured against the set and kept. What changed:

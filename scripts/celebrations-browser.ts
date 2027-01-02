@@ -138,6 +138,8 @@
  *    Changed with Joe's approval, 25 Dec 2026 (#919, #920 and the Solution / Yours fix): only "reveal150" re-recorded; every
  *    other entry byte-identical. Attribute order on three tags, an empty style="", and "repeat(3, minmax(0px, 1fr))"
  *    written out as three columns. The settled screen is pixel-identical to the one recorded with #906.
+ *    Changed with Joe's approval, 2 Jan 2027 (one style): only "podium", "standings" and "final2" re-recorded with
+ *    --record-off: the page's ground gains jz-slate and the player's name is jz-text-label; every other entry byte-identical.
  */
 import { MAX_PLAYERS } from "../src/lib/duel/types";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

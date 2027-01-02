@@ -20,7 +20,7 @@ import { tierMove, type RankView } from "@/lib/rated/tierDisplay";
 import { bandFor } from "@/lib/rated/matchmaking";
 import { tierFor, tierLadder } from "@/lib/rated/tiers";
 import { ABORT_WAIT_LINE, abortLine, graceLine } from "@/lib/rated/rules";
-import { EmptyState } from "@/design/components";
+import { EmptyState, PageHead } from "@/design/components";
 import { RatedMatchHeader, headerSub, matchLine } from "@/components/rated/RatedMatchHeader";
 import { MultiFilling, MultiFinal, MultiStandings, type SeatView } from "@/components/rated/multi/MultiScreens";
 import { finalPlacings, standingsAfter, type GameScore } from "@/lib/rated/multi/rules";
@@ -321,11 +321,7 @@ const SCREENS: Record<RatedScreenKey, () => JSX.Element> = {
   // As the /tiers route draws it: its header, then the ladder.
   tiers: () => (
     <>
-      <header className="cz-head">
-        <span className="cz-head-title">
-          <h1>Tiers</h1>
-        </span>
-      </header>
+      <PageHead title="Tiers" onBack={noop} />
       <TierLadder rank={ME.rank!} rungs={tierLadder(SHARES)} />
     </>
   ),
