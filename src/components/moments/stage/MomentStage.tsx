@@ -225,6 +225,7 @@ export function MomentStage<D>({
     const layers = [...box.querySelectorAll<HTMLElement>(".mstage-layer")].map((el) => makeLayer(el, env, ox, still ? "still" : saver, slow));
     const first = layers[0]!;
     let rig = flat ? null : takeRig();
+    if (!rig && !flat) setFlat(true);
     if (rig && !reduced) host.append(rig.canvas);
     const screen = { W: env.W, H: env.H, ox, scale: canvasRatio() };
     let cover: Cover | undefined;

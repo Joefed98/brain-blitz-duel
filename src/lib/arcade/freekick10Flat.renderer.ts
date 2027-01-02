@@ -1,3 +1,4 @@
+import { slowPaint } from "./slowFrames";
 /**
  * Top Bins freekickRev 10's flat view (looks build, December 2026; display only): the signed night stadium for a phone
  * without the 3D view, and for reduced motion. The people, the ball and the stand are pictures of the 3D view's own
@@ -302,7 +303,7 @@ export function drawFreekick10Flat(ctx: CanvasRenderingContext2D, s: Fk8State, f
   const sec = end?.still ? 0 : f.nowMs / 1000, kk = Math.min(s.k, FK8_KICKS - 1), out = s.outs[kk] ?? -1;
   const settled = s.phase === FK8_SETTLE || s.phase === FK8_OVER, scored = settled && out === FK8_OUT_GOAL;
   const win = end?.win ? ease(end.p * 4) : 0, dim = end && !end.win ? ease(end.p * 2.2) : 0, dark = !!end && !end.win && end.cause === "clock";
-  ctx.imageSmoothingQuality = "high";
+  ctx.imageSmoothingQuality = slowPaint(ctx) ? "low" : "high";
   ctx.drawImage(scene(ctx, img, s, cam, f, false), 0, 0, FK8_W, h);
   const feet = Math.max(win, scored && !end ? ease((s.tick - s.phaseTick) / 14) : 0);
   if (feet > 0) {

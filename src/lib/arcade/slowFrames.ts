@@ -84,5 +84,31 @@ export function framesHeavy(ctx: { canvas?: unknown }): boolean {
  */
 export function leave3dIfSlow(host: { software: boolean; renderer?: { domElement: unknown } | null }): void {
   const canvas = { canvas: host.renderer?.domElement };
-  if (framesBehind(canvas) || (host.software && framesLate(canvas))) throw new Error("too slow for 3D");
+  if (framesBehind(canvas) || (host.software && (framesLate(canvas) || slowPaint(canvas)))) throw new Error("too slow for 3D");
+}
+
+/** A local decoration pass can step down sooner than the shared effects tier.
+ * Three consecutive missed 20 Hz frames on this canvas. Ignore pauses and
+ * unmounted images. This never changes the dimensions or the simulation. */
+const paintCosts = new WeakMap<HTMLCanvasElement, { at: number; late: number }>();
+export function slowPaint(ctx: { canvas?: unknown }): boolean {
+  const canvas = ctx.canvas as HTMLCanvasElement | undefined;
+  if (!canvas?.isConnected || pinnedFull()) return false;
+  const cost = paintCosts.get(canvas);
+  if (cost && cost.late >= 3) return true;
+  const at = performance.now();
+  if (!cost) {
+    paintCosts.set(canvas, { at, late: 0 });
+    return false;
+  }
+  const gap = at - cost.at;
+  cost.at = at;
+  cost.late = gap > 50 && gap <= STALL ? cost.late + 1 : 0;
+  return cost.late >= 3;
+}
+
+/** Read the last decision without timing two points on the same frame.
+ * The existing light backing-store tier keeps CSS geometry and tap space. */
+export function slowCanvasRatio(canvas: HTMLCanvasElement, ratio: number): number {
+  return (paintCosts.get(canvas)?.late ?? 0) >= 3 && !pinnedFull() ? Math.min(ratio, 0.75) : ratio;
 }
