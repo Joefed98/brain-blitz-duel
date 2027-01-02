@@ -1,8 +1,9 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { usesPatternDec22 } from "@/lib/duel/patternDec22";
 import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { Button } from "@/components/ui/button";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext";
 import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 
@@ -1431,7 +1432,7 @@ export const laserPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "The mirror placement",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: LIGHT_FINISH_MS, outcome: clockOutcome, Box: LightBox, line: lightLine, boxParts: ["Finish", "Speed", "Par"] }),

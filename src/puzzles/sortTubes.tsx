@@ -1,7 +1,8 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { roomFor } from "@/lib/duel/longRound";
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { useGameKeys } from "@/lib/desktop";
 import { useStageState } from "@/lib/duel/stageState";
@@ -488,7 +489,7 @@ export const sortTubesPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "Your flasks",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({

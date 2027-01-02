@@ -1,5 +1,6 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useStageState } from "@/lib/duel/stageState";
@@ -731,7 +732,7 @@ export const tileGridPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "Your grid",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ outcome: wordOutcome(), line: interlockLine, finishMs: INTERLOCK_FINISH_MS, Box: KeystoneDominoBox }),

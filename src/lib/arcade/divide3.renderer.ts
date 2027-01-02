@@ -543,6 +543,6 @@ export function drawDivide3(ctx: Ctx, s: Divide3State, size: CanvasSize, opts: {
       drawTimeEnd(c, run.x0, run.x1, run.y, [x, y], pts.length > 0, k, low);
     }
   }
-  readouts(c, L, q, ending && ending !== "win" ? 1e9 : hitAge, s.field);
+  readouts(c, L, q, ending && ending !== "win" ? 1e9 : hitAge, s.field, ending ? unit : undefined);
   c.restore();
 }

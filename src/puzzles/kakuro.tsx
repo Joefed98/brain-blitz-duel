@@ -3,7 +3,8 @@ import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "
 
 import { useAnswerAsked } from "@/lib/duel/noClockAnswer";
 import { KakuroBox, KakuroDusk, KakuroKey, kakuroLayout, KakuroLookBoard, KakuroSparks, KakuroTool } from "@/components/puzzles/number/kakuroLook";
-import { inIntroDemo, sameLockedBoard, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
+import { sameLockedBoard } from "./sameLockedBoard";
+import { inIntroDemo, useFinishClock, useSceneSize } from "@/components/puzzles/number/looks";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { kakuroLine } from "@/components/puzzles/number/resultLines";
 import { useStageState } from "@/lib/duel/stageState";

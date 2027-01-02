@@ -4,7 +4,7 @@
  * and over it the run in plain words. Built by watching the server's own replay of this player's stored log
  * (vgSummaryCollector); nothing is sent or stored.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { vrShare } from "@/lib/arcade/vertigoRoll";
 import type { RunSummaryProps } from "@/components/duel/runSummary";
 import { canvasRatio } from "@/lib/battery";
@@ -17,7 +17,7 @@ import { replayVertigoRollRun, replayVertigoRun } from "@/lib/duel/vertigo";
 
 const noArt = () => 0;
 
-export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
+function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
   const data = puzzle.type === "vertigo" ? puzzle : null;
   const sum = useMemo(() => {
     if (!data || !myAnswer) return null;
@@ -86,3 +86,7 @@ export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
     </div>
   );
 }
+
+// The course depends on the stored run. Its width and art subscriptions
+// still redraw it when the available pixels change.
+export default memo(VertigoSummary, (a, b) => a.puzzle === b.puzzle && a.myAnswer === b.myAnswer);

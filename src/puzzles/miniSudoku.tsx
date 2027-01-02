@@ -1,5 +1,6 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { decodeSudoku, encodeSudoku, sudokuBox, sudokuClashes, sudokuCompleteGroups, sudokuSolved } from "@/lib/duel/logic";
 import {
@@ -515,7 +516,7 @@ export const miniSudokuPuzzle: PuzzleDefinition = {
       : puzzle.type === "sudoku" && sudokuSolved(decodeSudoku(answer), puzzle.givens),
   revealHeading: "The finished grid",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: killerRoundEnd,

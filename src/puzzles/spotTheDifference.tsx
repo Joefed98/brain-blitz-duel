@@ -1,3 +1,4 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { spotLine } from "@/components/puzzles/attention/signedLines";
 import { SWEET_NAMES } from "@/components/puzzles/refreshIcons";
 import { registerFxPreview, soundCue } from "@/components/puzzles/speedFx";
@@ -1061,7 +1062,7 @@ export const spotDifferencePuzzle: PuzzleDefinition = {
   revealHeading: "The differences",
   // The intro's still shows the live stamp's painted scenes (spotRev 5); older stamps' demos stay stopped.
   IntroExample: PaintedIntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({

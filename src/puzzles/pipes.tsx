@@ -1,3 +1,4 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { lastMoment, roomFor } from "@/lib/duel/longRound";
 import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 import { pipelineDepths } from "@/components/puzzles/pipelineFlow";
@@ -1127,7 +1128,7 @@ export const pipesPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "The connected network",
   IntroExample,
-  Stage: RevStage,
+  Stage: memo(RevStage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: PIPELINE_FINISH_MS, Box: PipelineBox }),

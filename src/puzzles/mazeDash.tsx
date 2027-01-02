@@ -1,3 +1,4 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { roomFor } from "@/lib/duel/longRound";
 import { mazeLine } from "@/components/puzzles/attention/signedLines";
 import { shownPar, usesParMoves } from "@/lib/duel/parMoves";
@@ -941,7 +942,7 @@ export const mazeDashPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "The route",
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: MAZE_FINISH_MS, outcome: clockLoss, Box: MazeBox, line: mazeLine }),

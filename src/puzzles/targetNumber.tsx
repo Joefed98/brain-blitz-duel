@@ -43,7 +43,8 @@ import { EXACT_PAR_BONUS, closestExactResult, exactFewestRoute, exactParOf } fro
 import { EXACT_ROUNDS_PAR, exactRoundsDealt } from "@/lib/duel/exactParRounds";
 import { parPoints } from "@/lib/duel/standard/shape";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
-import { inIntroDemo, sameLockedBoard, useSceneSize } from "@/components/puzzles/number/looks";
+import { sameLockedBoard } from "./sameLockedBoard";
+import { inIntroDemo, useSceneSize } from "@/components/puzzles/number/looks";
 import { ExactBox, exactScene, expressions, ExactLoss, ExactWin, keyFont, lineFont, place, RevealPlates, signFace, TargetPlate, waiting } from "@/components/puzzles/number/exactLook";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { exactLine } from "@/components/puzzles/number/resultLines";

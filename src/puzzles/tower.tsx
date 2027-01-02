@@ -1,7 +1,8 @@
+import { sameLockedBoard } from "./sameLockedBoard";
 import { roomFor } from "@/lib/duel/longRound";
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
   TOWER_MOVE_MAX,
@@ -355,7 +356,7 @@ export const towerPuzzle: PuzzleDefinition = {
   introLine: (puzzle) =>
     puzzle.type === "tower" ? `${towerPegCount(puzzle.start)} posts` : null,
   IntroExample,
-  Stage,
+  Stage: memo(Stage, sameLockedBoard),
   Reveal,
   achieved,
   roundEnd: puzzleRoundEnd({ finishMs: { win: TOWER_WIN_MS, loss: TOWER_LOSS_MS }, Box: TowerBox }),
