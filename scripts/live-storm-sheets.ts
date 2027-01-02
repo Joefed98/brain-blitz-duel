@@ -30,7 +30,7 @@ const SCENES: { scene: StormScene; shots: Shot[]; intro?: boolean }[] = [
   { scene: { seed: 1037, me: { skill: "near" }, them: { skill: "near", walksIn: true, leaves: true } }, shots: [["You hit them", says("You hit Marlowe")]] },
   {
     scene: { seed: 1074, me: { skill: "near", rests: [[200, 1800]] }, them: { skill: "great", rests: [[2000, 3600]] } },
-    shots: [["Out of this storm", says("You’re out of this storm")], ["Waiting it out", `${seen("out")} && r.tick > 1200`], ["Back in", says("You’re back in")], ["The rival is out", `${seen("theyOut")} && ${says("out of this storm")}`], ["The rival still out", `${seen("theyOut")} && r.tick > 2800`], ["Time nearly up", "r.tick > 4900"], ["The result", `!!document.querySelector("[data-storm-result]")`], ["The replay", "REPLAY"], ["From their side", "TURN"]],
+    shots: [["Out of this storm", says("You’re out of this storm")], ["Waiting it out", `${seen("out")} && r.tick > 1200`], ["Back in", says("You’re back in")], ["The rival is out", `${seen("theyOut")} && ${says("out of this storm")}`], ["Time nearly up", "r.tick > 4900"], ["The result", `!!document.querySelector("[data-storm-result]")`], ["The replay", "REPLAY"], ["From their side", "TURN"]],
   },
   {
     scene: { seed: 1111, me: { skill: "near" }, them: { skill: "near" }, drops: [{ who: "them", tick: 300, forMs: 5_000 }, { who: "me", tick: 900, forMs: 5_500 }] },

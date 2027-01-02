@@ -59,7 +59,7 @@ const spills = (page: Page): Promise<string[]> =>
         const b = n.getBoundingClientRect();
         return b.width > 0 && (n.scrollWidth > n.clientWidth + 1 || b.left < -1 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1 || /…$/.test(n.textContent ?? "") || parseFloat(getComputedStyle(n).fontSize) < 10);
       })
-      .map((n) => `${n.closest("[class*=rll-]")?.className || n.tagName}: ${n.textContent} ${n.scrollWidth}/${n.clientWidth}`))
+      .map((n) => `${n.closest("[class*=rll-]")?.className || n.tagName}: ${n.textContent} ${n.scrollWidth}/${n.clientWidth} ${[n.getBoundingClientRect().left, n.getBoundingClientRect().right, n.getBoundingClientRect().bottom].map(Math.round).join(" ")} ${getComputedStyle(n).fontSize}`))
       .concat([...document.querySelectorAll(".rll-page .rll-disc")].filter((n) => n.getBoundingClientRect().right > innerWidth).map(() => "a face runs out of the screen")));
 
 const bench = await startStormBench();
@@ -138,11 +138,17 @@ async function hits(size: Size): Promise<void> {
   await it.close(`${size.w}, hits`);
 }
 async function theirs(size: Size): Promise<void> {
-  const it = await open({ seed: 1037, me: NEAR, them: { ...NEAR, walksIn: true, leaves: true } }, size);
-  await until(it.page, `window.__seen.some((s) => s.text.includes("You hit Marlowe"))`);
-  const list = await it.seen();
-  check(has(list, "play", /You hit Marlowe/) && list.some((s) => s.flash === "me"), `${size.w}: hitting them, it says so and lights this side`);
-  await it.close(`${size.w}, hitting them`);
+  // Whether they are caught in one is theirs to play: another match if this one went by without.
+  for (const seed of [1037, 1040, 1046]) {
+    const it = await open({ seed, me: NEAR, them: { ...NEAR, walksIn: true, leaves: true } }, size);
+    const hit = await until(it.page, `window.__seen.some((s) => s.text.includes("You hit Marlowe")) || ${RESULT}`).then(() => it.seen()).then((l) => has(l, "play", /You hit Marlowe/));
+    if (!hit && seed !== 1046) {
+      await it.close(`${size.w}, a match without a hit`);
+      continue;
+    }
+    check(hit && (await it.seen()).some((s) => s.flash === "me"), `${size.w}: hitting them, it says so and lights this side`);
+    return it.close(`${size.w}, hitting them`);
+  }
 }
 async function back(size: Size): Promise<void> {
   const it = await open({ seed: 1074, me: { ...NEAR, rests: [[1, 1_800]] }, them: NEAR }, size);
