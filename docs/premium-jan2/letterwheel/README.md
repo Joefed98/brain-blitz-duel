@@ -22,3 +22,5 @@ Median 16.7 ms before and after in all four scenes. Each line below gives the 95
 - Expert 390 × 844 — 66.6 → 50.0, mean 21.2 → 21.0
 
 An earlier experiment moving five filled tiles independently raised frame times. It was removed. The final version moves a single wheel key as a unit and caches the lacquer dial. The 375 Easy mean warrants a longer repeat.
+
+In a repeat with builds paused, the 300-frame press cycle on the same board held a median of 16.7 ms at both widths. At 375 the mean went from 34.7 to 37.1 ms and p95 from 66.8 to 100.1 ms. At 390 the mean went from 34.6 to 35.1 ms and p95 from 116.6 to 100.0 ms. The earlier result did not reliably repeat. The frame-time requirement remains open.

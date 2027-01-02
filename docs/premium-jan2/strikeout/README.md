@@ -21,3 +21,5 @@ RequestAnimationFrame intervals in ms, CPU throttled 4×, from the first scripte
 - Expert 390 × 844 — 86.4 → 80.6, 33.3 → 49.9, 299.9 → 283.3
 
 The longer median on Expert 390 is unresolved in this pass. These are desktop browser measurements only.
+
+A second test isolated just the selected row, strikes lamp and spent key paint. In the mounted Expert scene, toggle those states every ten frames and alternate before, after, after, before. Across 300 intervals per version the median held at 16.7 ms. At 375 px the mean went from 50.7 to 37.7 ms and p95 from 166.7 to 116.7 ms. At 390 px the mean went from 64.0 to 55.7 ms and p95 from 266.7 to 183.4 ms. The separate gesture result above still stands.
