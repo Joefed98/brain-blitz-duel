@@ -59,13 +59,18 @@ async function pic(b: Buffer): Promise<Pic> {
   x.drawImage(m, 0, 0);
   return { w: m.width, h: m.height, d: x.getImageData(0, 0, m.width, m.height).data };
 }
-/** The rows between which two pictures differ, leaving out what `again`, a second picture of `b`'s screen, shows moving by itself. */
-function differ(a: Pic, b: Pic, again: Pic): { n: number; top: number; bottom: number } {
+/**
+ * The rows between which two pictures differ, leaving out what moves by itself: what `again`, a second picture of `b`'s screen, and
+ * `back`, a second one of `a`'s taken after them, show changing. (`back` since 2 Jan 2027: on a busy machine a game could still be
+ * settling between the first two pictures alone, and its own change read as the ticker covering it. A covered pixel differs every time.)
+ */
+function differ(a: Pic, b: Pic, again: Pic, back: Pic): { n: number; top: number; bottom: number } {
+  const still = (p: Pic, q: Pic, i: number) => p.d[i] === q.d[i] && p.d[i + 1] === q.d[i + 1] && p.d[i + 2] === q.d[i + 2];
   let n = 0;
   let top = Infinity;
   let bottom = -1;
   for (let i = 0; i < a.d.length; i += 4)
-    if (b.d[i] === again.d[i] && b.d[i + 1] === again.d[i + 1] && b.d[i + 2] === again.d[i + 2] && (a.d[i] !== b.d[i] || a.d[i + 1] !== b.d[i + 1] || a.d[i + 2] !== b.d[i + 2])) {
+    if (still(b, again, i) && still(a, back, i) && !still(a, b, i)) {
       const y = Math.floor(i / 4 / a.w);
       n++;
       top = Math.min(top, y);
@@ -188,6 +193,13 @@ async function one(browser: Browser, origin: string, type: PuzzleType): Promise<
       if (kept && !hasTickerRoom(type, w, h) && !argv.some((a) => a.startsWith("--sizes="))) continue;
       await page.setViewportSize({ width: w, height: h });
       await page.waitForTimeout(500);
+      // A line stays six seconds: on a busy machine one size's pictures outlast them, so each later size has news of its own.
+      const turn = SIZES.findIndex(([x, y]) => x === w && y === h);
+      if (kept && turn > 0) {
+        await news(page, [3 + 2 * turn, 4 + 2 * turn]);
+        await page.waitForSelector("[data-tick]:not([data-gone])", { timeout: 20_000 }).catch(() => null);
+        await page.waitForTimeout(700);
+      }
       await freezeClock(page);
       await frames(page);
       // Every slide and fade has run to its end: on a busy machine that takes longer than its 280 ms.
@@ -202,8 +214,9 @@ async function one(browser: Browser, origin: string, type: PuzzleType): Promise<
       const again = kept ? await pic(await page.screenshot()) : bare;
       await calm.evaluate((e) => (e as Element).remove());
       if (kept) {
+        const back = await pic(await page.screenshot());
         const s = on.strip!;
-        const d = differ(lit, bare, again);
+        const d = differ(lit, bare, again, back);
         check(d.n > 0 && d.top >= s.y - 0.5 && d.bottom < s.y + s.h, `${id}: the lines change pixels only inside the strip (rows ${d.top} to ${d.bottom}, strip ${s.y} to ${s.y + s.h})`);
         check(Math.abs(s.y - (on.head.y + on.head.h)) < 1 && s.h === 30 && s.x <= 0.5 && s.x + s.w >= w - 0.5 && on.region.y >= s.y + s.h - 0.5, `${id}: header, strip, game: one under the other, edge to edge`);
         const under = [...on.taps, ...(on.arena ? [on.arena] : [])].filter((b) => b.w > 0 && b.h > 0 && b.y < s.y + s.h - 0.5 && b.y + b.h > s.y + 0.5);

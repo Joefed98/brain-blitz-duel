@@ -22,6 +22,7 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { devServerEnv } from "./dev-server-env";
 import { gotoRetried, warmUp } from "./browser-load";
 
 const args = process.argv.slice(2);
@@ -60,7 +61,7 @@ async function origin(): Promise<string> {
   server = spawn(
     "npx",
     ["vite", "dev", "--port", String(PORT), "--host", "127.0.0.1", "--strictPort"],
-    { stdio: "ignore", detached: true },
+    { stdio: "ignore", detached: true, env: devServerEnv() },
   );
   const base = `http://127.0.0.1:${PORT}`;
   for (let i = 0; i < 120; i++) {

@@ -61,6 +61,7 @@ import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { ACTIVE_PUZZLE_TYPES, puzzleDef } from "../src/lib/duel/registry";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import type { PuzzleType } from "../src/lib/duel/types";
+import { devServerEnv } from "./dev-server-env";
 import { freezeClock, gotoRetried, warmUp } from "./browser-load";
 import { BROWSER, DEVICE_INIT, IPHONE11_APP, emulateDevice, type Clip } from "./device-emulation";
 import { columnFoot } from "./full-table-lib";
@@ -220,6 +221,7 @@ async function startServer(): Promise<{ origin: string; proc: ChildProcess | nul
     {
       stdio: "ignore",
       detached: true,
+      env: devServerEnv(),
     },
   );
   const origin = `http://127.0.0.1:${PORT}`;

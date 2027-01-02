@@ -4,7 +4,8 @@
  * check's small server fails, holds or serves.
  *
  *   1. A start-up module that fails once: the page opens again by itself and starts.
- *   2. One that always fails: opened again once, not in a loop.
+ *   2. One that always fails: opened again once, not in a loop; then it says so and offers Try again, which opens it again
+ *      and starts it once the files come.
  *   3. One that never arrives with no signal: opened again after START_LIMIT_MS, not before.
  *   4. The same with a signal: left alone (a slow connection is not a failed start).
  *   5. Once the app has started, a module that fails later opens nothing again.
@@ -40,7 +41,7 @@ const server = Bun.serve({
     const { pathname } = new URL(req.url);
     if (pathname === "/") {
       opens++;
-      return new Response(`<!doctype html><html><head><script>${OFFLINE_BOOT}</script></head><body><div data-launch></div><script type="module" async src="/assets/app.js"></script></body></html>`, { headers: { "content-type": "text/html" } });
+      return new Response(`<!doctype html><html><head><script>${OFFLINE_BOOT}</script></head><body><div data-launch></div><script type="module" async src="/assets/app.js"></script></body></html>`, { headers: { "content-type": "text/html; charset=utf-8" } });
     }
     if (pathname !== "/assets/app.js" && pathname !== "/assets/late.js") return new Response("", { status: 404 });
     const now = pathname === "/assets/late.js" ? "fails" : (plan[Math.min(asked++, plan.length - 1)] ?? "starts");
@@ -69,9 +70,17 @@ async function open(modules: Module[], online = true) {
   await ctx.close();
 }
 {
-  const { ctx, page } = await open(["fails"]);
+  const { ctx, page, started } = await open(["fails"]);
   await page.waitForTimeout(1500);
   ok(opens === 2, `a module that always fails: opened again once, no more (${opens} opens)`);
+  const again = page.getByRole("button", { name: "Try again", exact: true });
+  ok((await again.count()) === 1 && /couldn’t open/.test(await page.getByRole("alert").innerText()), "then it says it couldn’t open, and offers Try again");
+  await again.click();
+  await page.waitForTimeout(500);
+  ok(opens === 3 && (await again.count()) === 1, `still no files: Try again opens it again and is offered again (${opens} opens)`);
+  plan = ["starts"];
+  await again.click();
+  ok((await started()) && (await again.count()) === 0, "and it starts once they come");
   await ctx.close();
 }
 {

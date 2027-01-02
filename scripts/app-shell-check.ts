@@ -24,6 +24,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import type { Page } from "playwright";
 
+import { devServerEnv } from "./dev-server-env";
 import { gotoRetried, warmUp } from "./browser-load";
 import { DEVICE_INIT, IPHONE11_APP, emulateDevice } from "./device-emulation";
 import { startSafeAreaServer } from "./safe-area-server";
@@ -88,7 +89,7 @@ async function startServer(): Promise<{ origin: string; proc: ChildProcess | nul
   const proc = spawn("npx", ["vite", "dev", "--port", String(PORT), "--host", "127.0.0.1", "--strictPort"], {
     stdio: "ignore",
     detached: true,
-    env: { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --max-old-space-size=4096`.trim() },
+    env: devServerEnv(4096),
   });
   const origin = `http://127.0.0.1:${PORT}`;
   for (let i = 0; i < 120; i++) {

@@ -779,7 +779,7 @@
 - **The in-game event ticker** (25 Dec 2026, `docs/live/ticker.md`): a 30 px strip under the live header saying what the other
   players are doing (`src/lib/live/ticker/`, `src/components/live/EventTicker.tsx`), after the signed "standing still" mockup.
   It reads only what phones already send, plus one packet flag, `o`: the sender's own stored result says the run ended early
-  ("is out"). In 21 of the 108 games: the others fill the phone and would shrink. Off with one row of `public.app_switches`, no
+  ("is out"). In 20 of the 108 games (Swerve left on 2 Jan 2027: since swerveRev 6 its whole screen steers): the others fill the phone and would shrink. Off with one row of `public.app_switches`, no
   deploy. event-ticker-check, event-ticker-room-check, event-ticker-frames-check. No stamps; no stored round or result changes.
 - **King of the Hill's one try** (27 Dec 2026, Joe; no game stamp, no stored run or best changed): on puzzle and card hills
   opening the week's deal uses the try, written down before the deal is handed out; a deal whose puzzle never showed opens

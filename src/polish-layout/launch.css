@@ -236,6 +236,42 @@
   opacity: 0;
   transition-delay: 0ms;
 }
+/* The app could not start, twice (src/lib/offline/online.ts START_GUARD): what happened and Try again, where the label was. */
+.jz-launch-failed {
+  position: fixed;
+  z-index: 201;
+  top: min(calc(50% + 162px), 78%);
+  right: var(--jz-space-16);
+  left: var(--jz-space-16);
+  display: grid;
+  justify-items: center;
+  gap: var(--jz-space-12);
+  color: var(--jz-text);
+  font: var(--jz-type-label);
+  text-align: center;
+}
+.jz-launch-failed > p {
+  margin: 0;
+  max-width: 280px;
+  text-wrap: balance;
+}
+.jz-launch-failed > button {
+  min-height: 48px;
+  padding: 0 var(--jz-space-24) var(--jz-ledge);
+  border: 0;
+  border-radius: var(--jz-radius-md);
+  background:
+    linear-gradient(var(--jz-surface-2), var(--jz-surface-2)) top / 100% calc(100% - var(--jz-ledge)) no-repeat,
+    var(--jz-ledge-2);
+  color: var(--jz-text);
+  font: var(--jz-type-label);
+  font-weight: 700;
+  cursor: pointer;
+}
+.jz-launch:has(~ .jz-launch-failed) .jz-launch-status,
+.jz-launch:is([data-leaving], [data-done]) ~ .jz-launch-failed {
+  display: none;
+}
 /* Leaving: the bolt shrinks into the avatar (or simply fades, where the screen has none), Home fading up in place. */
 .jz-launch[data-leaving] {
   pointer-events: none;

@@ -68,23 +68,23 @@ The strip is 30 px of its own, so the game under it gets 30 px less. It shows on
 for it (`src/lib/live/ticker/room.ts`). Measured 25 Dec 2026 with the game's clock stopped, the same instant with and without
 the strip, in a room of 16 with 16-character names at 375 x 667 and 390 x 844.
 
-**21 of the 108 games have the room:** Blueprint, Breaker, Checkout, Chroma Lines, Crowns, Flightpath, Free Cell, Gold Rush, Grappler, High Rise, Lamplighter, Moon Climb, Mosaic, Night Shift, Pipeline, Puck Rush, Shikaku, Swapword, Swerve, Tents and Trees, Trail.
+**20 of the 108 games have the room:** Blueprint, Breaker, Checkout, Chroma Lines, Crowns, Flightpath, Free Cell, Gold Rush, Grappler, High Rise, Lamplighter, Moon Climb, Mosaic, Night Shift, Pipeline, Puck Rush, Shikaku, Swapword, Tents and Trees, Trail.
 
 In Safari with its bars showing (390 x 664) three of those would shrink, so the strip stays away there: Flightpath, Shikaku, Swapword. On any
 screen shorter for its width than that, and on tablets, no game has it.
 
-**87 games don't.** Most screens now draw their board to fill the phone, so 30 px off the top comes off the board. There the strip isn't
+**88 games don't.** Most screens now draw their board to fill the phone, so 30 px off the top comes off the board. There the strip isn't
 drawn at all and the "finished" ping stays as it was.
 
 - **12 shrink at 375 x 667 only** (about 5 %) and keep their size at 390 x 844: Coral Pop, Curl Champ, Heave, Hover, Iron Wall, Landing Lights, Orbit, Outpost, Rainbow Bridge, Swish, Tilt, Topsy-Turvy (since 26 Dec 2026, when its buttons got their signed place back).
-- **33 arcade games shrink on both** (about 5 % at 375 x 667, 4 % at 390 x 844; some in height alone): Apex, Blockzone, Bonk, Charge & Bank, Circuit Duel, Crazy Golf, Cue Ball, Downhill, Fission, Five Hands, Gemstone, Home Run, Mahjong Solitaire, Meteor, Minefield, Pinball, Pull!, Rally, Ringer, Roofbound, Rummy Rush, Slipstream, Spacewalk, Summit, Tempo, Tenfall, The Divide, The Reactor, The Storm, Top Bins, Touchdown, Vertigo, Wavefront.
+- **34 arcade games shrink on both** (about 5 % at 375 x 667, 4 % at 390 x 844; some in height alone): Apex, Blockzone, Bonk, Charge & Bank, Circuit Duel, Crazy Golf, Cue Ball, Downhill, Fission, Five Hands, Gemstone, Home Run, Mahjong Solitaire, Meteor, Minefield, Pinball, Pull!, Rally, Ringer, Roofbound, Rummy Rush, Slipstream, Spacewalk, Summit, Swerve (since swerveRev 6, 31 Dec 2026: the whole screen steers), Tempo, Tenfall, The Divide, The Reactor, The Storm, Top Bins, Touchdown, Vertigo, Wavefront.
 - **42 puzzles shrink on both**, nearly all in height alone (cells 5 to 7 % less tall at 375 x 667, 4 to 5 % at 390 x 844; the
   width stays): Ascend, Ball Tracker, Ballpark, Bomb Defusal, Box Six, Codebreaker, Colour Flood, Common Ground, Counterweight, Don’t Break the Chain, Double Take, Exact, Forage, Gridlock, Hanoi, Hundred Metres, Integer Pyramid, Interlock, Island Link, Kakuro, Labyrinth, Lightbender, Lookout, Loopline, Matchmaker, Nucleus, Polypotions, Regions, Round Trip, Roundabout, Safe Cracker, Skid, Slider, Snap, Strikeout, Tessellate, Three Cups, Trio, True Colours, Turntable, Untangle, Word Thief.
 
 Four of the arcade games (Downhill, Roofbound, Slipstream, Vertigo) move too fast for the pictures to settle it at 390 x 844; they
 shrink at 375 x 667, so they are left out.
 
-So these games' own lines are built and wait for room: Apex, Fission, Hover, Iron Wall, Landing Lights, Meteor, Orbit, Outpost, Pinball, Rally, Ringer, Rummy Rush, Spacewalk, Swish, The Reactor, The Storm, Top Bins, Vertigo, Wavefront.
+So these games' own lines are built and wait for room: Apex, Fission, Hover, Iron Wall, Landing Lights, Meteor, Orbit, Outpost, Pinball, Rally, Ringer, Rummy Rush, Spacewalk, Swerve, Swish, The Reactor, The Storm, Top Bins, Vertigo, Wavefront.
 
 A new game starts without the strip. To add one, run `bun scripts/event-ticker-room-check.ts <game> --report` and give it a line in
 `room.ts` only if its picture is found unscaled and no piece is smaller.
