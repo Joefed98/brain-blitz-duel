@@ -23,6 +23,8 @@ export interface BotSkill {
   slips: number;
   /** Keeps the right column open for fours. */
   fours: boolean;
+  /** Clears nothing at all: for a match that has to stay level. */
+  never?: boolean;
 }
 export const BOT_STEADY: BotSkill = { react: 24, gap: 9, slips: 6, fours: false };
 export const BOT_SHARP: BotSkill = { react: 14, gap: 6, slips: 2, fours: true };
@@ -60,7 +62,7 @@ export function botPlan(s: BfState, skill: BotSkill, rng: number): { presses: Pr
         const after = bf6Resolve(bfApply(m, { k: BF_INPUT_DROP, a: 0 }));
         const rows = after.lines - s.lines;
         const gain = skill.fours ? [0, -4, 4, 14, 60][Math.min(4, rows)]! : rows * 4;
-        all.push({ presses: [...pre, ...turns.map((a) => ({ k: BF_INPUT_TURN, a })), ...(dx ? [{ k: BF_INPUT_MOVE, a: dx }] : []), { k: BF_INPUT_DROP, a: 0 }], v: worth(after, skill.fours) + gain });
+        all.push({ presses: [...pre, ...turns.map((a) => ({ k: BF_INPUT_TURN, a })), ...(dx ? [{ k: BF_INPUT_MOVE, a: dx }] : []), { k: BF_INPUT_DROP, a: 0 }], v: worth(after, skill.fours) + gain - (skill.never && rows ? 1e5 : 0) });
       }
     }
   }

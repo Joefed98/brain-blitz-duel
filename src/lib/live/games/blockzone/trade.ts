@@ -31,7 +31,7 @@ export const BLOCKZONE_TRADE = {
   /** A hit never lifts a stack above this row, so a hit alone never ends a run. */
   brim: 17,
   /** How far behind real time the server settles a tick: a press this late still counts on the moment it was made. */
-  delayTicks: 30,
+  delayTicks: 18,
 };
 export type BlockzoneTradeNumbers = typeof BLOCKZONE_TRADE;
 

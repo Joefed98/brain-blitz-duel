@@ -6,7 +6,7 @@
 import { BF_INPUT_DROP, BF_INPUT_HOLD, BF_INPUT_MOVE, BF_INPUT_TURN, type BfState } from "@/lib/arcade/blockfall";
 import { BF_VIEW } from "@/lib/arcade/blockfall.renderer";
 import { createSoftDrop, type SoftDrop } from "@/lib/arcade/blockfallSoftDrop";
-import { blockzoneLayout, blockzonePadAt } from "@/lib/arcade/blockzoneNeon.renderer";
+import { blockzoneLayout, blockzonePadAt, type BlockzoneLayout } from "@/lib/arcade/blockzoneNeon.renderer";
 
 export interface BlockzonePress {
   k: number;
@@ -15,8 +15,7 @@ export interface BlockzonePress {
 
 /** Where Blockzone's own look stands its well, reserve and turn-back mark. */
 const LAYOUT = blockzoneLayout(BF_VIEW.width, BF_VIEW.height);
-/** Blockzone's own gesture sizes, well px and ms: a column dragged for every column drawn. */
-const CELL = LAYOUT.s;
+/** Blockzone's own gesture sizes, well px and ms: a column dragged for every column drawn (`layout.s`). */
 const TAP_MOVE = 10;
 const FLICK_SPEED = 0.7;
 const FLICK_MIN = 40;
@@ -37,8 +36,8 @@ export class BlockzoneHands {
   private drag: Drag | null = null;
   private readonly soft: SoftDrop = createSoftDrop();
 
-  /** `send` takes each press as it is made. */
-  constructor(private readonly send: (press: BlockzonePress) => void) {
+  /** `send` takes each press as it is made. `layout`: where the well being played on stands (BF_VIEW's, if it isn't said); it may change with the screen. */
+  constructor(private readonly send: (press: BlockzonePress) => void, public layout: BlockzoneLayout = LAYOUT) {
     // A piece that locks mid-drag: the next soft drop is measured down from where the finger is.
     this.soft.onLockedMidDrag = () => {
       if (this.drag) Object.assign(this.drag, { soft: false, y: this.drag.lastY });
@@ -51,7 +50,7 @@ export class BlockzoneHands {
   }
 
   down(x: number, y: number, now: number): void {
-    this.drag = { x, y, cols: 0, moved: false, pad: blockzonePadAt(LAYOUT, x, y), soft: false, lastY: y, trail: [{ y, at: now }] };
+    this.drag = { x, y, cols: 0, moved: false, pad: blockzonePadAt(this.layout, x, y), soft: false, lastY: y, trail: [{ y, at: now }] };
   }
 
   move(x: number, y: number, now: number): void {
@@ -64,13 +63,13 @@ export class BlockzoneHands {
     d.trail.push({ y, at: now });
     while (d.trail.length > 2 && now - d.trail[0]!.at > TRAIL_MS) d.trail.shift();
     if (d.pad) return;
-    const cols = Math.trunc(dx / CELL);
+    const cols = Math.trunc(dx / this.layout.s);
     if (cols !== d.cols && Math.abs(dx) >= Math.abs(dy) * 0.7) {
       this.send({ k: BF_INPUT_MOVE, a: cols - d.cols });
       d.cols = cols;
       return;
     }
-    const down = dy > CELL * 0.6 && dy > Math.abs(dx);
+    const down = dy > this.layout.s * 0.6 && dy > Math.abs(dx);
     if (down !== d.soft) {
       d.soft = down;
       this.softly(down, "drag");
@@ -84,7 +83,7 @@ export class BlockzoneHands {
     this.drag = null;
     this.soft.lifted();
     if (d.pad) {
-      if (blockzonePadAt(LAYOUT, x, y) === d.pad) this.send(d.pad === "hold" ? { k: BF_INPUT_HOLD, a: 0 } : { k: BF_INPUT_TURN, a: -1 });
+      if (blockzonePadAt(this.layout, x, y) === d.pad) this.send(d.pad === "hold" ? { k: BF_INPUT_HOLD, a: 0 } : { k: BF_INPUT_TURN, a: -1 });
       return;
     }
     if (!d.moved) return this.send({ k: BF_INPUT_TURN, a: 1 });

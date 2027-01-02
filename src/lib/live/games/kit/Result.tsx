@@ -74,7 +74,7 @@ export function LiveResultPage({ type, outcome, mark, ending, people, mySlot, la
           <Disc who={me} size={68} ink={won ? "var(--jz-gold)" : "var(--jz-live-you)"} />
           <FitName text="You" className="rll-name" />
         </div>
-        <p className="rll-big" data-long={Math.max(...final) > 99 ? "" : undefined} aria-label={`${final[0]} to ${final[1]}`}>
+        <p className="rll-big" data-long={Math.max(...final) > 99 ? "3" : Math.max(...final) > 9 ? "2" : undefined} aria-label={`${final[0]} to ${final[1]}`}>
           <span data-lost={won === false ? "" : undefined}>{final[0]}</span>
           <i>–</i>
           <span data-lost={won ? "" : undefined}>{final[1]}</span>

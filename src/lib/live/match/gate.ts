@@ -5,6 +5,7 @@
  */
 import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
 import { FIELD_PROTOCOL_VERSION } from "../field/protocol";
+import { BLOCKZONE_LIVE_ENABLED } from "../games/blockzone/switch";
 
 /** What the live server says of itself (GET /live/field/supported and /live/crowd/supported). */
 export interface LiveSupport {
@@ -18,6 +19,7 @@ export interface LiveSupport {
  */
 export const LIVE_STAGES: readonly string[] = [
   ...(LIVE_RALLY_ENABLED ? ["rallylive@1"] : []),
+  ...(BLOCKZONE_LIVE_ENABLED ? ["blockzonelive@2"] : []),
 ];
 
 export interface LiveDealAsk {

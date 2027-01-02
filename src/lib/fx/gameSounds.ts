@@ -1015,6 +1015,28 @@ export function rallyLiveSounds() {
   };
 }
 
+/**
+ * An attack in any live game that has one (live/games/kit/attack.ts; live/games/kit/attackWatch.ts says when): sent, on its way to
+ * this player, taken off, landed on them, and the rival's run over. The shared Retro sounds, so it is learnt once; no new files.
+ */
+export function attackSounds() {
+  quiet = new Set();
+  return {
+    send: (n: number) => sfx("arc_retro_pickup", "arc_retro_pickup", 0.7, n > 2 ? 0.9 : 1.15),
+    coming() {
+      const warn = () => sfx("arc_retro_blip", "arc_retro_blip", 0.8, 0.7);
+      warn();
+      later(170, warn);
+    },
+    cancel: () => sfx("arc_retro_note", "arc_retro_note", 0.8, 1.3),
+    land(n: number) {
+      sfx("arc_retro_explode", "arc_retro_explode", n > 2 ? 0.8 : 0.6, 0.75);
+      feel("impact");
+    },
+    out: () => sfx("arc_retro_explode", "arc_retro_explode", 0.7, 1.2),
+  };
+}
+
 export function rallySounds(): GameSounds<RallyState> {
   let prev: RallyState | null = null;
   const start = retroStart("rally.start");
