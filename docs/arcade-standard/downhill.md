@@ -11,9 +11,9 @@ replay and score as before (`downhill-steps-legacy-check`, `downhill-race-legacy
 | Level | Length | Drop | Gates | Wide gates, across and half width | Slalom, apart and half width | Gates round the trees | Best runs |
 |---|--:|--:|--:|--:|--:|--:|--:|
 | Easy | 1,544 m | 335 m | 37 | 6.2 m, 4.8 m | 17.8 m, 2.7 m | 3 and 5 | 66.5 to 70.9 s |
-| Normal | 1,610 m | 360 m | 41 | 6.6 m, 4.3 m | 17.2 m, 2.6 m | 3 and 5 | 68.6 to 73.1 s |
-| Hard | 1,711 m | 385 m | 48 | 7.0 m, 4.0 m | 16.8 m, 2.6 m | 6 and 5 | 73.5 to 78.8 s |
-| Expert | 1,791 m | 420 m | 53 | 7.3 m, 3.8 m | 16.6 m, 2.5 m | 7 and 6 | 78.0 to 82.9 s |
+| Normal | 1,629 m | 365 m | 42 | 6.8 m, 4.1 m | 16.6 m, 2.5 m | 3 and 5 | 69.9 to 74.8 s |
+| Hard | 1,694 m | 385 m | 49 | 7.0 m, 3.9 m | 16.0 m, 2.4 m | 6 and 5 | 73.0 to 77.8 s |
+| Expert | 1,796 m | 425 m | 54 | 7.3 m, 3.8 m | 15.9 m, 2.4 m | 7 and 6 | 77.7 to 83.2 s |
 
 - **Longer, not slower.** Every level is a longer mountain than the one before, and a little steeper, so he is never slower on a harder one.
 - **More asked on the way down**: more gates, each narrower than the level before's and standing wider across, a slalom that is closer and longer, and on
@@ -21,7 +21,22 @@ replay and score as before (`downhill-steps-legacy-check`, `downhill-race-legacy
 - **Par is still a proved best run** and half a second. Its runs are in `scripts/fixtures/downhill-v6-best.json.gz`, its deal in
   `src/lib/duel/downhillDealV6.server.ts`: 60 mountains a level, each at exactly 200 through the server's replay.
 
-@TABLE@
+**Computer players**, 20 dealt courses a level, scored as a room would, medians (`bun scripts/arcade-difficulty.ts downhill`):
+
+| Level | Player | downhillRev 5 | Home | To spare | downhillRev 6 | Home | To spare |
+|---|---|--:|--:|--:|--:|--:|--:|
+| Easy | beginner | 108.5 | 0/20 | – | **123.5** | 0/20 | – |
+| Easy | good | 171 | 20/20 | 8.1 s | **174.5** | 20/20 | 10.6 s |
+| Easy | master | 194 | 20/20 | 16.5 s | **196** | 20/20 | 19.6 s |
+| Normal | beginner | 119 | 0/20 | – | **112** | 0/20 | – |
+| Normal | good | 173 | 20/20 | 10.0 s | **169** | 18/20 | 6.9 s |
+| Normal | master | 190 | 20/20 | 17.1 s | **194.5** | 20/20 | 14.9 s |
+| Hard | beginner | 129.5 | 0/20 | – | **102** | 0/20 | – |
+| Hard | good | 169 | 20/20 | 8.0 s | **155** | 13/20 | 3.5 s |
+| Hard | master | 190.5 | 20/20 | 17.3 s | **190.5** | 20/20 | 11.2 s |
+| Expert | beginner | 134.5 | 1/20 | 1.2 s | **98.5** | 0/20 | – |
+| Expert | good | 172 | 19/20 | 9.4 s | **141** | 1/20 | 2.4 s |
+| Expert | master | 185.5 | 20/20 | 16.6 s | **177.5** | 20/20 | 4.8 s |
 
 Checks: `downhill-race-check` (every dealt mountain at 200 through the server, the rules below and the steps above; `--rev=5` for the stamp before),
 `downhill-steps-legacy-check` (64 downhillRev 5 rounds, tick for tick), `arcade-difficulty-check downhill`.

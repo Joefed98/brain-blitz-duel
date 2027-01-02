@@ -347,7 +347,7 @@ function stdOk([l, r]: [number, number]): boolean {
   ok(n.downhillRev === 1 && !("level" in n) && DOWNHILL_DEALS.normal.includes(n.seed), "deal: Normal stores no level and a seed from its list");
   ok(h.level === "hard" && DOWNHILL_DEALS.hard.includes(h.seed), "deal: Hard stores its level and a seed from its list");
   ok(
-    downhillDealOf(n) === n && downhillDealOf(h) === h && downhillDealOf({ ...n, type: "storm" }) === null && downhillDealOf({ ...n, downhillRev: 6 }) === null && downhillDealOf({ ...n, level: "silly" }) === null && downhillDealOf(null) === null,
+    downhillDealOf(n) === n && downhillDealOf(h) === h && downhillDealOf({ ...n, type: "storm" }) === null && downhillDealOf({ ...n, downhillRev: 7 }) === null && downhillDealOf({ ...n, level: "silly" }) === null && downhillDealOf(null) === null,
     "deal: downhillDealOf reads only a Downhill puzzle",
   );
   if (FULL) {

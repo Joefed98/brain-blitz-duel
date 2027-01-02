@@ -26,7 +26,7 @@ import { candidateSeeds } from "./sports-gameplay/proof";
 /** Half a second: how much slower than the best run found still takes all the time points. */
 export const PAR_SPARE = 30;
 /** The best run's time a dealt mountain keeps to (ticks). */
-export const BAND: Readonly<Record<Level, readonly [number, number]>> = { easy: [3960, 4260], normal: [4100, 4400], hard: [4400, 4740], expert: [4660, 4980] };
+export const BAND: Readonly<Record<Level, readonly [number, number]>> = { easy: [3960, 4260], normal: [4180, 4500], hard: [4360, 4680], expert: [4660, 5060] };
 /** The most a gate missed on purpose may save before its two seconds (ticks: 1.8 s), so it never pays. */
 export const MISS_SAVES = 108;
 /** Mountains a level. */

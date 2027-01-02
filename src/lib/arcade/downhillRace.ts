@@ -138,9 +138,9 @@ export const DOWNHILL_LEVELS_V5: Readonly<Record<Level, DownhillRaceLevel>> = {
  */
 export const DOWNHILL_LEVELS_V6: Readonly<Record<Level, DownhillRaceLevel>> = {
   easy: { steep: 1040, wide: [7, 480, 62, 48], chute: [5, 450, 46, 41], slalom: [12, 178, 20, 27], rollHalf: 42, roundHalf: 48, lip: [130, 160], village: 3500, loose: 10 },
-  normal: { steep: 1055, wide: [9, 500, 66, 43], chute: [5, 440, 47, 39], slalom: [14, 172, 18, 26], rollHalf: 36, roundHalf: 44, lip: [150, 185], village: 2800, loose: 12 },
-  hard: { steep: 1070, wide: [11, 495, 70, 40], chute: [5, 435, 48, 38], slalom: [16, 168, 18, 26], rollHalf: 33, roundHalf: 38, lip: [160, 200], village: 2600, loose: 14, round: [6, 95, 180] },
-  expert: { steep: 1090, wide: [14, 485, 73, 38], chute: [6, 425, 49, 37], slalom: [16, 166, 18, 25], rollHalf: 30, roundHalf: 33, lip: [170, 215], village: 1700, loose: 16, round: [7, 90, 187] },
+  normal: { steep: 1060, wide: [10, 498, 68, 41], chute: [5, 437, 47, 39], slalom: [14, 166, 18, 25], rollHalf: 35, roundHalf: 42, lip: [155, 190], village: 2600, loose: 13 },
+  hard: { steep: 1070, wide: [11, 495, 70, 39], chute: [5, 435, 48, 38], slalom: [17, 160, 18, 24], rollHalf: 32, roundHalf: 36, lip: [160, 200], village: 2400, loose: 14, round: [6, 95, 180] },
+  expert: { steep: 1090, wide: [14, 485, 73, 38], chute: [6, 425, 49, 37], slalom: [17, 159, 18, 24], rollHalf: 30, roundHalf: 33, lip: [170, 215], village: 1700, loose: 16, round: [7, 90, 187] },
 };
 export const downhillRaceLevel = (level: Level, rev = 5): DownhillRaceLevel => (rev >= 6 ? DOWNHILL_LEVELS_V6 : DOWNHILL_LEVELS_V5)[level];
 

@@ -1174,8 +1174,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   downhill: {
     levels: {
       easy: { settings: { steep: 1040, wide: [7, 480, 62, 48], chute: [5, 450, 46, 41], slalom: [12, 178, 20, 27], rollHalf: 42, roundHalf: 48, lip: [130, 160], village: 3500, loose: 10 } },
-      hard: { settings: { steep: 1070, wide: [11, 495, 70, 40], chute: [5, 435, 48, 38], slalom: [16, 168, 18, 26], rollHalf: 33, roundHalf: 40, lip: [160, 200], village: 2600, loose: 14, round: [6, 85, 178] } },
-      expert: { settings: { steep: 1090, wide: [14, 485, 73, 38], chute: [6, 425, 49, 37], slalom: [16, 166, 18, 25], rollHalf: 30, roundHalf: 36, lip: [170, 215], village: 1700, loose: 16, round: [7, 80, 185] } },
+      hard: { settings: { steep: 1070, wide: [11, 495, 70, 39], chute: [5, 435, 48, 38], slalom: [17, 160, 18, 24], rollHalf: 32, roundHalf: 36, lip: [160, 200], village: 2400, loose: 14, round: [6, 95, 180] } },
+      expert: { settings: { steep: 1090, wide: [14, 485, 73, 38], chute: [6, 425, 49, 37], slalom: [17, 159, 18, 24], rollHalf: 30, roundHalf: 33, lip: [170, 215], village: 1700, loose: 16, round: [7, 90, 187] } },
     },
   },
 };

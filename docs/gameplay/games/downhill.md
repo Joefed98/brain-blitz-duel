@@ -56,9 +56,9 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 | Trial, `downhillRev` 6 | Easy | Normal | Hard | Expert |
 |---|--:|--:|--:|--:|
-| Length | 1,544 m | 1,610 m | 1,711 m | 1,791 m |
-| Gates | 37 | 41 | 48 | 53 |
-| Best run, about | 68 s | 71 s | 76 s | 80 s |
+| Length | 1,544 m | 1,629 m | 1,694 m | 1,796 m |
+| Gates | 37 | 42 | 49 | 54 |
+| Best run, about | 68 s | 73 s | 75 s | 80 s |
 
 ## Cut
 
