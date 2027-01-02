@@ -359,7 +359,7 @@ export const LIVE_BANDS = {
   slipstream: { field: "slipstreamRev", rev: SLIPSTREAM_REV_DEALT, curve: stdCoreCurve(SLIPSTREAM_V4_STD_SPEC), std: SLIPSTREAM_V4_STD_SPEC, born: true },
   // Stampede (Action, 27 Dec 2026): born on the arcade scoring standard at stampedeRev 1 (gates 100, walls 50, clean passes 30, men 20); stampedeRev 2 (30 Dec 2026) scores the same.
   stampede: { field: "stampedeRev", rev: STAMPEDE_REV_DEALT, curve: stdCoreCurve(ST_STD_SPEC_V2), std: ST_STD_SPEC_V2, born: true },
-  // Puck Rush (puckRev 4, 2 Jan 2027; born on the standard at puckRev 1): goals, accuracy and speed at every level.
+  // Puck Rush (puckRev 4, 2 Jan 2027; born on the standard at puckRev 1): goals, first shots and speed at every level.
   puckrush: { field: "puckRev", rev: PUCKRUSH_REV_DEALT, curve: PR_BAND_CURVE, std: PR_STD_SPEC_V4, born: true },
   // Vertigo (Dec 2026): born on the arcade scoring standard; vertigoRev 2 (22 Dec 2026) is the race, Course 150 and Speed 50; vertigoRev 3 (23 Dec 2026) its drag from anywhere, scored the same; vertigoRev 4 (31 Dec 2026) is the rolling race, the same parts.
   vertigo: { field: "vertigoRev", rev: VERTIGO_REV_DEALT, curve: VR_CURVE, std: VG_STD_SPEC_ROLL, born: true },

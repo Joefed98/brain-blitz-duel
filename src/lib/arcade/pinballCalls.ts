@@ -19,7 +19,7 @@ import { bandCurve, type BandParts } from "./scoreBands";
 import { stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import type { Level } from "@/lib/levels/levels";
 import { PIN_REV_BUILD, PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL } from "./pinball";
-import { PIN_BUILD_KEPT, PIN_BUILD_LEVELS, PIN_BUILD_MAX, PIN_BUILD_TUNING as B, PIN_CALL_LEVELS, PIN_CALL_MAX, PIN_CALL_TUNING as T, type PinCallLv } from "./pinballCallTuning";
+import { PIN_BUILD_LEVELS, PIN_BUILD_MAX, PIN_BUILD_TUNING as B, PIN_CALL_LEVELS, PIN_CALL_MAX, PIN_CALL_TUNING as T, type PinCallLv } from "./pinballCallTuning";
 
 export { PIN_REV_BUILD, PIN_REV_CALLS, PIN_REV_PLUNGER, PIN_REV_TALL };
 
@@ -60,9 +60,6 @@ interface CallState {
   multiballs: number;
   jackpots: number;
   acted?: number | undefined;
-  /** Balls lost, and the tick the run ended (0 while it runs). */
-  lost?: number;
-  endedTick?: number;
   call?: PinCall | undefined;
 }
 
@@ -245,7 +242,6 @@ export const PIN_BUILD_STD: StdSpec = {
     { key: "combos", label: "Combinations", max: PIN_BUILD_MAX.combinations, how: `${B.combinations[0]} for one ramp then the other, ${B.combinations[1]} more for the other way round` },
     { key: "multiball", label: "Multiball", max: PIN_BUILD_MAX.multiball, how: "start it" },
     { key: "jackpots", label: "Jackpots", max: PIN_BUILD_MAX.jackpots, how: "hit one" },
-    { key: "kept", label: "Ball bonus", max: PIN_BUILD_KEPT[0], how: `paid when the run ends: ${PIN_BUILD_KEPT[0]} if you lost no ball, ${PIN_BUILD_KEPT[1]} if you lost one, ${PIN_BUILD_KEPT[2]} if you lost two` },
   ],
 };
 
@@ -265,12 +261,8 @@ export function pinCallParts(s: CallState): StdPart[] {
     stdPart(spec, "combos", p.combinations, made.join(" and ") || "none"),
     stdPart(spec, "multiball", p.multiball, s.multiballs > 0 ? "started" : "not started"),
     stdPart(spec, "jackpots", p.jackpots, `${s.jackpots}`),
-    ...(c.build ? [stdPart(spec, "kept", pinKeptPoints(s), s.lost ? `${plural(s.lost, "ball")} lost` : "no ball lost")] : []),
   ];
 }
-
-/** pinRev 14's ball bonus, paid when the run ends. Never one of the goals that light the table. */
-export const pinKeptPoints = (s: CallState): number => (s.endedTick ? (PIN_BUILD_KEPT[s.lost ?? 0] ?? 0) : 0);
 
 export function pinCallScore(s: CallState): number {
   return stdScore(pinCallParts(s), Boolean(s.acted));

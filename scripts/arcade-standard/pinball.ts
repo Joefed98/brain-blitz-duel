@@ -52,7 +52,7 @@ const caseOf = (rev: number, spec: StdSpec, winsOf: () => Wins, older: () => boo
     { label: `seed ${seed}: flippers on a beat`, score: played(seed, beat()) },
   ]),
   idle: (): StdRun[] => seeds().map((seed) => ({ label: `seed ${seed}: no input`, score: played(seed, []) })),
-  help: { terms: ["General table", "Letters", "Drop targets", "Skill shots", "Called ramps", "Combinations", "Multiball", "Jackpots", ...(rev === PIN_REV_BUILD ? ["Ball bonus"] : [])] },
+  help: { terms: ["General table", "Letters", "Drop targets", "Skill shots", "Called ramps", "Combinations", "Multiball", "Jackpots"] },
   older,
   };
 };

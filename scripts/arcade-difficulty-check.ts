@@ -5,11 +5,13 @@
  *  2. rounds on the stamps before (scripts/fixtures/arcade-difficulty-legacy.json.gz, recorded before any change) grade to
  *     exactly the same result, whole;
  *  3. 200 on the dealt deals through the server's own grade: four a level here, every deal of every level with --full.
+ *  4. a player with no skill (`noSkill` in players/<type>.ts: the ranked review's one-sentence rules) stays at or under 100 on Normal:
+ *     the median over six dealt deals of the best of them.
  *
  *   bun scripts/arcade-difficulty-check.ts [games…] [--full] [--level=hard] [--part=k/n]   (every n-th game from the k-th)
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { setDealPin } from "../src/lib/duel/dealEra";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
@@ -17,6 +19,7 @@ import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { gradeHash, type LegacyRun } from "./arcade-difficulty/legacy";
 import { dealAt } from "./arcade-difficulty/lib";
+import { median, NO_SKILL_MOST, noSkillScores, type NoSkill } from "./arcade-difficulty/noSkill";
 import type { Proof } from "./arcade-difficulty/proof";
 
 const FULL = process.argv.includes("--full") || process.env["CHECKS_FULL"] === "1";
@@ -69,6 +72,10 @@ for (const game of games.filter((g, i) => (asked.length ? asked.includes(g) : i 
     }
     console.log(`  ${game} ${level}: ${which.length - low.length} of ${which.length} deals at 200 through the server${low.length ? ` (${low.join(" ")})` : ""}`);
   }
+  const players = new URL(`./arcade-difficulty/players/${game}.ts`, import.meta.url);
+  const rules = existsSync(players) && levels.includes("normal") ? ((await import(players.href)).noSkill as NoSkill | undefined) : undefined;
+  if (rules)
+    for (const [name, xs] of Object.entries(await noSkillScores(proof.type, rules, "normal", 6))) ok(median(xs) <= NO_SKILL_MOST, `${game}: no skill, no score: "${name}" makes ${median(xs)} on Normal (at most ${NO_SKILL_MOST})`);
 }
 
 if (failures.length) {
