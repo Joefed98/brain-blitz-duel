@@ -20,7 +20,7 @@ interface MoonSettings {
   lanterns: number;
 }
 /** Normal (moonRace.ts MOON_TALL_LEVELS.normal). */
-export const RICOCHET_NORMAL: MoonSettings = { summitM: 525, bladeGapPx: 330, ice: 0.33, lanterns: 1 };
+export const RICOCHET_NORMAL: MoonSettings = { summitM: 525, bladeGapPx: 405, ice: 0.33, lanterns: 1 };
 /** Every level is drawn against the tallest tower. */
 const TALLEST_M = 550;
 

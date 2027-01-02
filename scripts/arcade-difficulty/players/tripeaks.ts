@@ -29,3 +29,7 @@ export const player: Player = (puzzle, strength, level) => {
   }, game.init(puzzle.seed));
   return play(puzzle, { events });
 };
+
+export { summitNoSkill as noSkill } from "../summitTap";
+/** A tapper's score hangs on the deal (60 to 141), so six deals say little: the bar's own twenty. */
+export const noSkillDeals = 20;

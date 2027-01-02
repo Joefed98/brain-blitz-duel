@@ -311,7 +311,7 @@ export const LIVE_BANDS = {
   // tripeaksRev 3 (7 Nov 2026): cards 105, speed 25 (half the speed moved onto the cards).
   // tripeaksRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): tripeaksRev 4's play and lines, one seeded 8 s window of double cards.
   // tripeaksRev 8 (22 Dec 2026, docs/gameplay/games/tripeaks.md): cards 140, longest run 30, stock par 30; no speed, no Overcharge.
-  // tripeaksRev 9 (2 Jan 2027, the difficulty pass): cards 112, longest run 40, the stock target 48.
+  // tripeaksRev 9 (2 Jan 2027, the difficulty pass): cards 60 (the first fifteen), long runs 80, the stock target 60.
   tripeaks: { field: "tripeaksRev", rev: TP_REV_DEALT, curve: SUMMIT9_BAND_CURVE, std: SUMMIT9_STD_SPEC, born: true },
   // pokerSquaresRev 2 (Full House, 31 Oct 2026): the core full at the elite median.
   pokersquares: { field: "pokerSquaresRev", rev: PS_REV, curve: PS_V2_BAND_CURVE, std: PS_STD_SPEC, born: true },

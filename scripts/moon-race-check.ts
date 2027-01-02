@@ -71,7 +71,7 @@ for (const level of ACTION_LEVELS) {
   ok(MOON_V9_DEAL[level].length >= 100 && new Set(MOON_V9_DEAL[level]).size === MOON_V9_DEAL[level].length, `deal: ${level} keeps at least 100 different seeds (${MOON_V9_DEAL[level].length})`);
   // The display copy is the live stamp's (ricoRev 12 since 2 Jan 2027; its blades' gap is the one at the top of the tower).
   const cfg = MOON_TALL_LEVELS[level];
-  const shown = gameLevelSettings<Record<string, number>>("ricochet", level) ?? { ...RICOCHET_NORMAL, targetS: 4400 / 60, knockM: 4 };
+  const shown = gameLevelSettings<Record<string, number>>("ricochet", level) ?? { ...RICOCHET_NORMAL, targetS: 4400 / 60, knockM: 7 };
   const patches = cfg.mix[1] + cfg.mix[2] + cfg.mix[3];
   ok(
     shown["summitM"] === cfg.summit / 40 && shown["targetS"] === cfg.target / 60 && shown["bladeGapPx"] === cfg.bladeTop![0] && shown["knockM"] === cfg.knock / 40 && shown["lanterns"] === cfg.chain && Math.abs(shown["ice"]! - cfg.mix[1] / patches) < 0.01,

@@ -376,7 +376,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     const found = props.view3dFill ? (wrap.current?.closest<HTMLElement>("[data-arcade-play]") ?? null) : view3dGame ? null : undefined;
     if (found !== fillHost) setFillHost(found);
   });
-  const liveScore = useLiveScore(() => game.score(state.current), enabled && !props.locked);
+  const liveScore = useLiveScore(() => (props.liveScore ?? game.score)(state.current), enabled && !props.locked);
   const ghostRead = props.ghost;
   useLiveGhostPublisher(enabled && ghostRead ? () => ghostRead(state.current) : null);
   // A rated room's header (wave 3, W3c) shows this run's own running score: published once a second, only while a rated

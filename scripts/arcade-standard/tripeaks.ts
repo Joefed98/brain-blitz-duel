@@ -9,8 +9,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import {
-  SUMMIT9_SLACK, summitSeen, TP_REV_PLAN, TP_RUN_TICKS, TP_SPEED_FULL_S, TP_SPEED_MAX, TP_V2_CLEAR_MAX, TP_V2_PAR_MAX, TP_V2_SPEED_FULL_S, TP_V2_SPEED_MAX, TP_V3_CORE_MAX, TP_V3_SPEED_MAX, tripeaksGame, tripeaksGameFor, tripeaksStdParts, summitParkGame, TP_REV_PARK, type TpState,
+  SUMMIT9_CARDS_FULL, SUMMIT9_SLACK, summitRunPay, summitSeen, TP_REV_PLAN, TP_RUN_TICKS, TP_SPEED_FULL_S, TP_SPEED_MAX, TP_V2_CLEAR_MAX, TP_V2_PAR_MAX, TP_V2_SPEED_FULL_S, TP_V2_SPEED_MAX, TP_V3_CORE_MAX, TP_V3_SPEED_MAX, tripeaksGame, tripeaksGameFor, tripeaksStdParts, summitInit, SUMMIT_LEVELS, summitParkGame, TP_REV_PARK, type TpState,
 } from "../../src/lib/arcade/cards/tripeaks";
+import { SUMMIT_PARK_DEALS } from "../../src/lib/arcade/cards/summitParkDeals.data";
+import { SUMMIT_PLAN_DEALS } from "../../src/lib/arcade/cards/summitPlanDeals.data";
 import { replayTripeaksRun } from "../../src/lib/duel/cards";
 import { tripeaksFlawless } from "../cards/flawless";
 import type { StdEntry } from "./entry";
@@ -35,7 +37,7 @@ const cleared = (v: number): TpState => at({ clearedCount: v, cleared: Array.fro
 const liveGame7 = tripeaksGameFor(7);
 // tripeaksRev 8 (22 Dec 2026, docs/gameplay/games/tripeaks.md): the park; cards 140, longest run 30, stock par 30.
 const liveGame8 = summitParkGame("normal");
-// tripeaksRev 9 (2 Jan 2027, the difficulty pass): cards 112, longest run 40, the stock target 48.
+// tripeaksRev 9 (2 Jan 2027, the difficulty pass): cards 60 (the first fifteen), long runs 80, the stock target 60.
 const liveGame = summitParkGame("normal", TP_REV_PLAN);
 export const entry: StdEntry = {
   type: "tripeaks",
@@ -55,18 +57,22 @@ export const entry: StdEntry = {
   played: () => [{ label: "a tap on a covered card", score: liveGame.score({ ...liveGame.init(5), acted: 1 }), want: 1 }], // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   idle: () => [{ label: "an untouched init(12)", score: liveGame.score(liveGame.init(12)) }], // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   help: { terms: ["28", "run", "target"] },
-  core: { fullAt: 28, at: (v) => ({ ...liveGame.init(5), acted: 1, clearedCount: v, cleared: Array.from({ length: 28 }, (_, i) => (i >= 28 - v ? 1 : 0)) }), parts: (s) => tripeaksStdParts(s), finishParts: [] },
+  core: { fullAt: SUMMIT9_CARDS_FULL, at: (v) => ({ ...liveGame.init(5), acted: 1, clearedCount: v, cleared: Array.from({ length: 28 }, (_, i) => (i >= 28 - v ? 1 : 0)) }), parts: (s) => tripeaksStdParts(s), finishParts: [] },
   extra(ok) {
     ok(liveGame7.score({ ...liveGame7.init(5), acted: 1 }) === 1 && liveGame7.score(liveGame7.init(12)) === 0, "tripeaks rev 7: a played run 1, an untouched one 0");
     for (let n = 0; n <= 28; n++) ok(tripeaksStdParts({ ...liveGame7.init(5), acted: 1, clearedCount: n })![0]!.points === Math.floor((120 * n) / 28), `tripeaks rev 7 core at ${n}`);
     const at8 = (over: Partial<TpState>) => tripeaksStdParts({ ...liveGame8.init(5), acted: 1, stockPar: 6, ...over })!.map((p) => p.points).join("/");
     ok(at8({ clearedCount: 28, ended: 1, bestRun: 10, turns: 6 }) === "140/30/30" && at8({ clearedCount: 28, ended: 1, bestRun: 9, turns: 8 }) === "140/27/24" && at8({ clearedCount: 27, ended: 2, bestRun: 12, turns: 2 }) === "135/30/0", "tripeaks rev 8: 5 a card, 3 a card of the run to ten, the stock 30 for a clear at par, 3 off a draw over");
     const at9 = (over: Partial<TpState>) => tripeaksStdParts({ ...liveGame.init(5), acted: 1, stockPar: 11, ...over })!.map((p) => p.points).join("/");
-    ok(at9({ clearedCount: 28, ended: 1, bestRun: 10, turns: 11 }) === "112/40/48" && at9({ clearedCount: 28, ended: 1, bestRun: 9, turns: 13 }) === "112/36/36" && at9({ clearedCount: 27, ended: 2, bestRun: 12, turns: 2 }) === "108/40/0", "tripeaks rev 9: 4 a card, 4 a card of the run to ten, the stock 48 for a clear within the target, 6 off a draw over");
+    ok(at9({ clearedCount: 28, ended: 1, climb: 95, turns: 11 }) === "60/80/60" && at9({ clearedCount: 28, ended: 1, climb: 45, turns: 13 }) === "60/45/44" && at9({ clearedCount: 14, ended: 2, climb: 9, turns: 2 }) === "56/9/0" && at9({ clearedCount: 27, ended: 2, climb: 80, turns: 2 }) === "60/80/0", "tripeaks rev 9: 4 a card for the first fifteen, long runs to 80, the stock 60 for a clear within the target, 8 off a draw over");
+    const pays = (level: "easy" | "normal" | "hard" | "expert") => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((n) => summitRunPay(level, n)).join(" ");
+    ok(pays("easy") === "0 0 3 6 9 9 9 9 9 9 9 9 9" && (["normal", "hard", "expert"] as const).every((l) => pays(l) === "0 0 0 0 3 6 9 12 15 18 21 21 21"), "tripeaks rev 9: a long run pays 3 more a card from the fifth, to 21 (on Easy from the third, to 9)");
     for (const level of ["easy", "normal", "hard", "expert"] as const) {
-      const old = summitParkGame(level).init(5);
       const now = summitParkGame(level, TP_REV_PLAN).init(5);
-      ok(JSON.stringify({ ...now, rev: 8, stockPar: 0 }) === JSON.stringify({ ...old, stockPar: 0 }) && now.stockPar === old.stockPar! + SUMMIT9_SLACK[level] && summitSeen(now) === 3 && summitSeen(old) === 1, `tripeaks rev 9: ${level} deals rev 8's deals, its target ${SUMMIT9_SLACK[level]} over the fewest draws, three stock cards to read`);
+      ok(SUMMIT_PLAN_DEALS[level].length === 100 && SUMMIT_PLAN_DEALS[level].every(([deal]) => SUMMIT_LEVELS.some((m) => SUMMIT_PARK_DEALS[m].some((e) => e[0] === deal))), `tripeaks rev 9: each of the 100 ${level} deals is one of rev 8's 800`);
+      const { climb, ...plain } = now;
+      const old = summitInit(level, SUMMIT_PLAN_DEALS[level][5]![0], SUMMIT_PLAN_DEALS[level][5]![1], 5);
+      ok(climb === 0 && JSON.stringify({ ...plain, rev: 8, stockPar: 0 }) === JSON.stringify({ ...old, stockPar: 0 }) && now.stockPar === old.stockPar! + SUMMIT9_SLACK[level] && summitSeen(now) === 3 && summitSeen(old) === 1, `tripeaks rev 9: ${level} lays a deal out as rev 8 does, its target ${SUMMIT9_SLACK[level]} over the fewest draws, three stock cards to read`);
     }
     for (const rev of [5, 6, 7]) {
       const expected = rev === 5 ? [["core", 105], ["peaks", 30], ["run", 10], ["clear", 10], ["par", 20], ["speed", 25]] : [["core", 120], ["run", 30], ["par", 25], ["speed", 25]];

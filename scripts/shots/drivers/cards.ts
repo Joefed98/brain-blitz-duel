@@ -12,7 +12,7 @@ import { summitCardBox, summitParkBox, summitTable } from "../../../src/lib/arca
 import { rummyApplyDiscard, rummyApplyDraw, rummyGameAt, RUMMY_FROM_DISCARD, RUMMY_REV_PAR } from "../../../src/lib/arcade/cards/rummy";
 import { rummySignedLayout } from "../../../src/lib/arcade/cards/rummySigned.renderer";
 import { rummySolutionsV2 } from "../../rummy-kits";
-import { summitLineAct } from "../../cards/summitParkBots";
+import { summitLineAct, summitParkLine } from "../../cards/summitParkBots";
 import { drag, type Driver, type DriverCtx } from "../driver";
 
 /**
@@ -90,9 +90,8 @@ const freecell: Driver = {
 /** Summit (tripeaksRev 8, the signed table): the deal's own clearing line, tapped card by card (the park slot, then its card). */
 async function summitLine({ page, puzzle, wait }: DriverCtx, part: number, gapMs: number): Promise<void> {
   const level = summitLevelOf(puzzle.level);
-  const lines = JSON.parse(readFileSync(new URL("../../fixtures/summit-park-deals.json", import.meta.url), "utf8")) as Record<string, { line: string }[]>;
-  const deal = summitDeal(level, puzzle.seed);
-  const line = lines[level]![deal.index]!.line.split(",").map(Number);
+  const deal = summitDeal(level, puzzle.seed, TP_REV_DEALT);
+  const line = summitParkLine(level, deal.index, TP_REV_DEALT);
   let state = summitInit(level, deal.dealSeed, deal.par, deal.index, TP_REV_DEALT);
   const box = await page.locator("[data-play-area]").first().boundingBox();
   if (!box) throw new Error("no play area");

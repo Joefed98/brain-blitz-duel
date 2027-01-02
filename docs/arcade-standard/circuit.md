@@ -17,6 +17,9 @@ design (`docs/build-dec-2026/races-final-dec31.md`), rebuilt on the arcade engin
   wire, the loop closes: every tile of it is laid afresh and the pulse waits where they met, its arrow turned by a tap.
   Lose either half and the loop goes with it, for one spark; the other runs on. Three gold terminals are always on the
   board, dealt again in the same order for everybody. A tile beside the edge or a dead square always has a way on.
+- **The score on screen only rises** (2 Jan 2027; `circuitShownScore`, display only). The points for sparks left are settled at
+  the buzzer, so they join the shown score there. They used to count from the first second, so each lost spark made the score
+  fall. The stored score is the same as ever, and the last figure shown is exactly it (circuit3-check, 10).
 - **Levels**, one place: `CIRCUIT_LEVELS_V3` in `circuitLevels.ts`. Every level has three sparks (Easy had four).
 - **The deal**: 500 seeds a level (`circuit3Deal.server.ts`), each proved at exactly 200 through the server replay by a run
   that never taps twice within 150 ms (`scripts/circuit3-deal.ts`; the runs are in

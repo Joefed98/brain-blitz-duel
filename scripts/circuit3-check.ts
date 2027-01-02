@@ -11,14 +11,15 @@
  *     run never tapping faster than a person can;
  *  7. the stored puzzle, tampered logs, and the same board for everyone;
  *  8. the three players, in order at every level, and what closing loops is worth to a good one;
- *  9. the picture, the rail's two sides and the reveal.
+ *  9. the picture, the rail's two sides and the reveal;
+ * 10. the score shown while playing never falls, whatever is lost, and its last figure is the server's.
  *
  *   bun scripts/circuit3-check.ts
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
   CIRCUIT_REV_DEALT, CIRCUIT_REV_SPLIT, CIRCUIT_STD_SPEC_V3, CT_CELLS, CT_CROSS, CT_E, CT_INPUT_OVERDRIVE, CT_INPUT_TURN, CT_N, CT_P_ONE, CT_S, CT_SIDES, CT_W,
-  CT_BURN_DEAD_END, CT_BURN_EDGE, CT_DX, CT_DY, ctAccepts, ctExitFor, ctIndex, ctInit, ctOnBoard, ctRotate, circuitGameFor, circuitStdParts, isC3,
+  CT_BURN_DEAD_END, CT_BURN_EDGE, CT_DX, CT_DY, ctAccepts, ctExitFor, ctIndex, ctInit, ctOnBoard, ctRotate, circuitGameFor, circuitShownScore, circuitStdParts, isC3,
 } from "../src/lib/arcade/circuit";
 import { C3_DEAD, C3_GOLD, C3_GOLDS, C3_SPLIT_TICKS, c3Follow, c3Heads, c3SplitCells, c3X, c3Y, type C3State } from "../src/lib/arcade/circuit3";
 import { circuitDealOf, replayCircuitRun } from "../src/lib/duel/circuit";
@@ -315,6 +316,37 @@ const RING = { "2,2": NS, "2,3": CT_CROSS, "1,3": CT_E | CT_S, "3,3": CT_W | CT_
   const pic = createCanvas(CT_RUN_W, CT_RUN_H);
   paintCircuitRun(pic.getContext("2d") as unknown as CanvasRenderingContext2D, trace);
   ok(pic.toBuffer("image/png").length > 5_000, "reveal: the board picture paints");
+}
+
+/* 10. The score shown in play (2 Jan 2027): it only rises, and ends on the stored score. */
+{
+  let fell = 0, off = 0, sparksLost = 0, before = 0;
+  for (const level of LEVELS)
+    for (const skill of [PLAYERS.beginner, PLAYERS.good, PLAYERS.master])
+      for (let i = 0; i < 3; i++) {
+        const seed = circuit3DealSeed(30 + i, level);
+        const run = circuit3Run(skill, seed, level);
+        const at = new Map(run.events.map((e) => [e.t, e]));
+        const g = circuitGameFor(level, CIRCUIT_REV_SPLIT);
+        let s = g.init(seed) as C3State, shown = circuitShownScore(s), whole = g.score(s);
+        while (!s.ended) {
+          const was = s.sparks;
+          s = g.step(s, at.get(s.tick + 1) ?? null) as C3State;
+          if (s.sparks < was) sparksLost++;
+          const now = circuitShownScore(s), all = g.score(s);
+          if (now < shown) fell++;
+          if (all < whole) before++;
+          shown = now;
+          whole = all;
+        }
+        if (shown !== run.score || replayCircuitRun(seed, run.raw, level, undefined, 3).score !== shown) off++;
+      }
+  ok(fell === 0 && sparksLost > 20, `shown: the score on screen never falls, through ${sparksLost} lost sparks (fell ${fell} times)`);
+  ok(before > 0, `shown: the stored score's own count does fall in play, which is why it is not shown (${before} times)`);
+  ok(off === 0, `shown: the last figure is the server's score (${off} runs off)`);
+  const stage = await Bun.file(new URL("../src/puzzles/circuit.tsx", import.meta.url)).text();
+  const canvas = await Bun.file(new URL("../src/components/puzzles/ArcadeCanvasStage.tsx", import.meta.url)).text();
+  ok(stage.includes("liveScore={circuitShownScore}") && canvas.match(/\(props\.liveScore \?\? game\.score\)\(state\.current\)/g)?.length === 2, "shown: the header, the rivals and the screen reader's line all read it");
 }
 
 if (failures.length) {

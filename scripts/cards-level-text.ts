@@ -53,7 +53,7 @@ for (const l of LV) {
   text.tripeaks[l] = {
     goal: `Clear the three peaks, one up or down from the discard, in ${SUMMIT9_SECONDS[l]} seconds.`,
     how: [
-      `${SUMMIT9_SECONDS[l]} seconds and ${SUMMIT_DRAWS[l]} stock cards; ${l === "easy" ? "the easiest deals" : l === "hard" ? "deals with fewer ways through" : "the deals with the fewest ways through"}.`,
+      `${SUMMIT9_SECONDS[l]} seconds and ${SUMMIT_DRAWS[l]} stock cards; runs pay from ${l === "easy" ? "the third" : "the fifth"} card.`,
       `${l === "easy" ? "Playable cards glow" : "No glow: find the playable cards yourself"}; an Ace goes with a King and a Two.`,
       "Park one card a game: your run carries on, and you play it back like any other card.",
     ],

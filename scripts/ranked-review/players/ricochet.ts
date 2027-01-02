@@ -7,7 +7,7 @@ import { arcade, type Players } from "../lib";
 const facts = (s: MoonRaceState) => ({ summit: s.ended === 2 ? 1 : 0, seconds: s.tick / 60, hits: s.hits, leaps: s.leaps, doubleJumps: s.djs });
 const tap = (t: number, b: number) => ({ t, k: NINJA_INPUT_TAP, a: 0, b, c: 0, d: 0 });
 /** Tap `wait` ticks after every landing, and a second jump `dj` ticks after the leap (0: never). No look at the tower. */
-const onLanding = (wait: number, dj: number) => arcade(() => {
+export const onLanding = (wait: number, dj: number) => arcade(() => {
   let at = -1, up = -1, second = -1, was = -1;
   return (t, st) => {
     const s = st as unknown as MoonRaceState;
@@ -19,7 +19,7 @@ const onLanding = (wait: number, dj: number) => arcade(() => {
   };
 });
 /** A thumb drumming every `gap` ticks, each beat out by about a fiftieth of a second. */
-const drum = (gap: number) => arcade((_p, rng) => {
+export const drum = (gap: number) => arcade((_p, rng) => {
   let next = 20, up = -1;
   return (t) => {
     if (t === up) return tap(t, -1);
