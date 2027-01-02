@@ -141,6 +141,7 @@
  *    Changed with Joe's approval, 2 Jan 2027: only "lobby3" ("About 13 min") and "home" (Hover's tile, its new look); every other entry byte-identical.
  *    Changed with Joe's approval, 2 Jan 2027 (one style): only "podium", "standings" and "final2" re-recorded with
  *    --record-off: the page's ground gains jz-slate and the player's name is jz-text-label; every other entry byte-identical.
+ *    One style again, the same day: only "home" re-recorded; Create room and Join room are the one 52 px button (data-size 48 to 52).
  */
 import { MAX_PLAYERS } from "../src/lib/duel/types";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
