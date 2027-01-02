@@ -57,7 +57,7 @@ import { PIN_V14_BAND_CURVE, PIN_BUILD_STD, PIN_REV_BUILD } from "./pinballCalls
 import { PIN_REV_STRICT } from "./pinball";
 import { HOMERUN_REV_10, HOMERUN_STD_SPEC_V10, HOMERUN_V10_BAND_CURVE } from "./homerun";
 import { FREEKICK_REV_11, FREEKICK_V9_BAND_CURVE, FREEKICK_V11_STD_SPEC } from "./freekickV8";
-import { BASTION_REV_PARTS, BASTION_STD_SPEC_V9 } from "./bastionValley";
+import { BASTION_REV_ARMOUR, BASTION_STD_SPEC_V10 } from "./bastionValley";
 import { HOMERUN_REV_DEALT, HOMERUN_STD_SPEC_DEALT, HOMERUN_V5_BAND_CURVE } from "./homerun";
 import { FREEKICK_REV_DEALT, FREEKICK_V6_STD_SPEC, FREEKICK_V5_BAND_CURVE } from "./freekick";
 import { RACING_REV_DEALT, RACING_V7_STD_SPEC } from "./racing";
@@ -409,7 +409,7 @@ export const LIVE_BANDS = {
   circuit: { field: "circuitRev", rev: CIRCUIT_REV_DEALT, curve: stdCoreCurve(CIRCUIT_STD_SPEC_V3), std: CIRCUIT_STD_SPEC_V3, born: true },
   // bastionRev 7 (the Action redesign review, 18 Dec 2026): bastionRev 6's play, lines and window with the far tanks larger.
   // bastionRev 8 (22 Dec 2026, Joe's agreed gameplay): River Valley; armour and the base's health, rooms' Normal here.
-  bastion: { field: "bastionRev", rev: BASTION_REV_PARTS, curve: stdCoreCurve(BASTION_STD_SPEC_V9.normal), std: BASTION_STD_SPEC_V9.normal, born: true },
+  bastion: { field: "bastionRev", rev: BASTION_REV_ARMOUR, curve: stdCoreCurve(BASTION_STD_SPEC_V10.normal), std: BASTION_STD_SPEC_V10.normal, born: true },
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): born on the arcade scoring standard at divideRev 1.
   // divideRev 3 (1 Jan 2027): big cuts, cages, gold beacons, time and lives left.
   divide: { field: "divideRev", rev: DIVIDE_REV_CAGE, curve: stdCoreCurve(DIVIDE_STD_SPEC_V3), std: DIVIDE_STD_SPEC_V3, born: true },

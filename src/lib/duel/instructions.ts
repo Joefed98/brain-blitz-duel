@@ -107,7 +107,7 @@ const RANGE_0_200 = Array.from({ length: 201 }, (_, i) => i);
 /** Search range for the open games' help numbers (word points rising). */
 const RANGE_0_80 = Array.from({ length: 81 }, (_, i) => i);
 import { CLASH_QUEUE } from "@/lib/arcade/colourClash";
-import { VALLEY, VALLEY_KINDS, valleyTankCount } from "@/lib/arcade/bastionValley";
+import { BASTION_REV_ARMOUR, VALLEY, VALLEY_V10, valleyTankCount } from "@/lib/arcade/bastionValley";
 import {
   SKY15,
   SKYLINE_PAIR_RULES,
@@ -2820,26 +2820,28 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: stdHelp(dealPinned("arcadePreDifficulty") ? FLEET_STD : FLEET20_STD),
     },
-    // Iron Wall (id bastion; bastionRev 8, 22 Dec 2026; docs/arcade-standard/bastion.md): River Valley.
+    // Iron Wall (id bastion; bastionRev 10, 2 Jan 2027; docs/arcade-standard/bastion.md): River Valley, its weak spots the way to win.
     bastion: {
       goal: "Hold the wall against five waves of tanks.",
       how: [
         { action: "Drag anywhere to aim;", detail: "the crosshair floats above your thumb. Lift to fire." },
-        { action: "Break what matters:", detail: "tracks to stop a tank, turret to silence it, hull to destroy it." },
+        { action: "Break it open:", detail: "hit the tracks to stop a tank, or the turret to silence its cannon." },
+        { action: "Shoot the gold gap:", detail: `a shell there takes ${VALLEY_V10.open} armour. One on the hull takes 1.` },
         { action: "Five shells.", detail: "Swipe down to reload early; tap in the green to halve the wait." },
+        { action: "The marks:", detail: `blue corners are the tracks, orange corners the turret and its cannon. Break either and it turns to a gold frame with ×${VALLEY_V10.open} on it. That is the gap.`, helpOnly: true },
+        { action: "The words by the crosshair", detail: "say what a shell sent now would do, and the part it would hit lights up.", helpOnly: true },
         { action: "Shells take a moment to land:", detail: "lead a moving tank, more on a bend, where it turns side-on.", helpOnly: true },
-        { action: "The word by the crosshair", detail: "names the part a shell sent now would hit, and that part lights up. A gap in the armour glows from then on: shells through it count double.", helpOnly: true },
-        { action: "Tracks:", detail: "a tank with its tracks cut never moves again, but its cannon still fires. The turret: a silenced tank never fires again, but it can still reach the wall. Only hull hits wear its armour down; a shell through a part that is already broken takes off two.", helpOnly: true },
-        { action: "Three tanks:", detail: `Scouts are fast, take ${VALLEY_KINDS.armour[0]} hit and make for the wall. Mediums take ${VALLEY_KINDS.armour[1]} and fire on it. Heavies are slow, take ${VALLEY_KINDS.armour[2]} and hit hardest. A hurt tank smokes, and smokes more with every hull hit.`, helpOnly: true },
+        { action: "Tracks:", detail: "a tank with its tracks cut never moves again, but its cannon still fires. A tank with its cannon out never fires again, but it still drives at the wall. Breaking a part takes no armour itself.", helpOnly: true },
+        { action: "Three tanks:", detail: `Scouts are fast, fall to ${VALLEY_V10.armour[0]} hit and make for the wall. Mediums have ${VALLEY_V10.armour[1]} armour and fire on it. Heavies are slow, have ${VALLEY_V10.armour[2]} and hit hardest. The plates over a tank are its armour: a shell in a gap takes a whole plate.`, helpOnly: true },
         { action: "An orange ring", detail: "closes in on a tank’s gun as it charges. It turns white, then the gun fires.", helpOnly: true },
-        { action: "The base", detail: `starts on ${VALLEY.health} health, shown as five gold plates at the top left, 20 each. A Medium’s shot costs ${VALLEY_KINDS.shot[1]} and a Heavy’s ${VALLEY_KINDS.shot[2]}; a tank that reaches the wall costs ${VALLEY_KINDS.breach[0]} (Scout), ${VALLEY_KINDS.breach[1]} (Medium) or ${VALLEY_KINDS.breach[2]} (Heavy). At none the run ends, and you keep your armour points.`, helpOnly: true },
+        { action: "The base", detail: `starts on ${VALLEY.health} health, shown as five gold plates at the top left, 20 each. A Medium’s shot costs ${VALLEY_V10.shot[1]} and a Heavy’s ${VALLEY_V10.shot[2]}; a tank that reaches the wall costs ${VALLEY_V10.breach[0]} (Scout), ${VALLEY_V10.breach[1]} (Medium) or ${VALLEY_V10.breach[2]} (Heavy). At none the run ends, and you keep your armour points.`, helpOnly: true },
         { action: "River Valley:", detail: `tanks cross the bridge in single file, so a stopped leader holds up the column. After ${VALLEY.divert / 60} seconds the rest find another way round, so watch the other roads. Roads split at the junction, and the hillside road climbs, so aim higher there.`, helpOnly: true },
         { action: "Reloading", detail: "takes 2 seconds and starts by itself when you run dry. A tap while the needle is in the green makes it 1. A missed tap changes nothing.", helpOnly: true },
         { action: "Small, slow drags", detail: "move the crosshair less than your thumb, for fine aim.", helpOnly: true },
         { action: "The end:", detail: "the run ends at 60 seconds, when every tank is gone, or when the base falls. Shells already in the air still land.", helpOnly: true },
         { action: "On a computer:", detail: "the mouse aims, click fires, R reloads and Space is the fast-reload tap.", helpOnly: true },
         { action: "Everyone", detail: "faces the same tanks on the same roads at the same times. What you hit changes what they do next.", helpOnly: true },
-        { action: "Levels:", detail: `Easy sends ${valleyTankCount("easy")} slow tanks down two roads, with a wide green zone. Normal sends ${valleyTankCount("normal")} on three, with columns over the bridge. Hard sends ${valleyTankCount("hard")}, several groups at once. Expert sends ${valleyTankCount("expert")} on four crossing roads, with the tightest reload.`, helpOnly: true },
+        { action: "Levels:", detail: `Easy sends ${valleyTankCount("easy", BASTION_REV_ARMOUR)} slow tanks down two roads, with a wide green zone. Normal sends ${valleyTankCount("normal", BASTION_REV_ARMOUR)} on three, with columns over the bridge. Hard sends ${valleyTankCount("hard", BASTION_REV_ARMOUR)}, several groups at once. Expert sends ${valleyTankCount("expert", BASTION_REV_ARMOUR)} on four crossing roads, with the tightest reload.`, helpOnly: true },
       ],
       score: liveStdHelp("bastion", "Base health scores only if the base stands."),
     },

@@ -97,7 +97,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Summit | `tripeaks` | `tripeaksRev` 9 (2 Jan 2027, three stock cards on show and a stock target; 8 to 1 for stored rounds) | Cards & Board | [tripeaks.md](tripeaks.md) |
 | Full House (practice only since 1 Nov 2026) | `pokersquares` | `pokerSquaresRev` 2 | Cards & Board | [pokersquares.md](pokersquares.md) |
 | Five Hands | `fivehands` | `fiveHandsRev` 6 (2 Jan 2027, rev 5's draft with Speed; every deck proved to 200; 5 and 4 to 1 for stored rounds, not 200 on every deck) | Cards & Board | [fivehands.md](fivehands.md) |
-| Iron Wall (was Bastion) | `bastion` | `bastionRev` 9 (30 Dec 2026, weak spots you can read; 8, River Valley; born on 2) | Action | [bastion.md](bastion.md) |
+| Iron Wall (was Bastion) | `bastion` | `bastionRev` 10 (2 Jan 2027, weak spots are the way to win; 9, weak spots you can read; 8, River Valley; born on 2) | Action | [bastion.md](bastion.md) |
 | Thirteen (was Pyramid) | `pyramid` | `pyramidRev` 1 | Cards & Board | [pyramid.md](pyramid.md) |
 | Golf Solitaire (practice only since 3 Nov 2026) | `golfsol` | `golfSolRev` 1 | Cards & Board | [golfsol.md](golfsol.md) |
 | Muggins (practice only) | `muggins` | `mugginsRev` 1 | Cards & Board | [muggins.md](muggins.md) |

@@ -61,6 +61,13 @@ export const VALLEY_PARTS = {
   /** An early shot is kept this many ticks for the gun to be ready. */
   early: 14,
 } as const;
+/**
+ * bastionRev 10 (2 Jan 2027, the difficulty pass): the weak spots are the way to win. Medium and Heavy armour is thicker, a shell on
+ * closed armour still takes one point, and a shell through a part already broken takes three, so a tank opened up first falls to
+ * half the shells. Its levels are VALLEY_LEVELS_V10. Everything else is bastionRev 9's.
+ */
+export const BASTION_REV_ARMOUR = 10;
+export const VALLEY_V10 = { armour: [1, 9, 18], open: 3, shot: [0, 5, 10], breach: [10, 14, 22] } as const;
 export const VALLEY_W = 390;
 export const VALLEY_H = 720;
 export const VALLEY_WAVES = 5;
@@ -205,6 +212,46 @@ export const VALLEY_LEVELS: Readonly<Record<BastionLadderLevel, ValleyLevel>> = 
     ],
   },
 };
+
+/** bastionRev 10's levels: the same kinds of waves, retuned. */
+export const VALLEY_LEVELS_V10: Readonly<Record<BastionLadderLevel, ValleyLevel>> = {
+  easy: {
+    ...VALLEY_LEVELS.easy,
+    pace: 76,
+    waves: [
+      [f([S], EASY), f([M], EASY), f([S], EASY)],
+      [f([M], EASY), f([M], EASY), f([S], EASY)],
+      [f([M], EASY), f([M], EASY), f([S], EASY)],
+      [f([H], BR), f([S], SHORT), f([M], EASY)],
+      [f([H], BR), f([M], SHORT), f([M], EASY)],
+    ],
+  },
+  normal: { ...VALLEY_LEVELS.normal, pace: 78 },
+  hard: {
+    ...VALLEY_LEVELS.hard,
+    pace: 86,
+    waves: [...VALLEY_LEVELS.hard.waves.slice(0, 4), [f([H, S, S], BR), f([M], [ROAD_HILL]), f([M, S], SHORT), f([S], ANY3)]],
+  },
+  expert: {
+    ...VALLEY_LEVELS.expert,
+    pace: 92,
+    waves: [
+      [f([S, S], ANY4), f([M], ANY4), f([S], FLANK)],
+      [f([H, S], BR), f([M], ANY4), f([S, S], FLANK)],
+      [f([H, S, S], BR, true), f([M, M], FLANK), f([S], ANY4)],
+      [f([H, S, S], BR), f([M, S], [ROAD_HILL]), f([S], FLANK), f([S, S], FLANK)],
+      [f([H, S, S], BR), f([M, S], [ROAD_CROSS]), f([S, S], BR, true), f([S, S], SHORT)],
+    ],
+  },
+};
+/** A stamp's settings at a level, and a tank's armour when it rolls on. */
+export const valleySet = (level: BastionLadderLevel, rev: number): ValleyLevel => (rev >= BASTION_REV_ARMOUR ? VALLEY_LEVELS_V10 : VALLEY_LEVELS)[level];
+export const valleyArmourOf = (kind: number, rev: number): number => (rev >= BASTION_REV_ARMOUR ? VALLEY_V10.armour : VALLEY_KINDS.armour)[kind]!;
+/** What a tank's shot, and a tank at the wall, cost the base. */
+export const valleyShotCost = (kind: number, rev: number): number => (rev >= BASTION_REV_ARMOUR ? VALLEY_V10 : VALLEY_KINDS).shot[kind]!;
+export const valleyBreachCost = (kind: number, rev: number): number => (rev >= BASTION_REV_ARMOUR ? VALLEY_V10 : VALLEY_KINDS).breach[kind]!;
+/** Armour a shell takes through a part already broken. */
+export const valleyOpenTakes = (rev: number): number => (rev >= BASTION_REV_ARMOUR ? VALLEY_V10.open : rev >= BASTION_REV_PARTS ? VALLEY_PARTS.open : VALLEY.hullDamage);
 
 /* ------------------------------------------------------------------- map */
 
@@ -412,11 +459,11 @@ export interface ValleyPlanTank {
 }
 
 /** The whole attack, from the seed and the level alone. Cached; never mutated. */
-export function valleyPlan(seed: number, level: BastionLadderLevel): readonly ValleyPlanTank[] {
-  const key = `${seed | 0}:${level}`;
+export function valleyPlan(seed: number, level: BastionLadderLevel, rev: number = BASTION_REV_VALLEY): readonly ValleyPlanTank[] {
+  const key = `${seed | 0}:${level}${rev >= BASTION_REV_ARMOUR ? ":10" : ""}`;
   const hit = plans.get(key);
   if (hit) return hit;
-  const set = VALLEY_LEVELS[level];
+  const set = valleySet(level, rev);
   let rng = (seed ^ 0x71ad_52c9) | 0;
   const draw = (bound: number) => {
     const r = rngBelow(rng, bound);
@@ -459,11 +506,11 @@ export function valleyPlan(seed: number, level: BastionLadderLevel): readonly Va
 const plans = new Map<string, readonly ValleyPlanTank[]>();
 
 /** A level's whole armour, and how many tanks it sends. */
-export function valleyArmour(level: BastionLadderLevel): number {
-  return VALLEY_LEVELS[level].waves.reduce((a, w) => a + w.reduce((b, form) => b + form.kinds.reduce((c, k) => c + VALLEY_KINDS.armour[k]!, 0), 0), 0);
+export function valleyArmour(level: BastionLadderLevel, rev: number = BASTION_REV_VALLEY): number {
+  return valleySet(level, rev).waves.reduce((a, w) => a + w.reduce((b, form) => b + form.kinds.reduce((c, k) => c + valleyArmourOf(k, rev), 0), 0), 0);
 }
-export function valleyTankCount(level: BastionLadderLevel): number {
-  return VALLEY_LEVELS[level].waves.reduce((a, w) => a + w.reduce((b, form) => b + form.kinds.length, 0), 0);
+export function valleyTankCount(level: BastionLadderLevel, rev: number = BASTION_REV_VALLEY): number {
+  return valleySet(level, rev).waves.reduce((a, w) => a + w.reduce((b, form) => b + form.kinds.length, 0), 0);
 }
 
 /* ----------------------------------------------------------------- state */
@@ -557,7 +604,8 @@ export interface ValleyState {
 }
 
 export function isValley(state: unknown): state is ValleyState {
-  return (state as { rev?: unknown } | null)?.rev === BASTION_REV_VALLEY || (state as { rev?: unknown } | null)?.rev === BASTION_REV_PARTS;
+  const rev = (state as { rev?: unknown } | null)?.rev;
+  return rev === BASTION_REV_VALLEY || rev === BASTION_REV_PARTS || rev === BASTION_REV_ARMOUR;
 }
 
 export function valleyInit(seed: number, level?: unknown, rev: number = BASTION_REV_VALLEY): ValleyState {
@@ -612,9 +660,9 @@ export function valleyNeedle(state: Pick<ValleyState, "tick" | "reloadAt">): num
   return state.reloadAt < 0 ? -1 : clampInt(Math.floor(((state.tick - state.reloadAt) * 1000) / BT2_RELOAD_TICKS), 0, 1000);
 }
 /** How charged a tank's cannon is, 0 … 256 (0: not charging or no cannon). */
-export function valleyCharge(state: Pick<ValleyState, "tick" | "lvl">, t: Pick<ValleyTank, "gun" | "fireAt">): number {
+export function valleyCharge(state: Pick<ValleyState, "tick" | "lvl" | "rev">, t: Pick<ValleyTank, "gun" | "fireAt">): number {
   if (!t.gun) return 0;
-  const full = VALLEY_LEVELS[state.lvl].charge;
+  const full = valleySet(state.lvl, state.rev).charge;
   return clampInt(Math.floor(((full - (t.fireAt - state.tick)) * 256) / full), 0, 256);
 }
 /** A tank's three areas now. */
@@ -663,7 +711,7 @@ function land(s: ValleyState, shell: ValleyShell): void {
   // The hull, or a part already broken (a scout's turret has no cannon): armour, never more than is left.
   // (bastionRev 9: a part knocked out is open, and a shell through it takes double.)
   const open = s.rev >= BASTION_REV_PARTS && valleyOpen(t, on.part);
-  const took = Math.min(open ? VALLEY_PARTS.open : VALLEY.hullDamage, t.hp);
+  const took = Math.min(open ? valleyOpenTakes(s.rev) : VALLEY.hullDamage, t.hp);
   t.hp -= took;
   s.destroyedHp += took;
   if (t.hp > 0) return void mark(open ? 7 : 1, t.kind);
@@ -679,7 +727,7 @@ function sameRoad(rear: ValleyTank, front: ValleyTank): boolean {
 }
 
 function drive(s: ValleyState): void {
-  const plan = valleyPlan(s.seed, s.lvl);
+  const plan = valleyPlan(s.seed, s.lvl, s.rev);
   const gap = VALLEY.gap * FP;
   // Front first, so each tank sees where the one ahead now is.
   const order = s.tanks.slice().sort((a, b) => b.d - a.d || a.i - b.i);
@@ -745,7 +793,7 @@ export function valleyStep(prev: ValleyState, input: ArcadeInputEvent | null): V
   if (prev.ended !== 0) return prev;
   const tick = prev.tick + 1;
   const s: ValleyState = { ...prev, tick, tanks: prev.tanks.map((t) => ({ ...t })), shells: prev.shells.slice(), marks: prev.marks.filter((m) => tick - m.t < 60) };
-  const set = VALLEY_LEVELS[s.lvl];
+  const set = valleySet(s.lvl, s.rev);
   if (s.cool > 0) s.cool -= 1;
   if (s.reloadAt >= 0 && tick >= s.reloadEnd) {
     s.reloadAt = -1;
@@ -762,11 +810,11 @@ export function valleyStep(prev: ValleyState, input: ArcadeInputEvent | null): V
     }
   }
 
-  const plan = valleyPlan(s.seed, s.lvl);
+  const plan = valleyPlan(s.seed, s.lvl, s.rev);
   while (s.nextSpawn < plan.length && plan[s.nextSpawn]!.spawn <= tick) {
     const p = plan[s.nextSpawn]!;
     const v = Math.floor((VALLEY_KINDS.speed[p.kind]! * set.pace) / 100);
-    s.tanks.push({ i: s.nextSpawn, kind: p.kind, road: p.road, d: p.d0, v, hp: VALLEY_KINDS.armour[p.kind]!, tracks: 1, gun: p.first > 0 ? 1 : 0, fireAt: p.first > 0 ? tick + p.first : 0, wait: 0, way: 0, off: 0, turned: 0, flash: 0, ...(s.rev >= BASTION_REV_PARTS ? { large: 1 as const } : {}) });
+    s.tanks.push({ i: s.nextSpawn, kind: p.kind, road: p.road, d: p.d0, v, hp: valleyArmourOf(p.kind, s.rev), tracks: 1, gun: p.first > 0 ? 1 : 0, fireAt: p.first > 0 ? tick + p.first : 0, wait: 0, way: 0, off: 0, turned: 0, flash: 0, ...(s.rev >= BASTION_REV_PARTS ? { large: 1 as const } : {}) });
     s.nextSpawn += 1;
   }
   drive(s);
@@ -777,13 +825,13 @@ export function valleyStep(prev: ValleyState, input: ArcadeInputEvent | null): V
   for (const t of s.tanks) {
     if (t.gun && tick >= t.fireAt) {
       const r = valleyTankRects(t);
-      s.health -= VALLEY_KINDS.shot[t.kind]!;
+      s.health -= valleyShotCost(t.kind, s.rev);
       s.hurtAt = tick;
       s.marks.push({ x: r.cx, y: r.turret[1], t: tick, r: 5, kind: t.kind });
       t.fireAt = tick + set.refire;
     }
     if (t.d >= VALLEY_LENGTH[t.road]! * FP) {
-      s.health -= VALLEY_KINDS.breach[t.kind]!;
+      s.health -= valleyBreachCost(t.kind, s.rev);
       s.hurtAt = tick;
       s.breached += 1;
       s.through = [...s.through, t.i];
@@ -876,15 +924,19 @@ export const BASTION_STD_SPEC_V9: Readonly<Record<BastionLadderLevel, StdSpec>> 
   hard: { ...BASTION_STD_SPEC_V8.hard, rev: BASTION_REV_PARTS },
   expert: { ...BASTION_STD_SPEC_V8.expert, rev: BASTION_REV_PARTS },
 };
+/** bastionRev 10: the same parts over its own armour. */
+const specV10 = (level: BastionLadderLevel): StdSpec => ({ ...BASTION_STD_SPEC_V8[level], rev: BASTION_REV_ARMOUR, parts: BASTION_STD_SPEC_V8[level].parts.map((p) => (p.key === "core" ? { ...p, of: valleyArmour(level, BASTION_REV_ARMOUR) } : p)) });
+export const BASTION_STD_SPEC_V10: Readonly<Record<BastionLadderLevel, StdSpec>> = { easy: specV10("easy"), normal: specV10("normal"), hard: specV10("hard"), expert: specV10("expert") };
+const partsSpec = (state: Pick<ValleyState, "rev" | "lvl">): StdSpec => (state.rev >= BASTION_REV_ARMOUR ? BASTION_STD_SPEC_V10 : BASTION_STD_SPEC_V8)[state.lvl];
 
 export function valleySurvived(state: Pick<ValleyState, "ended">): boolean {
   return state.ended === 1 || state.ended === 3;
 }
 export function valleyParts(state: ValleyState): StdPart[] {
-  const spec = BASTION_STD_SPEC_V8[state.lvl];
-  const all = valleyArmour(state.lvl);
+  const spec = partsSpec(state);
+  const all = valleyArmour(state.lvl, state.rev);
   return [
-    stdPart(spec, "core", stdLine(VALLEY_ARMOUR_MAX, state.destroyedHp, all), `${state.destroyedHp} of ${all} armour · ${state.kills} of ${valleyTankCount(state.lvl)} tanks`),
+    stdPart(spec, "core", stdLine(VALLEY_ARMOUR_MAX, state.destroyedHp, all), `${state.destroyedHp} of ${all} armour · ${state.kills} of ${valleyTankCount(state.lvl, state.rev)} tanks`),
     stdPart(spec, "base", valleySurvived(state) ? stdLine(VALLEY_BASE_MAX, state.health, VALLEY.health) : 0, state.ended === 2 ? "the base fell" : `${state.health} of ${VALLEY.health} health`),
   ];
 }
@@ -893,14 +945,14 @@ export function valleyScore(state: ValleyState): number {
 }
 /** Every stamp's spec and parts: bastionRev 8's here, the older ones' from bastionTank.ts. */
 export function bastionSpecFor(rev?: number | null, level?: unknown): StdSpec {
-  return (rev ?? 0) >= BASTION_REV_VALLEY ? ((rev ?? 0) >= BASTION_REV_PARTS ? BASTION_STD_SPEC_V9 : BASTION_STD_SPEC_V8)[bastionLadderLevelOf(level)] : bastionStdSpecFor(rev, level);
+  return (rev ?? 0) >= BASTION_REV_VALLEY ? ((rev ?? 0) >= BASTION_REV_ARMOUR ? BASTION_STD_SPEC_V10 : (rev ?? 0) >= BASTION_REV_PARTS ? BASTION_STD_SPEC_V9 : BASTION_STD_SPEC_V8)[bastionLadderLevelOf(level)] : bastionStdSpecFor(rev, level);
 }
 export function bastionParts(state: ValleyState | BastionTankState): StdPart[] | null {
   return isValley(state) ? valleyParts(state) : bastionStdParts(state);
 }
 export function valleyBandParts(state: ValleyState): BandParts {
   const parts = valleyParts(state);
-  return stdBandParts(BASTION_STD_SPEC_V8[state.lvl], { core: parts[0]!.points, features: { base: parts[1]!.points }, penalty: 0 }, state.destroyedHp, `${state.kills} tanks · ${state.destroyedHp} armour`, state.ended !== 2);
+  return stdBandParts(partsSpec(state), { core: parts[0]!.points, features: { base: parts[1]!.points }, penalty: 0 }, state.destroyedHp, `${state.kills} tanks · ${state.destroyedHp} armour`, state.ended !== 2);
 }
 
 /* ------------------------------------------------------------ checkpoint */
@@ -974,7 +1026,14 @@ export const bastionPartsGames: typeof bastionValleyGames = {
   hard: valleyGame("hard", BASTION_REV_PARTS),
   expert: valleyGame("expert", BASTION_REV_PARTS),
 };
-export const bastionValleyGamesOf = (rev?: number | null): typeof bastionValleyGames => ((rev ?? 0) >= BASTION_REV_PARTS ? bastionPartsGames : bastionValleyGames);
+/** bastionRev 10's. */
+export const bastionArmourGames: typeof bastionValleyGames = {
+  easy: valleyGame("easy", BASTION_REV_ARMOUR),
+  normal: valleyGame("normal", BASTION_REV_ARMOUR),
+  hard: valleyGame("hard", BASTION_REV_ARMOUR),
+  expert: valleyGame("expert", BASTION_REV_ARMOUR),
+};
+export const bastionValleyGamesOf = (rev?: number | null): typeof bastionValleyGames => ((rev ?? 0) >= BASTION_REV_ARMOUR ? bastionArmourGames : (rev ?? 0) >= BASTION_REV_PARTS ? bastionPartsGames : bastionValleyGames);
 export function bastionValleyGameFor(level?: unknown, rev?: number | null): ArcadeGame<ValleyState, ArcadeInputEvent | null> {
   return bastionValleyGamesOf(rev)[bastionLadderLevelOf(level)];
 }

@@ -12,8 +12,9 @@ import { bastionDealSeedV5 } from "./bastionDealV5.server";
 import { bastionDealSeedV8 } from "./bastionDealV8.server";
 import { swing23DealSeed } from "./swingDeal23.server";
 import { flip18DealSeed } from "./flipDeal18.server";
+import { bastion10DealSeed } from "./bastionDeal10.server";
 import { bastion9DealSeed } from "./bastionDeal9.server";
-import { BASTION_REV_PARTS, BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
+import { BASTION_REV_ARMOUR, BASTION_REV_PARTS, BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
 import { VERTIGO_REV, VERTIGO_REV_DRAG, VERTIGO_REV_RACE, VERTIGO_REV_ROLL, vgLevelOf } from "@/lib/arcade/vertigo";
 import { SHIFT_REV_DEALT, SHIFT_REV_HEIST } from "@/lib/arcade/nightshift";
 import { nightshiftTimeMs, type NightshiftPuzzleData } from "./nightshift";
@@ -997,7 +998,9 @@ export function generateBastion(level?: Level): BastionPuzzleData {
   // bastionRev 8 (22 Dec 2026, Joe's agreed gameplay; docs/arcade-standard/bastion.md "bastionRev 8"): River Valley, on its
   // own proved seeds at every level. bastionPreValley (or any older pin): bastionRev 7 and before, as rooms dealt them.
   if (!dealPinned("bastionPreValley") && !dealPinned("bastionPreBig") && !dealPinned("bastionPreOvercharge"))
-    return !dealPinned("actionPreFeel")
+    return !dealPinned("actionPreFeel") && !dealPinned("arcadePreDifficulty")
+      ? { type: "bastion", seed: bastion10DealSeed(arcadeSeed(), bastionLadderLevelOf(level)), bastionRev: BASTION_REV_ARMOUR } // 2 Jan 2027: the weak spots are the way to win
+      : !dealPinned("actionPreFeel")
       ? { type: "bastion", seed: bastion9DealSeed(arcadeSeed(), bastionLadderLevelOf(level)), bastionRev: BASTION_REV_PARTS } // 30 Dec 2026: weak spots that read
       : { type: "bastion", seed: bastionDealSeedV8(bastionLadderLevelOf(level), arcadeSeed()), bastionRev: BASTION_REV_VALLEY };
   const rev = BASTION_REV_DEALT;

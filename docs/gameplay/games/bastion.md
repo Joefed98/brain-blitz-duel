@@ -24,6 +24,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · **Incoming fire.** Cannons visibly charge before firing so the player has time to respond: an orange ring closes in on the gun and whitens as it fires. Tanks move along roads that bend and split, and a held-up column finds another road after four seconds.
 
+**2 Jan 2027** · `bastionRev=10`. Mediums and Heavies carry more armour, and a shell through a part already broken takes three of it, so the way to beat a tank is to break its tracks or its turret and then shoot the gap. The parts are marked on the tank, the gap is a gold frame with ×3 on it, and the words say what to hit and what a hit did. See [the scoring page](../../arcade-standard/bastion.md).
+
 ## Cut
 
 **Agreed** · **Remove** bonus drones, reload jams, glowing weak-spot bonuses and Overcharge. Keep one weapon without extra shell types or inventory.

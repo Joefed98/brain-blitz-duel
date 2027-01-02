@@ -7,7 +7,7 @@ import { SHORT_MAX } from "./inputLimits";
 import { attentionDemoPlays } from "./attentionDemoRules";
 import { cardsDemoTeaches } from "./cardsDemoRules";
 import { sportsDemoPlays } from "./sportsDemoRules";
-import { BASTION_REV_PARTS } from "@/lib/arcade/bastionValley";
+import { BASTION_REV_ARMOUR } from "@/lib/arcade/bastionValley";
 import { MOON_REV_TALL } from "@/lib/arcade/moonRace";
 import { SWING_REV_FLOW } from "@/lib/arcade/swingRace";
 import { FLIP_REV_RACE } from "@/lib/arcade/flipRace";
@@ -140,7 +140,7 @@ export const ACTION_DEMO_REVS = {
   flip: FLIP_REV_RACE,
   swing: SWING_REV_FLOW,
   ricochet: MOON_REV_TALL,
-  bastion: BASTION_REV_PARTS,
+  bastion: BASTION_REV_ARMOUR,
   skyline: 15,
   orbit: ORBIT_REV_PACED,
 } as const;
@@ -403,7 +403,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // bastionRev 6 (Overcharge, stage 12 O3) plays bastionRev 5 with one seeded window of double hit points: a Normal demo on 6
   // plays too.
   // bastionRev 8 (22 Dec 2026) is a new game on a new map (River Valley): only a demo recorded on it plays.
-  if (data.type === "bastion" && demo?.puzzle.type === "bastion" && demo.puzzle.bastionRev !== BASTION_REV_PARTS) return null;
+  if (data.type === "bastion" && demo?.puzzle.type === "bastion" && demo.puzzle.bastionRev !== BASTION_REV_ARMOUR) return null;
   // Moon Climb (15 Nov 2026, ricoRev 4, the Action overhaul): the bigger ninja on its own collision box. A demo of the old
   // shaft, the ninja wall-climb (ricoRev 2) or the smaller ninja (ricoRev 3) would show other rules, so only a demo
   // recorded on ricoRev 4 plays; until one is, the intro shows its still. ricoRev 5 (22 Nov 2026) the 30 × 60 ninja on
