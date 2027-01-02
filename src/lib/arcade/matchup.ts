@@ -1573,6 +1573,8 @@ export const matchupRev3Game: ArcadeGame<MatchupState, ArcadeInputEvent | null> 
 
 /** The game for a stored round: its matchupRev picks the rules (absent = original). */
 export function matchupGameFor(rev?: number | null, level?: string | null): ArcadeGame<MatchupState, ArcadeInputEvent | null> {
+  // The levels step up (2 Jan 2027): matchupRev 17, matchupRev 16's rules on MATCHUP_V17_LEVELS.
+  if (rev === MATCHUP_REV_LEVELS) return matchupLevelsGameFor(level);
   // Planned refills, Stage 1 (22 Dec 2026): matchupRev 16 at the stored puzzle's level.
   if (rev === MATCHUP_REV_REFILL) return matchupRefillGameFor(level);
   // Overcharge (29 Nov 2026): matchupRev 15, matchupRev 14's play at every level with one seeded 8 s window of double gems.
@@ -1833,13 +1835,13 @@ export function matchupWorldH(state: { goals?: number }): number {
 }
 /** The world height (px) a stored round's matchupRev plays in. */
 export function matchupWorldHFor(rev?: number | null): number {
-  if (rev === MATCHUP_REV_REFILL) return MATCHUP_V9_WORLD_H;
+  if (rev === MATCHUP_REV_REFILL || rev === MATCHUP_REV_LEVELS) return MATCHUP_V9_WORLD_H;
   return rev === MATCHUP_REV_GOALS || rev === MATCHUP_REV_ICE || rev === MATCHUP_REV_STD || rev === MATCHUP_REV_SIX || rev === MATCHUP_REV_ICE2 || rev === MATCHUP_REV_D6 || rev === MATCHUP_REV_OVERCHARGE ? MATCHUP_V9_WORLD_H : MATCHUP_WORLD_H;
 }
 /** The board rows a stored round's matchupRev plays on. */
 export function matchupRowsFor(rev?: number | null): number {
   // matchupRev 16 plays on the 7 × 8 board, in the taller world (its previews stand where the two rows were).
-  if (rev === MATCHUP_REV_REFILL) return MATCHUP_ROWS;
+  if (rev === MATCHUP_REV_REFILL || rev === MATCHUP_REV_LEVELS) return MATCHUP_ROWS;
   return rev === MATCHUP_REV_GOALS || rev === MATCHUP_REV_ICE || rev === MATCHUP_REV_STD || rev === MATCHUP_REV_SIX || rev === MATCHUP_REV_ICE2 || rev === MATCHUP_REV_D6 || rev === MATCHUP_REV_OVERCHARGE ? MATCHUP_V9_ROWS : MATCHUP_ROWS;
 }
 
@@ -2871,8 +2873,26 @@ export const MATCHUP_V16_LEVELS: Readonly<Record<MatchupLevelName, MatchupV16Rul
   hard: { index: 2, colours: 7, preview: 2, ice: 18, hintS: 0, ladder: [18, 21, 24, 27, 30, 33, 36], stones: 3, queueStoneOneIn: 20, full: { goals: 4, treasure: 2, gems: 200, refills: 12 } },
   expert: { index: 3, colours: 8, preview: 2, ice: 18, hintS: 0, ladder: [16, 18, 20, 22, 24, 26, 28, 30], stones: 5, queueStoneOneIn: 14, full: { goals: 4, treasure: 2, gems: 180, refills: 8 } },
 };
-export function matchupV16RulesOf(state: Pick<MatchupState, "lv">): MatchupV16Rules {
-  return MATCHUP_V16_LEVELS[MATCHUP_V13_LEVEL_ORDER[state.lv ?? 1] ?? "normal"];
+/**
+ * matchupRev 17 (2 Jan 2027, docs/arcade-standard/matchup.md "matchupRev 17"): matchupRev 16's board, rules and parts on
+ * levels of their own, marked on the state by queue16 = MATCHUP_V17_MARK. The targets step down with the level as fast as
+ * the board gets harder, so a good player's score does too, and a strong one can fill every part on Hard and Expert.
+ */
+export const MATCHUP_REV_LEVELS = 17;
+export const MATCHUP_V17_MARK = 2;
+/** The parts on matchupRev 17: a chest is a smaller step, and the gems and refills, which every swap moves, are more of it. */
+export const MATCHUP_V17_CORE_MAX = 50;
+export const MATCHUP_V17_TREASURE_MAX = 50;
+export const MATCHUP_V17_GOALS_MAX = 60;
+export const MATCHUP_V17_REFILL_MAX = 40;
+export const MATCHUP_V17_LEVELS: Readonly<Record<MatchupLevelName, MatchupV16Rules>> = {
+  easy: { ...MATCHUP_V16_LEVELS.easy, ladder: [16, 22, 28, 34, 40], full: { goals: 5, treasure: 2, gems: 280, refills: 38 } },
+  normal: { ...MATCHUP_V16_LEVELS.normal, ladder: [18, 22, 26, 30, 34, 38], full: { goals: 5, treasure: 2, gems: 220, refills: 20 } },
+  hard: { ...MATCHUP_V16_LEVELS.hard, ladder: [14, 16, 18, 20, 22, 24, 26], full: { goals: 4, treasure: 2, gems: 185, refills: 10 } },
+  expert: { ...MATCHUP_V16_LEVELS.expert, ice: 14, ladder: [14, 16, 17, 18, 20, 21, 22, 24], full: { goals: 4, treasure: 2, gems: 165, refills: 8 } },
+};
+export function matchupV16RulesOf(state: Pick<MatchupState, "lv" | "queue16">): MatchupV16Rules {
+  return (state.queue16 === MATCHUP_V17_MARK ? MATCHUP_V17_LEVELS : MATCHUP_V16_LEVELS)[MATCHUP_V13_LEVEL_ORDER[state.lv ?? 1] ?? "normal"];
 }
 
 /** Whether a swap of two neighbours is allowed: it makes a line with one of the two, or moves a special off the ice. */
@@ -2914,11 +2934,12 @@ export function matchupFindSwapV16(cells: readonly number[], ice: readonly numbe
 /** Each part's items and full figure at the state's level, in the parts' order (gems, chests, goals, refills). */
 function exactV16(state: MatchupState) {
   const full = matchupV16RulesOf(state).full;
+  const steps = state.queue16 === MATCHUP_V17_MARK;
   return [
-    { max: MATCHUP_V16_CORE_MAX, got: state.gemsCleared ?? 0, of: full.gems },
-    { max: MATCHUP_V16_TREASURE_MAX, got: state.treasures ?? 0, of: full.treasure },
-    { max: MATCHUP_V16_GOALS_MAX, got: matchupGoalsMet(state), of: full.goals },
-    { max: MATCHUP_V16_REFILL_MAX, got: state.refills ?? 0, of: full.refills },
+    { max: steps ? MATCHUP_V17_CORE_MAX : MATCHUP_V16_CORE_MAX, got: state.gemsCleared ?? 0, of: full.gems },
+    { max: steps ? MATCHUP_V17_TREASURE_MAX : MATCHUP_V16_TREASURE_MAX, got: state.treasures ?? 0, of: full.treasure },
+    { max: steps ? MATCHUP_V17_GOALS_MAX : MATCHUP_V16_GOALS_MAX, got: matchupGoalsMet(state), of: full.goals },
+    { max: steps ? MATCHUP_V17_REFILL_MAX : MATCHUP_V16_REFILL_MAX, got: state.refills ?? 0, of: full.refills },
   ];
 }
 export function matchupV16Parts(state: MatchupState): MatchupStdParts {
@@ -2934,6 +2955,8 @@ export function matchupV16BandCurve(level?: string | null): BandCurve {
   return bandCurve([0, MATCHUP_V16_LEVELS[matchupLevelName(level)].full.gems], [0, MATCHUP_V16_CORE_MAX]);
 }
 export const MATCHUP_V16_BAND_CURVE = matchupV16BandCurve("normal");
+/** matchupRev 17's core line at Normal (the help's listed curve). */
+export const MATCHUP_V17_BAND_CURVE = bandCurve([0, MATCHUP_V17_LEVELS.normal.full.gems], [0, MATCHUP_V17_CORE_MAX]);
 
 /** Shuffles the gems among the cells that hold no chest or stone until no line stands and a swap is open. */
 function reshuffleV16(cells: readonly number[], ice: readonly number[], rng: number): { state: number; cells: number[] } {
@@ -2981,7 +3004,7 @@ function scatterV16(seed: number, salt: number, from: number, want: number, take
   return out;
 }
 
-function initV16(seed: number, lv: MatchupV16Rules): MatchupState {
+function initV16(seed: number, lv: MatchupV16Rules, mark = 1): MatchupState {
   const rolled = rollBoard(seed | 0, MATCHUP_CELLS, lv.colours);
   let rng = rolled.state;
   const draw = (n: number) => {
@@ -3035,7 +3058,7 @@ function initV16(seed: number, lv: MatchupV16Rules): MatchupState {
     colours: lv.colours,
     hintTicks: lv.hintS * TICKS_PER_SECOND,
     gemsCleared: 0,
-    queue16: 1,
+    queue16: mark,
     preview: lv.preview,
     refills: 0,
     stonesBroken: 0,
@@ -3245,6 +3268,18 @@ export function matchupRefillGameFor(level?: string | null): ArcadeGame<MatchupS
   if (!game) {
     game = { ...matchupSixGame, init: (seed) => initV16(seed, MATCHUP_V16_LEVELS[name]), step: bandStep(stepV16) };
     refillGames.set(name, game);
+  }
+  return game;
+}
+
+const levelGames = new Map<MatchupLevelName, ArcadeGame<MatchupState, ArcadeInputEvent | null>>();
+/** matchupRev 17 at a level (anything else is Normal): matchupRev 16's game on MATCHUP_V17_LEVELS. */
+export function matchupLevelsGameFor(level?: string | null): ArcadeGame<MatchupState, ArcadeInputEvent | null> {
+  const name = matchupLevelName(level);
+  let game = levelGames.get(name);
+  if (!game) {
+    game = { ...matchupRefillGameFor(name), init: (seed) => initV16(seed, MATCHUP_V17_LEVELS[name], MATCHUP_V17_MARK) };
+    levelGames.set(name, game);
   }
   return game;
 }

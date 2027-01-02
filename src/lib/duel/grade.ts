@@ -139,7 +139,7 @@ import { decodeVertigoRun, replayVertigoRun } from "./vertigo";
 import { raceStoredMs } from "./raceTime";
 import { decodeGoldrushRun, replayGoldrushRun } from "./goldrush";
 import { decodeStampedeRun, replayStampedeRun } from "./stampede";
-import { decodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "./goldrush2";
+import { decodeGoldrush2Run, goldrushDepotReplay } from "./goldrush2";
 import { decodeHoverRaceRun, replayHoverRaceRun } from "./hoverRace";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { decodeHoverSkimRun, replayHoverSkimRun } from "./hoverSkim";
@@ -2191,7 +2191,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // One Bolt (boltRev 1 and 2, Action, Dec 2026): the steering log replayed on the stored seed at the stored level.
+    // One Bolt (boltRev 1 to 3, Action, Dec 2026): the steering log replayed on the stored seed at the stored level.
     case "onebolt": {
       const replayStart = performance.now();
       const run = replayOneboltRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.boltRev);
@@ -2526,9 +2526,9 @@ function gradeUnderRev(
     // Gold Rush (Retro, Dec 2026): the move log replayed on the stored seed and level, by the round's own sim.
     case "goldrush": {
       const replayStart = performance.now();
-      if (puzzle.goldrushRev === 2 || puzzle.goldrushRev === 3) {
-        // goldrushRev 2 (22 Dec 2026, the surface depot) and 3 (23 Dec 2026, the deep dig): only banked value scores.
-        const run = (puzzle.goldrushRev === 3 ? replayGoldrush3Run : replayGoldrush2Run)(puzzle.seed, answer, puzzle.level ?? null);
+      if (puzzle.goldrushRev >= 2) {
+        // goldrushRev 2 (22 Dec 2026, the surface depot) 3 (23 Dec 2026, the deep dig) and 4 (2 Jan 2027, the signed size): only banked value scores.
+        const run = goldrushDepotReplay(puzzle.goldrushRev)(puzzle.seed, answer, puzzle.level ?? null);
         revealRun = run;
         arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
         isCorrect = run.complete;
@@ -2547,7 +2547,7 @@ function gradeUnderRev(
           recoveries: run.recoveries,
           blasts: run.blasts,
           deepest: run.deepest,
-          ...(puzzle.goldrushRev === 3 ? { rows: run.state.rows } : {}),
+          ...(puzzle.goldrushRev >= 3 ? { rows: run.state.rows } : {}),
           ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
           endedSeconds: run.endedSeconds,
           flagged: run.flagged,

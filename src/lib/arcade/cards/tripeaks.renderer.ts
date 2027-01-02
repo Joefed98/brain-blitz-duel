@@ -17,7 +17,7 @@ import { CARD_FONT } from "./cards.renderer";
 import { CardLayer, CardMotion, drawRealCard, drawTableFelt } from "./realArt.renderer";
 import { arcPoint, drawSparks, FxTimeline } from "./cardsFx.renderer";
 import { roundRect } from "./cards.renderer";
-import { summitCanPark, summitPark, summitParkPlays, TP_CARDS, TP_INPUT_HINT, TP_INPUT_PARK, TP_INPUT_TAP, TP_INPUT_UNDO, TP_LV_EASY, TP_PARK_PILE, TP_REV_PARK, TP_STOCK, TP_STOCK_PILE, tpFree, tpGlows, tpHintButtonOn, tpHintsLeft, tpPack, tpPlayable, tpUndosLeft, tripeaksGameAt, type TpState } from "./tripeaks";
+import { summitCanPark, summitPark, summitParkPlays, TP_CARDS, TP_INPUT_HINT, TP_INPUT_PARK, TP_INPUT_TAP, TP_INPUT_UNDO, TP_LV_EASY, TP_PARK_PILE, TP_STOCK, TP_STOCK_PILE, tpFree, tpGlows, tpHintButtonOn, tpHintsLeft, tpPack, tpPlayable, tpUndosLeft, tripeaksGameAt, type TpState } from "./tripeaks";
 import { drawTripeaksSigned, type SummitTable } from "./tripeaksSigned.renderer";
 import { tpHintMove } from "./tripeaksSolver";
 import { drawCardButton, inButton, type CardButtonBox } from "./cardButtons.renderer";
@@ -502,7 +502,7 @@ export function tpLevelButtons(state: Pick<TpState, "lv"> & { rev?: number }): r
 }
 /** The level button under a point (its input kind), 0 for none. */
 export function tpButtonHit(state: Pick<TpState, "lv"> & { rev?: number }, x: number, y: number): number {
-  if (state.rev === TP_REV_PARK) return inButton(TP_PARK_BUTTON, x, y) ? TP_INPUT_PARK : 0;
+  if (summitPark({ rev: state.rev ?? 0 })) return inButton(TP_PARK_BUTTON, x, y) ? TP_INPUT_PARK : 0;
   for (const b of tpLevelButtons(state)) if (inButton(b.box, x, y)) return b.kind;
   return 0;
 }

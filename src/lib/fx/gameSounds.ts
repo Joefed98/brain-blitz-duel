@@ -105,7 +105,7 @@ import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { DH_FLAT_VX, downhillTime, type DownhillState } from "@/lib/arcade/downhill";
 import { DR_MS } from "@/lib/arcade/downhillRace";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
-import { rivalAt, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
+import { rivalAt, slipstreamLaps, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { stormIsOut, stormStage, stormThreeOf, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
 import { type PastState } from "@/lib/arcade/pastlives";
 import { isVolley, type SenderAnyState, type SenderState } from "@/lib/arcade/sender";
@@ -3401,7 +3401,7 @@ export function slipstreamSounds(): GameSounds<SlipstreamState> {
           else if (p.k === 10) effectCue("slipstream.missDive");
           else if (p.k === 11) effectCue("slipstream.climb", 300);
         }
-        if (slipstreamLeader(state, state.tick) >= 2 * SS_LAP && slipstreamLeader(prev, prev.tick) < 2 * SS_LAP) effectCue("slipstream.bell");
+        if (slipstreamLeader(state, state.tick) >= (slipstreamLaps(state.lv) - 1) * SS_LAP && slipstreamLeader(prev, prev.tick) < (slipstreamLaps(state.lv) - 1) * SS_LAP) effectCue("slipstream.bell");
         if (state.ended && !prev.ended) {
           if (state.ended === 1) effectCue("slipstream.finish");
           const won = state.ended === 1 && slipstreamPlace(state) === 1;

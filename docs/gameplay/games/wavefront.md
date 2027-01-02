@@ -36,11 +36,11 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Levels
 
-**Agreed** · **Bosses.** Two removable gunship cannons and timed core openings. Mothership escorts and generators, weapons, then core. Destroyed parts stop attacking. Seed attacks and opportunities, allow player-caused changes. **Trial** lives 4/3/3/2 with recovery protection. End on mothership defeat, defensive line breach, last life or expiry.
+**Agreed** · **Bosses.** Two removable gunship cannons and timed core openings. Mothership escorts and generators, weapons, then core. Destroyed parts stop attacking. Seed attacks and opportunities, allow player-caused changes. **Trial** lives 4/3/3/2 (wavRev 20: 4/3/3/3) with recovery protection. End on mothership defeat, defensive line breach, last life or expiry.
 
 ## Scoring
 
-**Agreed** · Waves 20/25/30/35/40, gunship 20, mothership 20, full completion speed 10. Award proportional damage. No life deductions. Normal introduces all threats, then combine them. No ghosts. Redirecting reinforcements is a later idea.
+**Agreed** · Waves 20/25/30/35/40, gunship 20, mothership 20, full completion speed 10. (wavRev 20, 2 Jan 2027: waves 15/20/25/35/35, gunship 20, mothership 40, speed 10, and attacks that build through the run.) Award proportional damage. No life deductions. Normal introduces all threats, then combine them. No ghosts. Redirecting reinforcements is a later idea.
 
 ## At time or failure
 

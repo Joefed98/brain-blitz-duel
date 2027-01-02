@@ -37,6 +37,8 @@ import {
   TP_PARK_PILE,
   TP_ROWS,
   TP_STOCK_PILE,
+  summitSeen,
+  TP_REV_PLAN,
   tpFree,
   tpGlows,
   tpPlayable,
@@ -65,6 +67,8 @@ export interface SummitTable {
   slot: SignedBox;
   /** How far the next stock card stands above the back. */
   peek: number;
+  /** tripeaksRev 9: how far the first of the three stock cards on show stands above the back, and each after it above that. */
+  fan: { first: number; step: number };
   /** How far a playable parked card stands out of its slot. */
   lift: number;
 }
@@ -96,6 +100,7 @@ export function summitTable(h: number): SummitTable {
     waste: { x: mix(137, 132.3), y: pileY, w: pw, h: ph },
     slot: { x: mix(290, 286.4), y: pileY, w: pw, h: ph },
     peek: mix(52, 57.5),
+    fan: { first: (lift + 8) * 0.4, step: (lift + 8) * 0.3 },
     lift,
   };
 }
@@ -132,7 +137,8 @@ export function summitSignedHit(state: TpState, x: number, y: number, t: SummitT
     if (!state.cleared[i] && inside(summitCardBox(i, t), x, y)) return i;
   if (x >= t.slot.x - 12 && y >= Math.min(t.slot.y, summitParkBox(state, t).y) - 10)
     return TP_PARK_PILE;
-  if (x <= t.stock.x + t.stock.w + 12 && y >= t.stock.y - t.peek - 8) return TP_STOCK_PILE;
+  if (x <= t.stock.x + t.stock.w + 12 && y >= t.stock.y - (summitSeen(state) > 1 ? t.fan.first + 2 * t.fan.step : t.peek) - 8)
+    return TP_STOCK_PILE;
   return -1;
 }
 
@@ -238,7 +244,15 @@ function table(
   if (left > 0) {
     const next = state.stock[state.stockPos]!;
     const drew = view ? stamp(view, "drew", state.stockPos, now) : 0;
-    const rise = left > 1 ? t.peek * (still ? 1 : beat(now, drew, 260)) : 0;
+    const up = still ? 1 : beat(now, drew, 260);
+    // tripeaksRev 9: the two after it stand behind it, each showing its rank; all three move down a place as one is drawn.
+    const seen = Math.min(summitSeen(state), left);
+    const first = summitSeen(state) > 1 ? t.fan.first : t.peek;
+    const place = (k: number) => (k < 0 ? 0 : first + k * t.fan.step);
+    const from = (k: number) => (k === seen - 1 ? place(k - 1) : place(k + 1));
+    const riseOf = (k: number) => (left > 1 ? from(k) + (place(k) - from(k)) * up : 0);
+    const rise = riseOf(0);
+    for (let k = seen - 1; k > 0; k--) drawSignedCard(ctx, state.stock[state.stockPos + k]!, stock.x, stock.y - riseOf(k), stock.w, stock.h, { index: PILE_INDEX, dim });
     const held = view?.pressed === TP_STOCK_PILE;
     const glow = held ? 1 : 0;
     if (left === 1) under(ctx, stock, 1, dim);
@@ -401,7 +415,7 @@ function counts(
 ): void {
   noteHud({ label: "CLEARED", value: `${state.clearedCount}/${TP_CARDS}` });
   noteHud({ label: "DRAWN", value: String(state.turns) });
-  noteHud({ label: "STOCK PAR", value: String(state.stockPar) });
+  noteHud({ label: state.rev === TP_REV_PLAN ? "STOCK TARGET" : "STOCK PAR", value: String(state.stockPar) });
   if (!hudInWorld()) return;
   ctx.save();
   ctx.globalAlpha *= 1 - 0.55 * quiet;

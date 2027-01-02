@@ -8,6 +8,9 @@ import { SLIPSTREAM_DEALS } from "../src/lib/duel/slipstreamDeal.server";
 import { dealAt } from "./level-tune";
 import { slipstreamEncodeAndReplay, slipstreamRideEvents } from "./slipstream-oracle";
 import { divePlan } from "./slipstream-v3-plans";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// slipstreamRev 3's own deal: rooms deal slipstreamRev 4 since the difficulty pass (2 Jan 2027).
+setDealPin("arcadePreDifficulty", true);
 
 for (const level of ["easy", "normal", "hard", "expert"] as const) {
   const puzzle = dealAt("slipstream", level, 0);

@@ -23,9 +23,9 @@ import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_PLATES } from "@/lib/arcade/tilt
 import { CROSS_REV_TIMETABLE } from "@/lib/arcade/crossCargo";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { HOVER_REV_SKIM } from "@/lib/arcade/hoverSkim";
+import { WAV_REV_DEALT } from "@/lib/arcade/wavefrontFleet";
 import { RALLY_REV_ATTACK, RALLY_REV_BUILD } from "@/lib/arcade/rallyAttack";
-import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
-import { BURST_REV_FUSION } from "@/lib/arcade/burstFusion";
+import { BURST_REV_DEALT } from "@/lib/arcade/burstFusion";
 import { BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
 import { BEAT_REV_DEALT } from "@/lib/arcade/beatSong";
 import { BLOCKFALL_REV_DEALT } from "@/lib/arcade/blockfall";
@@ -40,7 +40,7 @@ import { RACING_REV_DEALT } from "@/lib/arcade/racing";
 import { SLICE_REV_BIG, SLICE_REV_FOOD, SLICE_REV_STANDARD, SLICE_REV_TALL } from "@/lib/arcade/slice";
 import { BINTOSS_REV_STD } from "@/lib/arcade/binToss";
 import { BUB_REV_ROOTS } from "@/lib/arcade/bubble";
-import { MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
+import { MATCHUP_REV_LEVELS, MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
 import { TEN_DROP_STREAM_REV } from "@/lib/arcade/tenDrop";
 import { pinIsExpanded } from "@/lib/arcade/pinball";
 import { PIN_REV_BUILD, PIN_REV_PLUNGER } from "@/lib/arcade/pinball";
@@ -75,14 +75,16 @@ export const SAME_PLAY_DEMO_REVS = {
   // wavRev 17 (Overcharge, stage 12 O1) plays wavRev 16 with one seeded window of double core units: a demo on 16 or 17 plays.
   // wavRev 18 changes the formation and hulls. Only a recording on this stamp fits.
   // wavRev 19 (linked leaders) has its own rules, so only a demo recorded on it plays.
-  wavefront: [WAV_REV_FLEET],
+  // wavRev 20 (2 Jan 2027, the difficulty pass) has bigger ships and its own levels, so only a demo recorded on it plays.
+  wavefront: [WAV_REV_DEALT],
   // burstRev 13 (the Retro overhaul, 15 Nov 2026) has bigger atoms, so only a demo recorded on burstRev 13 plays (burstRev
   // 12 played burstRev 11 exactly; its demos and 11's are stopped now).
   // burstRev 14 (D5, 22 Nov 2026) has the middle atoms, so only a demo recorded on burstRev 14 plays (13's is stopped).
   // burstRev 15 (Overcharge, stage 12 O1) plays burstRev 14 with one seeded window of double atoms: a demo on 14 or 15 plays.
   // burstRev 16 changes the cannon bounds. Revision 17 shares them. Demos replay on their own stamp.
   // burstRev 18 (splits and fusions) has its own rules, so only a demo recorded on it plays.
-  burst: [BURST_REV_FUSION],
+  // burstRev 19 (2 Jan 2027, the difficulty pass) has the signed sizes and its own levels, so only a demo recorded on it plays.
+  burst: [BURST_REV_DEALT],
   // crossRev 13 (stage 3) has lighter traffic, so only a demo recorded on crossRev 13 plays.
   // crossRev 15 (Overcharge, stage 12 O2) plays crossRev 13 at Normal with one seeded window of double rows: a demo on 13 or
   // 15 plays.
@@ -538,7 +540,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // six treasures) again, and matchupRev 13 (two-hit ice, levels) again: only a demo recorded on matchupRev 13 plays.
   // matchupRev 14 (D6, 23 Nov 2026): Normal's parts moved, so only a demo recorded on 14 plays.
   // matchupRev 16 (22 Dec 2026, planned refills): another board and rules, so only a demo recorded on 16 plays.
-  if (data.type === "matchup" && demo?.puzzle.type === "matchup" && demo.puzzle.matchupRev !== MATCHUP_REV_REFILL) return null;
+  // matchupRev 17 (2 Jan 2027) plays by the same rules, so a demo recorded on 16 still shows the game.
+  if (data.type === "matchup" && demo?.puzzle.type === "matchup" && demo.puzzle.matchupRev !== MATCHUP_REV_LEVELS && demo.puzzle.matchupRev !== MATCHUP_REV_REFILL) return null;
   // The 200-point expansion (26 Oct 2026, docs/expansions/x200-snip.md): Scrumper's snipRev 11 tall courses with several
   // fruits and a vertical camera. An older demo shows the old one-apple levels, so the intro shows its still until a demo
   // is recorded on snipRev 11.

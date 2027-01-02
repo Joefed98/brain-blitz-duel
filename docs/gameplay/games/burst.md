@@ -36,11 +36,11 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Levels
 
-**Agreed** · **Finale.** Wave five boss has two breakable rings then a directional third hit. Split into two medium atoms on Easy or two large on other levels, then clear the chamber. No extra boss allocation. **Trial** lives 4/3/3/2. Introduce light and heavy bounces by Normal, combine on harder waves. Special rebound panels deferred.
+**Agreed** · **Finale.** Wave five boss has two breakable rings then a directional third hit. Split into two medium atoms on Easy or two large on other levels, then clear the chamber. No extra boss allocation. (burstRev 19, 2 Jan 2027: two large on Easy and Normal, one small and one large on Hard and Expert.) **Trial** lives 4/3/3/2 (burstRev 19: 4/3/2/2). Introduce light and heavy bounces by Normal, combine on harder waves. Special rebound panels deferred.
 
 ## Scoring
 
-**Agreed** · Waves 20/25/30/35/40 plus up to 6 speed and 4 accuracy per cleared wave. End on all cleared, zero lives or expiry. Later counterable opponent atom transfers must never increase scoring potential.
+**Agreed** · Waves 20/25/30/35/40 plus up to 6 speed and 4 accuracy per cleared wave. (burstRev 19, 2 Jan 2027: waves 10/20/25/35/40, up to 10 speed and 4 accuracy.) End on all cleared, zero lives or expiry. Later counterable opponent atom transfers must never increase scoring potential.
 
 ## At time or failure
 

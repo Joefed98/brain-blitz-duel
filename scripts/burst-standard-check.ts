@@ -22,7 +22,7 @@
  *
  *   bun scripts/burst-standard-check.ts      (~40 s)
  */
-import { BURST_FUSION_STD, BURST_V18_BAND_CURVE } from "../src/lib/arcade/burstFusion";
+import { BURST_STEPS_STD, BURST_V19_BAND_CURVE } from "../src/lib/arcade/burstFusion";
 import { BURST_REV_OVERCHARGE } from "../src/lib/arcade/burst"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 import { hasScorePart } from "../src/lib/duel/scoreList";
 import { readFileSync } from "node:fs";
@@ -115,9 +115,9 @@ section("Rooms and practice deal burstRev 10");
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal burstRev 13 (burstRev 12's
 // rules with bigger atoms, a new play), so the deal, the practice definition and the help compare exactly with it.
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14): the next three lines read burstRev 14.
-ok(generateBurst().burstRev === 18 && (generatePuzzle("burst") as { burstRev?: number }).burstRev === 18, "rooms deal burstRev 18"); // The gameplay build, 22 Dec 2026 (was 17); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
-ok((burstPuzzle.generate() as { burstRev?: number }).burstRev === 18, "the practice definition deals burstRev 18"); // The gameplay build, 22 Dec 2026 (was 17)
-ok(LIVE_BANDS.burst.rev === 18 && LIVE_BANDS.burst.curve === BURST_V18_BAND_CURVE && LIVE_BANDS.burst.std === BURST_FUSION_STD && roundMaxFor("burst") === 200, "LIVE_BANDS reads burstRev 18's core line and spec; ROUND_MAX 200"); // The gameplay build, 22 Dec 2026 (was burstRev 17 on burstRev 10's core line); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+ok(generateBurst().burstRev === 19 && (generatePuzzle("burst") as { burstRev?: number }).burstRev === 19, "rooms deal burstRev 19"); // The gameplay build, 22 Dec 2026 (was 17); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) // 19 since the difficulty pass, 2 Jan 2027 (was 18)
+ok((burstPuzzle.generate() as { burstRev?: number }).burstRev === 19, "the practice definition deals burstRev 19"); // The gameplay build, 22 Dec 2026 (was 17) // 19 since the difficulty pass, 2 Jan 2027 (was 18)
+ok(LIVE_BANDS.burst.rev === 19 && LIVE_BANDS.burst.curve === BURST_V19_BAND_CURVE && LIVE_BANDS.burst.std === BURST_STEPS_STD && roundMaxFor("burst") === 200, "LIVE_BANDS reads burstRev 19's core line and spec; ROUND_MAX 200"); // The gameplay build, 22 Dec 2026 (was burstRev 17 on burstRev 10's core line); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
 ok(burstWorldHFor(BURST_REV_STD) === BURST_TALL_H, "the 390 × 650 world");
 {
   const src = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
@@ -129,7 +129,7 @@ const help = PUZZLE_INSTRUCTIONS.burst.score;
 // Text pass (4 Nov 2026): the help is a list, one line a part, then penalties, then the total; the intro names the
 // bonuses in one plain sentence (no internal figures).
 // The gameplay build, 22 Dec 2026: the help and the intro are burstRev 18's (were burstRev 10's parts and its golden atom).
-ok(BURST_FUSION_STD.parts.every((p) => hasScorePart(help, p.label, p.max)) && help.endsWith("Total 200."), `the "?" help states the parts and that they total 200: ${help}`);
+ok(BURST_STEPS_STD.parts.every((p) => hasScorePart(help, p.label, p.max)) && help.endsWith("Total 200."), `the "?" help states the parts and that they total 200: ${help}`);
 ok(/waves/.test(INTRO_SCORE.burst) && /clear speed/.test(INTRO_SCORE.burst) && /accuracy/.test(INTRO_SCORE.burst) && INTRO_SCORE.burst.endsWith("Up to 200."), `the intro names the parts: ${INTRO_SCORE.burst}`);
 ok(PUZZLE_INSTRUCTIONS.burst.how.some((h) => /touch costs a life/.test(h.action)), "the help says a touch costs a life");
 

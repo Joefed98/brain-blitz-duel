@@ -26,6 +26,7 @@ import { cb4Checkpoint } from "@/lib/arcade/chargebank4";
 import { flip18DealSeed } from "@/lib/duel/flipDeal18.server";
 import { moon11DealSeed } from "@/lib/duel/moonDeal11.server";
 import { onebolt2DealSeed } from "@/lib/duel/oneboltDeal2.server";
+import { onebolt3DealSeed } from "@/lib/duel/oneboltDeal3.server";
 import { swallow2DealSeed } from "@/lib/duel/swallowDeal2.server";
 import { swing23DealSeed } from "@/lib/duel/swingDeal23.server";
 import { bastionValleyGameFor } from "@/lib/arcade/bastionValley";
@@ -123,7 +124,7 @@ import { crossCheckpoint, crossGame, crossGameFor, CROSS_REV, CROSS_REV2 } from 
 import { dualCheckpoint, dualGame } from "@/lib/arcade/dual";
 import { hoverCheckpoint, hoverGame, hoverGameFor, HOVER_REV } from "@/lib/arcade/hover";
 import { matchupCheckpoint, matchupD6GameFor, matchupGame, matchupGameFor, MATCHUP_REV, MATCHUP_REV2, MATCHUP_REV_D6 } from "@/lib/arcade/matchup";
-import { MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
+import { MATCHUP_REV_LEVELS, MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
 import { INK_REV_ANCHORS, INK_REV_FLEX } from "@/lib/arcade/inkBridge";
 import { INK_ANCHOR_DEALS } from "@/lib/arcade/inkAnchors";
 import { inkPluckDealSeed } from "@/lib/duel/inkPluckDeal.server";
@@ -132,6 +133,7 @@ import { TILT_DEAL_PLATES } from "@/lib/duel/tiltDealPlates.server";
 import { BUB_REV_ROOTS } from "@/lib/arcade/bubble";
 import { BUBBLE_DEAL_V16 } from "@/lib/duel/bubbleDealV16.server";
 import { MATCHUP_DEAL_V16 } from "@/lib/duel/matchupDealV16.server";
+import { MATCHUP_DEAL_V17 } from "@/lib/duel/matchupDealV17.server";
 import { MATCHUP_REV_OVERCHARGE } from "@/lib/arcade/matchup"; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
 import { rallyCheckpoint, rallyGame, rallyGameFor, RALLY_REV } from "@/lib/arcade/rally";
 import { ricoCheckpoint, ricoGame } from "@/lib/arcade/ricochet";
@@ -311,7 +313,8 @@ import { encodeStampedeRun, replayStampedeRun } from "@/lib/duel/stampede";
 import { encodeSlipstreamRun, replaySlipstreamRun } from "@/lib/duel/slipstream";
 import { encodeCurlingRun, replayCurlingRun } from "@/lib/duel/curling";
 import { goldrush2Checkpoint, goldrush2GameFor } from "@/lib/arcade/goldrush2";
-import { encodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "@/lib/duel/goldrush2";
+import { encodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run, replayGoldrush4Run } from "@/lib/duel/goldrush2";
+import { GOLDRUSH4_DEALS } from "@/lib/duel/goldrushDealV4.server";
 import { goldrushCheckpoint, goldrushGameFor } from "@/lib/arcade/goldrush";
 import { encodeGoldrushRun, replayGoldrushRun } from "@/lib/duel/goldrush";
 import { touchdownCheckpoint, touchdownGameFor } from "@/lib/arcade/touchdown";
@@ -2011,6 +2014,22 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `curling/aim-${level}`, game: curlingGameFor(10, level), checkpoint: curlingCheckpoint, mode: "events" as const, rate: 40, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, 10, level), seedFor: (n: number) => CURLING9_DEAL[level][n % CURLING9_DEAL[level].length]! })),
   // Rally rallyRev 18.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `rally/build-${lv}`, game: rallyGameFor(18, lv), checkpoint: rallyCheckpoint, mode: "events" as const, rate: 120, encode: encodeRallyRun, replay: (seed: number, raw: string) => replayRallyRun(seed, raw, 18, lv) })),
+  // Wavefront wavRev 20.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `wavefront/v20/${lv}`, game: wavefrontGameFor(20, lv), checkpoint: wavCheckpoint, mode: "events" as const, rate: 300, encode: encodeWavefrontRun, replay: (seed: number, raw: string) => replayWavefrontRun(seed, raw, 20, lv) })),
+  // Slipstream slipstreamRev 4.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `slipstream/v4-${level}`, game: slipstreamGameFor(level, 4), checkpoint: slipstreamCheckpoint, mode: "events" as const, rate: 60, encode: encodeSlipstreamRun, replay: (seed: number, raw: string) => replaySlipstreamRun(seed, raw, level, 4) })),
+  // Fission burstRev 19.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `burst/v19/${lv}`, game: burstGameFor(19, lv), checkpoint: burstCheckpoint, mode: "events" as const, rate: 120, controls: (s: any, w: ArcadeInputEvent) => burstEdge(s, w.k === BURST_INPUT_FIRE ? s.heldDir : (((Math.abs(w.a) % 3) - 1) as -1 | 0 | 1), w.k === BURST_INPUT_FIRE), encode: encodeBurstRun, replay: (seed: number, raw: string) => replayBurstRun(seed, raw, 19, lv) })),
+  // One Bolt boltRev 3.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `onebolt/v3-${lv}`, interval: OB_CHECKPOINT_INTERVAL, game: oneboltGameFor(lv, 3), checkpoint: oneboltCheckpoint, mode: "events" as const, rate: 60, encode: encodeOneboltRun, replay: (seed: number, raw: string) => replayOneboltRun(seed, raw, lv, undefined, 3), seedFor: (n: number) => onebolt3DealSeed(n, lv) })),
+  // Gold Rush goldrushRev 4.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `goldrush/size-${lv}`, game: goldrush2GameFor(lv, 4), checkpoint: goldrush2Checkpoint, mode: "events" as const, rate: 20, encode: encodeGoldrush2Run, replay: (seed: number, raw: string) => replayGoldrush4Run(seed, raw, lv), seedFor: (n: number) => GOLDRUSH4_DEALS[lv][n % GOLDRUSH4_DEALS[lv].length]! })),
+  // Summit tripeaksRev 9.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `tripeaks/plan-${level}`, game: summitParkGame(level, 9), checkpoint: tpCheckpoint, mode: "events" as const, rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 9, level) })),
+  // Free Cell freecellRev 9 (2 Jan 2027, the difficulty pass: deals a level apart, its own weights), each level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `freecell/reach-${level}`, game: freecellV8Game(level, 9), checkpoint: fcCheckpoint, mode: "events" as const, rate: 120, encode: encodeFreecellRun, replay: (seed: number, raw: string) => replayFreecellRun(seed, raw, 9, level) })),
+  // Gemstone matchupRev 17.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `matchup/v17/${lv}`, game: matchupGameFor(MATCHUP_REV_LEVELS, lv), checkpoint: matchupCheckpoint, mode: "events" as const, rate: 60, encode: encodeMatchupRun, replay: (seed: number, raw: string) => replayMatchupRun(seed, raw, MATCHUP_REV_LEVELS, lv), seedFor: (n: number) => MATCHUP_DEAL_V17[lv][n % MATCHUP_DEAL_V17[lv].length]! })),
   // Pinball pinRev 14.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `pinball/build-${lv}`, game: pinball14For(lv), checkpoint: pin4Checkpoint, mode: "events" as const, rate: 120, encode: encodePinballRun, replay: (seed: number, raw: string) => replayPinballRun(seed, raw, 14, lv) })),
 ];

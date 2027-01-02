@@ -1,4 +1,47 @@
-# Fission under the arcade scoring standard (`burstRev 10`; `burstRev 18`, 22 Dec 2026)
+# Fission under the arcade scoring standard (`burstRev 10`; `burstRev 18`, 22 Dec 2026; `burstRev 19`, 2 Jan 2027)
+
+## burstRev 19 (the signed sizes, the aiming marks and levels that step up, 2 Jan 2027: what rooms deal)
+
+The difficulty pass (`docs/arcade-difficulty-jan2027.md`) and Joe's signed sizes, in one stamp. Every level deals
+**`burstRev 19`** (`BURST_REV_STEPS`): burstRev 18's splits, fusions, shields and controls, with bodies, levels and points of its
+own (`FUSION_BODY_19`, `FUSION19_LEVELS`, `FUSION19_POINTS`). `arcadePreDifficulty` deals 18, which keeps its sizes on screen and
+replays as before.
+
+**Sizes**, CSS px at 390x844 (at 375x667 the chamber is drawn 4 per cent smaller):
+
+| | Signed | burstRev 19 | burstRev 18 |
+| --- | --- | --- | --- |
+| Cannon | 69 x 80 | 68 x 78, hit as its six drawn steps | 34 x 36 |
+| Atoms, radius, large to smallest | 44, 32, 21, 14 | 44, 32, 21, 14 (Easy 120 per cent) | 35, 24, 15, 9 |
+| Shield dome, radius | 93 | 93, and it is what an atom meets | 42 |
+| Beam, half width that strikes | 5 (drawn) | 6 | 0 |
+| The cannon's top speed, px a tick | | 5 | 4 |
+
+**The aiming marks.** Under the atom over the cannon a bar in three shows which third the beam would strike now, with an arrow for
+the way the halves go, and two dotted paths show where they fly. Easy shows a middle hit's paths on every other atom too. They are
+the sim's own flight, drawn and never written back (`fusionAim`, `fusionSplitPaths`).
+
+| | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- |
+| Lives | 4 | 3 | 2 | 2 |
+| Atoms in waves one to four | 1, 2, 4, 5 | 1, 2, 2, 3 | 2, 1, 2, 3 | 3, 2, 2, 2 |
+| Unstable fragments a wave | 3 | 3 | 3 | 4 |
+| Par for full speed, ticks a hit (at least) | 42 (370) | 65 (420) | 55 (420) | 50 (420) |
+| Speed gone at, per cent of par | 205 | 220 | 220 | 220 |
+
+Accuracy is full at 80 per cent of a wave's beams and nothing at 40, at every level.
+
+| Part | Points |
+| --- | --- |
+| Waves (the core) | 10, 20, 25, 35, 40: the share of each wave's hits, 130 |
+| Clear speed | up to 10 for each wave cleared, 50 |
+| Accuracy | up to 4 for each wave cleared, 20 |
+
+**The proof** (`scripts/burst19-deal.ts`, `burst19-check`): 60 seeds a level of its own, each with a 200-point run through the server
+by the planner held to human limits, no life lost, the slowest in 53 s.
+
+**The player that measures the strengths** took atoms and the cannon at burstRev 17's sizes and every bounce as an ordinary one. It
+now reads the stamp's own sizes, light and heavy bounces and the dome (`scripts/arcade-skill-bands/bots/burst.ts`).
 
 ## burstRev 18 (splits and fusions, 22 Dec 2026)
 

@@ -1,6 +1,6 @@
 /** Summit's ends by real play: the deal's own clearing line, that line left at its first peak, and the stock drawn out from there with nothing to play. */
 import { readFileSync } from "node:fs";
-import { summitApply, summitDeal, summitInit, summitLevelOf, TP_INPUT_TAP, TP_STOCK_PILE, type TpState } from "../../../src/lib/arcade/cards/tripeaks";
+import { summitApply, summitDeal, summitInit, summitLevelOf, TP_INPUT_TAP, TP_REV_DEALT, TP_STOCK_PILE, type TpState } from "../../../src/lib/arcade/cards/tripeaks";
 import { summitChoice, summitLineAct, summitRandom, SUMMIT_PLAYERS } from "../../cards/summitParkBots";
 import type { FullPuzzle } from "../driver";
 import { CARD_DRIVERS } from "../drivers/cards";
@@ -16,7 +16,7 @@ const lineOf = (puzzle: FullPuzzle | null): CardAct[] => {
 const start = (puzzle: FullPuzzle | null): TpState => {
   const { seed, level } = dealOf(puzzle);
   const deal = summitDeal(summitLevelOf(level), seed);
-  return summitInit(summitLevelOf(level), deal.dealSeed, deal.par, deal.index);
+  return summitInit(summitLevelOf(level), deal.dealSeed, deal.par, deal.index, TP_REV_DEALT);
 };
 
 /** The line up to and with the play that takes the first peak's top card. */

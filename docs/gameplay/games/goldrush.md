@@ -2,7 +2,7 @@
 
 | Type id | Category in the record | Stamps dealt on `main` at 591e720f |
 |---|---|---|
-| `goldrush` | Arcade · Retro | `goldrushRev=1` `puzzleScoreRev=3` `speedPar=1` |
+| `goldrush` | Arcade · Retro | `goldrushRev=1` (4 since 2 January 2027) `puzzleScoreRev=3` `speedPar=1` |
 
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
@@ -27,6 +27,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 ## Change
 
 **Agreed** · Choose when to return. A deeper haul puts more unbanked treasure at risk.
+
+**Agreed** · 2 January 2027 · **The signed size** (`goldrushRev` 4). The digger and what it digs are the size of the signed picture, and what touches grew with them: any part of the digger picks up a find, and a rock landing on any part destroys it. **Trial** · finds are worth 5, 10, 15 and 25, with more near the top on the easier levels (140, 125, 95 and 70 in the top half). Sizes, counts and the proof are in [the scoring page](../../arcade-standard/goldrush.md); the table below is `goldrushRev` 3's.
 
 **Agreed** · 23 December 2026 · **The deep dig** (`goldrushRev` 3). How deep to go is the main decision. The numbers below are the starting point; Joe tunes them on his phone play, the value in the top half first. On Easy the bottom may always pay best. If Normal needs a harder choice of depth, slower digging in the bottom layer (40 ticks now) is the first thing to try.
 

@@ -38,6 +38,9 @@
  * time 50 (all of it for crossing before the fastest rival); beating rivals, drafting and slingshots score nothing. Hard
  * and Expert start with Normal's energy (SLIPSTREAM_V2_TRIAL).
  *
+ * slipstreamRev 4 (2 Jan 2027, the difficulty pass): five laps on a 90 s clock, against rivals spread from slow to fast who
+ * quicken every lap; the dive on a bend's exit is worth far more and gives energy back. SLIPSTREAM_LEVELS_V4 has the numbers.
+ *
  * Integer maths only: distances in 1/256 m, speeds in 1/256 m a tick, no floats, no wall clock, the engine's PRNG for
  * the deal. `step` is pure; the rivals' race is a cached pure function of (seed, level).
  */
@@ -51,7 +54,9 @@ export const SLIPSTREAM_REV = 1;
 /** slipstreamRev 2 (22 Dec 2026, the agreed gameplay decisions): ranked by finish time; Normal's energy on Hard and Expert. */
 export const SLIPSTREAM_REV_2 = 2;
 export const SLIPSTREAM_REV_3 = 3;
-export const SLIPSTREAM_REV_DEALT = SLIPSTREAM_REV_3;
+/** slipstreamRev 4 (2 Jan 2027, the difficulty pass): the race rule. A longer race on a 90 s clock that quickens lap by lap. */
+export const SLIPSTREAM_REV_4 = 4;
+export const SLIPSTREAM_REV_DEALT = SLIPSTREAM_REV_4;
 
 /* ================================ Race ================================ */
 
@@ -148,7 +153,27 @@ export interface SlipstreamLevel {
   /** The cover: the window after a rival's attack or kick (ticks) and how close ahead he must be (1/256 m). */
   coverTicks: number;
   coverReach: number;
+  /** slipstreamRev 4: laps to ride, the clock (ticks) and what each lap adds to the rivals' cruising and attacking speeds.
+   * Absent: three laps, 75 s and nothing. */
+  laps?: number;
+  run?: number;
+  lapUp?: readonly number[];
+  /** slipstreamRev 4: when the fastest rival may cross the line (ticks, [earliest, latest]); only such races are dealt. */
+  winAt?: readonly [number, number];
+  /** slipstreamRev 4: five strengths, slowest first, dealt one to each rival on top of `rStrength` (absent: none). */
+  rLadder?: readonly number[];
+  /** slipstreamRev 4: what a dive from full height adds to `swoopV` (a perfect exit, a good one, anywhere else), and the
+   * energy a perfect one gives back. Absent: SS_TOP (slipstreamRev 3's) and none. */
+  top?: readonly [number, number, number];
+  diveE?: number;
 }
+
+const SS_TOP = [12, 8, 4] as const;
+
+/** A level's race: its laps, its length (1/256 m) and its clock (ticks). */
+export const slipstreamLaps = (lv: Pick<SlipstreamLevel, "laps">): number => lv.laps ?? SS_LAPS;
+export const slipstreamDist = (lv: Pick<SlipstreamLevel, "laps">): number => slipstreamLaps(lv) * SS_LAP;
+export const slipstreamRunTicks = (lv: Pick<SlipstreamLevel, "run">): number => lv.run ?? SS_RUN_TICKS;
 
 // 13 Dec 2026 (Joe: winning outright hard but reachable): Normal's final kicks eased from
 // rKick [70, 76] / rKickM [150, 250] to [69, 75] / [110, 200] (a little slower and later), measured once
@@ -177,8 +202,23 @@ const SLIPSTREAM_LEVELS_V2: Readonly<Record<Level, SlipstreamLevel>> = {
   expert: { ...SLIPSTREAM_LEVELS.expert, eStart: SLIPSTREAM_V2_TRIAL.eStart.expert },
 };
 
+/**
+ * slipstreamRev 4's levels (2 Jan 2027, the difficulty pass): five laps on a 90 s clock. The five rivals are spread from a slow
+ * wheel to a fast one (`rLadder`), so sitting in the first one you find is not enough to get home; they ride each lap a
+ * little faster than the last. A dive from the top of the banking on a bend's exit gives the big burst and energy back; one
+ * outside the window gives next to nothing. Harder levels: a smaller window, less to gain from a wheel, less energy won back.
+ */
+const V4 = { laps: 5, run: 90 * 60, draftGap: 4 * SS_M, outer: 247, sprintCost: 3, draftCost: 1, rStrength: [0, 0], lapUp: [0, 1, 2, 3, 4], swoopGood: 1536, swoopV: 11, winAt: [4200, 4560] } as const;
+export const SLIPSTREAM_LEVELS_V4: Readonly<Record<Level, SlipstreamLevel>> = {
+  easy: { ...SLIPSTREAM_LEVELS_V2.easy, ...V4, cruise: 50, draftBonus: 17, regen: 4, sprint: 90, swoopPerfect: 420, swoopTicks: 140, top: [40, -6, -9], diveE: 280, rCruise: [57, 61], rLadder: [-5, -1, 2, 6, 11], rAttackV: 68, rKick: [68, 72] },
+  normal: { ...SLIPSTREAM_LEVELS_V2.normal, ...V4, cruise: 48, draftBonus: 14, regen: 5, sprint: 92, swoopPerfect: 330, swoopTicks: 130, top: [48, -4, -7], diveE: 400, rCruise: [55, 59], rLadder: [-6, -2, 2, 7, 12], rAttackV: 70, rKick: [70, 74] },
+  hard: { ...SLIPSTREAM_LEVELS_V2.hard, ...V4, cruise: 46, draftBonus: 14, regen: 5, sprint: 94, swoopPerfect: 300, swoopTicks: 140, top: [48, -5, -7], diveE: 420, rCruise: [55, 59], rLadder: [-7, -3, 2, 7, 12], rAttackV: 69, rKick: [69, 73] },
+  expert: { ...SLIPSTREAM_LEVELS_V2.expert, ...V4, cruise: 45, draftBonus: 12, regen: 4, sprint: 94, swoopPerfect: 280, swoopTicks: 150, top: [56, -5, -7], diveE: 420, rCruise: [54, 58], rLadder: [-9, -4, 2, 8, 13], rAttackV: 68, rKick: [68, 72] },
+};
+
 /** A level's numbers on a revision. */
 export function slipstreamLevelRules(level: Level, rev: number): SlipstreamLevel {
+  if (rev >= SLIPSTREAM_REV_4) return SLIPSTREAM_LEVELS_V4[level];
   return (rev >= SLIPSTREAM_REV_2 ? SLIPSTREAM_LEVELS_V2 : SLIPSTREAM_LEVELS)[level];
 }
 
@@ -207,6 +247,9 @@ export interface SlipstreamRivals {
   attacks: readonly SlipstreamAttack[];
   /** The engine PRNG's state after the deal. */
   rng: number;
+  /** The race they ride: its length (1/256 m) and its clock (ticks). */
+  dist: number;
+  run: number;
 }
 
 export interface SlipstreamAttack {
@@ -225,16 +268,18 @@ export function slipstreamProgress(v: number, lat: number, outer: number): numbe
   return lat >= 128 ? (v * outer) >> 8 : v;
 }
 
-const T1 = SS_RUN_TICKS + 1;
 const rivalCache = new Map<string, SlipstreamRivals>();
 
 /** The five rivals' race from the seed and the level alone (cached; never depends on the player). */
-export function slipstreamRivals(seed: number, levelName: Level = "normal"): SlipstreamRivals {
+export function slipstreamRivals(seed: number, levelName: Level = "normal", rev: number = SLIPSTREAM_REV): SlipstreamRivals {
   const level = slipstreamLevelOf(levelName);
-  const key = `${seed}|${level}`;
+  const key = `${seed}|${level}|${rev >= SLIPSTREAM_REV_4 ? rev : 0}`;
   const hit = rivalCache.get(key);
   if (hit) return hit;
-  const lv = SLIPSTREAM_LEVELS[level];
+  const lv = rev >= SLIPSTREAM_REV_4 ? slipstreamLevelRules(level, rev) : SLIPSTREAM_LEVELS[level];
+  const dist = slipstreamDist(lv);
+  const run = slipstreamRunTicks(lv);
+  const T1 = run + 1;
   let rng = (seed ^ 0x51195) | 0;
   const n = SS_RIVALS;
   const strength: number[] = [];
@@ -246,17 +291,25 @@ export function slipstreamRivals(seed: number, levelName: Level = "normal"): Sli
     strength.push(d.v);
     d = draw(rng, lv.rKickM[0], lv.rKickM[1]);
     rng = d.rng;
-    kickAt.push(SS_DIST - d.v * SS_M);
+    kickAt.push(dist - d.v * SS_M);
     d = draw(rng, lv.rKick[0], lv.rKick[1]);
     rng = d.rng;
     kickV.push(d.v);
+  }
+  if (lv.rLadder) {
+    const left = lv.rLadder.slice();
+    for (let i = 0; i < n; i++) {
+      const d = draw(rng, 0, left.length - 1);
+      rng = d.rng;
+      strength[i] = strength[i]! + left.splice(d.v, 1)[0]!;
+    }
   }
   // Each rival's stretches: until when, the speed and the lane.
   const segs: { until: number; v: number; lane: number }[][] = [];
   for (let i = 0; i < n; i++) {
     const list: { until: number; v: number; lane: number }[] = [];
     let t = 0;
-    while (t < SS_RUN_TICKS) {
+    while (t < run) {
       let d = draw(rng, lv.rSeg[0], lv.rSeg[1]);
       rng = d.rng;
       const len = d.v;
@@ -295,7 +348,7 @@ export function slipstreamRivals(seed: number, levelName: Level = "normal"): Sli
     pos[i * T1] = cur.p[i]!;
     v[i * T1] = SS_START_V;
   }
-  for (let t = 1; t <= SS_RUN_TICKS; t++) {
+  for (let t = 1; t <= run; t++) {
     // Leaders first, so a follower is held behind where its leader is now.
     const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => cur.p[b]! - cur.p[a]! || a - b);
     const before = cur.p.slice();
@@ -319,7 +372,7 @@ export function slipstreamRivals(seed: number, levelName: Level = "normal"): Sli
         }
         want = kickV[i]! + strength[i]!;
         laneWant = cur.kick[i] === 2 ? 1 : cur.l[i]! >= 128 ? 1 : 0;
-      }
+      } else if (lv.lapUp) want += lv.lapUp[Math.min(lv.lapUp.length - 1, Math.trunc(cur.p[i]! / SS_LAP))]!;
       // Stuck on a slower rider's wheel for 0.75 s: swing out and go round them, back in 2 m clear.
       if (cur.over[i]! >= 0) {
         const o = cur.over[i]!;
@@ -354,7 +407,7 @@ export function slipstreamRivals(seed: number, levelName: Level = "normal"): Sli
       cur.p[i] = np;
       cur.l[i] = la;
       cur.v[i] = sp;
-      if (!finish[i] && np >= SS_DIST) finish[i] = t;
+      if (!finish[i] && np >= dist) finish[i] = t;
     }
     for (let i = 0; i < n; i++) {
       pos[i * T1 + t] = cur.p[i]!;
@@ -363,15 +416,15 @@ export function slipstreamRivals(seed: number, levelName: Level = "normal"): Sli
     }
   }
   const done = finish.filter((f) => f > 0);
-  const first = done.length ? Math.min(...done) : SS_RUN_TICKS;
-  const out: SlipstreamRivals = { pos, lat, v, finish, first, par: first, strength, attacks, rng };
+  const first = done.length ? Math.min(...done) : run;
+  const out: SlipstreamRivals = { pos, lat, v, finish, first, par: first, strength, attacks, rng, dist, run };
   if (rivalCache.size > 64) rivalCache.delete(rivalCache.keys().next().value!);
   rivalCache.set(key, out);
   return out;
 }
 
 export function rivalAt(r: SlipstreamRivals, i: number, t: number): { pos: number; lat: number; v: number } {
-  const k = i * T1 + clampInt(t, 0, SS_RUN_TICKS);
+  const k = i * (r.run + 1) + clampInt(t, 0, r.run);
   return { pos: r.pos[k]!, lat: r.lat[k]!, v: r.v[k]! };
 }
 
@@ -438,7 +491,7 @@ export interface SlipstreamState {
 export function slipstreamInit(seed: number, levelName?: Level | null, rev: number = SLIPSTREAM_REV): SlipstreamState {
   const level = slipstreamLevelOf(levelName);
   const lv = slipstreamLevelRules(level, rev);
-  const rivals = slipstreamRivals(seed, level);
+  const rivals = slipstreamRivals(seed, level, rev);
   return {
     rev,
     ...(level === "normal" ? {} : { level }),
@@ -489,7 +542,7 @@ export function slipstreamDraftOf(r: SlipstreamRivals, lv: SlipstreamLevel, pos:
   let bestGap = lv.draftGap + 1;
   for (let i = 0; i < SS_RIVALS; i++) {
     const o = rivalAt(r, i, t);
-    if (o.lat >= 128 !== lat >= 128 || o.pos >= SS_DIST) continue;
+    if (o.lat >= 128 !== lat >= 128 || o.pos >= r.dist) continue;
     const gap = o.pos - pos;
     if (gap >= 0 && gap <= lv.draftGap && gap < bestGap) {
       best = i;
@@ -513,7 +566,7 @@ export function slipstreamCoverOf(r: SlipstreamRivals, lv: SlipstreamLevel, pos:
     if (tick >= a.t + lv.coverTicks || a.lane !== lane) continue;
     const o = rivalAt(r, a.r, tick);
     const gap = o.pos - pos;
-    if (o.pos >= SS_DIST || gap <= 0 || gap > lv.coverReach || gap >= bestGap) continue;
+    if (o.pos >= r.dist || gap <= 0 || gap > lv.coverReach || gap >= bestGap) continue;
     best = k;
     bestGap = gap;
   }
@@ -525,6 +578,7 @@ export function slipstreamStep(state: SlipstreamState, input: ArcadeInputEvent |
   const tick = state.tick + 1;
   const lv = state.lv;
   const R = state.rivals;
+  const dist = R.dist;
   let sprint = state.sprint;
   let lane = state.lane;
   let acted = state.acted;
@@ -538,6 +592,7 @@ export function slipstreamStep(state: SlipstreamState, input: ArcadeInputEvent |
   let coverK = state.coverK;
   let pops: readonly SlipstreamPop[] = state.pops;
   let side = false;
+  let dived = 0;
   if (input && input.k === SS_INPUT_RIDE) {
     sprint = input.a ? 1 : 0;
     lane = input.b ? 1 : 0;
@@ -565,10 +620,11 @@ export function slipstreamStep(state: SlipstreamState, input: ArcadeInputEvent |
         boost = perfect ? lv.swoopTicks : lv.swoopTicks >> 1;
         boostV = lv.swoopV;
         if (summit) {
-          boostV += perfect ? 12 : gap <= lv.swoopGood ? 8 : 4;
+          boostV += (lv.top ?? SS_TOP)[perfect ? 0 : gap <= lv.swoopGood ? 1 : 2];
           if (gap > lv.swoopGood) boost = 32;
         }
         swoops += 1;
+        if (perfect && summit) dived = lv.diveE ?? 0;
         lastSwoop = tick;
         pops = pushPop(pops, { t: tick, k: perfect ? 7 : 8, r: -1 });
       } else pops = pushPop(pops, { t: tick, k: 10, r: -1 });
@@ -584,12 +640,12 @@ export function slipstreamStep(state: SlipstreamState, input: ArcadeInputEvent |
       pops = pushPop(pops, { t: tick, k: 9, r: cover });
     } else if (lane !== state.lane) cover = -1;
   }
-  let energy = state.energy;
+  let energy = Math.min(SS_E_MAX, state.energy + dived);
   // The cover holds while he is still attacking (faster than your cruise), close, in your lane and you have energy.
   let on: { pos: number; lat: number; v: number } | null = null;
   if (cover >= 0) {
     const o = rivalAt(R, cover, tick - 1);
-    if (o.pos >= SS_DIST || o.v <= lv.cruise || o.lat >= 128 !== (lane === 1) || o.pos - state.pos > 3 * lv.draftGap || energy === 0) cover = -1;
+    if (o.pos >= dist || o.v <= lv.cruise || o.lat >= 128 !== (lane === 1) || o.pos - state.pos > 3 * lv.draftGap || energy === 0) cover = -1;
     else on = o;
   }
   const inDraft = state.draft >= 0;
@@ -630,7 +686,7 @@ export function slipstreamStep(state: SlipstreamState, input: ArcadeInputEvent |
   for (let i = 0; i < SS_RIVALS && !high; i++) {
     const was = rivalAt(R, i, tick - 1);
     const o = rivalAt(R, i, tick);
-    if (o.lat >= 128 !== lat >= 128 || was.pos < old || was.pos >= SS_DIST) continue;
+    if (o.lat >= 128 !== lat >= 128 || was.pos < old || was.pos >= dist) continue;
     if (pos > o.pos - SS_WHEEL) {
       pos = Math.max(old, o.pos - SS_WHEEL);
       v = Math.min(v, o.v);
@@ -663,7 +719,7 @@ export function slipstreamStep(state: SlipstreamState, input: ArcadeInputEvent |
         slings += 1;
         pops = pushPop(pops, { t: tick, k: 2, r: i });
       } else pops = pushPop(pops, { t: tick, k: 1, r: i });
-    } else if (old > was && pos <= now && now < SS_DIST) {
+    } else if (old > was && pos <= now && now < dist) {
       pops = pushPop(pops, { t: tick, k: 4, r: i });
     }
   }
@@ -671,12 +727,12 @@ export function slipstreamStep(state: SlipstreamState, input: ArcadeInputEvent |
   let ended = 0;
   let endTick = 0;
   let beaten = 0;
-  if (pos >= SS_DIST) {
+  if (pos >= dist) {
     ended = 1;
     endTick = tick;
     for (let i = 0; i < SS_RIVALS; i++) if (R.finish[i] === 0 || R.finish[i]! > tick) beaten |= 1 << i;
     pops = pushPop(pops, { t: tick, k: 5, r: -1 });
-  } else if (tick >= SS_RUN_TICKS) {
+  } else if (tick >= R.run) {
     ended = 2;
     endTick = tick;
     for (let i = 0; i < SS_RIVALS; i++) if (R.finish[i] === 0 && rivalAt(R, i, tick).pos < pos) beaten |= 1 << i;
@@ -692,9 +748,18 @@ export function slipstreamPlace(state: SlipstreamState): number {
   return 1 + ahead;
 }
 
+/** How close to the exit the marks go gold: the perfect window on slipstreamRev 4, where it is the dive that pays; the good one before. */
+export const slipstreamDiveReach = (s: Pick<SlipstreamState, "rev" | "lv">): number => (s.rev >= SLIPSTREAM_REV_4 ? s.lv.swoopPerfect : s.lv.swoopGood);
+
+/** The bell's three lamps: one for each lap ridden, on a longer race the last three. */
+export function slipstreamLapsLit(state: Pick<SlipstreamState, "ended" | "lv" | "pos">): number {
+  const laps = slipstreamLaps(state.lv);
+  return state.ended === 1 ? SS_LAPS : clampInt(Math.trunc(state.pos / SS_LAP) - (laps - SS_LAPS), 0, SS_LAPS);
+}
+
 /** The energy a sprint held from here to the line would use, in the open (display only: the energy bar's mark). */
 export function slipstreamSprintNeed(state: Pick<SlipstreamState, "pos" | "lv">): number {
-  return Math.trunc((Math.max(0, SS_DIST - state.pos) + state.lv.sprint - 1) / state.lv.sprint) * state.lv.sprintCost;
+  return Math.trunc((Math.max(0, slipstreamDist(state.lv) - state.pos) + state.lv.sprint - 1) / state.lv.sprint) * state.lv.sprintCost;
 }
 
 export function popcount(m: number): number {
@@ -739,11 +804,22 @@ export const SLIPSTREAM_V2_STD_SPEC: StdSpec = {
   ],
 };
 
+/** slipstreamRev 4: what the whole distance pays; being over the line pays the other 30 of the race's 150. */
+export const SS_V4_SHORT_MAX = 120;
 export const SLIPSTREAM_V3_STD_SPEC: StdSpec = { ...SLIPSTREAM_V2_STD_SPEC, rev: SLIPSTREAM_REV_3 };
+export const SLIPSTREAM_V4_STD_SPEC: StdSpec = {
+  field: "slipstreamRev",
+  rev: SLIPSTREAM_REV_4,
+  parts: [
+    { key: "core", label: "Race", max: SS_V4_SHORT_MAX, of: 5, item: "lap", how: "every metre of the five laps counts the same" },
+    { key: "home", label: "Over the line", max: SS_V2_RACE_MAX - SS_V4_SHORT_MAX, of: 1, item: "race", how: "for finishing" },
+    { key: "time", label: "Finish time", max: SS_V2_TIME_MAX, of: 1, item: "race", how: `on a finish: all of it for crossing before the fastest rival, falling evenly to none at ${V4.run / 60} s` },
+  ],
+};
 
 /** The dealt spec of a revision (null for a stamp this build doesn't know). */
 export function slipstreamStdSpecFor(rev: number): StdSpec | null {
-  return rev === SLIPSTREAM_REV ? SLIPSTREAM_STD_SPEC : rev === SLIPSTREAM_REV_2 ? SLIPSTREAM_V2_STD_SPEC : rev === SLIPSTREAM_REV_3 ? SLIPSTREAM_V3_STD_SPEC : null;
+  return rev === SLIPSTREAM_REV ? SLIPSTREAM_STD_SPEC : rev === SLIPSTREAM_REV_2 ? SLIPSTREAM_V2_STD_SPEC : rev === SLIPSTREAM_REV_3 ? SLIPSTREAM_V3_STD_SPEC : rev === SLIPSTREAM_REV_4 ? SLIPSTREAM_V4_STD_SPEC : null;
 }
 
 /** slipstreamRev 2's target: the last tick that beats the fastest rival over the line. */
@@ -759,12 +835,19 @@ export function slipstreamSeconds(ticks: number): string {
 
 export function slipstreamStdParts(state: SlipstreamState): StdPart[] | null {
   if (!state) return null;
-  if (state.rev === SLIPSTREAM_REV_2 || state.rev === SLIPSTREAM_REV_3) {
+  if (state.rev >= SLIPSTREAM_REV_2 && state.rev <= SLIPSTREAM_REV_4) {
     const done = state.ended === 1;
     const target = slipstreamTargetTick(state);
-    const metres = Math.trunc(clampInt(state.pos, 0, SS_DIST) / SS_M);
+    const dist = state.rivals.dist;
+    const metres = Math.trunc(clampInt(state.pos, 0, dist) / SS_M);
+    if (state.rev === SLIPSTREAM_REV_4)
+      return [
+        stdPart(SLIPSTREAM_V4_STD_SPEC, "core", stdLine(SS_V4_SHORT_MAX, clampInt(state.pos, 0, dist), dist), `${metres} of ${dist / SS_M} m`),
+        stdPart(SLIPSTREAM_V4_STD_SPEC, "home", done ? SS_V2_RACE_MAX - SS_V4_SHORT_MAX : 0, done ? "finished" : "not finished"),
+        stdPart(SLIPSTREAM_V4_STD_SPEC, "time", done ? stdSpeedInt(SS_V2_TIME_MAX, state.endTick, target, state.rivals.run) : 0, done ? `${slipstreamSeconds(state.endTick)} (fastest rival ${slipstreamSeconds(state.rivals.first)})` : "not finished"),
+      ];
     return [
-      stdPart(SLIPSTREAM_V2_STD_SPEC, "core", done ? SS_V2_RACE_MAX : Math.min(SS_V2_RACE_MAX - 1, Math.trunc((clampInt(state.pos, 0, SS_DIST) * (SS_V2_RACE_MAX - 1)) / SS_DIST)), done ? "finished" : `${metres} of ${SS_LAP_M * SS_LAPS} m`),
+      stdPart(SLIPSTREAM_V2_STD_SPEC, "core", done ? SS_V2_RACE_MAX : Math.min(SS_V2_RACE_MAX - 1, Math.trunc((clampInt(state.pos, 0, dist) * (SS_V2_RACE_MAX - 1)) / dist)), done ? "finished" : `${metres} of ${dist / SS_M} m`),
       stdPart(SLIPSTREAM_V2_STD_SPEC, "time", done ? stdSpeedInt(SS_V2_TIME_MAX, state.endTick, target, target + SLIPSTREAM_V2_TRIAL.timeZeroAfter) : 0, done ? `${slipstreamSeconds(state.endTick)} (fastest rival ${slipstreamSeconds(state.rivals.first)})` : "not finished"),
     ];
   }
@@ -822,7 +905,7 @@ export function slipstreamGameFor(levelName?: Level | null, rev: number = SLIPST
   if (!g) {
     g = {
       key: "slipstream",
-      runTicks: SS_RUN_TICKS,
+      runTicks: slipstreamRunTicks(slipstreamLevelRules(level, rev)),
       init: (seed: number) => slipstreamInit(seed, level, rev),
       step: slipstreamStep,
       isOver: (state) => state.ended !== 0,

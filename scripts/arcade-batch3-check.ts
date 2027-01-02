@@ -238,7 +238,7 @@ if (want("wavefront")) {
   // Tuning C (wavRev 5) times the kill: up to 10, sooner scores more.
   // The 200 expansion (wavRev 10) words it as one clause of the intro score: "… a fast boss kill; …".
   // Changed 24 Dec 2026 (Joe's standing rule): wavRev 19's line gives the mothership and the speed their own points; before: /Destroy the boss fast for up to 10 more|a fast boss kill/.
-  ok(/mothership 20, speed 10/.test(INTRO_SCORE.wavefront), "intro: destroying the mothership, and fast, scores more");
+  ok(/mothership 40, speed 10/.test(INTRO_SCORE.wavefront), "intro: destroying the mothership, and fast, scores more"); // 2 Jan 2027: wavRev 20 pays the mothership 40; before: /mothership 20, speed 10/.
 }
 
 /* ================================ 2b. Breaker ================================ */
@@ -357,7 +357,7 @@ if (want("burst")) {
   // The arcade scoring standard (burstRev 10, 29 Oct 2026): the intro states the parts in place of "10 more for the 90 s" (burst-standard-check).
   // Text pass (4 Nov 2026): the intro names the bonuses in one plain sentence (no internal figures).
   // Changed 24 Dec 2026 (Joe's standing rule): burstRev 18 scores the five waves, clear speed and accuracy, and a touch costs no points; before: atoms, golden atoms, "lives cost".
-  ok(/five waves/.test(INTRO_SCORE.burst) && /clear speed adds 30/.test(INTRO_SCORE.burst) && /accuracy 20/.test(INTRO_SCORE.burst) && /A touch costs a life, never points/.test(PUZZLE_INSTRUCTIONS.burst.how.map((h) => h.action).join(" ")), "intro: the five waves, clear speed and accuracy, and the help says a touch costs no points");
+  ok(/five waves/.test(INTRO_SCORE.burst) && /clear speed adds 50/.test(INTRO_SCORE.burst) && /accuracy 20/.test(INTRO_SCORE.burst) && /A touch costs a life, never points/.test(PUZZLE_INSTRUCTIONS.burst.how.map((h) => h.action).join(" ")), "intro: the five waves, clear speed and accuracy, and the help says a touch costs no points");
 }
 
 /* ================================ 2d. Grappler ================================ */

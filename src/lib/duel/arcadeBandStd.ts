@@ -13,7 +13,7 @@
  */
 import { BT_REV_STD, BT_STD } from "@/lib/arcade/ballTrack";
 import { BRK_REV_CHARGE, BRK_REV_STD, BRK_V11_CLEAR_POINTS, BRK_V11_CORE_MAX, BRK_V11_GOLD_MAX, BRK_V11_SPEED_MAX } from "@/lib/arcade/breaker";
-import { BURST_FUSION_STD, BURST_REV_FUSION } from "@/lib/arcade/burstFusion";
+import { BURST_FUSION_STD, BURST_REV_FUSION, BURST_REV_STEPS, BURST_STEPS_STD } from "@/lib/arcade/burstFusion";
 import { BURST_REV_STD, BURST_V10_PARTS } from "@/lib/arcade/burst";
 import { CROSS_CARGO_STD, CROSS_REV_CARGO, CROSS_REV_TIMETABLE, CROSS_TIMETABLE_STD } from "@/lib/arcade/crossCargo";
 import { CROSS_RETRO_STD, CROSS_FAST_STD, CROSS_REV_FAST, CROSS_REV_RETRO, CROSS_FLOW_STD, CROSS_KEEP_STD, CROSS_REV_FLOW, CROSS_REV_KEEP, CROSS_REV_STD, CROSS_STD } from "@/lib/arcade/cross";
@@ -22,7 +22,12 @@ import { HOVER_REV_STANDARD, HOVER_STD_CENTRE, HOVER_STD_CHAINS, HOVER_STD_CORE,
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { INK_REV_STD, inkStdSpecFor } from "@/lib/arcade/inkBridge";
 import {
+  MATCHUP_REV_LEVELS,
   MATCHUP_REV_REFILL,
+  MATCHUP_V17_CORE_MAX,
+  MATCHUP_V17_GOALS_MAX,
+  MATCHUP_V17_REFILL_MAX,
+  MATCHUP_V17_TREASURE_MAX,
   MATCHUP_REV_SIX,
   MATCHUP_V12_BIG_MAX,
   MATCHUP_V12_CORE_MAX,
@@ -43,7 +48,7 @@ import { SNAKE_REV_LOOPS } from "@/lib/arcade/snakeLoops";
 import { SNAKE_REV_STD, SNAKE_STD_CAPS, SNAKE_STD_CORE_MAX } from "@/lib/arcade/snake";
 import { SWING_REV_SLIDE, SWING_V17_CORE, SWING_V17_GATE_POINTS, SWING_V17_GATES, SWING_V17_PAR_POINTS, SWING_V17_STREAK_MAX } from "@/lib/arcade/swing";
 import { TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, TILT_REV_PAR } from "@/lib/arcade/tilt";
-import { FLEET_STD, WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
+import { FLEET20_STD, FLEET_STD, WAV_REV_BUILD, WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
 import { WAV_REV_RETRO, WAV_RETRO_STD, WAV_REV_STD, WAVEFRONT_STD } from "@/lib/arcade/wavefront";
 import type { StdSpec } from "@/lib/arcade/arcadeStandard";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
@@ -76,6 +81,13 @@ const MATCHUP_V16_BAND_PARTS: readonly BandStdPart[] = [
   { label: "Treasure", max: MATCHUP_V16_TREASURE_MAX, find: /^chests?\b/i },
   { label: "Colour goals", max: MATCHUP_V16_GOALS_MAX, find: /^goals?\b/i },
   { label: "Refills", max: MATCHUP_V16_REFILL_MAX, find: /^refills?\b/i },
+];
+/** Gemstone's parts on matchupRev 17 (the difficulty pass). */
+const MATCHUP_V17_BAND_PARTS: readonly BandStdPart[] = [
+  { label: "Gems cleared", max: MATCHUP_V17_CORE_MAX },
+  { label: "Treasure", max: MATCHUP_V17_TREASURE_MAX, find: /^chests?\b/i },
+  { label: "Colour goals", max: MATCHUP_V17_GOALS_MAX, find: /^goals?\b/i },
+  { label: "Refills", max: MATCHUP_V17_REFILL_MAX, find: /^refills?\b/i },
 ];
 
 const BRK_V11_PARTS: readonly BandStdPart[] = [
@@ -135,10 +147,10 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
           ? withFinds(fromSpec(CROSS_STD), { Coins: /coins?\b/i, Streak: /^streak\b/i, "Close calls": /close calls?/i })
           : null,
   },
-  wavefront: { field: "wavRev", parts: (rev) => rev === WAV_REV_FLEET ? fromSpec(FLEET_STD) : rev === WAV_REV_RETRO ? fromSpec(WAV_RETRO_STD) : at(WAV_REV_STD, fromSpec(WAVEFRONT_STD))(rev) },
+  wavefront: { field: "wavRev", parts: (rev) => rev === WAV_REV_BUILD ? fromSpec(FLEET20_STD) : rev === WAV_REV_FLEET ? fromSpec(FLEET_STD) : rev === WAV_REV_RETRO ? fromSpec(WAV_RETRO_STD) : at(WAV_REV_STD, fromSpec(WAVEFRONT_STD))(rev) },
   burst: {
     field: "burstRev",
-    parts: (rev) => rev === BURST_REV_FUSION ? fromSpec(BURST_FUSION_STD) : at(BURST_REV_STD, [
+    parts: (rev) => rev === BURST_REV_STEPS ? fromSpec(BURST_STEPS_STD) : rev === BURST_REV_FUSION ? fromSpec(BURST_FUSION_STD) : at(BURST_REV_STD, [
       { label: "Atoms popped", max: BURST_V10_PARTS.core },
       { label: "Wave clears", max: BURST_V10_PARTS.clear, find: /wave clears?/i },
       { label: "Golden atoms", max: BURST_V10_PARTS.gold, find: /golden atoms?/i },
@@ -170,7 +182,7 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   },
   matchup: {
     field: "matchupRev",
-    parts: (rev) => (rev >= MATCHUP_REV_REFILL ? MATCHUP_V16_BAND_PARTS : at(MATCHUP_REV_SIX, [
+    parts: (rev) => (rev >= MATCHUP_REV_LEVELS ? MATCHUP_V17_BAND_PARTS : rev >= MATCHUP_REV_REFILL ? MATCHUP_V16_BAND_PARTS : at(MATCHUP_REV_SIX, [
       { label: "Gems cleared", max: MATCHUP_V12_CORE_MAX },
       { label: "Treasure", max: MATCHUP_V12_TREASURE_MAX, find: /^treasures?\b/i },
       { label: "Colour goals", max: MATCHUP_V12_GOALS_MAX, find: /^goals?\b/i },

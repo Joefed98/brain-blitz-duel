@@ -74,7 +74,7 @@ import { replayDownhillRun } from "../src/lib/duel/downhill";
 import { replaySlipstreamRun } from "../src/lib/duel/slipstream";
 import { replayStampedeRun } from "../src/lib/duel/stampede";
 import { replayGoldrushRun } from "../src/lib/duel/goldrush";
-import { replayGoldrush2Run, replayGoldrush3Run } from "../src/lib/duel/goldrush2";
+import { goldrushDepotReplay } from "../src/lib/duel/goldrush2";
 import { replayChargebankRun } from "../src/lib/duel/chargebank";
 import { replayCircuitRun } from "../src/lib/duel/circuit";
 import { replayDivideRun } from "../src/lib/duel/divide";
@@ -136,7 +136,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   downhill: (p, a) => replayDownhillRun(p.seed, a, p.level, p.downhillRev, p.parAt),
   slipstream: (p, a) => replaySlipstreamRun(p.seed, a, p.level, p.slipstreamRev),
   stampede: (p, a) => replayStampedeRun(p.seed, a, p.level, p.stampedeRev),
-  goldrush: (p, a) => (p.goldrushRev === 3 ? replayGoldrush3Run(p.seed, a, p.level) : p.goldrushRev === 2 ? replayGoldrush2Run(p.seed, a, p.level) : replayGoldrushRun(p.seed, a, p.level)),
+  goldrush: (p, a) => (p.goldrushRev >= 2 ? goldrushDepotReplay(p.goldrushRev)(p.seed, a, p.level) : replayGoldrushRun(p.seed, a, p.level)),
   chargebank: (p, a) => replayChargebankRun(p.seed, a, p.level, undefined, p.bankRev),
   circuit: (p, a) => replayCircuitRun(p.seed, a, p.level, undefined, p.circuitRev),
   divide: (p, a) => replayDivideRun(p.seed, a, p.level, undefined, p.divideRev),

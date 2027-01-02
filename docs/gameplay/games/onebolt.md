@@ -2,11 +2,16 @@
 
 | Type id | Category in the record | Stamps dealt |
 |---|---|---|
-| `onebolt` | Arcade · Action | `boltRev=1` |
+| `onebolt` | Arcade · Action | `boltRev=3` |
 
 Read with [Platform rules](../platform-rules.md). **Trial**: built 27 December 2026 from the pitch Joe chose; every line below waits for
 Joe's play. **Agreed** and **Trial** are explained in the [README](../README.md). The proof and the scripted players' scores are in
 [docs/arcade-standard/onebolt.md](../../arcade-standard/onebolt.md).
+
+## The round since 2 January 2027 (`boltRev=3`)
+
+Ten halls on Easy and Normal, nine on Hard, eight on Expert, each bigger than the last, in the same 75 seconds: the score is how many robots
+you wire. The finger draws the line (boltRev 2). Everything below is the first version's; the numbers that changed are in the scoring page.
 
 ## The run
 

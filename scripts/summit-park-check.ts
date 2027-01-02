@@ -23,7 +23,7 @@ import {
 } from "../src/lib/arcade/cards/tripeaks";
 import { SUMMIT_PARK_DEALS } from "../src/lib/arcade/cards/summitParkDeals.data";
 import { TP_PARK_BOX, TP_PARK_BUTTON, tpButtonHit, tpCardBox, tpCardPointer, tpNewView, tpParkPress, tpParkText, TP_DISCARD_X, TP_PILE_Y } from "../src/lib/arcade/cards/tripeaks.renderer";
-import { withDealOptions } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeSubmission } from "../src/lib/duel/grade";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -31,6 +31,9 @@ import type { PuzzleData } from "../src/lib/duel/types";
 import { summitOlderStampsSum } from "./cards/summitOlderStamps";
 import { summitLineAct, summitPlay } from "./cards/summitParkBots";
 import { summitFewestDraws } from "./cards/summitParkSolver";
+
+// Since 2 Jan 2027 (the difficulty pass) rooms deal tripeaksRev 9: this check reads the deal before it, tripeaksRev 8.
+setDealPin("arcadePreDifficulty", true);
 
 const failures: string[] = [];
 let assertions = 0;
