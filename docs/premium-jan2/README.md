@@ -59,6 +59,7 @@ Draft in progress. 94 active games after exclusions, Ranked first. No phone test
 | Lamplighter | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/lightup/look/start-mid-play.png) | [Centre][lightup] | [Right][lightup] | Bulb light and falloff | Median 66.6 → 83.4, mean 112.4 → 133.1, p95 366.6 → 433.4. Short mean up, p95 up. Tall mean up, p95 up. | PASS assets, shikaku-lightup-check |
 | Ball Tracker | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/balltrack/look/mid-play.png) | [Centre][balltrack] | [Right][balltrack] | Brass reflection, rail light and ring landing | Median 66.6 → 141.7, mean 91.9 → 209.5, p95 250.0 → 683.4. Short mean up, p95 up. Tall mean up, p95 up. | PASS assets, balltrack-agreed-check |
 | Lookout | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/wordsearch/look/sheet.png) | [Centre][wordsearch] | [Right][wordsearch] | Violet sky, route light and message landing | Median 16.7 → 33.3, mean 54.7 → 93.4, p95 200.0 → 400.0. Short mean up, p95 up. Tall mean up, p95 up. | PASS assets, lookout-play-check |
+| Pull! | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/clayshoot/look/sheet.png) | [Centre][clayshoot] | [Right][clayshoot] | Rising clay fragments and softer fall | Median 50.0 → 33.3, mean 61.7 → 46.0, p95 149.9 → 133.3. Short mean down, p95 down. Tall mean down, p95 down. | PASS assets, clayshoot-agreed-check, clayshoot-body-check. Pending arcade-play-check, arcade-fx-check, arcade-self-replay-check |
 
 [letterwheel]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/letterwheel
 [strikeout]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/strikeout
@@ -115,3 +116,4 @@ Draft in progress. 94 active games after exclusions, Ranked first. No phone test
 [lightup]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/lightup
 [balltrack]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/balltrack
 [wordsearch]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/wordsearch
+[clayshoot]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/clayshoot
