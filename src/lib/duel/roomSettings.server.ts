@@ -12,13 +12,15 @@ import {
   roomSettingsUnlocked,
   storedJoulz,
   validateRoomSettings,
-  withParty,
+  withKind,
   withRoomFormat,
   type RoomSettings,
 } from "./roomSettings";
 import { roomFormatsOn } from "./roomFormats/format";
 import { isScoringMode, type ScoringMode } from "./scoringMode";
 import { dbError, orThrow } from "./dbError";
+import { partyGamesBuilt } from "@/lib/party/games";
+import { asKind, type RoomKind } from "@/lib/party/kind";
 import type { Db } from "@/lib/data/db.server";
 import { readRoomForSettings, writeRoomSettings } from "@/lib/data/rooms.server";
 import { DEALING_MESSAGE, dealClaimFresh } from "./dealClaim";
@@ -91,7 +93,19 @@ export function rememberedSettings(previous: unknown): string[] {
   // A new room always carries the Joulz switch: the last room's, or on after a room from before it.
   const joulz = last.joulz ?? true;
   const settings = { ...last, joulz, rounds: clampRounds(last.rounds, last.picks, joulz) };
-  // A format carries over only while formats are on (stage 9), so a room never inherits one the server would refuse. A party
-  // room's choice never does: its host makes it each time.
-  return encodeRoomSettings(withParty(roomFormatsOn() ? settings : withRoomFormat(settings, undefined), undefined));
+  // A format carries over only while formats are on (stage 9), so a room never inherits one the server would refuse. The kind
+  // of room never does: its host chooses it each time.
+  return encodeRoomSettings(withKind(roomFormatsOn() ? settings : withRoomFormat(settings, undefined), {}));
+}
+
+/** Why this host's rooms can't be of this kind now, or null: the door (roomFeatures/door.server.ts), then the games there are. */
+export async function kindRefusal(client: Db, host: string, kind: RoomKind): Promise<string | null> {
+  const { kindsOpen } = await import("@/lib/roomFeatures/door.server");
+  if (!(await kindsOpen(client, host))) return "Kinds of room aren’t available yet.";
+  return kind === "classic" || partyGamesBuilt() ? null : "The party games aren’t ready yet. Choose Classic.";
+}
+
+/** A new room's stored settings as the kind its host chose. */
+export function rememberedAsKind(remembered: readonly string[], kind: RoomKind): string[] {
+  return encodeRoomSettings(asKind(readRoomSettings(remembered).settings, kind));
 }

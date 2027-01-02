@@ -2034,6 +2034,21 @@ export type Database = {
         }
         Relationships: []
       }
+      room_features: {
+        Row: {
+          feature: string
+          open: boolean
+        }
+        Insert: {
+          feature: string
+          open?: boolean
+        }
+        Update: {
+          feature?: string
+          open?: boolean
+        }
+        Relationships: []
+      }
       room_joins: {
         Row: {
           duel_id: string

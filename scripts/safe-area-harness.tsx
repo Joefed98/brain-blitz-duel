@@ -670,6 +670,8 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   fetchDuelByCode,
   fetchPlayers,
   DuelError: class DuelError extends Error {},
+  // The kind of room, Connect a TV and watching (2 Jan 2027, scripts/screens/room-features.ts): what this room's host is let in to.
+  roomFeaturesFn: async () => (window as unknown as { __harnessRoomFeatures?: unknown }).__harnessRoomFeatures ?? null,
 };
 
 H.chat = (message) => {

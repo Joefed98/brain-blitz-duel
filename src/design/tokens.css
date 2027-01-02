@@ -403,6 +403,26 @@
   --jz-results-top: #171D2B;
   --jz-results-bottom: #121825;
   --jz-results-sheen: rgb(226 192 122 / 0.07);
+  /* The kind of room (2 Jan 2027, signed on PR 958, round 4; src/polish-layout/room-kinds.css): three pictures, each a lit panel in its
+     own colour, dark in both themes like a game's poster, and the phones, TV and controllers drawn on them. */
+  --jz-kind-classic: #4F79DE;
+  --jz-kind-party: #14B4CE;
+  --jz-kind-top: #1B2745;
+  --jz-kind-low: #141C33;
+  --jz-kind-cut: #152238;
+  --jz-kind-ink: #DCE4F8;
+  --jz-kind-on: #EEF2FF;
+  --jz-kind-drop: #05070E;
+  --jz-kind-edge: rgb(255 255 255 / 0.18);
+  --jz-device-hi: #5B6A90;
+  --jz-device: #1A2238;
+  --jz-device-low: #0D1222;
+  --jz-device-tv: #0B0F1C;
+  --jz-device-line: #4B5A82;
+  --jz-device-drop: rgb(4 7 15 / 0.5);
+  --jz-pad-top: #3B4B70;
+  --jz-pad-low: #1B2540;
+  --jz-pad-dim: #26324E;
   /* The reveal arc's fill (answer reveal redesign, Joe, 4 Dec 2026; src/lib/results/arcColour.ts): the whole filled arc
      takes the colour of the score it has reached: red up to 50, orange 51–100, yellow 101–149, green 150–174, gold from
      the star at 175 (so a gold arc always means a star). Each is at least 3:1 on every game's reveal gradient

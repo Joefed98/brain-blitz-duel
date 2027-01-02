@@ -73,6 +73,8 @@ import { RoundResultsTable } from "@/components/duel/RoundResultsTable";
 import { ScoresAreIn } from "@/components/duel/ScoresAreIn";
 import { RoomChat, RoundChatDot } from "@/components/duel/RoomChat";
 import { RoomLobby } from "@/components/duel/RoomLobby";
+import { KIND_RING_MAX, KindLobbyHead } from "@/components/rooms/KindLobby";
+import { KIND_WORDS, roomKind } from "@/lib/party/kind";
 import { ResultsAction } from "@/components/results/ResultsHead";
 import { LobbyHead, LobbyShareButtons, SeatRing } from "@/components/duel/LobbyParts";
 import { ConnectionLost, type LostRoom } from "@/components/duel/ConnectionLost";
@@ -1785,12 +1787,14 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
     ];
     // The invite moment: the host is still alone, so the room is all about its code (InviteCard).
     const inviting = isHost && roomPlayers.length === 1;
+    // The kind its host chose from the three pictures (src/lib/party/kind.ts); null for every other room.
+    const lobbyKind = roomKind(readRoomSettings(duel.selected_categories).settings);
     return (
       <>
       {withPanel(
       <PhoneShell skin="room" results
         slate={inviting}
-        gameHeader={inviting ? <h1 className="rs-room-title">Your room</h1> : undefined}
+        gameHeader={inviting ? <h1 className="rs-room-title">{lobbyKind ? KIND_WORDS[lobbyKind].room : "Your room"}</h1> : undefined}
         topAction={
           inviting ? (
             <>
@@ -1803,10 +1807,27 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
         }
       >
         <RoomChatSlot.Provider value={chatButton}>
-        <div className={inviting ? "flex flex-1 flex-col gap-5 pt-1 text-left" : "rl-page"}>
+        <div className={inviting ? "flex flex-1 flex-col gap-5 pt-1 text-left" : "rl-page"} data-kind={lobbyKind ?? undefined}>
           {/* The seat ring round the room code (24 Dec 2026); a big room has its code and Share in the header instead. */}
           {inviting ? (
             <InviteCard roomCode={duel.room_code} />
+          ) : lobbyKind ? (
+            <>
+              <KindLobbyHead kind={lobbyKind} menu={<RoomMenu items={lobbyMenu} />} />
+              {roomPlayers.length > KIND_RING_MAX ? (
+                <div className="rk-code">
+                  <span className="rs-code" aria-label={`Room code ${duel.room_code}`}>
+                    {duel.room_code}
+                  </span>
+                  <LobbyActions roomCode={duel.room_code} compact />
+                </div>
+              ) : (
+                <>
+                  <SeatRing code={duel.room_code} players={roomPlayers} looks={looks} plain />
+                  <LobbyActions roomCode={duel.room_code} compact={false} />
+                </>
+              )}
+            </>
           ) : isCompactRoom(roomPlayers.length) ? (
             <LobbyHead code={duel.room_code} share={<LobbyActions roomCode={duel.room_code} compact />} menu={<RoomMenu items={lobbyMenu} />} />
           ) : (

@@ -1,0 +1,544 @@
+/*
+ * The kind of room (2 Jan 2027; signed: docs/design/mockups-dec-2026/rooms-practice round 4 on PR 958): the three pictures, and the lobby of a
+ * room that has a kind. Everything here hangs off .rk-* or [data-room-kind], so a room made without the pictures is untouched.
+ * Tokens only; still, but for the shared press.
+ */
+
+/* ------------------------------------------------------------------ the three pictures */
+.rk-page {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--jz-space-12);
+  margin: -16px -4px -16px;
+}
+/* The one gold button's metal face, as the tab pages and results draw it. */
+.rk-page .jz-btn[data-variant="gold"]:not(:disabled, [aria-disabled="true"])::before {
+  background:
+    var(--jz-gold-metal) top / 100% calc(100% - var(--jz-ledge)) no-repeat,
+    var(--jz-gold-ledge);
+}
+.rk-page .jz-btn[data-variant="gold"]:is(:active, [data-jz-state="pressed"]):not(:disabled, [aria-disabled="true"])::before {
+  background: var(--jz-gold-metal) top / 100% calc(100% - var(--jz-ledge)) no-repeat;
+}
+.rk-cards {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--jz-space-12);
+}
+.rk-card {
+  position: relative;
+  display: grid;
+  min-height: 128px;
+  flex: 1;
+  grid-template-columns: 44% 56%;
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--rk-c) 58%, var(--jz-kind-top)), color-mix(in srgb, var(--rk-c) 16%, var(--jz-kind-low)));
+  box-shadow:
+    inset 0 1px 0 var(--jz-kind-edge),
+    inset 0 0 0 1px color-mix(in srgb, var(--rk-c) 45%, transparent),
+    0 8px 18px -6px var(--jz-lit-drop);
+  color: var(--jz-kind-on);
+  text-align: left;
+}
+[data-room-kind="classic"] {
+  --rk-c: var(--jz-kind-classic);
+}
+[data-room-kind="party"] {
+  --rk-c: var(--jz-kind-party);
+}
+[data-room-kind="mixed"] {
+  --rk-c: color-mix(in srgb, var(--jz-kind-classic) 50%, var(--jz-kind-party));
+}
+.rk-card[data-room-kind="mixed"] {
+  background: linear-gradient(
+    112deg,
+    color-mix(in srgb, var(--jz-kind-classic) 52%, var(--jz-kind-top)) 0 47%,
+    color-mix(in srgb, var(--jz-kind-party) 50%, var(--jz-kind-cut)) 47.4%
+  );
+}
+.rk-card[aria-checked="true"] {
+  box-shadow:
+    0 0 0 3px var(--jz-kind-on),
+    0 10px 26px -4px color-mix(in srgb, var(--rk-c) 60%, var(--jz-kind-drop));
+}
+:root[data-theme="light"] .rk-card[aria-checked="true"] {
+  box-shadow:
+    0 0 0 3px var(--jz-text),
+    0 10px 26px -4px color-mix(in srgb, var(--rk-c) 60%, transparent);
+}
+.rk-card:focus-visible {
+  outline: 2px solid var(--jz-cyan);
+  outline-offset: 4px;
+}
+/* Not built yet: the picture steps back, its words don't. */
+.rk-card[aria-disabled="true"] .rk-art {
+  opacity: 0.45;
+}
+.rk-text {
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 14px 0 var(--jz-space-12) var(--jz-space-16);
+}
+.rk-name {
+  font: var(--jz-type-display);
+  font-size: 26px;
+  font-weight: var(--jz-weight-black);
+  font-stretch: 115%;
+  line-height: 1.02;
+}
+.rk-line {
+  font: var(--jz-type-label);
+  font-size: 15px;
+  font-stretch: 96%;
+  font-weight: var(--jz-weight-bold);
+  line-height: 1.2;
+}
+.rk-detail {
+  font-stretch: 96%;
+  color: var(--jz-kind-ink);
+  font: var(--jz-type-caption);
+  font-size: 14px;
+  line-height: 1.28;
+}
+
+/* ------------------------------------------------------------------ what is on them */
+.rk-art {
+  --rk: 168px;
+  position: relative;
+  display: block;
+  min-width: 0;
+  height: 100%;
+}
+.rk-art i {
+  display: block;
+}
+.rk-art > i {
+  position: absolute;
+}
+.rk-phone {
+  --w: calc(var(--rk) * 0.4);
+  width: var(--w);
+  height: calc(var(--w) * 2.02);
+  padding: calc(var(--w) * 0.045);
+  border-radius: calc(var(--w) * 0.15);
+  background: linear-gradient(150deg, var(--jz-device-hi), var(--jz-device) 45%, var(--jz-device-low));
+  box-shadow:
+    0 10px 24px var(--jz-device-drop),
+    inset 0 1px 0 var(--jz-kind-edge);
+}
+.rk-phone > i {
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--w) * 0.11);
+  background-position: top;
+  background-size: cover;
+}
+.rk-phone[data-at="left"] {
+  top: 19%;
+  left: 2%;
+  transform: rotate(-9deg);
+}
+.rk-phone[data-at="right"] {
+  top: 19%;
+  right: 2%;
+  transform: rotate(9deg);
+}
+.rk-phone[data-at="middle"] {
+  --w: calc(var(--rk) * 0.45);
+  top: 8%;
+  left: 50%;
+  margin-left: calc(var(--rk) * -0.225);
+}
+.rk-phone[data-at="front"] {
+  bottom: -7%;
+  left: 3%;
+  transform: rotate(-7deg);
+}
+.rk-tv {
+  --w: calc(var(--rk) * 1.2);
+  width: var(--w);
+  height: calc(var(--w) * 0.525 + var(--rk) * 0.02);
+  border: calc(var(--w) * 0.02) solid var(--jz-device-tv);
+  border-radius: calc(var(--w) * 0.03);
+  background-position: center;
+  background-size: cover;
+  box-shadow:
+    0 0 0 1px var(--jz-device-line),
+    0 12px 30px var(--jz-device-drop);
+}
+.rk-tv[data-at="middle"] {
+  top: 7%;
+  left: 50%;
+  margin-left: calc(var(--rk) * -0.61);
+}
+.rk-tv[data-at="corner"] {
+  --w: calc(var(--rk) * 0.98);
+  top: 9%;
+  right: 0;
+}
+.rk-pad {
+  --w: calc(var(--rk) * 0.3);
+  width: var(--w);
+  height: calc(var(--w) * 1.7);
+  padding: calc(var(--w) * 0.045);
+  border-radius: calc(var(--w) * 0.15);
+  background: linear-gradient(150deg, var(--jz-device-hi), var(--jz-device) 45%, var(--jz-device-low));
+  box-shadow:
+    0 10px 24px var(--jz-device-drop),
+    inset 0 1px 0 var(--jz-kind-edge);
+}
+.rk-pad > i {
+  width: 100%;
+  height: 100%;
+  padding: 8% 9%;
+  border-radius: calc(var(--w) * 0.11);
+  background: linear-gradient(180deg, var(--jz-pad-top), var(--jz-pad-low));
+}
+.rk-pad > i > i:first-child {
+  height: 36%;
+  margin-bottom: 8%;
+  border-radius: 12% / 22%;
+  background: radial-gradient(60% 70% at 50% 90%, color-mix(in srgb, var(--p) 80%, var(--jz-kind-on)), color-mix(in srgb, var(--p) 30%, var(--jz-pad-dim)) 72%);
+}
+.rk-pad > i > i:last-child {
+  display: flex;
+  height: 54%;
+  gap: 8%;
+}
+.rk-pad > i > i:last-child > i {
+  position: relative;
+  flex: 1;
+  border-radius: 14% / 16%;
+  background: var(--jz-kind-low);
+}
+.rk-pad > i > i:last-child > i:first-child::after {
+  position: absolute;
+  top: 32%;
+  left: 26%;
+  width: 48%;
+  border-radius: var(--jz-round);
+  aspect-ratio: 1;
+  background: var(--jz-kind-on);
+  content: "";
+}
+.rk-pad > i > i:last-child > i:last-child {
+  flex: 1.15;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p) 78%, var(--jz-kind-on)), var(--p));
+}
+/* The players' colours: teal, rose and green. */
+.rk-pad[data-at="left"],
+.rk-pad[data-at="near"] {
+  --p: var(--jz-player-26);
+}
+.rk-pad[data-at="middle"],
+.rk-pad[data-at="far"] {
+  --p: var(--jz-player-3);
+}
+.rk-pad[data-at="right"] {
+  --p: var(--jz-player-24);
+}
+.rk-pad[data-at="left"] {
+  bottom: -19%;
+  left: 9%;
+  transform: rotate(-7deg);
+}
+.rk-pad[data-at="middle"] {
+  bottom: -14%;
+  left: 40%;
+}
+.rk-pad[data-at="right"] {
+  bottom: -19%;
+  left: 71%;
+  transform: rotate(7deg);
+}
+.rk-pad[data-at="near"] {
+  right: 33%;
+  bottom: -15%;
+  transform: rotate(3deg);
+}
+.rk-pad[data-at="far"] {
+  right: 5%;
+  bottom: -19%;
+  transform: rotate(9deg);
+}
+
+/* ------------------------------------------------------------------ the lobby's top */
+.rk-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  height: 72px;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+}
+.rk-head-art {
+  position: relative;
+  width: 92px;
+  height: 72px;
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--jz-radius-lg);
+  background: linear-gradient(165deg, color-mix(in srgb, var(--rk-c) 62%, var(--jz-kind-top)), color-mix(in srgb, var(--rk-c) 20%, var(--jz-kind-low)));
+}
+.rk-head-art[data-room-kind="mixed"] {
+  background: linear-gradient(
+    112deg,
+    color-mix(in srgb, var(--jz-kind-classic) 56%, var(--jz-kind-top)) 0 47%,
+    color-mix(in srgb, var(--jz-kind-party) 56%, var(--jz-kind-cut)) 47.4%
+  );
+}
+.rk-head-art::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--jz-kind-edge);
+  content: "";
+}
+.rk-head-art .rk-art {
+  --rk: 66px;
+}
+.rk-head-text {
+  min-width: 0;
+  flex: 1;
+}
+.rk-head-text h1 {
+  color: var(--jz-text);
+  font: var(--jz-type-title);
+  font-size: 24px;
+  font-weight: var(--jz-weight-black);
+  font-stretch: 113%;
+  line-height: 1.05;
+}
+.rk-head-text p {
+  margin-top: var(--jz-space-4);
+  color: var(--jz-text-2);
+  font: var(--jz-type-label);
+  font-size: 15.5px;
+  line-height: 1.25;
+}
+.rk-head .rs-menu-btn {
+  color: var(--jz-text);
+}
+.rk-head .rs-menu-btn > svg {
+  transform: rotate(90deg);
+}
+
+/* ------------------------------------------------------------------ the lobby under it */
+.rl-page[data-kind] {
+  gap: 14px;
+  margin: -10px -4px 0;
+}
+.rl-page[data-kind] .rl-ring {
+  width: min(100%, 346px);
+}
+.rl-page[data-kind] .rl-links circle {
+  stroke: var(--jz-cyan);
+  stroke-opacity: 0.7;
+  stroke-width: 0.9;
+}
+.rl-page[data-kind] .rl-seat {
+  width: 40px;
+  height: 40px;
+}
+.rl-page[data-kind] .rl-seat:not([data-filled]) {
+  background: linear-gradient(180deg, var(--jz-surface-3), var(--jz-surface-2));
+}
+.rl-page[data-kind] .rl-ring-mid {
+  gap: 2px;
+}
+.rl-page[data-kind] .rl-ring-label {
+  font-size: 16px;
+}
+.rl-page[data-kind] .rl-ring-mid .rs-code {
+  font-size: 52px;
+  line-height: 1.1;
+}
+.rl-page[data-kind] .rl-ring-count {
+  font-size: 15px;
+  font-weight: var(--jz-weight-bold);
+}
+.rk-code {
+  display: flex;
+  height: 48px;
+  flex: none;
+  align-items: center;
+  gap: var(--jz-space-8);
+}
+.rk-code .rs-code {
+  flex: 1;
+  font-size: 34px;
+  line-height: 1;
+}
+.rl-page[data-kind] .rl-lobby {
+  gap: 14px;
+}
+.rk-set {
+  display: flex;
+  min-height: 24px;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jz-space-12);
+}
+.rk-set-line {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: var(--jz-space-8);
+  color: var(--jz-text);
+  font: var(--jz-type-label);
+  font-size: 16px;
+  font-weight: var(--jz-weight-bold);
+  text-align: left;
+}
+button.rk-set-line {
+  min-height: 44px;
+  margin-block: -10px;
+}
+.rk-set-line > svg {
+  flex: none;
+}
+.rk-count {
+  color: var(--jz-cyan);
+  font: var(--jz-type-caption);
+  font-size: 14px;
+  font-weight: var(--jz-weight-bold);
+  white-space: nowrap;
+}
+.rl-page[data-kind] .rl-players .rs-grid,
+.rl-page[data-kind] .rl-players .rs-grid:has(.jzcard-chip) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 8px;
+}
+.rl-page[data-kind] .rl-players .rs-grid > .rs-cell,
+.rl-page[data-kind] .rl-players .rs-grid > .rs-cell[data-you] {
+  min-height: 56px;
+  padding: 0 var(--jz-space-4) 0 9px;
+  border: 0;
+  border-radius: var(--jz-radius-md);
+  background: linear-gradient(180deg, var(--jz-lit-1), var(--jz-lit-2));
+  box-shadow:
+    inset 0 1px 0 var(--jz-lit-edge),
+    inset 0 0 0 1px var(--jz-lit-line),
+    0 6px 14px -6px var(--jz-lit-drop);
+}
+.rl-page[data-kind] .rl-players .rs-grid > .rs-cell[data-you] {
+  box-shadow:
+    inset 0 0 0 1.5px var(--jz-gold),
+    0 6px 14px -6px var(--jz-lit-drop);
+}
+/* A long name stays on one line: a narrower letter, never a break inside it. */
+.rl-page[data-kind] .rl-players .rs-cell .jzcard-chip-name {
+  color: var(--jz-text);
+}
+.rl-page[data-kind] .rl-players .rs-cell[data-you] .jzcard-chip-name {
+  color: var(--jz-gold-ink);
+}
+.rl-page[data-kind] .rl-players .rs-cell[data-long] .jzcard-chip-name {
+  font-stretch: 80%;
+}
+/* The guest's footer, the lit row of the signed lobby: still, with no dots. */
+[data-results-screen]:has(.rl-page[data-kind]) .room-footer {
+  height: 60px;
+  margin-bottom: -14px;
+  background: linear-gradient(180deg, var(--jz-lit-1), var(--jz-lit-2));
+}
+.rl-page[data-kind] .room-footer .rs-status {
+  padding-right: 30px;
+  color: var(--jz-text-2);
+  font-size: 15px;
+  font-weight: var(--jz-weight-medium);
+}
+.rl-page[data-kind] .room-footer .rs-status > :has(.animate-dot-bounce) {
+  display: none;
+}
+.rl-page[data-kind] .rl-players .rs-cell .jzcard-chip {
+  gap: 9px;
+}
+.rl-page[data-kind] .rl-players .rs-cell .rs-plate + .rs-sub {
+  margin-top: calc(-1 * var(--jz-line-caption));
+  margin-bottom: 0;
+  padding-left: calc(32px + 9px);
+}
+.rl-page[data-kind] .rl-players .rs-cell .rs-plate:has(+ .rs-sub) .jzcard-chip-text {
+  margin-bottom: 0;
+}
+/* My whole row is the button; the signed row has no chevron, which also leaves the name its room. */
+.rl-page[data-kind] .rl-players .rs-change {
+  display: none;
+}
+@media (max-height: 700px) {
+  .rk-art {
+    --rk: 134px;
+  }
+  .rk-head,
+  .rk-head-art {
+    height: 60px;
+  }
+  .rk-head-art {
+    width: 78px;
+  }
+  .rk-head-art .rk-art {
+    --rk: 54px;
+  }
+  .rl-page[data-kind],
+  .rl-page[data-kind] .rl-lobby {
+    gap: 9px;
+  }
+  .rk-page {
+    margin-top: -19px;
+  }
+  .rl-page[data-kind] {
+    margin-top: -14px;
+  }
+  .rl-page[data-kind] .rl-ring {
+    width: 242px;
+  }
+  .rl-page[data-kind] .rl-seat {
+    width: 28px;
+    height: 28px;
+  }
+  .rl-page[data-kind] .rl-seat :is(.jzcard-disc, [data-player-badge]) {
+    zoom: 0.72;
+  }
+  .rl-page[data-kind] .rl-ring-label {
+    font-size: 14px;
+  }
+  .rl-page[data-kind] .rl-ring-mid .rs-code {
+    font-size: 40px;
+  }
+  .rl-page[data-kind] .rl-players .rs-grid > .rs-cell,
+  .rl-page[data-kind] .rl-players .rs-grid > .rs-cell[data-you] {
+    min-height: 48px;
+  }
+  .rl-page[data-kind] .rl-lobby[data-lobby="code"] .rs-grid > .rs-cell,
+  .rl-page[data-kind] .rl-lobby[data-lobby="code"] .rs-grid > .rs-cell[data-you] {
+    min-height: 43px;
+  }
+}
+/* A computer: the three side by side, their words above their picture. */
+@media (min-width: 1024px) and (min-height: 500px) {
+  [data-layout="desktop"] .rk-cards {
+    flex: none;
+    flex-direction: row;
+  }
+  [data-layout="desktop"] .rk-card {
+    height: 420px;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  [data-layout="desktop"] .rk-text {
+    justify-content: flex-start;
+    padding: var(--jz-space-24) var(--jz-space-16) 0;
+  }
+}
