@@ -40,15 +40,15 @@ None of the three has ever been dealt, so each is still its first version. Contr
 | Hot Potato, 3 | 37% → 65% | 77% → 72% | 6 → 8 |
 | Hot Potato, 8 | 22% → 22% | 87% → 70% | 11 → 23 |
 | Hot Potato, 16 | 8% → 7% | 91% → 72% | 21 → 38 |
-| Dead Still, 3 | 43% → 43% | 85% → 61% | 27 → 25 |
-| Dead Still, 8 | 20% → 30% | 90% → 82% | 57 → 45 |
-| Dead Still, 16 | 8% → 10% | 90% → 81% | 107 → 80 |
+| Dead Still, 3 | 43% → 53% | 85% → 64% | 27 → 25 |
+| Dead Still, 8 | 20% → 17% | 90% → 66% | 57 → 53 |
+| Dead Still, 16 | 8% → 12% | 90% → 60% | 107 → 112 |
 | Deflect, 3 | 55% → 62% | 63% → 61% | 9 → 14 |
 | Deflect, 8 | 18% → 43% | 84% → 74% | 8 → 18 |
 | Deflect, 16 | 18% → 45% | 92% → 83% | 12 → 34 |
 
-Sixty matches a cell, so a few points either way are chance. **With sixteen, Hot Potato and Dead Still are still close to luck for who comes
-first**, though better players do finish higher. Dead Still's scripted player was made better at the same time; its "before" is the
+Sixty matches a cell, so a few points either way are chance. **In a big room, Hot Potato and Dead Still are still not far from luck for who
+comes first**, though better players do finish higher. Dead Still's scripted player was made better at the same time; its "before" is the
 old rules with the new player.
 
 **Hot Potato: dare you hold it?** You threw the core away as soon as you could, and that was the game.
@@ -58,7 +58,7 @@ old rules with the new player.
 - New cores go to whoever has the fewest lamps. They burn faster, there are more of them, and the out are back in 4.5 seconds, not 7.
 
 **Dead Still: everybody against the leader.** With sixteen, somebody reached the diamond by luck every few seconds.
-- The further behind you are, the nearer you start.
+- The further behind you are, the nearer you start: whoever is last starts nearly halfway.
 - For the last 24 seconds **the leader is put on the light**, and there are two diamonds on the crate instead of one, worth double.
 - Stopping dead just after the light touches you is worth 5.
 - In a bigger room the light is wider and everybody runs a little slower, so the light has a chance.

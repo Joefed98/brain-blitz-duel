@@ -33,9 +33,9 @@ export const STILL = {
   keepTicks: seconds(12),
   swapTicks: 70,
   diamondPoints: 20,
-  /** A start this much further up for each point behind the leader, and the most of it. */
-  ahead: part(UNIT, 1, 6),
+  /** Whoever is furthest behind the leader starts this much further up, if it is by this many points; the rest in between. */
   aheadMost: 8 * UNIT,
+  aheadFor: 48,
   /** From here the leader has the light until somebody takes it, and the diamond is worth two. */
   lastAt: seconds(54),
   /** Running when the light touched them, and stopped in it this long: a close one. The light has to leave before the next. */
@@ -100,10 +100,11 @@ function hands(s: StillState, to: number): void {
   s.runs += furthest(s);
   // A new run, with what they had covered counted: whoever is further behind starts further up.
   const most = Math.max(...s.seats.map((p) => (p ? pointsOf(p) : 0)));
+  const gap = Math.max(STILL.aheadFor, ...s.seats.map((p) => (p?.here ? most - pointsOf(p) : 0)));
   for (const p of s.seats) {
     if (!p) continue;
     p.ground += (covered(p) + (p.x > p.start ? p.x : 0)) >> 1;
-    const start = Math.min(STILL.aheadMost, (most - pointsOf(p)) * STILL.ahead);
+    const start = Math.min(STILL.aheadMost, part(STILL.aheadMost, most - pointsOf(p), gap));
     Object.assign(p, { from: p.x, back: p.here ? STILL.backTicks : 0, start, vx: 0, seen: 0, best: start, frozen: 0 });
   }
   Object.assign(s.seats[to]!, { x: 0, start: 0, best: 0, back: 0 });
