@@ -23,3 +23,24 @@ check can hold: `scripts/fault-hunt-check.tsx`.
 | 12 | Two signed-in players walked on in Prepare to Duel as guests, “Save your progress to make a card”, then changed | Any ranked match | The room's cards were not there yet | The cards the search found stand in until they are (`momentSeat.ts`); the older screen stands them blank |
 | 13 | The same badge again on every tab page | Earn one, then move on inside its four seconds | Each page drew its own, from the start | It carries on from where it was, without its entrance or sound (`BadgeMoment.tsx`) |
 | 14 | A guest was Lively Storm 95 in Rooms and somebody else on the Daily, and a challenge came from “Player” | Open both as a guest who hasn't chosen a name; send a challenge | Each page made up a name of its own | One suggestion a phone (`generatedName.ts`) |
+| 15 | “You beat Sunny Falcon 73” ran off both sides of the screen, and the line under it read “Sunny Falcon 73 0” | Beat a one-game challenge from a friend with a long name | The gold headline is held on one line; the score followed the name | It takes two lines, and the line reads “You 200 – 0 Sunny Falcon 73” (`show.css`, `c.$code.tsx`) |
+
+## For another session
+
+| Whose | What a player feels | How to make it happen |
+|---|---|---|
+| Live games (`claude/live-consolidation-dec30`) | “Nobody’s finished yet” in the strip above “You’re done”, with “1 of 2 finished” under it | Be first to finish a puzzle round on a tall phone. `src/lib/live/ticker/tracker.ts`, `rest()`: it counts the others only. “Nobody else has finished yet” once you are done would be true |
+| App pace (`codex/app-pace-jan1`) | More than 12 s of the opening | A first visit, processor slowed four times, 200 KB/s |
+| App pace | Data and battery spent on music nobody hears | Settings, Music off: the music files are still fetched and looped silently (`src/lib/sound.ts`) |
+| App pace | A reveal's body empty for one to two seconds under its score | Any round on a slowed phone: the board's code comes after the page |
+
+## Still open
+
+| What a player feels | How to make it happen | Why it is open |
+|---|---|---|
+| “Mixed” never deals a Number game in a challenge, and Number stands unlit beside the other six | Challenge a friend | `STANDARD_CATEGORIES` leaves Number out. Adding it changes what is dealt: Joe's decision |
+| The scores move up as an arcade replay folds into its slim bar | Any arcade round somebody wins | The slim bar with Watch is Joe's own pick (3 Dec 2026): Joe's decision |
+| No way to leave a room while a round is being played; the game menu has none, only the room menu between rounds | Any room round | It looks meant: Joe's decision |
+| Compete still moves the first time a phone ever opens it | A signed-in player's first visit | The phone has no height to remember yet |
+| Several game sounds at once after a stutter | A slowed phone: Storm's warning and bolt, Three Cups' swap, Wavefront's march | Seen only when frames bunch up on the slowed machine; the sim is right. To be heard on a phone first |
+| The finishing list moves about 30 px as a round closes | Any room, when the last player finishes | Small; the heading over it takes a second line |

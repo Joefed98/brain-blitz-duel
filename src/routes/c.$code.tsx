@@ -285,7 +285,7 @@ function OneGameDone({ info, onHome }: { info: Found; onHome: () => void }) {
             {outcome.won ? <LiveWord text={oneGameHeadline(mine, info.score, name)} /> : oneGameHeadline(mine, info.score, name)}
           </h1>
           <p data-one-game-scores className="jz-one-game-big">
-            You {mine} – {name} {info.score}
+            You {mine} – {info.score} {name}
           </p>
           <p className="jz-one-game-sub">
             {[outcome.level ? null : `By ${outcome.by}`, tierLine, `on ${game}`].filter(Boolean).join(" · ")}

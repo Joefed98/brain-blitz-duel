@@ -264,6 +264,14 @@ const mount = () => {
   check(/search: \(pick, format, progress, signal\) => afterLastSearch\(/.test(readFileSync("src/lib/rated/w3Binding.ts", "utf8")), "Ranked's search no longer waits for the one before it");
 }
 
+// A one-game challenge's winner reads their whole headline, however long the friend's name is (2 Jan 2027: it ran off both sides).
+{
+  const css = readFileSync("src/design/show.css", "utf8");
+  const rule = /\.jz-one-game-headline :is\(([^)]*)\) \{([^}]*)\}/.exec(css);
+  check(!!rule && ["jz-liveword,", "jz-liveword-light", "jz-liveword-pulse"].every((c) => rule[1]!.includes(c)) && /white-space: normal/.test(rule[2]!), "the one-game headline is held on one line again: a long name runs off the screen");
+  check(/You \{mine\} – \{info\.score\} \{name\}/.test(readFileSync("src/routes/c.$code.tsx", "utf8")), "the friend's score sits against the number in their name");
+}
+
 if (failures.length) {
   console.error(`fault-hunt-check FAIL (${failures.length} of ${failures.length + passes})\n  - ${failures.join("\n  - ")}`);
   process.exit(1);
