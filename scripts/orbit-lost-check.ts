@@ -359,7 +359,7 @@ function judgeFlight(start: OrbitRev3State, label: string): OrbitRev3State {
   const g17 = gradeAnswer(puzzleOfEntry(e, ORBIT_REV_LOST) as unknown as PuzzleData, raw17, 0);
   const g16 = gradeAnswer(puzzleOfEntry(e, ORBIT_REV_BIG) as unknown as PuzzleData, serverRun(puzzleOfEntry(e, ORBIT_REV_BIG), [ev(9)]).raw, 0);
   ok(typeof (g17.extra as Record<string, unknown>)["lostFlights"] === "number" && !("lostFlights" in (g16.extra as Record<string, unknown>)), "the stored extra reports `lostFlights` on orbitRev 17 only");
-  ok(/orbitRev=21\b/.test(PRACTICE_STAMPS["orbit"] ?? ""), `PRACTICE_STAMPS reads orbitRev=21 (${PRACTICE_STAMPS["orbit"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
+  ok(/orbitRev=22\b/.test(PRACTICE_STAMPS["orbit"] ?? ""), `PRACTICE_STAMPS reads orbitRev=22 (${PRACTICE_STAMPS["orbit"]})`); // The difficulty pass, 2 Jan 2027 (was 21); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
   ok(ORBIT_TOTAL === 40, "40 planets and the sun");
 }
 
