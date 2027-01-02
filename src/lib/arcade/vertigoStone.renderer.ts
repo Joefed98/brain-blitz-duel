@@ -815,17 +815,22 @@ export function paintDeck(v: Scene, i: number, a: number, b: number): void {
   const hw = sim(p.hw);
   paintUnder(v, L, p, a, b);
   const c = cuts(v, L, a, b, v.lite ? 14 : v.dpr > 1.4 ? 8 : 15);
-  const lawn = vgGround("lawn");
-  const pave = vgGround("paving");
+  const lawn = v.lean ? null : vgGround("lawn");
+  const pave = v.lean ? null : vgGround("paving");
   const left = p.strip < 0 ? hw * 0.6 : hw - 0.25;
   const right = p.strip > 0 ? hw * 0.6 : hw - 0.25;
+  // The near edge is the next strip's far edge, including where it clips.
+  const edge = (s: number) => [on(v, L, s, -hw), on(v, L, s, hw), on(v, L, s, -left), on(v, L, s, right)];
+  let row = edge(c[c.length - 1]!);
   for (let k = c.length - 2; k >= 0; k--) {
     const s0 = c[k]!;
     const s1 = c[k + 1]!;
-    const e = [on(v, L, s0, -hw), on(v, L, s0, hw), on(v, L, s1, -hw), on(v, L, s1, hw)];
+    const far = row;
+    row = edge(s0);
+    const e = [row[0]!, row[1]!, far[0]!, far[1]!];
     if (e.some((q) => !q)) continue;
     const d = e[0]!.d;
-    if (d < (v.dpr > 1.4 ? 16 : 9)) {
+    if (!v.lean && d < (v.dpr > 1.4 ? 16 : 9)) {
       // The turf shows only on the two margins.
       for (const [l, m] of [[-hw, -left + 0.03], [right - 0.03, hw]] as const) {
         const z = [on(v, L, s0, l), on(v, L, s0, m), on(v, L, s1, l), on(v, L, s1, m)];
@@ -835,10 +840,10 @@ export function paintDeck(v: Scene, i: number, a: number, b: number): void {
       ctx.fillStyle = fogged(LAWN, d);
       if (shape(ctx, [e[0]!, e[1]!, e[3]!, e[2]!])) ctx.fill();
     }
-    const q = [on(v, L, s0, -left, 0), on(v, L, s0, right, 0), on(v, L, s1, -left, 0), on(v, L, s1, right, 0)];
+    const q = [row[2]!, row[3]!, far[2]!, far[3]!];
     if (q.some((z) => !z)) continue;
     // Far off, its slabs are under two pixels tall: their own colour, in the haze.
-    if (d > (v.lite ? 16 : v.dpr > 1.4 ? 34 : 22)) {
+    if (v.lean || d > (v.lite ? 16 : v.dpr > 1.4 ? 34 : 22)) {
       ctx.fillStyle = fogged(FAR_PAVE, d);
       if (shape(ctx, [q[0]!, q[1]!, q[3]!, q[2]!])) ctx.fill();
       continue;
@@ -870,7 +875,7 @@ export function paintDeck(v: Scene, i: number, a: number, b: number): void {
       if (shape(ctx, [on(v, M, b - x0, -wide, 0.012), on(v, M, b - x0, wide, 0.012), on(v, M, b - x1, wide, 0.012), on(v, M, b - x1, -wide, 0.012)])) ctx.fill();
     }
   }
-  tufts(v, L, p, a, b);
+  if (!v.lean) tufts(v, L, p, a, b);
   const prev = deal.pieces.find((_, j) => vgNext(deal, j).includes(i));
   // Where the road widens, the wider part's own front shows either side of the narrower.
   if (prev && solid(prev) && hw > sim(prev.hw) + 0.2 && a <= sim(p.s1) + 1e-6) paintFront(v, L, a, hw);

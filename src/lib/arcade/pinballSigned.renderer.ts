@@ -402,7 +402,7 @@ function ballPaint(c: Ctx, r: number) {
 }
 
 function ball(c: Ctx, x: number, y: number, r: number, tail: { x: number; y: number } | null, roll: number): void {
-  if (tail) {
+  if (tail && !arcadeReducedEffects()) {
     const dx = tail.x - x, dy = tail.y - y, d = Math.hypot(dx, dy);
     if (d > 3) {
       const len = Math.min(44, d * 1.15), ux = dx / d, uy = dy / d;
@@ -466,7 +466,7 @@ function lamps(c: Ctx, s: Pin4State, y: number, all: boolean): void {
     const x = 190 + (i - 3.5) * 25;
     const k = Math.min(1, p[key] / PIN_CALL_MAX[key]);
     const done = all || k >= 1;
-    if (done) pool(c, x, y, 17, "rgba(255,196,60,.5)");
+    if (done && !arcadeReducedEffects()) pool(c, x, y, 17, "rgba(255,196,60,.5)");
     c.fillStyle = done ? "#6B4410" : "rgba(18,6,44,0.72)";
     c.beginPath();
     c.arc(x, y, 9, 0, TAU);

@@ -153,7 +153,7 @@ const DIP_MS = 420;
 
 function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const deal = sprintDealOf(puzzle);
-  const key = deal ? `${phaseStartedAt}:${deal.goMs}:${deal.hurdles.join(".")}` : "";
+  const key = useMemo(() => deal ? `${phaseStartedAt}:${deal.goMs}:${deal.hurdles.join(".")}` : "", [phaseStartedAt, deal]);
   const log = useRef<SprintInput[]>([]);
   const submitted = useRef("");
   const who = useCharacterRef("sprint");

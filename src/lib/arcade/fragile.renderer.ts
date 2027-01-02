@@ -327,7 +327,7 @@ function drawGlobe(ctx: CanvasRenderingContext2D, x: number, y: number, g: Fragi
   const colour = o.gold ? GOLD : hue;
   const flick = o.fading > 0 && (o.tick >> 2) % 2 === 0 ? 1 - 0.65 * o.fading : 1;
   const k = o.light * flick;
-  softTint(ctx, x + 5, y + 10, R * 1.75, DEEP, 0.6);
+  if (!arcadeReducedEffects()) softTint(ctx, x + 5, y + 10, R * 1.75, DEEP, 0.6);
   softTint(ctx, x, y, R * (o.gold ? 3.1 : 1.7 + 1.1 * o.f), colour, (o.gold ? 0.85 : 0.2 + 0.42 * o.f) * k);
   ctx.save();
   ctx.beginPath();
@@ -505,7 +505,7 @@ function drawPops(ctx: CanvasRenderingContext2D, s: FragileState, under: boolean
     } else if (p.k === FR_POP.hop && age < 24) {
       // It came down under the thumb: a puff of snow, and half its light gone.
       lightRing(ctx, p.x, FR_FLOOR_Y, 16 + age * 2.6, 2, "#0a86d8", 0.9 * (1 - age / 24), 0.34);
-      for (let q = 0; q < 7; q++) softTint(ctx, p.x + (actionHash(seed, q) - 0.5) * (40 + age * 3), FR_FLOOR_Y - age * 0.9 * actionHash(seed, q + 9), 13, "#ffffff", 0.75 * (1 - age / 24));
+      for (let q = 0; q < (arcadeReducedEffects() ? 2 : 7); q++) softTint(ctx, p.x + (actionHash(seed, q) - 0.5) * (40 + age * 3), FR_FLOOR_Y - age * 0.9 * actionHash(seed, q + 9), 13, "#ffffff", 0.75 * (1 - age / 24));
     } else if (p.k === FR_POP.rim && age < 12) sparkBurst(ctx, seed, p.x, FR_MOUTH_Y, 8, 34, "#b06a00", age / 12, 1.5, 0.4, 2.7);
     else if (p.k === FR_POP.clink && age < 14) {
       softTint(ctx, p.x, p.y, p.z ? 34 : 18, "#ffffff", 0.9 * (1 - age / 14));

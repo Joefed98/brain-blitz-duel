@@ -571,7 +571,7 @@ function moments(c: Ctx, s: HmState, at: Look): void {
         });
       } else if (got > 1) after.push(() => words(c, `${got} ships`, Math.max(46, Math.min(HM_W - 46, hmLaneX(e.lane))), 330 - up * 26, 17 + Math.min(4, got) * 2.5, "#fff3c8", a));
     }
-    if (e.k === HM_EV.dent && age < 18) lit(c, () => sparkle(c, r, x, e.y + 8, at.low ? 8 : 22, 10 + 44 * Math.sqrt(age / 18), "#ffcf83", 1.6, 1 - age / 18));
+    if (!at.low && e.k === HM_EV.dent && age < 18) lit(c, () => sparkle(c, r, x, e.y + 8, 22, 10 + 44 * Math.sqrt(age / 18), "#ffcf83", 1.6, 1 - age / 18));
     if ((e.k === HM_EV.block || e.k === HM_EV.shield) && age < 24) {
       const p = age / 24;
       const broke = e.k === HM_EV.shield;

@@ -788,7 +788,7 @@ function burnFx(c: Ctx, L: CtLayout, bx: number, by: number, age: number, word: 
   }
   c.restore();
   const t = age / 60;
-  for (let j = 0; j < (lowFx ? 8 : 16); j++) {
+  for (let j = 0; j < (lowFx ? 4 : 16); j++) {
     const a = hash(j * 3 + 1) * TAU;
     const sp = cell * (1.2 + 1.6 * hash(j * 3 + 2));
     const life = 0.5 + 0.6 * hash(j * 3 + 3);

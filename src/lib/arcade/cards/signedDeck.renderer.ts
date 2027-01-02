@@ -10,6 +10,7 @@
  * The table is laid out `SIGNED_W` (390) units wide and as tall as its canvas's shape makes it, so a phone's play area
  * is filled at any height. Faces, backs and the baize are painted once per size into cached canvases.
  */
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { CanvasSize } from "../engine";
 import { cardBackOf, feltOf, paintSkinBack } from "../skins/cards.skins";
 import { reducedMotion } from "../art.renderer";
@@ -1063,7 +1064,16 @@ export function drawSignedCard(
     ctx.fill();
     ctx.restore();
   }
-  if (look.shade) {
+  if (look.shade && arcadeReducedEffects()) {
+    // Covered cards stay visibly shaded without two full-card gradient passes each.
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha *= look.shade;
+    roundRect(ctx, x, y, w, h, w * CARD_R);
+    ctx.fillStyle = "rgb(144,146,120)"; // design-lint-ignore: game art (the shaded card)
+    ctx.fill();
+    ctx.restore();
+  } else if (look.shade) {
     // Multiplied, so the ink and the courts' colours stay readable under the khaki.
     ctx.save();
     ctx.globalCompositeOperation = "multiply";

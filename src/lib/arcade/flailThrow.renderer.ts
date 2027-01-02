@@ -404,7 +404,7 @@ export function drawFlailThrow(c: Ctx, s: FlailThrowState, size: CanvasSize): vo
       }
       dash(c, []);
     }
-    drawEmbers(c, t);
+    if (!low) drawEmbers(c, t);
     if (!s.ended || won) {
       drawLoop(c, s);
       drawRibbon(c, s, away ? (s.hot ? 1 : Infinity) : full, full, low);

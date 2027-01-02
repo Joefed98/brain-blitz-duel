@@ -5,6 +5,7 @@
  * stamps keep the view they were played in (downhill3d.ts). The race's own (downhillRev 5: the push's weight, falls, grooves, the five
  * others) is downhillRaceLayer.ts's.
  */
+import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 import { BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, NormalBlending, PlaneGeometry, RingGeometry, type Sprite, type SpriteMaterial } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { downhillBeat, downhillGateLit, DH_BEAT, DH_LEAN_MAX, type DownhillState } from "@/lib/arcade/downhill";
@@ -160,6 +161,7 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
   }
 
   draw(state: Readonly<DownhillState>, size: CanvasSize, ratio: number, nowMs: number): void {
+    leave3dIfSlow(this.host);
     if (state.tick < this.lastTick || state.tick > this.lastTick + 90) {
       this.way = [];
       this.endAt = null;

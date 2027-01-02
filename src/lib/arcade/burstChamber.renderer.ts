@@ -9,6 +9,7 @@ import { cutSince } from "./demoFeed";
 import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
 import { noteHud } from "./hudPlacement";
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
+import { framesBehind } from "./slowFrames";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { BURST_PLAYER_H, BURST_SHORT_LEN, burstCeilingOf, burstRadius, type BurstBall, type BurstState } from "./burst";
 import { FUSION_WAVES } from "./burstFusion";
@@ -116,11 +117,12 @@ function floorLine(c: Ctx, floor: number): void {
 /** One atom at its own radius: `squash` is the camera's, 1 where it is round. */
 function atom(c: Ctx, x: number, y: number, r: number, squash: number, size: number, turn: number, light = 1): void {
   const ink = ATOMS[size]!;
-  halo(c, x, y, r * 2.05, ink.light, 0.78 * light);
+  const lean = arcadeReducedEffects();
+  if (!lean) halo(c, x, y, r * 2.05, ink.light, 0.78 * light);
   c.save();
   c.translate(x, y);
   c.scale(1, squash);
-  if (typeof c.createRadialGradient === "function") {
+  if (!lean && typeof c.createRadialGradient === "function") {
     const g = c.createRadialGradient(-r * 0.32, -r * 0.34, r * 0.05, -r * 0.05, -r * 0.05, r * 1.04);
     g.addColorStop(0, "#FFFFFF");
     g.addColorStop(0.1, "#F4F0FF");
@@ -134,7 +136,7 @@ function atom(c: Ctx, x: number, y: number, r: number, squash: number, size: num
   c.fill();
   c.lineWidth = r > 20 ? 1.8 : r > 10 ? 1.3 : 1;
   c.strokeStyle = `rgba(240,244,255,${r > 10 ? 0.7 : 0.5})`;
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < (lean ? 1 : 2); i++) {
     const tilt = turn * 0.35 + 0.8 + (i * Math.PI) / 2;
     c.beginPath();
     c.ellipse(0, 0, r * 0.93, r * 0.5, tilt, 0, TAU);
@@ -814,7 +816,7 @@ export function drawBurstChamber(ctx: Ctx, s: BurstState, size: { width: number;
   noteHud({ label: "Wave", value: `${s.wave} of ${FUSION_WAVES}`, main: true });
   ctx.save();
   ctx.scale(u, u);
-  pixelStage(ctx, "burst", W, h, 0.36 + (end ? 0.3 * from(end.ms, 100, 600) : 0), (pass) => {
+  pixelStage(ctx, "burst", W, h, framesBehind(ctx) ? 0 : 0.36 + (end ? 0.3 * from(end.ms, 100, 600) : 0), (pass) => {
     const { c, grid } = pass;
     chamber(pass, h, floor);
     // The deck throws the cannon's light back.

@@ -753,7 +753,7 @@ function drawWorld(ctx: Ctx, state: ValleyState): void {
       z: r.z,
       i: t.i,
       paint: () => {
-        if (fieldImage("kit")) paintShade(ctx, r);
+        if (!thin && fieldImage("kit")) paintShade(ctx, r);
         paintValleyTank(ctx, r, t.kind, { tracks: t.tracks, gun: t.gun, armed: VALLEY_KINDS.shot[t.kind]! > 0, flash: t.flash });
         if (state.ended === 0) paintSigns(ctx, state, t, r, still, thin);
         if (state.ended === 0 && state.rev >= BASTION_REV_PARTS) paintParts(ctx, state, t, r, still, aim);
@@ -831,7 +831,7 @@ function paintGun(ctx: Ctx, state: ValleyState, aim: { x: number; y: number }, r
   const m = fieldMuzzle(aim.x, aim.y);
   const muzzle = { ...m, x: m.x - m.ux * recoil, y: m.y - m.uy * recoil };
   if (!still && shot < 9) paintFieldFlash(ctx, muzzle, shot / 9);
-  if (!still && shot < 48) smoke(ctx, m.x, m.y, shot, { r: 11, rise: 44, every: thin ? 6 : 3, life: 34, alpha: 0.5, dark: false, until: 12 });
+  if (!thin && !still && shot < 48) smoke(ctx, m.x, m.y, shot, { r: 11, rise: 44, every: 3, life: 34, alpha: 0.5, dark: false, until: 12 });
   paintFieldShields(ctx);
   paintRack(ctx, state, still);
   if (!castLamps(valleyWave(state))) paintLamps(ctx, valleyWave(state));

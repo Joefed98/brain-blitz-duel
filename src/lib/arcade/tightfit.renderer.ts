@@ -10,6 +10,7 @@
  *
  * Display only: it reads the sim's state (lib/arcade/tightfit.ts) and never writes to it.
  */
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import { artCanvas, artContext, deviceLayer, type ArtCanvas } from "./cache.renderer";
@@ -220,6 +221,7 @@ function litArch(n: number, rgb: string, wide: number): Painted | HTMLImageEleme
 
 /** The arches, the light in their crystals and the studs of the path, `run` units further along than at the start; only those nearer than `from`. */
 function drawArches(ctx: CanvasRenderingContext2D, v: TightFitView, run: number, rgb: string, from: number, to: number): void {
+  const lean = arcadeReducedEffects();
   const bay = Math.floor(run / BAY);
   const off = run - bay * BAY;
   // Canvas pixels to a world px, for the size of picture to draw from.
@@ -228,14 +230,14 @@ function drawArches(ctx: CanvasRenderingContext2D, v: TightFitView, run: number,
   const lift = m?.f ?? 0;
   for (let i = 6; i >= -2; i--) {
     const z = i * BAY - off;
-    if (z > from || z <= to || z < -44) continue;
+    if (z > from || z <= to || z < -44 || (lean && (z > 46 || (bay + i) % 2 !== 0))) continue;
     const k = scaleAt(z);
     const fog = clamp01(1.15 - z / 135);
     const nth = bay + i;
     ctx.save();
     ctx.globalAlpha = fog;
     // The path: two cut stones to a bay set in the floor, either side; the near ones throw a little light.
-    for (const far of [z + BAY / 2, z]) {
+    if (!lean) for (const far of [z + BAY / 2, z]) {
       const k0 = scaleAt(far);
       const k1 = scaleAt(far + 7);
       const k2 = scaleAt(far + 3.5);
@@ -255,7 +257,7 @@ function drawArches(ctx: CanvasRenderingContext2D, v: TightFitView, run: number,
     // 64 by 84 units, its foot 18 under the crystal. Only its rock is drawn: the picture is clear inside the arch, and a near one
     // would lay that over the whole screen. Three arches, either way round, so the cave does not repeat.
     const which = ((nth % 3) + 3) % 3;
-    const arch = litArch(which, rgb, 640 * k * dense);
+    const arch = litArch(which, rgb, (lean ? 320 : 640) * k * dense);
     ctx.translate(v.x, v.y + (DROP - 660) * k);
     if (nth & 1) ctx.scale(-1, 1);
     if (arch) {
@@ -1005,7 +1007,7 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
   if (met?.ok) look.open = true;
   if (!met) drawWall(ctx, v, wall, look);
   drawArches(ctx, v, run, rgb, wz, -100);
-  if (!opts.still) drawStreaks(ctx, v, run, s.charge ? 1 : 0.45);
+  if (!opts.still && !arcadeReducedEffects()) drawStreaks(ctx, v, run, s.charge ? 1 : 0.45);
   const cy = v.y + DROP;
   const turning = s.turned && s.tick - s.turned.tick < TF_TURN_TICKS && !opts.still ? s.turned : null;
   const lean = met ? 0 : LEAN * (1 - easeStep(near, 0.78, 0.2)) * (on && !opts.still ? easeStep(age, 0, 14) : 1);
