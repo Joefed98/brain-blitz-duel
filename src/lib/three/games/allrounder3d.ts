@@ -7,6 +7,8 @@ import { Fog, Group, HemisphereLight, PointLight, type Vector3 } from "three";
 import { AR_HAMMER, AR_SPRINT, AR_VAULT, type ArState } from "@/lib/arcade/allrounder";
 import { arCamera, arPicture, TALL, type ArPicture } from "@/lib/arcade/allrounder.picture";
 import { drawRounderHud, rounderEnd } from "@/lib/arcade/allrounder.hud";
+import { ROUNDER_FX } from "@/lib/arcade/allrounderFx";
+import { arcadeFx } from "@/lib/arcade/arcadeFx.renderer";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 import { type Captain3D, loadCaptain } from "../captain3d";
@@ -92,7 +94,7 @@ class MeetingView implements ThreeView<ArState> {
 
     this.host.setCamera(arCamera(p.shot, size));
     this.host.render(size.width, size.height, this.ratio);
-    drawRounderHud(ctx, s as ArState, size, p);
+    arcadeFx(ctx, ROUNDER_FX, s as ArState, () => drawRounderHud(ctx, s as ArState, size, p), size);
   }
   private readonly goldC = this.hemi.color.clone().set("#ffbe55"); // design-lint-ignore: 3D game art (light)
 

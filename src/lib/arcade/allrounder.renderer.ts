@@ -6,6 +6,8 @@
 import { captainJoints, type P3 as J3 } from "@/lib/three/captainPose";
 import type { CameraMatrices } from "@/lib/three/projection";
 import { asStill, drawRounderHud, ROUNDER_WIN, rounderEnd } from "./allrounder.hud";
+import { ROUNDER_FX } from "./allrounderFx";
+import { withArcadeFx } from "./arcadeFx.renderer";
 import { AR_H, AR_HAMMER, AR_HIGH, AR_LONG, AR_SPRINT, AR_VAULT, AR_W, rounderGameFor, type ArState } from "./allrounder";
 import { arCamera, type ArPicture, arPicture, ballAt, BOX_Y, clamp, HIGH, HIGH_HALF, LANE, LINE_Y, LONG_X, mix, type P3, RING, TALL, VAULT, VAULT_BAR_Y, VAULT_HALF } from "./allrounder.picture";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
@@ -274,7 +276,7 @@ function kit(pen: Pen, p: ArPicture, front: boolean): void {
   if (p.ev === AR_SPRINT) {
     if (front) return;
     for (const l of [...p.lamps].reverse()) {
-      const e = l.kind < 3 ? 0.16 : 0.14;
+      const e = l.kind < 3 ? 0.24 : 0.21;
       const col = l.kind === 0 ? GOLD : l.kind < 3 ? WHITE : CYAN;
       pen.fill([[l.x - e * 1.6, l.y - e * 1.6, 0], [l.x + e * 1.6, l.y - e * 1.6, 0], [l.x + e * 1.6, l.y + e * 1.6, 0], [l.x - e * 1.6, l.y + e * 1.6, 0]], col, 0.25);
       pen.fill([[l.x - e, l.y - e, 0], [l.x + e, l.y - e, 0], [l.x + e, l.y + e, 0], [l.x - e, l.y + e, 0]], col);
@@ -491,7 +493,7 @@ export function rounderArtGame(level?: unknown): ArcadeGame<ArState, ArcadeInput
   const g = rounderGameFor(level);
   const key = String(level ?? "normal");
   let a = art.get(key);
-  if (!a) art.set(key, (a = { ...g, draw: (ctx, s, size) => drawRounder(ctx, s, size) }));
+  if (!a) art.set(key, (a = { ...g, draw: withArcadeFx(ROUNDER_FX, drawRounder) }));
   return a;
 }
 export const ROUNDER_WORLD = { w: AR_W, h: AR_H };

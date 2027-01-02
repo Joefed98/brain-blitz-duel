@@ -311,7 +311,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   hitme: { shot: "tile", at: 2138, cut: [0, 262, 390] },
   // Sports
   // All-Rounder: the hammer at full spin, its light all the way round him, without the words and the thumb's ring.
-  allrounder: { shot: "win", at: 2061, cut: [10, 372, 370], patch: { "src/lib/three/games/allrounder3d.ts": [["drawRounderHud(ctx, s, size, p);", ""]] } },
+  allrounder: { shot: "win", at: 2061, cut: [10, 372, 370], patch: { "src/lib/three/games/allrounder3d.ts": [["drawRounderHud(ctx, s, size, p)", "undefined"]] } },
   bintoss: { shot: "win", at: 600, size: SHORT, cut: [215, 192, 240] },
   bullseye: { shot: "win", at: 600, size: TALL, cut: [70, 120, 560] },
   homerun: { size: TALL, cut: [90, 190, 510] },

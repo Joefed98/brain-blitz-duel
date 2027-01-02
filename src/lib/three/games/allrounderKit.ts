@@ -243,10 +243,13 @@ export class Kit {
       q.addColorStop(1, "rgba(255,255,255,0)"); // design-lint-ignore: 3D game art
       g.fillStyle = q;
       g.fillRect(0, 0, 128, 128);
-      g.fillStyle = "#fff"; // design-lint-ignore: 3D game art
-      g.beginPath();
-      g.roundRect(34, 34, 60, 60, 7);
-      g.fill();
+      // A bright frame round a brighter middle, as signed.
+      for (const [tone, a] of [["#c4c4c4", 30], ["#fff", 40]] as const) { // design-lint-ignore: 3D game art
+        g.fillStyle = tone;
+        g.beginPath();
+        g.roundRect(a, a, 128 - 2 * a, 128 - 2 * a, 5);
+        g.fill();
+      }
     });
     this.lamps = new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), over("#ffffff", 1, { map: tile }), 14); // design-lint-ignore: 3D game art
     this.lamps.frustumCulled = false;
@@ -384,9 +387,9 @@ export class Kit {
       const list = p.lamps.slice(0, 14);
       this.lamps.count = list.length;
       list.forEach((l, i) => {
-        const size = (l.kind === 0 ? 0.62 : l.kind < 3 ? 0.56 : 0.5) * (1 + 0.12 * l.k);
+        const size = (l.kind === 0 ? 0.86 : l.kind < 3 ? 0.78 : 0.72) * (1 + 0.12 * l.k);
         this.lamps.setMatrixAt(i, m.compose(v.set(...at(l.x, l.y, 0.03)), q, s.set(size, 1, size)));
-        this.lamps.setColorAt(i, l.kind === 0 ? col.set("#ffb43a").multiplyScalar(1.5) : l.kind < 3 ? col.set("#f4f9ff").multiplyScalar(l.kind === 1 ? 1 : 0.72) : col.set(C.cyan).multiplyScalar(0.8)); // design-lint-ignore: 3D game art
+        this.lamps.setColorAt(i, l.kind === 0 ? col.set("#ffc763").multiplyScalar(1.9) : l.kind < 3 ? col.set("#f4f9ff").multiplyScalar(l.kind === 1 ? 1.25 : 1) : col.set(C.cyan).multiplyScalar(1.25)); // design-lint-ignore: 3D game art
       });
       this.lamps.instanceMatrix.needsUpdate = true;
       if (this.lamps.instanceColor) this.lamps.instanceColor.needsUpdate = true;
