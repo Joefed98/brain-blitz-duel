@@ -10,6 +10,7 @@ import { NoInstructions, PlayActions, PlayButton } from "@/components/frame/Plac
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, type RevealSide } from "@/components/puzzles/number/RevealParts";
 import { soundCue } from "@/components/puzzles/numberPolish";
+import { TAP_SLIP_PX } from "@/components/puzzles/touch";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { Button } from "@/components/ui/button";
 import { useGameKeys } from "@/lib/desktop";
@@ -152,6 +153,10 @@ interface Drag {
   startX: number;
   startY: number;
   moved: boolean;
+  /** The finger, the stone's own place under it, and whether it has left that place (until then it is a tap). */
+  id: number;
+  home: DOMRect;
+  away: boolean;
 }
 
 export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "numpyramid" }: PuzzleStageProps) {
@@ -174,6 +179,8 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
   const submitted = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTap = useRef<{ stone: number; at: number } | null>(null);
+  /** Fingers still down whose tap has already counted. */
+  const spent = useRef(new Set<number>());
   const arena = useRef<HTMLDivElement | null>(null);
   // The frame sizes the play area to what is in it, so the room is the whole stage less its line of text and buttons.
   const [root, stage] = useBox<HTMLDivElement>(343, 540);
@@ -283,40 +290,76 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
     }
     return el?.closest("[data-np-tray]") ? "tray" : null;
   };
+  /** Two quick thumbs: the first one's tap counts as the second lands. False while a stone is on the move: it keeps the board. */
+  const settle = (event: ReactPointerEvent): boolean => {
+    spent.current.delete(event.pointerId);
+    if (!drag || busy || drag.id === event.pointerId) return true;
+    if (drag.away) return false;
+    spent.current.add(drag.id);
+    setDrag(null);
+    tap(drag, under(drag.x, drag.y), event.timeStamp);
+    return true;
+  };
+  // A stone let go outside the stage, or over a button, goes back: the stage itself never hears that lift.
+  const finger = drag?.id ?? null;
+  useEffect(() => {
+    if (finger === null) return;
+    const lift = (event: PointerEvent) => {
+      if (event.pointerId === finger) window.setTimeout(() => setDrag((d) => (d?.id === finger ? null : d)), 0);
+    };
+    window.addEventListener("pointerup", lift, true);
+    window.addEventListener("pointercancel", lift, true);
+    return () => {
+      window.removeEventListener("pointerup", lift, true);
+      window.removeEventListener("pointercancel", lift, true);
+    };
+  }, [finger]);
   const start = (event: ReactPointerEvent, stone: number, slot: number | null) => {
-    if (busy) return;
+    if (busy || !settle(event)) return;
     event.preventDefault();
     event.stopPropagation();
     (event.target as HTMLElement).releasePointerCapture?.(event.pointerId);
-    setDrag({ stone, slot, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false });
+    setDrag({ stone, slot, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false, id: event.pointerId, home: event.currentTarget.getBoundingClientRect(), away: false });
   };
   const move = (event: ReactPointerEvent) => {
-    if (!drag || busy) return;
+    if (!drag || busy || drag.id !== event.pointerId) return;
     const at = single ? under(event.clientX, event.clientY) : null;
     const over = at && at !== "tray" && at.slot !== drag.slot && npPairFits(board, drag.stone, at.slot) ? at.slot : null;
-    setDrag({ ...drag, over, x: event.clientX, y: event.clientY, moved: drag.moved || Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 8 });
+    const moved = drag.moved || Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > TAP_SLIP_PX;
+    const { home } = drag;
+    const away = drag.away || (moved && (event.clientX < home.left || event.clientX > home.right || event.clientY < home.top || event.clientY > home.bottom));
+    setDrag({ ...drag, over, x: event.clientX, y: event.clientY, moved, away });
+  };
+  const cancel = (event: ReactPointerEvent) => {
+    spent.current.delete(event.pointerId);
+    if (drag?.id === event.pointerId) setDrag(null);
   };
   const end = (event: ReactPointerEvent) => {
+    if (spent.current.delete(event.pointerId) || (drag && drag.id !== event.pointerId)) return;
     if (busy) return setDrag(null);
     const at = under(event.clientX, event.clientY);
     const d = drag;
     setDrag(null);
-    if (d?.moved) {
+    if (d?.away) {
       if (at === "tray") {
         if (d.slot !== null) putBack(d.stone);
       } else if (at && board.empty.includes(at.slot)) place(d.stone, at.slot);
       setPicked(null);
       return;
     }
-    // A tap. On the smaller pyramid it enlarges it (and keeps the stone picked).
+    tap(d, at, event.timeStamp);
+  };
+  /** A tap on a stone, or (no stone) on whatever is under the finger. */
+  const tap = (d: Drag | null, at: ReturnType<typeof under>, when: number) => {
+    // On the smaller pyramid it enlarges it (and keeps the stone picked).
     if (at && at !== "tray" && big !== null && at.side !== big) {
       soundCue("numpyramid.pick");
       return setBig(at.side);
     }
     if (d) {
       const before = lastTap.current;
-      lastTap.current = { stone: d.stone, at: event.timeStamp };
-      if (d.slot !== null && before?.stone === d.stone && event.timeStamp - before.at <= DOUBLE_TAP_MS) {
+      lastTap.current = { stone: d.stone, at: when };
+      if (d.slot !== null && before?.stone === d.stone && when - before.at <= DOUBLE_TAP_MS) {
         lastTap.current = null;
         return putBack(d.stone);
       }
@@ -341,7 +384,7 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
     const left = board.empty.filter((s) => stones[s] === undefined).length;
     const wanted = answers && clock && clock.outcome.result !== "win" ? wantedStones(answers as PyramidPairsPuzzle, pair, board, stones, bricks) : NONE_WANTED;
     return (
-      <div ref={root} data-number-look="" data-pyramid-look="" data-np-pairs="" data-finish={finish ?? undefined} data-play-area data-stage-column="1" className="relative flex min-h-0 w-full flex-1 flex-col" style={NO_TOUCH} onPointerMove={move} onPointerUp={end} onPointerCancel={() => setDrag(null)}>
+      <div ref={root} data-number-look="" data-pyramid-look="" data-np-pairs="" data-finish={finish ?? undefined} data-play-area data-stage-column="1" className="relative flex min-h-0 w-full flex-1 flex-col" style={NO_TOUCH} onPointerDown={settle} onPointerMove={move} onPointerUp={end} onPointerCancel={cancel}>
         <div ref={arena} data-game-arena="board" style={{ "--arena-max": "none" } as CSSProperties}>
           <NoInstructions />
           <div className="np-room" />
@@ -399,7 +442,7 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
   };
 
   return (
-    <div ref={root} data-polish="numpyramid" data-bw-live="" data-redesign="" data-np-redesign="" data-np-pairs="" data-finish={finish ?? undefined} data-play-area data-stage-column="1" className="relative flex min-h-0 w-full flex-1 flex-col items-center gap-1.5 py-0.5 select-none" style={NO_TOUCH} onPointerMove={move} onPointerUp={end} onPointerCancel={() => setDrag(null)}>
+    <div ref={root} data-polish="numpyramid" data-bw-live="" data-redesign="" data-np-redesign="" data-np-pairs="" data-finish={finish ?? undefined} data-play-area data-stage-column="1" className="relative flex min-h-0 w-full flex-1 flex-col items-center gap-1.5 py-0.5 select-none" style={NO_TOUCH} onPointerDown={settle} onPointerMove={move} onPointerUp={end} onPointerCancel={cancel}>
       <div className="nr-counter" data-outcome={finish ?? undefined} role="status">
         {note && !finish ? note.text : <>{finish === "win" ? "Capstone" : finish === "loss" ? "Time ran out" : single ? "Linked pair" : `Pair ${pair + 1}/${total}`}　|　{passed ? "Pair built" : toGo ? `${toGo} to go` : canCheck ? "Ready to check" : "Fix the red sums"}{failed ? `　|　Failed ${failed}` : ""}</>}
       </div>

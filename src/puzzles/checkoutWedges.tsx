@@ -3,7 +3,7 @@
  * whose wedges close. The stage keeps the round's log (darts, undos, resets) and draws what replaying it gives, the same
  * replay the server grades. Drawn with Checkout's own board, chips and buttons.
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
 import { NoInstructions, PlayActions } from "@/components/frame/Placement";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
@@ -158,20 +158,38 @@ export function CheckoutWedgesStage({ puzzle, locked, onSubmit, onDraftAnswer, s
     const label = checkoutDartLabel(stage, dart);
     return checkoutShut(closed, dart) ? `${label} closed = 0` : `${label} = ${signed(checkoutScore(stage, closed, dart))}`;
   };
+  /**
+   * The fingers on the board, the newest last. Each throws its own dart as it lifts, so two quick thumbs lose none, and one
+   * that lands while a target is held on the board aims as soon as the next is up.
+   */
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  /** The finger the board's `point` speaks for (read on the way down to it). */
+  const touching = useRef(0);
+  const readFinger = (event: ReactPointerEvent) => {
+    touching.current = event.pointerId;
+  };
+  const closedToDarts = busy || full;
+  const aimNewest = () => {
+    const at = [...fingers.current.values()].pop();
+    const dart = at ? checkoutHitAt(at.x, at.y, false) : null;
+    setAim(at && !closedToDarts ? { dart, ...at, text: aimText(dart) } : null);
+  };
+  useEffect(aimNewest, [closedToDarts]); // eslint-disable-line react-hooks/exhaustive-deps
   const point = (kind: "down" | "move" | "up" | "cancel", x: number, y: number) => {
-    if (busy || full || kind === "cancel") {
-      setAim(null);
-      return;
-    }
+    const id = touching.current;
+    const held = fingers.current.has(id);
+    if (kind === "down") {
+      fingers.current.delete(id);
+      fingers.current.set(id, { x, y });
+    } else if (kind === "move") {
+      if (held) fingers.current.set(id, { x, y });
+    } else fingers.current.delete(id);
+    aimNewest();
+    if (closedToDarts) return;
     const dart = checkoutHitAt(x, y, false);
     if (kind === "up") {
-      setAim(null);
-      if (dart && aim) throwDart(dart);
-      return;
-    }
-    const text = aimText(dart);
-    if (dart && (kind === "down" || aim?.text !== text)) soundCue("checkout.aim");
-    if (kind === "down" || aim) setAim({ dart, x, y, text });
+      if (dart && held) throwDart(dart);
+    } else if (dart && (kind === "down" || (held && aim?.text !== aimText(dart)))) soundCue("checkout.aim");
   };
 
   const bust = shown?.end === "bust" && landed;
@@ -218,7 +236,7 @@ export function CheckoutWedgesStage({ puzzle, locked, onSubmit, onDraftAnswer, s
 
   return (
     <div data-play-area data-stage-column="1" data-checkout-root data-number-look="" data-checkout-look="" data-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col" style={ROOT_STYLE}>
-      <div ref={arena} data-game-arena="board" style={{ "--arena-max": "none", "--strip": `${strip}px` } as CSSProperties}>
+      <div ref={arena} data-game-arena="board" style={{ "--arena-max": "none", "--strip": `${strip}px` } as CSSProperties} onPointerDownCapture={readFinger} onPointerMoveCapture={readFinger} onPointerUpCapture={readFinger} onPointerCancelCapture={readFinger}>
         <NoInstructions />
         <div className="ncl-oak ncl-wall" />
         <TargetStrip targets={targets} bust={bust} dim={lost ? span(clock.p, 0.04, 0.34) : 0} />

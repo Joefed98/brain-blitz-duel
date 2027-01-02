@@ -25,6 +25,7 @@ import { RevealFacts } from "./logicReveal";
 import { lightCells } from "./logicMotion";
 import { gameFx } from "@/lib/fx/kit";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
+import { pointsBetween } from "@/components/puzzles/touch";
 import { useRoundEnd } from "@/lib/roundEnd/moment";
 import { puzzleRoundEnd, verdictOutcome } from "@/lib/roundEnd/types";
 import { LbButton, LbStage } from "./logicB/kit";
@@ -38,6 +39,52 @@ import type { PuzzleData } from "@/lib/duel/types";
 
 function clueText(clue: number[]): string {
   return clue.length ? clue.join(" ") : "0";
+}
+
+/**
+ * Drag to paint, one finger at a time: the squares it crosses after the one it went down on, those passed between two
+ * readings included. A new finger takes over from one still on its first square; a stroke under way is never broken.
+ * Returns the press: false when another finger is painting.
+ */
+function usePaintDrag(onPaint: ((index: number) => void) | undefined): (event: ReactPointerEvent<HTMLElement>, index: number) => boolean {
+  const held = useRef<{ id: number; x: number; y: number; step: number; first: number; left: boolean; board: Element | null } | null>(null);
+  const paint = useRef(onPaint);
+  paint.current = onPaint;
+  useEffect(() => {
+    const move = (event: PointerEvent) => {
+      const at = held.current;
+      if (at?.id !== event.pointerId || !paint.current) return;
+      const path = pointsBetween(at, { x: event.clientX, y: event.clientY }, at.step);
+      [at.x, at.y] = [event.clientX, event.clientY];
+      let last = -1;
+      for (const point of path) {
+        const cell = document.elementFromPoint(point.x, point.y)?.closest<HTMLElement>("[data-nono-index]");
+        const index = cell && at.board?.contains(cell) ? Number(cell.dataset["nonoIndex"]) : -1;
+        if (index < 0 || index === last) continue;
+        last = index;
+        if (index !== at.first) at.left = true;
+        paint.current(index);
+      }
+    };
+    const up = (event: PointerEvent) => {
+      if (held.current?.id === event.pointerId) held.current = null;
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, []);
+  return (event, index) => {
+    if (held.current?.left && held.current.id !== event.pointerId && !event.isPrimary) return false;
+    // Touch pointers capture to the cell they started on; release it so the drag reaches the others.
+    (event.target as HTMLElement).releasePointerCapture?.(event.pointerId);
+    held.current = { id: event.pointerId, x: event.clientX, y: event.clientY, step: event.currentTarget.getBoundingClientRect().width / 3, first: index, left: false, board: event.currentTarget.closest("[data-nono-paint]") };
+    return true;
+  };
 }
 
 /** One playable board: clues outside, the grid centred. */
@@ -83,25 +130,10 @@ export function Board({
       : Array.from({ length: H }, (_, other) => marks[other * W + index] === 1);
 
   // Drag to paint: while a pointer that went down on a cell is held, the cells it crosses are painted.
-  const painting = useRef(false);
-  useEffect(() => {
-    const up = () => { painting.current = false; };
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
-    return () => { window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
-  }, []);
-  const onMove = onPaint
-    ? (event: ReactPointerEvent<HTMLDivElement>) => {
-        if (!painting.current) return;
-        const el = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null;
-        const at = el?.closest<HTMLElement>("[data-nono-index]")?.dataset["nonoIndex"];
-        if (at !== undefined) onPaint(Number(at));
-      }
-    : undefined;
+  const press = usePaintDrag(onPaint);
 
   return (
     <div
-      onPointerMove={onMove}
       data-nono-paint={onPaint ? "" : undefined}
       data-nono-tall={W !== H ? "" : undefined}
       className={`logic-nono grid gap-0 ${fluid ? "logic-nonogram-board" : ""} ${reveal ? "logic-nono-reveal w-full" : ""}`}
@@ -166,10 +198,7 @@ export function Board({
                 data-missed={missed ? "" : undefined}
                 data-answer-gap={reveal && gold ? "" : undefined}
                 onPointerDown={onCell ? (event) => {
-                  // Touch pointers capture to the cell they started on; release it so the drag reaches the others.
-                  (event.target as HTMLElement).releasePointerCapture?.(event.pointerId);
-                  painting.current = Boolean(onPaint);
-                  onCell(index);
+                  if (press(event, index)) onCell(index);
                 } : undefined}
                 style={{ "--logic-diag": row + col, "--logic-hue": (row * 47 + col * 83) % 360 } as CSSProperties}
                 className={`logic-nono-cell flex items-center justify-center border text-[13px] font-bold ${reveal ? "aspect-square" : ""} ${popped ? (mark === 1 ? "logic-nono-pop" : "logic-nono-tick") : ""} ${
@@ -265,23 +294,10 @@ function LiveBoard({
     line === "row"
       ? Array.from({ length: W }, (_, other) => marks[index * W + other] === 1)
       : Array.from({ length: H }, (_, other) => marks[other * W + index] === 1);
-  const painting = useRef(false);
-  useEffect(() => {
-    const up = () => { painting.current = false; };
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
-    return () => { window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
-  }, []);
-  const onMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!painting.current) return;
-    const el = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null;
-    const at = el?.closest<HTMLElement>("[data-nono-index]")?.dataset["nonoIndex"];
-    if (at !== undefined) onPaint(Number(at));
-  };
+  const press = usePaintDrag(onPaint);
   const clueState = (key: string, met: boolean) => (overLines.has(key) ? "over" : met ? "met" : undefined);
   return (
     <div
-      onPointerMove={onMove}
       data-nono-paint=""
       data-mz-grid=""
       className="mz-grid"
@@ -335,9 +351,7 @@ function LiveBoard({
                 data-nono-index={index}
                 data-mark={mark}
                 onPointerDown={(event) => {
-                  (event.target as HTMLElement).releasePointerCapture?.(event.pointerId);
-                  painting.current = true;
-                  onCell(index);
+                  if (press(event, index)) onCell(index);
                 }}
                 style={{ gridColumn: col + 2, gridRow: row + 2 }}
                 className="mz-cell"
@@ -595,7 +609,11 @@ function Stage({
   const paint = (index: number) => {
     if (locked || submitted.current || deadline.expired()) return;
     const value = paintValue.current;
-    if ((deadline.read()[index] ?? 0) === value || painted.current.has(index)) return;
+    const before = deadline.read();
+    if ((before[index] ?? 0) === value || painted.current.has(index)) return;
+    // A fast drag can cross more squares before the finished picture is sent in: none of them undoes it.
+    const met = (clue: number[], cells: number[]) => lineSatisfied(clue, cells.map((cell) => before[cell] === 1));
+    if (data.rows.every((clue, row) => met(clue, lineCells.row(row))) && data.cols.every((clue, col) => met(clue, lineCells.col(col)))) return;
     painted.current.add(index);
     paintRun.current += 1;
     // A rising tick per square painted (the run's length raises the pitch).

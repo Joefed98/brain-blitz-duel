@@ -1,6 +1,6 @@
 import { sameLockedBoard } from "./sameLockedBoard";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
 import { useSwipe } from "@/components/puzzles/GridDrag";
 import { ArcadeControlButton } from "@/components/puzzles/ArcadeControlButton";
@@ -35,6 +35,29 @@ import "./logicB/safe.css";
 /** The shortest gap between two dial ticks (a held arrow steps every 160 ms; a fast swipe can step faster). */
 export const SAFE_TICK_GAP_MS = 60;
 
+/** The up or down (px) a slanted swipe needs for the drum to follow it. */
+const SLANT_PX = 8;
+
+/** A drum's swipe: up adds one, down takes one. One that went more sideways follows its up or down, or does nothing. */
+function useDrumSwipe(onStep: (delta: number) => void, disabled: boolean) {
+  const y = useRef({ from: 0, now: 0 });
+  const swipe = useSwipe((dir) => {
+    const down = y.current.now - y.current.from;
+    if (dir === "U" || dir === "D") onStep(dir === "U" ? 1 : -1);
+    else if (Math.abs(down) >= SLANT_PX) onStep(down < 0 ? 1 : -1);
+  }, { disabled });
+  return {
+    onPointerDown: (event: ReactPointerEvent) => {
+      y.current = { from: event.clientY, now: event.clientY };
+      swipe.onPointerDown(event);
+    },
+    // Runs before the swipe's own listener on the window.
+    onPointerMove: (event: ReactPointerEvent) => {
+      y.current.now = event.clientY;
+    },
+  };
+}
+
 /** One vertical drum, with arrows that repeat while held and a vertical swipe. */
 export function Dial({
   digit,
@@ -61,9 +84,7 @@ export function Dial({
   const previous = usePrevious(digit);
   // The drum rolls the way it turned: up for +1, down for -1.
   const roll = previous === undefined || previous === digit ? "" : (digit - previous + max + 1) % (max + 1) === 1 ? "logic-roll-up" : "logic-roll-down";
-  const swipe = useSwipe((dir) => onStep?.(dir === "U" ? 1 : -1), {
-    disabled: disabled || !onStep,
-  });
+  const swipe = useDrumSwipe((delta) => onStep?.(delta), disabled || !onStep);
 
   const hold = (delta: number) => {
     if (disabled || !onStep) return;
@@ -136,7 +157,7 @@ function VaultDrum({ digit, max, order, onStep, disabled, keyed }: { digit: numb
   const repeat = useRef<ReturnType<typeof setInterval> | null>(null);
   const previous = usePrevious(digit);
   const roll = previous === undefined || previous === digit ? "" : (digit - previous + max + 1) % (max + 1) === 1 ? "logic-roll-up" : "logic-roll-down";
-  const swipe = useSwipe((dir) => onStep(dir === "U" ? 1 : -1), { disabled });
+  const swipe = useDrumSwipe(onStep, disabled);
   const stop = () => {
     if (repeat.current) clearInterval(repeat.current);
     repeat.current = null;

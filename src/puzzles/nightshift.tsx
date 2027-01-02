@@ -13,7 +13,7 @@ import { puzzleLevel } from "@/lib/levels/levels";
 import { ActionStill } from "@/components/puzzles/ActionStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import {
-  nightshiftGameFor, NS_CHECKPOINT_INTERVAL, NS_COLS, NS_INPUT_GO, NS_ROWS, NS_UNSEEN_ALL, NS_UNSEEN_FLOOR, nsCheckpoint, nsCol, nsOracleTap, nsRow,
+  nightshiftGameFor, NS_CHECKPOINT_INTERVAL, NS_COLS, NS_INPUT_GO, NS_ROWS, NS_UNSEEN_ALL, NS_UNSEEN_FLOOR, nsCheckpoint, nsCol, nsOracleTap, nsRow, nsTile, T_FLOOR,
   type NsState,
 } from "@/lib/arcade/nightshift";
 import {
@@ -32,6 +32,8 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import type { NightshiftPuzzleData } from "@/lib/duel/nightshift";
 
 export const NIGHTSHIFT_NAME = "Night Shift";
+/** How far off an open tile a tap may land and still mean it (world units: about a third of a tile). */
+const NS_TAP_SLACK = 12;
 
 /** The intro still's seed and tick: the oracle part-way across the first floor. */
 export const NS_STILL_SEED = 11;
@@ -93,7 +95,11 @@ function NightshiftStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
     const state = latest.current;
     const size = view.size;
     if (!state || !size) return null;
-    const t = nsTileAtView(state, size, (x * size.width) / NS_WORLD_W, (y * size.height) / NS_WORLD_H, view.fx);
+    const at = (px: number, py: number) => nsTileAtView(state, size, (px * size.width) / NS_WORLD_W, (py * size.height) / NS_WORLD_H, view.fx);
+    let t = at(x, y);
+    // A tap a little inside a wall means the open tile beside it (2 Jan 2027: it was thrown away).
+    const open = (tile: typeof t) => tile !== null && state.floors[state.fi]?.grid[nsTile(tile.col, tile.row)] === T_FLOOR;
+    for (let r = 6; r <= NS_TAP_SLACK && !open(t); r += 6) for (const [dx, dy] of [[0, r], [0, -r], [r, 0], [-r, 0]] as const) if (!open(t) && open(at(x + dx, y + dy))) t = at(x + dx, y + dy);
     return t ? { k: NS_INPUT_GO, a: t.col, b: t.row, c: 0 } : null;
   };
   const endHoldMs = (state: NsState) => {

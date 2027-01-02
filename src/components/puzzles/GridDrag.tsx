@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { ArcadeControlButton, usePressSafeElement } from "./ArcadeControlButton";
 import { Button } from "@/components/ui/button";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
+import { pointsBetween, TAP_SLIP_PX } from "./touch";
 
 /**
  * The shared grid drag-and-snap behaviour used by Unblock and Block Party.
@@ -305,6 +306,10 @@ export function useGridPointer(options: {
   rows: number;
   onCell: ((cell: number) => void) | undefined;
   onRelease?: (() => void) | undefined;
+  /** The phone took the touch (a call, the home swipe): nothing was let go of. Left out, it counts as a release. */
+  onCancel?: (() => void) | undefined;
+  /** Every square the finger passed is reported, not only those it was on as the phone looked: for lines and paint. */
+  through?: boolean;
 }): {
   ref: React.RefObject<HTMLDivElement | null>;
   handlers: {
@@ -315,31 +320,38 @@ export function useGridPointer(options: {
     style: React.CSSProperties;
   };
 } {
-  const { cols, rows, onCell, onRelease } = options;
+  const { cols, rows, onCell, onRelease, onCancel, through = false } = options;
   const ref = useRef<HTMLDivElement | null>(null);
-  const down = useRef(false);
+  // One finger plays at a time (2 Jan 2027, the fault hunt: a second one joined the first's stroke, and either's lift ended it).
+  // A new finger takes over from one still on the square it landed on (two quick thumbs); a stroke under way is never broken.
+  const down = useRef<{ id: number; cell: number | null; left: boolean; x: number; y: number } | null>(null);
 
   const report = useCallback(
     (clientX: number, clientY: number) => {
       if (!onCell) return;
       const cell = gridCellAt(ref.current, clientX, clientY, cols, rows);
-      if (cell !== null) onCell(cell);
+      if (cell === null) return;
+      const at = down.current;
+      if (at && at.cell === null) at.cell = cell;
+      else if (at && at.cell !== cell) at.left = true;
+      onCell(cell);
     },
     [cols, rows, onCell],
   );
 
   const finish = useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
-      if (!down.current) return;
-      down.current = false;
+      if (down.current?.id !== event.pointerId) return;
+      down.current = null;
       try {
         event.currentTarget.releasePointerCapture(event.pointerId);
       } catch {
         // The capture may already be gone; that is fine.
       }
-      onRelease?.();
+      if (event.type === "pointercancel" && onCancel) onCancel();
+      else onRelease?.();
     },
-    [onRelease],
+    [onRelease, onCancel],
   );
 
   return {
@@ -349,7 +361,11 @@ export function useGridPointer(options: {
       onPointerDown: (event) => {
         if (!onCell) return;
         event.preventDefault();
-        down.current = true;
+        if (down.current) {
+          if (down.current.left) return;
+          onRelease?.();
+        }
+        down.current = { id: event.pointerId, cell: null, left: false, x: event.clientX, y: event.clientY };
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
         } catch {
@@ -358,8 +374,12 @@ export function useGridPointer(options: {
         report(event.clientX, event.clientY);
       },
       onPointerMove: (event) => {
-        if (!down.current) return;
-        report(event.clientX, event.clientY);
+        const at = down.current;
+        if (at?.id !== event.pointerId) return;
+        const box = through ? ref.current?.getBoundingClientRect() : null;
+        const path = box ? pointsBetween(at, { x: event.clientX, y: event.clientY }, Math.min(box.width / cols, box.height / rows) / 3) : [{ x: event.clientX, y: event.clientY }];
+        [at.x, at.y] = [event.clientX, event.clientY];
+        for (const point of path) report(point.x, point.y);
       },
       onPointerUp: finish,
       onPointerCancel: finish,
@@ -403,6 +423,9 @@ export function useDragSnap<T>(options: {
   const [snapped, setSnapped] = useState(0);
   const origin = useRef<{ x: number; y: number } | null>(null);
   const live = useRef<DragInfo<T> | null>(null);
+  /** The finger holding the piece: another one neither moves it nor drops it (2 Jan 2027). */
+  const finger = useRef<number | null>(null);
+  const finishNow = useRef<(() => void) | null>(null);
 
   const cancel = useCallback(() => {
     origin.current = null;
@@ -424,6 +447,12 @@ export function useDragSnap<T>(options: {
     (item: T) => (event: React.PointerEvent) => {
       if (disabled) return;
       event.preventDefault();
+      // Two quick thumbs: a piece only just touched is let go of for the next one; a piece on the move keeps the board.
+      if (live.current) {
+        if (Math.hypot(live.current.dx, live.current.dy) > TAP_SLIP_PX) return;
+        finishNow.current?.();
+      }
+      finger.current = event.pointerId;
       origin.current = { x: event.clientX, y: event.clientY };
       const info: DragInfo<T> = { item, dx: 0, dy: 0, x: event.clientX, y: event.clientY };
       live.current = info;
@@ -440,7 +469,7 @@ export function useDragSnap<T>(options: {
     const move = (event: PointerEvent) => {
       const from = origin.current;
       const current = live.current;
-      if (!from || !current) return;
+      if (!from || !current || event.pointerId !== finger.current) return;
       const info: DragInfo<T> = {
         item: current.item,
         dx: event.clientX - from.x,
@@ -467,13 +496,24 @@ export function useDragSnap<T>(options: {
       }
     };
 
+    finishNow.current = finish;
+    const lift = (event: PointerEvent) => {
+      if (event.pointerId === finger.current) finish();
+    };
+    // The phone took the touch: the piece goes back where it was, never dropped where the finger happened to be.
+    const lost = (event: PointerEvent) => {
+      const item = live.current;
+      if (event.pointerId !== finger.current || !item) return;
+      cancel();
+      abandon.current?.(item.item);
+    };
     window.addEventListener("pointermove", move, { passive: true });
-    window.addEventListener("pointerup", finish);
-    window.addEventListener("pointercancel", finish);
+    window.addEventListener("pointerup", lift);
+    window.addEventListener("pointercancel", lost);
     return () => {
       window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", finish);
-      window.removeEventListener("pointercancel", finish);
+      window.removeEventListener("pointerup", lift);
+      window.removeEventListener("pointercancel", lost);
     };
     // The listeners read the live drag through refs, so this only needs to run
     // when a drag starts or ends.
@@ -516,6 +556,8 @@ export function useSwipe(
   const { disabled = false, threshold = 24 } = options;
   const from = useRef<{ x: number; y: number } | null>(null);
   const fired = useRef(false);
+  /** The newest finger swipes; an older one still resting on the board never gives its swipe a direction. */
+  const finger = useRef<number | null>(null);
   const handler = useRef(onSwipe);
   handler.current = onSwipe;
 
@@ -524,6 +566,8 @@ export function useSwipe(
       if (disabled) return;
       from.current = { x: event.clientX, y: event.clientY };
       fired.current = false;
+      const id = event.pointerId;
+      finger.current = id;
       // Capture the pointer so a flick never scrolls the page or drops mid-way.
       try {
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -533,7 +577,7 @@ export function useSwipe(
 
       const move = (moveEvent: PointerEvent) => {
         const origin = from.current;
-        if (!origin || fired.current) return;
+        if (!origin || fired.current || finger.current !== id || moveEvent.pointerId !== id) return;
         const dx = moveEvent.clientX - origin.x;
         const dy = moveEvent.clientY - origin.y;
         if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
@@ -541,8 +585,9 @@ export function useSwipe(
         if (Math.abs(dx) > Math.abs(dy)) handler.current(dx > 0 ? "R" : "L");
         else handler.current(dy > 0 ? "D" : "U");
       };
-      const finish = () => {
-        from.current = null;
+      const finish = (endEvent: PointerEvent) => {
+        if (endEvent.pointerId !== id) return;
+        if (finger.current === id) from.current = null;
         window.removeEventListener("pointermove", move);
         window.removeEventListener("pointerup", finish);
         window.removeEventListener("pointercancel", finish);

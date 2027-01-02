@@ -130,7 +130,7 @@ export interface ChromaBoardProps {
 export function ChromaBoard({ w, h, cols, rows, pairs, paths, joined, walls = [], squares = NO_FLOW_SQUARES, warn = null, marks = null, live = false, clock = null, onCell, onRelease }: ChromaBoardProps) {
   const marked = useMoreContrast();
   const id = useId().replace(/[^A-Za-z0-9_-]/g, "");
-  const pointer = useGridPointer({ cols, rows, onCell, onRelease });
+  const pointer = useGridPointer({ cols, rows, onCell, onRelease, through: true });
   const cw = w / cols, ch = h / rows, small = Math.min(cw, ch);
   const at = (c: number) => ({ x: (c % cols) * cw + cw / 2, y: Math.floor(c / cols) * ch + ch / 2 });
   const tube = small * 0.4, bend = small * 0.32;

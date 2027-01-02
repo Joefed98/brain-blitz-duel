@@ -518,6 +518,27 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
     const route = mazeTrailRoute(trailRef.current);
     return route[route.length - 1] ?? start;
   };
+  /**
+   * The squares to walk from `from` to the one under the finger: the straight ones a fast drag skipped, or round the corners
+   * it cut, along open passages that turn nowhere away from it (at most four squares; `back` is the way the finger came).
+   * Anything else is the one (refused) step it always was.
+   */
+  const fillTo = (from: number, to: number, back?: number): number[] => {
+    const straight = mazeStraightFill(from, to, cols);
+    if (straight) return straight;
+    const far = (cell: number) => Math.abs((cell % cols) - (to % cols)) + Math.abs(Math.floor(cell / cols) - Math.floor(to / cols));
+    const walk = (at: number): number[] | null => {
+      if (at === to) return [];
+      const down = at + Math.sign(Math.floor(to / cols) - Math.floor(at / cols)) * cols;
+      const across = at + Math.sign((to % cols) - (at % cols));
+      for (const next of across === back ? [across, down] : [down, across]) {
+        const rest = next !== at && mazeOpen(cells, at, next, cols) ? walk(next) : null;
+        if (rest) return [next, ...rest];
+      }
+      return null;
+    };
+    return (far(from) <= 4 ? walk(from) : null) ?? [to];
+  };
   const walkOn = useRef<() => void>(() => undefined);
   walkOn.current = () => {
     walkTimer.current = null;
@@ -555,7 +576,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
     if (cell === tip || trailRef.current.length + ahead.length > roomFor(LAB_TRAIL_MAX)) return;
     // An arrow held keeps one step in hand, so letting go stops the ball at once.
     if (!dragging.current && ahead.length > 1) return;
-    for (const target of mazeStraightFill(tip, cell, cols) ?? [cell]) {
+    const before = ahead.length ? (ahead[ahead.length - 2] ?? head) : undefined;
+    for (const target of fillTo(tip, cell, before)) {
       const last = ahead[ahead.length - 1] ?? head;
       if (ahead.length && target === (ahead[ahead.length - 2] ?? head)) {
         ahead.pop();
@@ -593,7 +615,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
       const at = Math.max(roundClock(), timesRef.current[timesRef.current.length - 1] ?? 0);
       const byCell = new Map(gates.map((g) => [g.cell, g]));
       const current = trailRef.current;
-      const steps = mazeStraightFill(lastOf(mazeTrailRoute(current)), cell, cols) ?? [cell];
+      const steps = fillTo(lastOf(mazeTrailRoute(current)), cell);
       let next = current;
       const times = [...timesRef.current];
       for (const target of steps) {
@@ -624,7 +646,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
     if (depth) {
       // Every step is kept, backtracks included (the server counts the stars from the trail).
       setTrail((current) => {
-        const steps = mazeStraightFill(lastOf(mazeTrailRoute(current)), cell, cols) ?? [cell];
+        const steps = fillTo(lastOf(mazeTrailRoute(current)), cell);
         let next = current;
         for (const target of steps) {
           const last = lastOf(mazeTrailRoute(next));
@@ -640,7 +662,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
       return;
     }
     setPath((current) => {
-      const steps = mazeStraightFill(lastOf(current), cell, cols) ?? [cell];
+      const steps = fillTo(lastOf(current), cell, current[current.length - 2]);
       let next = current;
       for (const target of steps) {
         const last = lastOf(next);

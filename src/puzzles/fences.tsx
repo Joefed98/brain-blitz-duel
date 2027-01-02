@@ -28,6 +28,7 @@ import { soundCue } from "@/lib/fx/soundCues";
 import { gameFx } from "@/lib/fx/kit";
 import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
+import { pointsBetween } from "@/components/puzzles/touch";
 import { FencesBoard, dotXY, fencesDotDegrees, panelGeo, tieLabel, type FencesFresh, type LoopGeo } from "@/components/puzzles/fences/LoopBoard";
 import { LoopFinish, LoopGround } from "@/components/puzzles/fences/LoopFinish";
 import { LoopSign } from "@/components/puzzles/fences/LoopSign";
@@ -180,7 +181,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     before: number[];
     /** Set once the drag has changed an edge (a drag only moves edges towards its one mode). */
     changed: boolean;
+    /** Where the finger was last read (client px), and the next dot it passed by without reaching. */
+    at: { x: number; y: number };
+    via: number | null;
   } | null>(null);
+  /** The board as last changed (a fast drag crosses several dots between renders). */
+  const board = useRef(states);
+  board.current = states;
   /** Boards before each change (a tap, a whole drag, a reset), newest last; device memory only. */
   const [history, setHistory] = useState<number[][]>([]);
 
@@ -347,7 +354,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
   const active = !locked && data !== null && end === null;
 
-  const point = (e: ReactPointerEvent<SVGSVGElement>): [number, number] | null => {
+  const point = (e: { clientX: number; clientY: number }): [number, number] | null => {
     const svg = svgRef.current;
     if (!svg) return null;
     const rect = svg.getBoundingClientRect();
@@ -358,18 +365,63 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   /** Sets edges to a state (a drag's draw or erase); a paint that changes nothing makes no sound. */
   const paint = (edges: number[], to: number) => {
     if (!edges.length) return;
-    const cue = fencesPaintCue(states, edges, to);
-    if (edges.every((e) => states[e] === to)) return;
-    const next = [...states];
+    const now = board.current;
+    const cue = fencesPaintCue(now, edges, to);
+    if (edges.every((e) => now[e] === to)) return;
+    const next = [...now];
     for (const e of edges) next[e] = to;
-    markChange(states, next);
-    setStates((current) => {
-      if (edges.every((e) => current[e] === to)) return current;
-      const out = [...current];
-      for (const e of edges) out[e] = to;
-      return out;
-    });
+    markChange(now, next);
+    board.current = next;
+    setStates(next);
     if (cue) soundCue(cue);
+  };
+
+  type Gesture = NonNullable<typeof gesture.current>;
+  /** A tap cycles the nearest edge: empty → line → ✕ → empty. */
+  const tap = (g: Gesture) => {
+    if (!active || submitted.current) return;
+    pick([g.edge]);
+    const was = board.current;
+    const now = was[g.edge] ?? FENCES_EMPTY;
+    const next = now === FENCES_EMPTY ? FENCES_LINE : now === FENCES_LINE ? FENCES_CROSS : FENCES_EMPTY;
+    const after = was.map((s, i) => (i === g.edge ? next : s));
+    setHistory((h) => [...h, was]);
+    setMoves((n) => n + 1);
+    markChange(was, after);
+    board.current = after;
+    setStates(after);
+    soundCue(fencesEdgeCue(next));
+  };
+
+  /** One point of a drag: the edges to the dot it is at, round the corner it passed by if it cut one. */
+  const dragTo = (g: Gesture, clientX: number, clientY: number) => {
+    const p = point({ clientX, clientY });
+    if (!p) return;
+    if (!g.dragging && Math.hypot(p[0] - g.x, p[1] - g.y) < geo.cw * 0.35) return;
+    g.dragging = true;
+    const near = nearestDot(geo, p[0], p[1]);
+    if (near.dot === g.dot) {
+      if (near.dist <= 0.36) g.via = null;
+      return;
+    }
+    if (near.dist > 0.36) {
+      if (near.dist < 0.5 && edgesAlong(size, g.dot, near.dot).length === 1) g.via = near.dot;
+      return;
+    }
+    // A fast drag can run on before the closed loop is sent in: it never undoes it.
+    if (data && fencesSolved(data, encodeFences(board.current))) return;
+    const straight = edgesAlong(size, g.dot, near.dot);
+    const first = g.via === null ? [] : edgesAlong(size, g.dot, g.via);
+    const then = g.via === null ? [] : edgesAlong(size, g.via, near.dot);
+    const along = straight.length ? straight : first.length === 1 && then.length === 1 ? [...first, ...then] : [];
+    if (!along.length) return;
+    // The first edge decides: dragging over a line erases, anything else draws.
+    if (g.mode === null) g.mode = board.current[along[0]!] === FENCES_LINE ? FENCES_EMPTY : FENCES_LINE;
+    if (along.some((edge) => g.before[edge] !== g.mode)) g.changed = true;
+    pick(along);
+    paint(along, g.mode);
+    g.dot = near.dot;
+    g.via = null;
   };
 
   const handlers = {
@@ -378,58 +430,44 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       const p = point(e);
       if (!p) return;
       e.preventDefault();
+      // Two quick thumbs: the first one's tap counts as the next lands; a line being drawn keeps its finger.
+      const held = gesture.current;
+      if (held && held.id !== e.pointerId) {
+        if (!held.dragging) tap(held);
+        else if (!e.isPrimary) return;
+        else endDrag(held);
+      }
       try {
         e.currentTarget.setPointerCapture(e.pointerId);
       } catch {
         // Capture is a nicety.
       }
-      gesture.current = { id: e.pointerId, x: p[0], y: p[1], edge: nearestEdge(geo, p[0], p[1]), dot: nearestDot(geo, p[0], p[1]).dot, dragging: false, mode: null, before: states, changed: false };
+      gesture.current = { id: e.pointerId, x: p[0], y: p[1], edge: nearestEdge(geo, p[0], p[1]), dot: nearestDot(geo, p[0], p[1]).dot, dragging: false, mode: null, before: board.current, changed: false, at: { x: e.clientX, y: e.clientY }, via: null };
     },
     onPointerMove: (e: ReactPointerEvent<SVGSVGElement>) => {
       const g = gesture.current;
       if (!g || g.id !== e.pointerId || !active) return;
-      const p = point(e);
-      if (!p) return;
-      if (!g.dragging && Math.hypot(p[0] - g.x, p[1] - g.y) < geo.cw * 0.35) return;
-      g.dragging = true;
-      const near = nearestDot(geo, p[0], p[1]);
-      if (near.dist > 0.36 || near.dot === g.dot) return;
-      const along = edgesAlong(size, g.dot, near.dot);
-      if (!along.length) return;
-      // The first edge decides: dragging over a line erases, anything else draws.
-      if (g.mode === null) g.mode = states[along[0]!] === FENCES_LINE ? FENCES_EMPTY : FENCES_LINE;
-      if (along.some((edge) => g.before[edge] !== g.mode)) g.changed = true;
-      pick(along);
-      paint(along, g.mode);
-      g.dot = near.dot;
+      const from = g.at;
+      g.at = { x: e.clientX, y: e.clientY };
+      for (const at of pointsBetween(from, g.at, geo.cw / 5)) dragTo(g, at.x, at.y);
     },
     onPointerUp: (e: ReactPointerEvent<SVGSVGElement>) => {
       const g = gesture.current;
+      if (g?.id !== e.pointerId) return;
       gesture.current = null;
       try {
         e.currentTarget.releasePointerCapture(e.pointerId);
       } catch {
         // Already released.
       }
-      if (g?.dragging) {
-        endDrag(g);
-        return;
-      }
-      if (!g || !active || submitted.current) return;
-      // A tap cycles the nearest edge: empty → line → ✕ → empty.
-      pick([g.edge]);
-      const now = states[g.edge] ?? FENCES_EMPTY;
-      const next = now === FENCES_EMPTY ? FENCES_LINE : now === FENCES_LINE ? FENCES_CROSS : FENCES_EMPTY;
-      setHistory((h) => [...h, states]);
-      setMoves((n) => n + 1);
-      markChange(states, states.map((s, i) => (i === g.edge ? next : s)));
-      setStates((current) => current.map((s, i) => (i === g.edge ? next : s)));
-      soundCue(fencesEdgeCue(next));
+      if (g.dragging) endDrag(g);
+      else tap(g);
     },
-    onPointerCancel: () => {
+    onPointerCancel: (e: ReactPointerEvent<SVGSVGElement>) => {
       const g = gesture.current;
+      if (g?.id !== e.pointerId) return;
       gesture.current = null;
-      if (g?.dragging) endDrag(g);
+      if (g.dragging) endDrag(g);
     },
   };
 

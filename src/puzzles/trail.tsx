@@ -22,6 +22,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
+import { pointsBetween, TAP_SLIP_PX } from "@/components/puzzles/touch";
 import { LogicReveal, extraCount } from "./logic2Reveal";
 import { useStageGoal } from "@/components/duel/GameFrame";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
@@ -108,7 +109,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const startCell = data ? data.givens.indexOf(1) : 0;
   const [path, setPath] = useStageState<number[]>(stateKey ?? "trail", "trailPath", () => [startCell]);
   const drawing = useRef(false);
-  const press = useRef<{ cell: number; x: number; y: number; moved: boolean } | null>(null);
+  /** The finger on the board: where it landed and was last read, whether it slid past a tap, and whether it has drawn. */
+  const press = useRef<{ id: number; cell: number; x: number; y: number; lx: number; ly: number; moved: boolean; drew: boolean } | null>(null);
+  /** The path as last drawn (a fast drag makes several steps between renders). */
+  const latest = useRef(path);
+  latest.current = path;
   const lastRefused = useRef<number | null>(null);
   const submitted = useRef(false);
   const grid = useRef<HTMLDivElement | null>(null);
@@ -254,6 +259,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   };
 
   const visit = (c: number) => {
+    const path = latest.current;
+    const slots = trSlots(data.givens, path);
+    // A fast drag can run on before the finished path is sent in: it never undoes it.
+    if (trComplete(data.givens, slots, undefined, rules)) return;
+    const draw = (next: number[]) => {
+      latest.current = next;
+      setPath(next);
+      if (press.current) press.current.drew = true;
+      lastRefused.current = null;
+    };
     const dragPath = trDragPath(data.givens, path);
     const end = dragPath[dragPath.length - 1];
     if (c === end) return;
@@ -263,15 +278,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
         if (end !== undefined && data.givens[end] == null) next[dragPath.length - 1] = -1;
         else { drawing.current = false; return; }
       }
-      setPath(next);
-      lastRefused.current = null;
+      draw(next);
       return;
     }
     if (trCanStep(data.givens, dragPath, c) && (!slots.includes(c) || slots[dragPath.length] === c)) {
       const next = path.length < data.givens.length ? [...dragPath, c] : [...slots];
       if (path.length === data.givens.length) next[dragPath.length] = c;
-      setPath(next);
-      lastRefused.current = null;
+      draw(next);
     } else refuse(c);
   };
 
@@ -280,39 +293,62 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     e.preventDefault();
     const c = cellAt(e.clientX, e.clientY, false);
     if (c === null) return;
+    // Two quick thumbs: the first one's tap counts as the next lands; a path being drawn keeps its finger.
+    const held = press.current;
+    if (held && held.id !== e.pointerId) {
+      if (held.drew && !e.isPrimary) return;
+      if (!held.drew && !held.moved) tap(held.cell);
+    }
     lastRefused.current = null;
-    press.current = { cell: c, x: e.clientX, y: e.clientY, moved: false };
-    const dragPath = trDragPath(data.givens, path);
+    press.current = { id: e.pointerId, cell: c, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, drew: false };
+    const dragPath = trDragPath(data.givens, latest.current);
     drawing.current = c === dragPath[dragPath.length - 1];
   };
 
   const move = (e: React.PointerEvent) => {
     const p = press.current;
-    if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 6) p.moved = true;
+    if (p?.id !== e.pointerId) return;
+    if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > TAP_SLIP_PX) p.moved = true;
+    const points = pointsBetween({ x: p.lx, y: p.ly }, { x: e.clientX, y: e.clientY }, (grid.current?.getBoundingClientRect().width ?? 0) / side / 4);
+    [p.lx, p.ly] = [e.clientX, e.clientY];
     if (!drawing.current || busy) return;
-    const c = cellAt(e.clientX, e.clientY, true);
-    if (c !== null) visit(c);
+    for (const at of points) {
+      const passed = cellAt(at.x, at.y, true);
+      if (passed !== null && drawing.current) visit(passed);
+    }
     if (!rules) return;
-    const over = c === null ? cellAt(e.clientX, e.clientY, false) : null;
-    const walked = trDragPath(data.givens, path);
+    const over = cellAt(e.clientX, e.clientY, true) === null ? cellAt(e.clientX, e.clientY, false) : null;
+    const walked = trDragPath(data.givens, latest.current);
     const end = walked[walked.length - 1];
     const cross = over !== null && end !== undefined && trCanStep(data.givens, walked, over) && rules.regions[over] !== rules.regions[end];
     const next = cross ? { from: rules.regions[end]!, to: rules.regions[over]! } : null;
     setPreview((was) => (was?.from === next?.from && was?.to === next?.to ? was : next));
   };
 
-  const up = () => {
-    const p = press.current;
-    press.current = null;
-    drawing.current = false;
-    setPreview(null);
-    if (!p || p.moved || busy) return;
-    const next = trTapPath(data.givens, path, p.cell);
+  const tap = (cell: number) => {
+    if (busy) return;
+    const next = trTapPath(data.givens, latest.current, cell);
     if (!next) return;
+    latest.current = next;
     setPath(next);
     lastRefused.current = null;
   };
-  const cancel = () => { drawing.current = false; press.current = null; setPreview(null); };
+  const up = (e: React.PointerEvent) => {
+    const p = press.current;
+    if (p?.id !== e.pointerId) return;
+    const started = drawing.current;
+    press.current = null;
+    drawing.current = false;
+    setPreview(null);
+    // A tap may slide, as long as it is let go of on its own square; one on the path's end is a drag once it slides away.
+    if (!p.drew && (!p.moved || (!started && cellAt(e.clientX, e.clientY, false) === p.cell))) tap(p.cell);
+  };
+  const cancel = (e: React.PointerEvent) => {
+    if (press.current?.id !== e.pointerId) return;
+    drawing.current = false;
+    press.current = null;
+    setPreview(null);
+  };
 
   const undo = () => {
     if (busy) return;

@@ -547,7 +547,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const g = gesture.current;
     gesture.current = null;
     if (!g || g.id !== event.pointerId || g.reloaded) return;
-    if (Math.hypot(event.clientX - g.x, event.clientY - g.y) > 12 || locked || submitted.current || game.isOver(state.current)) return;
+    if (Math.hypot(event.clientX - g.x, event.clientY - g.y) > 16 || locked || submitted.current || game.isOver(state.current)) return;
     const box = board.current ? (agreed ? signedSky(board.current) : board.current.getBoundingClientRect()) : null;
     const shot = box ? clayTapWorld(box, g.x, g.y, clayWorldHFor(data?.clayRev)) : null;
     if (shot) pending.current.push({ t: 0, k: CLAY_INPUT_SHOT, a: shot.wx, b: shot.wy, c: 0, d: 0 });

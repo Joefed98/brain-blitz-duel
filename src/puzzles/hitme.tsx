@@ -94,31 +94,37 @@ function HitmeStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
   const level = data?.level ?? null;
   const view = useMemo(() => hitmeNewView(), []);
   const game = useMemo(() => hitmeArtGame(level, data?.hitRev, view), [level, data?.hitRev, view]);
-  const touch = useRef<{ x: number; y: number; card: boolean } | null>(null);
+  const touches = useRef(new Map<number, { x: number; y: number; card: boolean }>());
 
   /** hitRev 2: a gun fires the moment the thumb lands on it, however the thumb then slips. */
   const now = (data?.hitRev ?? HIT_REV_DEALT) >= HIT_REV_QUEUE;
-  const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
+  const pointer = (kind: "down" | "move" | "up", x: number, y: number, _at: number, finger: number): PointerPayload | null => {
     if (kind === "down") {
-      touch.current = { x, y, card: y >= (now ? DECK_FROM_NOW : DECK_FROM) };
-      view.drag = null;
-      return now && !touch.current.card ? { k: HM_INPUT, a: laneOf(x), b: 1, c: 0 } : null;
+      // Each thumb is its own: one fires a gun while the other holds a card. A new press on the deck takes the card over.
+      const card = y >= (now ? DECK_FROM_NOW : DECK_FROM);
+      if (card) {
+        for (const [id, t] of touches.current) if (t.card) touches.current.delete(id);
+        view.drag = null;
+      }
+      touches.current.set(finger, { x, y, card });
+      return now && !card ? { k: HM_INPUT, a: laneOf(x), b: 1, c: 0 } : null;
     }
-    const from = touch.current;
+    const from = touches.current.get(finger);
     if (!from) return null;
     const lane = from.card ? hitmeFlickLane(from, { x, y }) : -1;
     if (kind === "move") {
       if (from.card) view.drag = { x: HM_DECK.x + x - from.x, y: HM_DECK.y + y - from.y, lane };
       return null;
     }
-    touch.current = null;
-    view.drag = null;
+    touches.current.delete(finger);
+    if (from.card) view.drag = null;
     if (from.card) return lane < 0 ? null : { k: HM_INPUT, a: lane, b: 0, c: 0 };
     return !now && Math.hypot(x - from.x, y - from.y) <= TAP_PX ? { k: HM_INPUT, a: laneOf(from.x), b: 1, c: 0 } : null;
   };
 
   return (
     <ArcadeCanvasStage
+      fingers="each"
       diagKey="hitme"
       sounds={hitmeSounds}
       label={`${gameDisplayName("hitme")}: flick each card to a gun; 21 clears its lane, tap a gun from 12 up to fire early, over 21 jams it`}
@@ -141,7 +147,7 @@ function HitmeStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       inputKind={HM_INPUT}
       pointer={pointer}
       cancelPointer={() => {
-        touch.current = null;
+        touches.current.clear();
         view.drag = null;
       }}
       keys={(kind, key, send, _state, event) => {

@@ -49,6 +49,7 @@ import { clearLiveHud, offerLiveHud } from "@/lib/rated/liveHud";
 import { arcadeRunTiming } from "@/lib/arcade/runTiming";
 import { ControlSchemeContext } from "@/lib/gameControls";
 import { holdRoundEnd } from "@/lib/roundEnd/run";
+import { TAP_SLIP_PX } from "./touch";
 
 /**
  * Checks only (desktop-fairness-check): when a page sets `window.__duelzWorldPoints` to an array, every
@@ -174,7 +175,7 @@ interface Props<S, C> {
    */
   turnedFooter?: ((send: (payload: PointerPayload) => void) => ReactNode) | undefined;
   /** Opt in to discarding an interrupted gesture instead of treating it as a release. */
-  cancelPointer?: () => void;
+  cancelPointer?: () => PointerPayload | null | void;
   /**
    * Touches anywhere in the arena slot reach `pointer`, not only those on the world box (Cue Ball, poolRev 9: a view that
    * fills the slot is aimed and pulled from anywhere in it, and a pull runs on past its foot). Points are then neither
@@ -183,8 +184,18 @@ interface Props<S, C> {
   wholeSlot?: boolean;
   /** A second finger while the first is down (Cue Ball's pinch), in the same world points; it never queues an input. */
   secondPointer?: (kind: "down" | "move" | "up", x: number, y: number, at: number) => void;
-  /** `at` is the touch's own time (ms, on performance.now()'s clock), for a gesture whose speed matters. */
-  pointer: (kind: "down" | "move" | "up", x: number, y: number, at: number) => PointerPayload | null;
+  /**
+   * A second thumb that lands while the first is still down (2 Jan 2027, the fault hunt: it was thrown away, so quick two-thumb
+   * play lost every other tap). `each`: every finger's touches reach `pointer`, told apart by its `finger`, for games of taps
+   * and buttons. `next`: the newest finger is the one that plays; the one before it is let go of (a tap it had just made
+   * still counts), for games read one gesture at a time. `taps`: as `next`, but a finger already dragging something keeps the
+   * board, for cards and tiles. Left out, only the first finger plays. Input mapping only.
+   */
+  fingers?: "each" | "next" | "taps" | undefined;
+  /** A finger whose press says nothing yet (the game isn't ready for it) is still followed, so its moves count once it is. */
+  followsAll?: boolean;
+  /** `at` is the touch's own time (ms, on performance.now()'s clock), for a gesture whose speed matters; `finger` tells two apart (`fingers`). */
+  pointer: (kind: "down" | "move" | "up", x: number, y: number, at: number, finger: number) => PointerPayload | null;
   /**
    * A mouse moving over the canvas with no button held (computer layout; Bastion's aim follows the mouse). Never
    * called for touch or pen, and never while a pointer is down (that is `pointer`'s "move").
@@ -329,6 +340,11 @@ function SlotTouch({ touch }: { touch: React.HTMLAttributes<HTMLElement> }) {
   return <div ref={node} data-slot-touch="" aria-hidden="true" className="absolute inset-0" style={{ touchAction: "none" }} {...touch} />;
 }
 
+/** Touches kept while earlier ones are still to be played, one a tick: a phone that stutters still plays them all. */
+const GESTURES_KEPT = 12;
+/** `fingers: "next"`: a finger down for less than this when the next one lands had just tapped. */
+const TAP_STILL_COUNTS_MS = 300;
+
 export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   // Game controls (lib/gameControls.ts): "Click and drag" turns hover aiming off; input mapping only.
   const hoverAims = useContext(ControlSchemeContext) !== "drag";
@@ -354,6 +370,11 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const sent = useRef<string>("");
   const pointerId = useRef<number | null>(null);
   const secondId = useRef<number | null>(null);
+  /** `fingers`: the other fingers down (`each`), and where and when the playing one landed and was last seen (`next`). */
+  const others = useRef(new Set<number>());
+  const touchAt = useRef({ x: 0, y: 0, since: 0, from: { x: 0, y: 0 }, dragged: false });
+  /** A drag game's press and lift, each still to be sent: a move in the same frame must not stand in for them. */
+  const edges = useRef<PointerPayload[]>([]);
   const submitted = useRef(false);
   const [, forceRedraw] = useState(0);
   const [sceneKey, setSceneKey] = useState<string | number | undefined>(undefined);
@@ -451,6 +472,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     events.current = [];
     checkpoints.current = [];
     wanted.current = null;
+    edges.current = [];
     queue.current = [];
     sent.current = "";
     pointerId.current = null;
@@ -560,6 +582,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         events.current = [];
         queue.current = [];
         wanted.current = null;
+        edges.current = [];
         sent.current = "";
         submitted.current = false;
         // A demo's run is never timed: the feed is already off when the intro closes, so it is settled here.
@@ -586,8 +609,11 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
             }
           }
           const fromTick = propsRef.current.tickInput?.(state.current);
-          if (fromTick) wanted.current = fromTick;
-          const target = propsRef.current.discrete ? null : wanted.current;
+          if (fromTick) {
+            wanted.current = fromTick;
+            edges.current.length = 0;
+          }
+          const target = propsRef.current.discrete ? null : (edges.current.shift() ?? wanted.current);
           if (target) {
             const kind = target.k ?? ARCADE_INPUT_DRAG;
             const key = `${kind},${target.a},${target.b},${target.c}`;
@@ -840,11 +866,14 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     return point;
   };
 
-  const push = (payload: PointerPayload) => {
+  const push = (payload: PointerPayload, edge = false) => {
     probePayload(payload);
     if (props.discrete) {
-      if (queue.current.length < 4) queue.current.push(payload);
-    } else wanted.current = payload;
+      if (queue.current.length < GESTURES_KEPT) queue.current.push(payload);
+      return;
+    }
+    wanted.current = payload;
+    if (edge && edges.current.length < GESTURES_KEPT) edges.current.push(payload);
   };
 
   const blocked = () => props.locked || submitted.current || game.isOver(state.current);
@@ -856,14 +885,28 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       if (p) props.secondPointer?.("up", p.x, p.y, event.timeStamp);
       return;
     }
+    if (others.current.delete(event.pointerId)) {
+      if (event.type !== "pointerup" && props.cancelPointer) {
+        const lost = props.cancelPointer();
+        if (lost) push(lost, true);
+        return;
+      }
+      const at = worldPoint(event.clientX, event.clientY, true);
+      const payload = at && !blocked() ? props.pointer("up", at.x, at.y, event.timeStamp, event.pointerId) : null;
+      if (payload) push(payload, true);
+      return;
+    }
     if (pointerId.current !== event.pointerId) return;
     pointerId.current = null;
     const cancelled = event.type !== "pointerup" && props.cancelPointer;
     const point = cancelled ? null : worldPoint(event.clientX, event.clientY, true);
     if (point && !blocked()) {
-      const payload = props.pointer("up", point.x, point.y, event.timeStamp);
-      if (payload) push(payload);
-    } else props.cancelPointer?.();
+      const payload = props.pointer("up", point.x, point.y, event.timeStamp, event.pointerId);
+      if (payload) push(payload, true);
+    } else {
+      const lost = props.cancelPointer?.();
+      if (lost && !blocked()) push(lost, true);
+    }
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
@@ -886,14 +929,25 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         props.secondPointer("down", second.x, second.y, event.timeStamp);
         return;
       }
-      if (blocked() || pointerId.current !== null || secondId.current !== null) return;
+      const busy = pointerId.current !== null || secondId.current !== null;
+      if (blocked() || (busy && !props.fingers)) return;
+      if (busy && props.fingers === "taps" && touchAt.current.dragged) return;
       const point = worldPoint(event.clientX, event.clientY, false);
       if (!point) return;
-      const payload = props.pointer("down", point.x, point.y, event.timeStamp);
-      if (!payload && !props.discrete) return;
-      pointerId.current = event.pointerId;
+      if (busy && props.fingers !== "each") {
+        const was = touchAt.current;
+        // A game of holds and steering is told the old finger lifted; a game of taps only when that was a tap.
+        const tapped = !props.discrete || event.timeStamp - was.since < TAP_STILL_COUNTS_MS ? props.pointer("up", was.x, was.y, event.timeStamp, pointerId.current!) : null;
+        if (tapped) push(tapped, true);
+        pointerId.current = null;
+      }
+      const payload = props.pointer("down", point.x, point.y, event.timeStamp, event.pointerId);
+      if (!payload && !props.discrete && !props.followsAll) return;
+      if (pointerId.current === null) pointerId.current = event.pointerId;
+      else others.current.add(event.pointerId);
+      touchAt.current = { x: point.x, y: point.y, since: event.timeStamp, from: { x: event.clientX, y: event.clientY }, dragged: false };
       event.currentTarget.setPointerCapture(event.pointerId);
-      if (payload) push(payload);
+      if (payload) push(payload, true);
     },
     onPointerMove: (event: React.PointerEvent<HTMLElement>) => {
       if (secondId.current === event.pointerId) {
@@ -907,10 +961,15 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         if (payload) push(payload);
         return;
       }
-      if (blocked() || pointerId.current !== event.pointerId) return;
+      const playing = pointerId.current === event.pointerId;
+      if (blocked() || !(playing || others.current.has(event.pointerId))) return;
       const point = worldPoint(event.clientX, event.clientY, true);
       if (!point) return;
-      const payload = props.pointer("move", point.x, point.y, event.timeStamp);
+      if (playing) {
+        const at = touchAt.current;
+        touchAt.current = { ...at, x: point.x, y: point.y, dragged: at.dragged || Math.hypot(event.clientX - at.from.x, event.clientY - at.from.y) > TAP_SLIP_PX };
+      }
+      const payload = props.pointer("move", point.x, point.y, event.timeStamp, event.pointerId);
       if (payload) push(payload);
     },
     onPointerUp: release,

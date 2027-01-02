@@ -272,6 +272,14 @@ function useGun(flat: boolean) {
     if (actions.current.length < 4) actions.current.push({ k, ...worldAim(), c: k === BT2_INPUT_AIM ? 0 : seq.current++ });
   };
   return {
+    /** The phone took the touch (a call, the home swipe): nothing is fired, and the crosshair goes back. */
+    cancel: () => {
+      const g = gesture.current;
+      if (!g) return null;
+      gesture.current = null;
+      clampAim(g.aimX, g.aimY);
+      return aimPayload(false);
+    },
     tickInput: (state: GunState): PointerPayload | null => {
       live.current = state;
       return actions.current.shift() ?? null;
@@ -325,7 +333,8 @@ function useGun(flat: boolean) {
         act(BT2_INPUT_AIM);
         act(BT2_INPUT_RELOAD);
       } else if (reloading && !mouse.current) {
-        if (ms < TAP_MS && Math.hypot(dx, dy) < TAP_PX) act(BT2_INPUT_TAP);
+        // A lift that is no tap is a shot let go a moment early: the gun keeps it if the reload is nearly done.
+        act(ms < TAP_MS && Math.hypot(dx, dy) < TAP_PX ? BT2_INPUT_TAP : BT2_INPUT_FIRE);
       } else act(BT2_INPUT_FIRE);
       return null;
     },
@@ -365,6 +374,7 @@ function TankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps
       hover={gun.hover}
       keys={gun.keys}
       pointer={gun.pointer}
+      cancelPointer={gun.cancel}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
@@ -404,6 +414,7 @@ function ValleyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
       hover={gun.hover}
       keys={gun.keys}
       pointer={gun.pointer}
+      cancelPointer={gun.cancel}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />

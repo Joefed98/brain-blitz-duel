@@ -26,6 +26,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { FoundWordMoment, type AcceptedWordMoment } from "@/components/puzzles/FoundWordMoment";
+import { TAP_SLIP_PX } from "@/components/puzzles/touch";
 import { goldPulse, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
 import { useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { frameFinishes, useWordBoardFinish } from "@/components/puzzles/wordBoardFinish";
@@ -139,6 +140,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   const lastTap = useRef<{ tile: number; time: number } | null>(null);
   const drag = useRef<{ tile: number; x: number; y: number; moved: boolean } | null>(null);
   const swallowClick = useRef(false);
+  /** The tiles whose press in play has already counted as a tap. */
+  const tapped = useRef(new Set<number>());
   const placedRef = useRef(placed);
   placedRef.current = placed;
   const lastWordAt = useRef(0);
@@ -334,10 +337,11 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
 
 
   const place = (tile: number, hit: number) => {
-    if (placed[hit] !== null) return;
-    const from = placed.indexOf(tile);
-    if (from === hit) return;
-    const next = [...placed];
+    // The board as it stands now: another finger may have placed a tile since this one was picked up.
+    const now = placedRef.current;
+    if (now[hit] !== null) return;
+    const from = now.indexOf(tile);
+    const next = [...now];
     if (from >= 0) next[from] = null;
     next[hit] = tile;
     setPlaced(next);
@@ -346,9 +350,9 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     requestAnimationFrame(() => wordFx("drop", boardSpace.current?.querySelector(`[data-tg-cell="${hit}"]`), "tilegrid.place"));
   };
   const returnToTray = (tile: number) => {
-    const from = placed.indexOf(tile);
+    const from = placedRef.current.indexOf(tile);
     if (from < 0) return;
-    const next = [...placed]; next[from] = null;
+    const next = [...placedRef.current]; next[from] = null;
     setPlaced(next); setSelected(null);
     wordFx("slide", null, "tilegrid.back");
   };
@@ -358,46 +362,81 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     setSelected(null);
   };
   const tapPlaced = (tile: number) => {
+    tapped.current.add(tile);
     const previous = lastTap.current;
     const isDouble = previous?.tile === tile && Date.now() - previous.time < 350;
     lastTap.current = isDouble ? null : { tile, time: Date.now() };
     if (isDouble) returnToTray(tile);
     else setSelected((current) => current === tile ? null : tile);
   };
+  const tapLoose = (tile: number, lift: Element | null = null) => {
+    tapped.current.add(tile);
+    // Stage 2: picking a tile up lifts it with a shadow (it stays up until it is placed or put down).
+    if (selected !== tile) wordFx("pickUp", lift, "tilegrid.pick");
+    setSelected((current) => current === tile ? null : tile);
+  };
   /**
    * Drag (the Word overhaul): a tile dragged from the tray or the board drops on an empty square, or, dragged off the
-   * board onto the tray, goes back to it. A press that moves under 8 px is a tap (the click handlers stay as they are).
+   * board onto the tray, goes back to it. A press within a thumb's slip is a tap (the click handlers stay as they are), and
+   * so is one on a placed tile that never leaves its square.
    */
   const startDrag = (tile: number, event: ReactPointerEvent) => {
     if (frozen || event.button !== 0) return;
     const d = { tile, x: event.clientX, y: event.clientY, moved: false };
+    const finger = event.pointerId, own = placedRef.current.indexOf(tile), was = selected;
+    const pressed = event.currentTarget;
+    let away = false;
+    tapped.current.delete(tile);
     drag.current = d;
     const move = (e: PointerEvent) => {
-      if (d.moved || Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) {
+      if (e.pointerId !== finger) return;
+      if (d.moved || Math.hypot(e.clientX - d.x, e.clientY - d.y) <= TAP_SLIP_PX) {
+        if (d.moved && squareAt(e.clientX, e.clientY) !== own) away = true;
         if (d.moved && play) setAim(emptyAt(e.clientX, e.clientY));
         return;
       }
       d.moved = true;
+      away = squareAt(e.clientX, e.clientY) !== own;
       setSelected(d.tile);
     };
     const up = (e: PointerEvent) => {
+      if (e.pointerId !== finger) return;
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
       drag.current = null;
       setAim(null);
-      if (!d.moved || e.type === "pointercancel") return;
+      if (e.type === "pointercancel") return;
+      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      const home = own >= 0 && squareAt(e.clientX, e.clientY) === own;
+      // A tap that ends over its tile's edge: the browser gives the tile no click.
+      if (!d.moved) {
+        if (pressed.contains(hit) || tapped.current.has(tile) || lockedNow.current || submitted.current) return;
+        if (own >= 0) tapPlaced(tile);
+        else tapLoose(tile);
+        return;
+      }
       swallowClick.current = true;
       window.setTimeout(() => { swallowClick.current = false; }, 0);
-      dropAt(d.tile, document.elementFromPoint(e.clientX, e.clientY));
+      if (home && !away) {
+        if (lockedNow.current || submitted.current) return;
+        setSelected(was);
+        tapPlaced(tile);
+        return;
+      }
+      dropAt(d.tile, hit);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
   };
-  const emptyAt = (x: number, y: number): number | null => {
+  const squareAt = (x: number, y: number): number | null => {
     const at = document.elementFromPoint(x, y)?.closest?.("[data-tg-cell]")?.getAttribute("data-tg-cell");
-    return at === null || at === undefined || placedRef.current[Number(at)] !== null ? null : Number(at);
+    return at === null || at === undefined ? null : Number(at);
+  };
+  const emptyAt = (x: number, y: number): number | null => {
+    const at = squareAt(x, y);
+    return at === null || placedRef.current[at] !== null ? null : at;
   };
   const dropAt = (tile: number, hit: Element | null) => {
     if (frozen || lockedNow.current || submitted.current) return;
@@ -492,8 +531,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
                       onPointerDown={(event) => startDrag(tile, event)}
                       onClick={() => {
                         if (frozen || swallowClick.current) return;
-                        if (selected !== tile) wordFx("pickUp", null, "tilegrid.pick");
-                        setSelected((current) => current === tile ? null : tile);
+                        tapLoose(tile);
                       }}
                     >
                       <span className="word-cap"><span>{tray[tile]}</span></span>
@@ -573,9 +611,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
             onPointerDown={(event) => startDrag(tile, event)}
             onClick={(event) => {
               if (frozen || swallowClick.current) return;
-              // Stage 2: picking a tile up lifts it with a shadow (it stays up until it is placed or put down).
-              if (selected !== tile) wordFx("pickUp", event.currentTarget, "tilegrid.pick");
-              setSelected((current) => current === tile ? null : tile);
+              tapLoose(tile, event.currentTarget);
             }}
             className={`word-letter-tile flex items-center justify-center rounded-lg bg-primary font-display text-xl font-bold text-primary-foreground ${selected === tile ? "ring-2 ring-primary shadow-[0_0_16px_var(--primary)]" : ""}`}
             style={bigTray ? { width: TRAY_TILE_BIG, height: TRAY_TILE_BIG, minWidth: TRAY_TILE_BIG, minHeight: TRAY_TILE_BIG } : { width: TRAY_TILE, height: TRAY_TILE }}

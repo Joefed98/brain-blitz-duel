@@ -514,7 +514,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
   const placedRef = useRef(placed);
   placedRef.current = placed;
   const ghostRef = useRef<number | null>(null);
-  const dragRef = useRef<{ kind: "tray" | "move"; from: number | null; piece?: MirrorKind } | null>(null);
+  const dragRef = useRef<{ id: number; kind: "tray" | "move"; from: number | null; piece?: MirrorKind } | null>(null);
   const busyRef = useRef(false);
   // laserRev 4: once the last shot has faded without a solve the board locks (nothing left to fire it with).
   const outOfShots = overhaul && fires >= shotsGiven && !submitted.current && !shot;
@@ -645,16 +645,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
   // board still reports the cell it is over — and the drop uses that same cell.
   useEffect(() => {
     const move = (event: PointerEvent) => {
-      if (!dragRef.current) return;
+      if (dragRef.current?.id !== event.pointerId) return;
       event.preventDefault();
       trackDrag(event.clientX, event.clientY);
     };
     const up = (event: PointerEvent) => {
-      if (!dragRef.current) return;
+      if (dragRef.current?.id !== event.pointerId) return;
       trackDrag(event.clientX, event.clientY);
       endDrag();
     };
-    const cancel = () => {
+    const cancel = (event: PointerEvent) => {
+      if (dragRef.current?.id !== event.pointerId) return;
       dragRef.current = null;
       ghostRef.current = null;
       setGhost(null);
@@ -772,14 +773,26 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
     setSafe,
   ]);
 
+  /** A new finger lands: one that only tapped a piece has tapped it, and one dragging a piece keeps it (false). */
+  const nextFinger = (event: React.PointerEvent) => {
+    const drag = dragRef.current;
+    if (!drag || drag.id === event.pointerId) return true;
+    if (ghostRef.current === drag.from) endDrag();
+    else if (!event.isPrimary) return false;
+    dragRef.current = null;
+    ghostRef.current = null;
+    setGhost(null);
+    return true;
+  };
+
   const onBoardDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (busyRef.current) return;
     event.preventDefault();
     const cell = cellAt(event.clientX, event.clientY);
-    if (cell === null) return;
+    if (cell === null || !nextFinger(event)) return;
     if (placed.some((mirror) => mirror.cell === cell)) {
       // A press on a placed mirror: a tap flips it, a drag moves it.
-      dragRef.current = { kind: "move", from: cell };
+      dragRef.current = { id: event.pointerId, kind: "move", from: cell };
       ghostRef.current = cell;
       setGhost(cell);
       return;
@@ -794,7 +807,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
     }
     record(laserAction.place(cell, selected));
     pushUndo({ k: "place", cell });
-    setPlaced([...placed, { cell, kind: selected }]);
+    setPlaced((current) => [...current, { cell, kind: selected }]);
     setHistory((order) => [...order.filter((placedCell) => placedCell !== cell), cell]);
   };
 
@@ -960,10 +973,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
                   disabled={left <= 0 || busyRef.current}
                   onClick={() => setSelected(kind)}
                   onPointerDown={(event) => {
-                    if (left <= 0 || busyRef.current) return;
+                    if (left <= 0 || busyRef.current || !nextFinger(event)) return;
                     event.preventDefault();
                     setSelected(kind);
-                    dragRef.current = { kind: "tray", from: null, piece: kind };
+                    dragRef.current = { id: event.pointerId, kind: "tray", from: null, piece: kind };
                     trackDrag(event.clientX, event.clientY);
                   }}
                 >
@@ -1046,9 +1059,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
               aria-pressed={isSplitter(selected) === isSplitter(kind)} disabled={left <= 0 || busyRef.current}
               onClick={() => setSelected(kind)}
               onPointerDown={(event) => {
-                if (left <= 0 || busyRef.current) return;
+                if (left <= 0 || busyRef.current || !nextFinger(event)) return;
                 event.preventDefault(); setSelected(kind);
-                dragRef.current = { kind: "tray", from: null, piece: kind };
+                dragRef.current = { id: event.pointerId, kind: "tray", from: null, piece: kind };
                 trackDrag(event.clientX, event.clientY);
               }}
               className={`laser-tool h-11 min-w-11 gap-2 px-2 ${isSplitter(selected) === isSplitter(kind) ? "border-primary" : ""}`}>

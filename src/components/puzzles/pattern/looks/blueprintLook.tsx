@@ -425,6 +425,9 @@ function BluePanel({ X, i, view, deal, mine, cells, lamp, matched = false, out =
 
 /* ================================ The board ================================ */
 
+/** A press that slides no further than this is a tap on a column: no turn of the platform starts inside it. */
+const BLUE_TAP_PX = 16;
+
 type BlueDeal = Pick<BlueprintPuzzleData, "n" | "hm" | "views" | "front" | "side" | "top" | "live">;
 
 export interface BlueBoardProps {
@@ -510,10 +513,20 @@ export function BlueBoard({ X, deal, heights, atCheck, stale, lamp, lamps, picke
   }, []);
 
   const views = blueprintViewsShown(deal);
+  const pickAt = (box: Element, x: number, y: number) => {
+    const r = box.getBoundingClientRect(), c = bluePick(X, turn, heights, x - r.left, y - r.top);
+    if (c >= 0) onPick?.(c);
+  };
   const down = (e: ReactPointerEvent<HTMLDivElement>) => {
     if ((!onPick && !onTurn) || e.button > 0) return;
     const r = e.currentTarget.getBoundingClientRect();
     if (e.clientY - r.top < X.cardY + X.cardH) return;
+    // Two quick thumbs: the first one's tap counts as the second lands. A platform being turned keeps its finger.
+    const held = drag.current;
+    if (held && held.id !== e.pointerId) {
+      if (held.moved) return;
+      pickAt(e.currentTarget, held.x, held.y);
+    }
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, by: 0, moved: false };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -521,7 +534,7 @@ export function BlueBoard({ X, deal, heights, atCheck, stale, lamp, lamps, picke
     const d = drag.current;
     if (!d || d.id !== e.pointerId || !onTurn) return;
     const dx = e.clientX - d.x;
-    if (!d.moved && Math.abs(dx) < 10) return;
+    if (!d.moved && Math.abs(dx) <= BLUE_TAP_PX) return;
     d.moved = true;
     // The near edge follows the finger, never past a quarter each way.
     d.by = calm ? 0 : Math.max(-1, Math.min(1, dx / (X.w * 0.55)));
@@ -545,11 +558,10 @@ export function BlueBoard({ X, deal, heights, atCheck, stale, lamp, lamps, picke
       if (c >= 0) onTake(c);
       return;
     }
-    if (Math.hypot(dx, dy) > 14) return;
-    const c = bluePick(X, turn, heights, e.clientX - r.left, e.clientY - r.top);
-    if (c >= 0) onPick?.(c);
+    if (Math.hypot(dx, dy) <= BLUE_TAP_PX) pickAt(e.currentTarget, e.clientX, e.clientY);
   };
-  const cancel = () => {
+  const cancel = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (drag.current?.id !== e.pointerId) return;
     drag.current = null;
     paint.current();
   };

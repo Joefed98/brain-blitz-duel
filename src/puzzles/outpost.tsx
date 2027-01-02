@@ -260,6 +260,11 @@ function CrossingStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
 
   return (
     <ArcadeCanvasStage
+      fingers="next"
+      cancelPointer={() => {
+        down.current = null;
+        view.hold = null;
+      }}
       diagKey="outpost"
       label={`${gameDisplayName("outpost")}: tap a socket and pick a tower in the tray; tap a glowing tower to fire its special; hold a tower to pick its upgrade`}
       background={valley ? "#559430" : OP_BG} // design-lint-ignore: game art (the valley's grass)

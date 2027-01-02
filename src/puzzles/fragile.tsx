@@ -73,6 +73,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
   return (
     <ArcadeCanvasStage
+      fingers="next"
       diagKey="fragile"
       label={`${gameDisplayName("fragile")}: touch a globe to flick it up; flick the gold ones through the ring`}
       background={FRAGILE_BG}

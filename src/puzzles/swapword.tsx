@@ -25,6 +25,7 @@ import {
 import { SWAPWORD_TIME_MS, type SwapwordPuzzleData } from "@/lib/duel/types";
 import { completeFx, fx } from "@/lib/fx";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
+import { TAP_SLIP_PX } from "@/components/puzzles/touch";
 import { useMoveSync } from "@/components/puzzles/useMoveSync";
 import { goldPulse, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
 import { effectCue, flyFrom, wordFx } from "@/components/puzzles/wordFx";
@@ -230,7 +231,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
   const submitted = useRef(false);
   const root = useRef<HTMLDivElement | null>(null);
   const boardRef = useRef<HTMLDivElement | null>(null);
-  const press = useRef<{ tile: number; x: number; y: number; moved: boolean } | null>(null);
+  /** The finger on the board; `away` once it has left its own tile (until then it is a tap). */
+  const press = useRef<{ id: number; tile: number; x: number; y: number; moved: boolean; away: boolean } | null>(null);
   const lastCounts = useRef<number[] | null>(null);
   const latestMarks = useRef<(SwMark | null)[] | null>(null);
   useNoTouchScroll(root);
@@ -422,32 +424,51 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
       if (tile !== null) wordFx("wrong", boardRef.current?.querySelector(`[data-sw-tile="${tile}"]`), "swapword.locked", { noHaptic: true });
       return;
     }
+    // Two quick thumbs: the first one's tap counts as the second lands. A tile on the move keeps the board.
+    const held = press.current;
+    if (held && held.id !== event.pointerId) {
+      if (held.away) return;
+      setDrag(null);
+      tapTile(held.tile);
+    }
     event.currentTarget.setPointerCapture(event.pointerId);
-    press.current = { tile, x: event.clientX, y: event.clientY, moved: false };
+    press.current = { id: event.pointerId, tile, x: event.clientX, y: event.clientY, moved: false, away: false };
     if (play) setAim(tile);
   };
   const onPointerMove = (event: React.PointerEvent) => {
     const p = press.current;
-    if (!p) return;
-    if (!p.moved && Math.hypot(event.clientX - p.x, event.clientY - p.y) < 8) return;
+    if (p?.id !== event.pointerId) return;
+    if (!p.moved && Math.hypot(event.clientX - p.x, event.clientY - p.y) <= TAP_SLIP_PX) return;
     p.moved = true;
+    const over = tileAt(event.clientX, event.clientY);
+    if (over !== p.tile) p.away = true;
     setDrag({ tile: p.tile, x: event.clientX, y: event.clientY });
-    if (play) setAim(tileAt(event.clientX, event.clientY));
+    if (play) setAim(over);
   };
-  const onPointerUp = (event: React.PointerEvent) => {
-    const p = press.current;
+  const onPointerCancel = (event: React.PointerEvent) => {
+    if (press.current?.id !== event.pointerId) return;
     press.current = null;
     setDrag(null);
     setAim(null);
-    if (!p || done) return;
-    if (p.moved) {
-      const target = tileAt(event.clientX, event.clientY);
+  };
+  const onPointerUp = (event: React.PointerEvent) => {
+    const p = press.current;
+    if (p?.id !== event.pointerId) return;
+    press.current = null;
+    setDrag(null);
+    setAim(null);
+    if (done) return;
+    const target = tileAt(event.clientX, event.clientY);
+    if (p.moved && (p.away || target !== p.tile)) {
       if (movable(target) && target !== p.tile) doSwap(p.tile, target);
       return;
     }
-    if (selected === null) setSelected(p.tile);
-    else if (selected === p.tile) setSelected(null);
-    else doSwap(selected, p.tile);
+    tapTile(p.tile);
+  };
+  const tapTile = (tile: number) => {
+    if (selected === null) setSelected(tile);
+    else if (selected === tile) setSelected(null);
+    else doSwap(selected, tile);
   };
 
   // As large as the arena allows (to 400px on big phones).
@@ -475,11 +496,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
                 style={{ left: place.x, top: place.y, width: place.w, height: place.h }}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
-                onPointerCancel={() => {
-                  press.current = null;
-                  setDrag(null);
-                  setAim(null);
-                }}
+                onPointerCancel={onPointerCancel}
               >
                 <SwapBoard
                   letters={board}
@@ -538,11 +555,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
         style={{ containerType: "size" }}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={() => {
-          press.current = null;
-          setDrag(null);
-          setAim(null);
-        }}
+        onPointerCancel={onPointerCancel}
       >
         <Board
           letters={board}

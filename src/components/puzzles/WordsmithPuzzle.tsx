@@ -86,8 +86,9 @@ export function WordsmithPuzzle({
   const [acceptedWord, setAcceptedWord] = useState<string | null>(null);
   const [shake, setShake] = useState(0);
   const [busy, setBusy] = useState(false);
-  // Block a second pointer or keyboard event even before React commits.
-  const validating = useRef(false);
+  /** The server has the last word; `ahead` once a letter of the next has been tapped, which the answer then leaves alone. */
+  const checking = useRef(false);
+  const ahead = useRef(false);
   const [listOpen, setListOpen] = useState(false);
   const [runEnded, setRunEnded] = useState(false);
   const ringRef = useRef<HTMLDivElement | null>(null);
@@ -182,7 +183,7 @@ export function WordsmithPuzzle({
   }, [locked, now, phaseStartedAt, lockIn, puzzle.timeLimitMs]);
 
   const trySubmit = async (indices = selectedRef.current) => {
-    if (closed.current || validating.current) return;
+    if (closed.current || checking.current) return;
     const candidate = indices.map((index) => letters[index] ?? "").join("").trim().toUpperCase();
     if (candidate.length < wordsmithMinLength(puzzle)) {
       setMessage(`${wordsmithMinLength(puzzle)} letters or more`);
@@ -191,12 +192,13 @@ export function WordsmithPuzzle({
       return;
     }
     if (!checkWord) return;
-    validating.current = true;
+    checking.current = true;
+    ahead.current = false;
     setBusy(true);
     const before = charge;
     const verdict = await checkWord(candidate, playedRef.current).catch(() => null);
     if (closed.current) return;
-    validating.current = false;
+    checking.current = false;
     setBusy(false);
     if (!verdict) {
       setMessage("Try again");
@@ -207,8 +209,10 @@ export function WordsmithPuzzle({
       foundRef.current = next;
       setFound(next);
       if (play && verdict.stuck) setStuck(true);
-      selectedRef.current = [];
-      setSelectedTiles([]);
+      if (!ahead.current) {
+        selectedRef.current = [];
+        setSelectedTiles([]);
+      }
       setMessage(null);
       setAcceptedWord(verdict.bonus ? `Bonus · ${verdict.word}` : verdict.word);
       rightMoveFlash(wordBoxRef.current);
@@ -259,7 +263,8 @@ export function WordsmithPuzzle({
         }
       }
     } else {
-      setMessage(play && verdict.reason === "Already found" ? "Already banked" : (verdict.reason ?? "Not a word"));
+      // The next word's letters are not covered by the last one's refusal: the shake and its sound say it.
+      if (!ahead.current) setMessage(play && verdict.reason === "Already found" ? "Already banked" : (verdict.reason ?? "Not a word"));
       setShake((n) => n + 1);
       if (verdict.reason === "Out of charge") wordFx("wrong", null, "wordsmith.empty");
       else wordFx("wrong", null, "wordsmith.invalid");
@@ -267,7 +272,12 @@ export function WordsmithPuzzle({
   };
 
   const tapTile = useCallback((index: number) => {
-    if (closed.current || validating.current) return;
+    if (closed.current) return;
+    // While the last word is being checked, a letter starts the next one.
+    if (checking.current && !ahead.current) {
+      ahead.current = true;
+      selectedRef.current = [];
+    }
     // A dark disc can still complete a free every-tile word. The live check enforces ordinary spending.
     setMessage(null);
     const adding = !selectedRef.current.includes(index);
@@ -281,12 +291,13 @@ export function WordsmithPuzzle({
   // (taking it off), Esc clears, Enter enters the word.
   useGameKeys((kind, key, event) => {
     if (/^[a-z]$/.test(key)) {
-      if (kind === "down" && !closed.current && !busy) {
+      if (kind === "down" && !closed.current) {
         const letter = key.toUpperCase();
         // Match nucleusTilesFor: centre first, then fullest, with stable index ties.
+        const taken = checking.current && !ahead.current ? [] : selectedRef.current;
         const available = (i: number) => !charge ? 0 : i === WORDSMITH_CENTRE_INDEX ? Infinity : charge.charges[i] ?? 0;
         const index = letters.map((_, i) => i)
-          .filter((i) => letters[i]?.toUpperCase() === letter && !selectedRef.current.includes(i))
+          .filter((i) => letters[i]?.toUpperCase() === letter && !taken.includes(i))
           .sort((a, b) => available(b) - available(a))[0] ?? -1;
         if (index >= 0) tapTile(index);
       }
@@ -294,7 +305,7 @@ export function WordsmithPuzzle({
     }
     if (key === "Backspace") {
       const last = selectedRef.current[selectedRef.current.length - 1];
-      if (kind === "down" && last !== undefined) tapTile(last);
+      if (kind === "down" && last !== undefined && (!checking.current || ahead.current)) tapTile(last);
       return true;
     }
     if (key === "Escape") {
@@ -466,7 +477,7 @@ export function WordsmithPuzzle({
         ) : null}
         <div className="word-confirmation-board-space word-board-centre">
           <div ref={ringRef} className="word-confirmation-board">
-            <WordsmithRing letters={letters} order={order} selected={selectedTiles} disabled={locked || runEnded || busy} onTap={tapTile} {...(charge ? { charges: charge.charges } : {})} />
+            <WordsmithRing letters={letters} order={order} selected={selectedTiles} disabled={locked || runEnded} onTap={tapTile} {...(charge ? { charges: charge.charges } : {})} />
           </div>
           {wall && !figureShown ? (
             <FinishWordWall

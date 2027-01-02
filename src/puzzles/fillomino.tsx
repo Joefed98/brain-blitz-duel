@@ -166,6 +166,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const apply = (cell: number, mode: "paint" | "clear", value: number) => {
     if (!active || submitted.current || givens[cell]) return;
     const cur = live.current;
+    // A fast stroke can cross more squares before the solved board is sent in: none of them undoes it.
+    if (data && fillominoSolved(data, encodeFillomino(full(cur)))) return;
     const now = cur[cell] ?? 0;
     const next = mode === "paint" ? value : value === ERASER || now === value ? 0 : now;
     if (next === now) return;
@@ -209,6 +211,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const pointer = useGridPointer({
     cols: size,
     rows: size,
+    through: true,
     onCell: active
       ? (cell) => {
           const s = stroke.current;
