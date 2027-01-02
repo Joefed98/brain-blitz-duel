@@ -65,3 +65,19 @@ showed “The pass is coming”, which is what it says to everyone. “Every kin
 rooms dealt 35 of them. Low battery mode was played as Battery saver, in one round with the sound off, not a whole room.
 
 Things that look like faults and are the script's: a run its hands could not have made scored 0 by the server; a tournament result “under review”.
+
+## The checks run (this machine, 2 January)
+
+Passed: fault-hunt-check (new, 10 of 10), app-moments, badges, badges-screens, account-screens, challenge, ci-shards, compete-strip, daily, design-lint,
+event-feed, feel-combo, first-impressions, first-impressions-screens, game-identity, game-motifs, identity-everywhere, identity-screens, instant-replay,
+journeys-fixes, leaderboards-ui, link-join, nav, no-side-effect-imports, practice-challenges, profile-pages, public-ids, rated-multi, rated-play,
+rated-screens, rated-sign-of-life, reliability-ranked, replay-access, replay-board, replay-flow, replay-play, replay-sound, results-meter, reveal-beat,
+room-moments, room-moment-timings, rooms-tv-fixes, security-fixes, server-task, share, show-kit, signature-beat, sound-controls, sound-moments,
+sound-on-demand, tournaments-screens, tv, tv-connect, voice-lines, winner-name-fit, you-page; no-wrap and theme on the 54 settings, tournament and Compete
+screens; first-paint and welcome in parts (below); types (`tsc --noEmit`).
+
+nav-check and replay-board-check failed once on faults this work had made (a guest's id turned into text; the kept place named as a replay): both put
+right and run again. welcome-check part 2 of 3 (the offline lesson at 390 px) and first-paint-check part 1 of 2 failed while the machine was busy and
+passed alone; welcome's fails the same way on the batch without this work. No limit was changed and no assertion removed.
+
+Not run: the full suite, and theme and no-wrap on the other screens.
