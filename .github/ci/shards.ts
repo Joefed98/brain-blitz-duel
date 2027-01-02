@@ -218,10 +218,13 @@ export const SHARDS: Record<string, string[]> = {
   ],
   // strip-fit-check (1 Dec 2026, stage 3 PR 2): every arcade world with the race strip fed and unfed, normal, Overcharge and
   // final round, at 375×667 and 390×844 (~5.5 min whole here, so in quarters).
-  play27: ["strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4"],
+  play27: ["strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4",
+    // Live races on a phone and the TV (2 Jan 2027, about 50 s an item, two items a part).
+    "live-race-screen-check.ts@1/7", "live-race-screen-check.ts@2/7", "live-race-screen-check.ts@3/7", "live-race-screen-check.ts@4/7"],
   play28: ["battery-check.ts", "practice-switch-check.ts", "phone-gap-check.ts", "small-text-check.ts", "puzzle-frame-check.ts", "live-art-motion-check.tsx",
     // Live Rally on its own dev server (30 Dec 2026, about 105 s whole), in halves.
-    "live-rally-screen-check.ts@1/2", "live-rally-screen-check.ts@2/2"],
+    "live-rally-screen-check.ts@1/2", "live-rally-screen-check.ts@2/2",
+    "live-race-screen-check.ts@5/7", "live-race-screen-check.ts@6/7", "live-race-screen-check.ts@7/7"],
   // The longest single check (244 answer reveals, ~20 min on 2 cores), on its own dev server: on the bundled page Sprint's
   // answer board settles smaller every time, on a dev server only some of the time, so it is not one that shares.
   // cast-check in tenths (27 Dec 2026): six characters in every game that draws the Captain, about 10 min whole, past run-checks' 300 s.
@@ -325,6 +328,9 @@ export const SHARDS: Record<string, string[]> = {
     "room-late-run-check.ts",
     "difficulty-check.ts",
     "skyline-levels-check.ts",
+    // Live races at real sockets (2 Jan 2027): a game a part.
+    "live-race-rehearse-check.ts@1/8",
+    "live-race-rehearse-check.ts@2/8",
   ],
   // ~282 s of checks on run 38608375501's times.
   b: [
@@ -415,6 +421,8 @@ export const SHARDS: Record<string, string[]> = {
     "wavefront-phone-check.ts",
     "codeword-levels-check.ts",
     "security-fixes-check.ts",
+    "live-race-rehearse-check.ts@3/8",
+    "live-race-rehearse-check.ts@4/8",
   ],
   // ~282 s of checks on run 38608375501's times.
   c: [
@@ -494,6 +502,8 @@ export const SHARDS: Record<string, string[]> = {
     "number-levels-ladder-check.ts@2/3",
     // The Daily, challenges and tournaments played end to end (24 Dec 2026): ~35 s a part, a PostgreSQL each.
     "daily-tournaments-play-check.ts@1/4",
+    "live-race-rehearse-check.ts@5/8",
+    "live-race-rehearse-check.ts@6/8",
   ],
   // ~282 s of checks on run 38608375501's times.
   d: [
@@ -560,6 +570,8 @@ export const SHARDS: Record<string, string[]> = {
     // The Number levels' ladder (D2, 22 Nov 2026): Kakuro alone, ~57 s locally.
     "number-levels-ladder-check.ts@1/3",
     "daily-tournaments-play-check.ts@2/4",
+    "live-race-rehearse-check.ts@7/8",
+    "live-race-rehearse-check.ts@8/8",
   ],
   // ~282 s of checks on run 38608375501's times.
   e: [
@@ -929,6 +941,11 @@ export const SHARDS: Record<string, string[]> = {
     // Full-depth split (10 Nov 2026, second pass): freekick-check (timed out at 300 s on run 42746046136) in quarters, and
     // cards-check re-split into eighths (a quarter took 241 s there); each part well under 200 s on CI.
     "cards-check.ts@7/8",
+    // The eight live races against the solo games (2 Jan 2027), two a part.
+    "live-race-check.ts@1/4",
+    "live-race-check.ts@2/4",
+    "live-race-check.ts@3/4",
+    "live-race-check.ts@4/4",
   ],
 };
 

@@ -22,7 +22,7 @@ const race = (goal: string, action: string, detail: string, seconds: number): Li
   score: "Scored as the game always is, up to 200. Nobody scores more than a player who finished ahead of them.",
   seconds,
 });
-const LIVE_WORDS: Readonly<Record<string, LiveWords>> = {
+export const LIVE_WORDS: Readonly<Record<string, LiveWords>> = {
   "rallylive@1": {
     goal: "First to five points.",
     how: [
@@ -36,12 +36,12 @@ const LIVE_WORDS: Readonly<Record<string, LiveWords>> = {
     score: "40 for each point. Whoever wins the match takes the higher score.",
     seconds: 60,
   },
-  "hoverlive@1": race("First over the line.", "Hold a side", "for its engine, both to climb. Skip off the glowing ledges and roll for speed.", 90),
+  "hoverlive@1": race("First over the line.", "Hold a side", "for its engine, both to climb. Skip off the glowing ledges and roll for speed.", 93),
   "downhilllive@1": race("First down the mountain.", "Drag to lean,", "flick down to push, hold down to tuck. Every gate missed costs two seconds.", 90),
   "vertigolive@1": race("First to the end of the road.", "Slide to steer,", "tap to hop, swipe in the air to spin.", 90),
   "swervelive@1": race("First through the course.", "Left thumb points the nose.", "Hold your right for the engine, lift it to drift.", 90),
   "slipstreamlive@1": race("First over the line after three laps.", "Hold low to sprint,", "swipe to change lane. Tuck in behind the computer’s riders to rest.", 75),
-  "apexlive@1": race("First home after two laps.", "Go when the lights go out.", "Push up to drive, drag to steer.", 90),
+  "apexlive@1": race("First home after two laps.", "Go when the lights go out.", "Push up to drive, drag to steer.", 96),
   "moonlive@1": race("First to the summit.", "Tap to leap.", "Tap mid-air to flip higher.", 60),
   "orbitlive@1": race("First to the last planet.", "Hold to charge,", "let go to fly to the next planet.", 90),
 };

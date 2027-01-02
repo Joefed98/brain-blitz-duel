@@ -145,6 +145,9 @@ request that turns the switches on in the repo and changes the four check lines 
 - Keys come from the environment. Never print, write down or commit one. If a step doesn't say what is right, stop and report.
 - **`JOULZ_LIVE_HOSTS=1` belongs to every deploy of joulz.uk from now on.** It puts live Rally into the build, for the rooms the database lets in. The
   repo's switches stay off. A deploy without it is safe: live Rally is simply gone until the next deploy with it. `look` says which it is.
+- **Live races are asked for by name**, beside it: `JOULZ_LIVE_RACES=hover,orbit` or `all` (`docs/live/races.md`). Without it no race is in the
+  build. The build prints `[live-races]` and the races it has, and the live server has to be one that carries them (`/live/crowd/supported` names them).
+  To rehearse them, add `--only=races` (or `hover`, `apex-16`, …) to the rehearsal below.
 
 **A. Up, and shut.** First say what will change, with `--dry-run` at the end of the three `live-server.sh` lines that change something. Then, after Joe's
 word, in this order.

@@ -159,7 +159,8 @@ export class RaceTeller {
     if (!mine && hud.mode === "race") hud.mode = "watch";
     if (mine?.home && hud.mode === "race") hud.mode = "home";
 
-    if (mine && since > ORDER_AFTER) this.orderOf(hud, places, me, now);
+    // Cut off, this phone only knows its own run: no place and no gaps until it hears from the race again.
+    if (mine && since > ORDER_AFTER && !lost) this.orderOf(hud, places, me, now);
     if (mine?.home) this.finishOf(hud, me);
     if (hud.mode === "race" && mine) this.events(hud, me, now);
     if (this.wasLost && !lost && !over && began) this.say({ tone: "plain", text: "You’re back", ...(hud.place ? { small: nth(hud.place) } : {}), cue: null }, now, true);

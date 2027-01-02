@@ -27,6 +27,6 @@ export function raceGhosts(drive: RaceDrive, racers: readonly RaceRacer[], most 
     const at = drive.look.at(r.run as never);
     // Seconds still to be paid (Downhill's missed gates) go with the name: why the one in front of you on the hill isn't the one leading.
     const late = Math.round((track.course.late?.ticks(r.run as never) ?? 0) / TICKS_PER_SECOND);
-    return { key: `race-${r.seat}`, name: near.includes(r) ? `${who?.name ?? ""}${late ? ` +${late} s` : ""}` : "", colour: who?.ink ?? NO_INK, ...at, recorded: false, run: r.run, past: near.includes(r) ? drive.past(r) : drive.past(r).slice(-12) };
+    return { key: `race-${r.seat}`, name: near.includes(r) ? `${who?.name ?? ""}${late ? ` +${late} s` : ""}` : "", colour: who?.ink ?? NO_INK, ...at, recorded: false, run: r.run, under: r === behind, past: near.includes(r) ? drive.past(r) : drive.past(r).slice(-12) };
   });
 }

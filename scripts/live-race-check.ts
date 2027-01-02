@@ -9,7 +9,7 @@
  *  4. Every deal the game can make fits the ticket and lays the solo game's own course, so the solo game's proved 200s are here too.
  *  5. What it costs the live server at 16.
  *
- *   bun scripts/live-race-check.ts [game …]
+ *   bun scripts/live-race-check.ts [game …] [--part=k/n]
  */
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
@@ -26,9 +26,10 @@ import { makeStepper } from "../src/lib/replay/steppers";
 import { playCrowd, proveCrowd, type SimCrowd } from "./live-crowd-sim";
 import { checker, same } from "./live-field-prove";
 import { RaceBot, raceFixture, type RaceFixture } from "./live-race-kit";
+import { partOf } from "./theme-screens";
 
 const check = checker("live-race-check");
-const only = process.argv.slice(2);
+const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 /** A state as it goes over the wire. */
 const plain = (state: object): unknown => JSON.parse(JSON.stringify(state));
 
@@ -59,7 +60,7 @@ function gradesOf(name: string, f: RaceFixture, record: string): { scores: numbe
   return { scores: graded.map((g) => g.score), places: seats.map((s) => places[s]!), homes, seats };
 }
 
-for (const solo of RACES.filter((r) => !only.length || only.includes(r.type))) {
+for (const solo of partOf(RACES.filter((r) => !only.length || only.includes(r.type)), process.argv)) {
   const name = solo.type;
   const f = raceFixture(name);
   const game = raceGameOf(solo);

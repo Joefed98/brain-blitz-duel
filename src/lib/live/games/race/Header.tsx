@@ -61,7 +61,7 @@ export function RaceHeader({ type, hud, me, total, onHelp }: { type: PuzzleType;
             {behind ? <Row row={behind} side="behind" /> : of > 2 ? <p className="rcl-row">Nobody behind</p> : null}
           </>
         ) : (
-          <p className="rcl-row">{mode === "watch" ? "Looking on" : "Same course, same moment"}</p>
+          <p className="rcl-row">{mode === "watch" ? "Looking on" : mode === "lost" ? "The race goes on" : "Same course, same moment"}</p>
         )}
       </div>
       <div className="rcl-clock" role="timer" aria-label={`${seconds} seconds left`}>

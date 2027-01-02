@@ -25,6 +25,8 @@ export interface CourseGhostView {
   run?: object;
   /** And where they have just been, oldest first: runs again, a few ticks apart. */
   past?: readonly object[];
+  /** Its name goes under it: the rival just behind, so that two side by side never write over each other. */
+  under?: boolean;
 }
 
 let source: (() => readonly CourseGhostView[]) | null = null;
@@ -159,7 +161,7 @@ export function drawGhostFigure(ctx: Ctx, ghost: CourseGhostView, box: GhostBox,
   drawGhostTag(ctx, ghost, box, worldW, scale);
 }
 
-/** The ghost's name above its box, on a dark pill, GHOST_TAG_PX tall on screen. */
+/** The ghost's name above its box (under it for `under`), on a dark pill, GHOST_TAG_PX tall on screen. */
 export function drawGhostTag(ctx: Ctx, ghost: CourseGhostView, box: GhostBox, worldW = Infinity, scale = 1): void {
   const name = ghost.name.trim().slice(0, 16);
   if (!name) return;
@@ -171,7 +173,7 @@ export function drawGhostTag(ctx: Ctx, ghost: CourseGhostView, box: GhostBox, wo
   const w = ctx.measureText(name).width + 10 / scale;
   const h = px + 6 / scale;
   const x = box.x + box.w / 2;
-  const ty = box.y - h / 2 - 3 / scale;
+  const ty = ghost.under && box.h ? box.y + box.h + h / 2 + 3 / scale : box.y - h / 2 - 3 / scale;
   const tx = Number.isFinite(worldW) ? Math.min(worldW - w / 2, Math.max(w / 2, x)) : x;
   ctx.globalAlpha = 0.85;
   ctx.fillStyle = TAG_BACK;
