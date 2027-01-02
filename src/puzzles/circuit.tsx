@@ -23,7 +23,7 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { puzzleLevel, type Level } from "@/lib/levels/levels";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  CIRCUIT_REV_DEALT, CIRCUIT_REV_SPLIT, CIRCUIT_REV_WIRE, CT_CHECKPOINT_INTERVAL, CT_COLS, CT_INPUT_OVERDRIVE, CT_INPUT_TURN, CT_ROWS, ctCheckpoint, isC3, type CtState,
+  CIRCUIT_REV_DEALT, CIRCUIT_REV_SPLIT, CIRCUIT_REV_WIRE, CT_CHECKPOINT_INTERVAL, CT_COLS, CT_INPUT_OVERDRIVE, CT_INPUT_TURN, CT_ROWS, circuitShownScore, ctCheckpoint, isC3, type CtState,
 } from "@/lib/arcade/circuit";
 import {
   CT_BG, CT_RUN_H, CT_RUN_W, CT_WORLD_H, CT_WORLD_W, circuitArtGame, circuitEndHoldMs, circuitScene, circuitSceneKey, ctCellAt, ctLayout, ctNewView, ctOnOverdrive,
@@ -252,6 +252,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
       endHoldMs={circuitEndHoldMs}
+      liveScore={circuitShownScore}
     />
   );
 }
