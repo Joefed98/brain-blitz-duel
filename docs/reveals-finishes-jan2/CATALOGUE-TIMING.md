@@ -393,3 +393,51 @@ This pass kept the shared frame and premium revisions of the second rework on bo
 - vertigo reveal slower by +0.94 ms
 - wavefront reveal slower by +3.54 ms
 - wordthief finish slower by +0.81 ms
+
+## Nine recorded runs
+
+The nine games that did not start their finish in the idle run used the repository's recorded losing inputs. The driver waited for the actual end before collecting the same finish and eight-second reveal windows. One pair per game. The longer wait applies to reaching the end, never to the measured duration or any game or test limit. [Recorded input intervals](catalogue-played.csv.gz).
+
+| Game | Window | Before | After | Mean change | Frames before / after |
+| --- | --- | --- | --- | --- | --- |
+| beat | live | 40.2 / 33.3 / 66.8 | 49.0 / 33.4 / 83.4 | +8.83 | 102 / 86 |
+| beat | finish | 56.5 / 50.0 / 116.7 | 43.9 / 49.9 / 66.7 | -12.61 | 54 / 68 |
+| beat | reveal | 73.9 / 41.7 / 233.3 | 312.7 / 133.3 / 1533.3 | +238.74 | 108 / 25 |
+| breaker | live | 47.0 / 33.4 / 66.7 | 55.5 / 50.0 / 100.0 | +8.48 | 89 / 76 |
+| breaker | finish | 49.4 / 49.9 / 116.6 | 41.3 / 33.4 / 66.8 | -8.10 | 54 / 65 |
+| breaker | reveal | 30.2 / 16.7 / 66.8 | 25.4 / 16.7 / 33.4 | -4.79 | 265 / 315 |
+| bubble | live | 24.7 / 16.7 / 50.1 | 30.2 / 16.7 / 66.7 | +5.51 | 170 / 139 |
+| bubble | finish | 23.5 / 16.7 / 50.0 | 25.6 / 16.7 / 50.0 | +2.07 | 173 / 159 |
+| bubble | reveal | 34.8 / 16.7 / 66.6 | 23.7 / 16.7 / 33.4 | -11.13 | 230 / 341 |
+| cross | live | 57.5 / 49.9 / 116.7 | 44.0 / 33.4 / 66.8 | -13.50 | 73 / 95 |
+| cross | finish | 43.5 / 33.4 / 66.7 | 45.9 / 49.9 / 66.8 | +2.38 | 72 / 65 |
+| cross | reveal | 27.4 / 16.7 / 50.0 | 34.9 / 16.7 / 83.3 | +7.54 | 292 / 229 |
+| matchup | live | 23.9 / 16.7 / 33.4 | 22.7 / 16.7 / 33.4 | -1.20 | 176 / 200 |
+| matchup | finish | 48.0 / 50.0 / 83.3 | 47.3 / 50.0 / 83.3 | -0.76 | 84 / 85 |
+| matchup | reveal | 28.1 / 16.7 / 49.9 | 30.8 / 16.7 / 50.0 | +2.72 | 285 / 262 |
+| pinball | live | 41.3 / 33.3 / 83.3 | 31.7 / 33.3 / 50.1 | -9.56 | 101 / 132 |
+| pinball | finish | 41.7 / 33.4 / 66.7 | 76.2 / 66.6 / 166.7 | +34.59 | 74 / 40 |
+| pinball | reveal | 30.3 / 16.7 / 66.7 | 25.8 / 16.7 / 50.1 | -4.50 | 264 / 310 |
+| rally | live | 42.4 / 33.4 / 66.7 | 40.8 / 33.4 / 66.7 | -1.57 | 99 / 102 |
+| rally | finish | 54.5 / 50.0 / 116.6 | 40.7 / 33.4 / 83.3 | -13.88 | 55 / 75 |
+| rally | reveal | 33.7 / 16.7 / 83.3 | 26.0 / 16.7 / 33.4 | -7.71 | 235 / 308 |
+| skyline | live | 70.9 / 66.6 / 100.1 | 75.0 / 66.6 / 150.0 | +4.10 | 59 / 56 |
+| skyline | finish | 57.3 / 50.0 / 100.0 | 68.8 / 66.6 / 116.8 | +11.48 | 57 / 47 |
+| skyline | reveal | 34.3 / 16.7 / 66.7 | 32.4 / 16.7 / 50.1 | -1.96 | 233 / 243 |
+| snake | live | 43.5 / 33.4 / 83.4 | 60.6 / 50.0 / 116.7 | +17.16 | 97 / 69 |
+| snake | finish | 57.3 / 66.6 / 83.4 | 74.3 / 66.6 / 183.4 | +17.03 | 48 / 37 |
+| snake | reveal | 25.6 / 16.7 / 50.0 | 28.7 / 16.7 / 50.1 | +3.03 | 312 / 279 |
+
+### Open measurements
+
+- beat reveal slower by +238.74 ms
+- bubble finish slower by +2.07 ms
+- cross finish slower by +2.38 ms
+- cross reveal slower by +7.54 ms
+- matchup reveal slower by +2.72 ms
+- pinball finish slower by +34.59 ms
+- skyline finish slower by +11.48 ms
+- snake finish slower by +17.03 ms
+- snake reveal slower by +3.03 ms
+
+All 110 catalogue keys now have a pair. Across these first comparisons 57 finish means and 27 reveal means were higher. The first pass and the recorded-input runs use different types of attempts. The timings of an idle board cannot establish how a busy board behaves.

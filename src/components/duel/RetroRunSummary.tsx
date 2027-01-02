@@ -16,7 +16,21 @@ import { hasRetroSummary } from "@/lib/replay/retroSummaryTypes";
 
 const KIND_WORD = { good: "good", gold: "gold", miss: "miss" } as const;
 
+// Keep every timestamp but group the strokes by judgement. Tempo can
+// otherwise make the reveal measure hundreds of positioned spans.
+const ink = {
+  ok: "var(--jz-text-3)", good: "var(--jz-cyan)", perfect: "var(--jz-gold)",
+  gold: "var(--jz-gold)", miss: "var(--jz-red)",
+} as const;
+
+function ticks(items: readonly { at: number; kind: string }[], kind: keyof typeof ink, inset: number): string {
+  let d = "";
+  for (const item of items) if (item.kind === kind) d += `M${item.at * 1000} ${inset}V${14 - inset}`;
+  return d;
+}
+
 function Timeline({ summary }: { summary: RetroSummary }) {
+  const notes = summary.notes;
   const label = useMemo(() => {
     const parts = (Object.keys(summary.legend) as (keyof typeof KIND_WORD)[]).map(
       (k) => `${summary.marks.filter((m) => m.kind === k).length} ${summary.legend[k]}`,
@@ -29,12 +43,14 @@ function Timeline({ summary }: { summary: RetroSummary }) {
         {summary.endedAt < 0.999 ? (
           <span className="retro-summary-unplayed" style={{ left: `${summary.endedAt * 100}%` }} />
         ) : null}
-        {summary.notes?.map((n, i) => (
-          <span key={`n${i}`} data-note={n.kind} className="retro-summary-note" style={{ left: `${n.at * 100}%` }} />
-        ))}
-        {summary.marks.map((m, i) => (
-          <span key={i} data-mark={m.kind} className="retro-summary-mark" style={{ left: `${m.at * 100}%` }} />
-        ))}
+        <svg width="100%" height="14" viewBox="0 0 1000 14" preserveAspectRatio="none" aria-hidden="true" style={{ display: "block", position: "relative" }}>
+          {notes && (["ok", "good", "perfect", "miss"] as const).map((kind) => (
+            <path key={`note-${kind}`} d={ticks(notes, kind, 0)} stroke={ink[kind]} strokeWidth={2} strokeOpacity={0.85} vectorEffect="non-scaling-stroke" />
+          ))}
+          {(["good", "gold", "miss"] as const).map((kind) => (
+            <path key={kind} d={ticks(summary.marks, kind, kind === "good" ? 2 : kind === "gold" ? 1 : 0)} stroke={ink[kind]} strokeWidth={kind === "good" ? 3 : 4} vectorEffect="non-scaling-stroke" />
+          ))}
+        </svg>
       </div>
       <div className="retro-summary-legend" aria-hidden="true">
         {summary.notes ? (

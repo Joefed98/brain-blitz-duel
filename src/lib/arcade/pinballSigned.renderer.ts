@@ -10,6 +10,7 @@ import { livesSlot } from "@/lib/gameFrame/placement";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
 import { reducedMotion } from "./art.renderer";
+import { keepIn } from "./joulzKept.renderer";
 import { deviceLayer } from "./cache.renderer";
 import type { CanvasSize } from "./engine";
 import { light, pool, portrait, unlight } from "./gallery.renderer";
@@ -942,7 +943,23 @@ function paint(c: Ctx, s: Pin4State, h: number, cab: SignedCabinet, extra: (c: C
     c.lineTo(200, v);
     c.stroke();
   }
-  if (!end?.box) lamps(c, s, Math.max(slingTop - 12, y(targets + 15) + 62), won);
+  if (!end?.box) {
+    const row = Math.max(slingTop - 12, y(targets + 15) + 62);
+    // The cabinet's eight progress lamps stay fixed during the finish.
+    // Keep their small strip, leaving the moving ball and flippers live.
+    if (end && typeof c.getTransform === "function") {
+      const points = pinCallPoints(s);
+      const key = `${row}:${won}:${GOALS.map((k) => points[k]).join()}`;
+      const { a, b } = c.getTransform();
+      const scale = Math.hypot(a, b);
+      if (scale > 0) {
+        keepIn(c, { x: 80, y: row - 20, w: 220, h: 40 }, "pinball-end-lamps", key, 1, scale, (g) => {
+          g.lineCap = "round";
+          lamps(g, s, row, won);
+        });
+      } else lamps(c, s, row, won);
+    } else lamps(c, s, row, won);
+  }
   // Slingshots flash where the ball met them.
   cab.slings.forEach((tr, i) => {
     const hit = over ? 0 : Math.max(0, 1 - (s.tick - (s.slingAt[i] ?? -999)) / 14);

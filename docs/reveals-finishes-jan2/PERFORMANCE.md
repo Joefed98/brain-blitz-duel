@@ -87,3 +87,18 @@ Kakuro and Exact now keep their locked board between parent clock ticks. The gam
 The control's live timing also varied across passes. Vertigo in particular has few frames, so the size of the change is uncertain. Both regressions stay open. The next changes cache The Divide’s stationary land label with its six shadow strokes after the cut and reuse Vertigo’s course summary while the stored run is unchanged.
 
 [Catalogue timing and outstanding cases](CATALOGUE-TIMING.md)
+
+## Played recheck for The Divide and Vertigo
+
+The two games that still had higher means in the second rework, measured with the same control, viewport, throttle, windows and four passes. The Divide keeps the finished land counter. Vertigo keeps the stored course summary. [Intervals for all four passes](played-recheck.csv).
+
+| Game | Window | Before | After | Mean change | Frames before / after |
+| --- | --- | --- | --- | --- | --- |
+| divide | live | 49.1 / 33.4 / 83.3 | 47.3 / 33.4 / 83.4 | -1.80 | 173 / 169 |
+| divide | finish | 51.7 / 33.4 / 100.1 | 40.5 / 33.3 / 99.9 | -11.18 | 129 / 172 |
+| divide | reveal | 22.9 / 16.7 / 33.3 | 21.8 / 16.7 / 33.3 | -1.03 | 700 / 733 |
+| vertigo | live | 240.9 / 216.8 / 433.3 | 237.0 / 216.7 / 416.7 | -3.87 | 33 / 36 |
+| vertigo | finish | 178.4 / 133.4 / 383.3 | 108.8 / 116.6 / 216.6 | -69.60 | 41 / 64 |
+| vertigo | reveal | 27.6 / 16.7 / 50.1 | 26.6 / 16.7 / 50.0 | -0.93 | 571 / 601 |
+
+All four finish and reveal means fell in this recheck. These results do not replace the previous six-game set. The final comparison still needs the confirmed premium build and current shared frame.
