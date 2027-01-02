@@ -5,7 +5,7 @@
  */
 import { useEffect, useId, useRef, useState } from "react";
 
-import { generatedGuestName } from "@/components/account/generatedName";
+import { suggestedName } from "@/components/account/generatedName";
 import { useDailyStatus } from "@/components/daily/DailyCard";
 import { Button, Icon } from "@/design/components";
 import { getStoredName, setStoredName } from "@/lib/duel/session";
@@ -31,7 +31,7 @@ function firstName(): string {
   } catch {
     /* storage blocked: a new one */
   }
-  const name = generatedGuestName();
+  const name = suggestedName();
   keep(name);
   return name;
 }

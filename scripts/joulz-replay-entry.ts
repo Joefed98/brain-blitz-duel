@@ -11,7 +11,7 @@ import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { STORM_THREE_DEAL } from "../src/lib/duel/stormThreeDeal.server";
 import REACTOR_PROOFS from "./fixtures/reactor3-proofs.json";
 import { proofOf } from "./reactor2-lib";
-import type { PuzzleData } from "../src/lib/duel/types";
+import type { PuzzleData, SwervePuzzleData } from "../src/lib/duel/types";
 import { dealLanding } from "../src/lib/arcade/landingDeal";
 import { LANDING_REV } from "../src/lib/arcade/landing";
 import type { LandingPuzzleData } from "../src/lib/duel/landing";
@@ -40,13 +40,18 @@ import { stampedeBest } from "./stampede-players";
 import { STAMPEDE_DEAL } from "../src/lib/duel/stampedeDeal.server";
 import { divePlan } from "./slipstream-v3-plans";
 import { readWitness } from "./slipstream-witness-v2";
+import { BUBBLE_DEAL_V17 } from "../src/lib/duel/bubbleDealV17.server";
+import { decodeInputEvents } from "../src/lib/arcade/engine";
+import { SHOTS_BANK, shotsRunString } from "./coral-shots-deal";
 import { goldrush2OracleRun } from "./goldrush2-oracle";
 import { bestRun4 } from "./chargebank4-lib";
 import { provedRun3 } from "./circuit3-lib";
 import { divide3Proof } from "./divide3-deal";
 import { proveRun as proveHit } from "./hitme-lib";
+import { proveRun as proveRounder } from "./allrounder-lib";
 import { proveRun as proveBolt } from "./onebolt-lib";
 import { HITME_DEALS } from "../src/lib/duel/hitmeDeal.server";
+import { ALLROUNDER_DEALS } from "../src/lib/duel/allrounderDeal.server";
 import { ONEBOLT_DEALS } from "../src/lib/duel/oneboltDeal.server";
 import { landingPhoneRun } from "./landing-run";
 import { oneMatchLog, oneMatchPhoneRun } from "./onematch-run";
@@ -56,8 +61,18 @@ import { bringdownOracle } from "./bringdown-player";
 import { fragileOracle } from "./fragile-player";
 import { BRINGDOWN_DEAL } from "../src/lib/duel/bringdownDeal.server";
 import { FRAGILE_DEAL } from "../src/lib/duel/fragileDeal.server";
+import { SWERVE_V7_DEAL } from "../src/lib/duel/swerveDealV7.server";
+import { fly } from "./swerve-race/pilot";
+import { PLAYERS } from "./swerve-race/players";
+import { raceAnswer } from "./swerve-race/log";
 
 const SOURCES: Record<string, () => { seed: number; raw: string; label: string; puzzle?: PuzzleData }> = {
+  swerve: () => {
+    const [seed, best] = SWERVE_V7_DEAL.normal[7]!;
+    const flown = fly(seed, "normal", PLAYERS.good, 8);
+    const puzzle = { ...(generatePuzzle("swerve") as SwervePuzzleData), seed, best } as PuzzleData;
+    return { seed, raw: raceAnswer(seed, "normal", best, flown.events), label: "good player", puzzle };
+  },
   storm: () => {
     const seed = STORM_THREE_DEAL[7]!;
     return { seed, raw: stormThreeRun(seed, "normal").raw, label: "oracle run" };
@@ -106,6 +121,10 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
     const seed = readWitness().normal[7]![0]!;
     return { seed, raw: slipstreamEncodeAndReplay(seed, slipstreamRideEvents(seed, divePlan("normal", seed), "normal", 3).events, "normal", 3).raw, label: "proved run" };
   },
+  bubble: () => {
+    const seed = BUBBLE_DEAL_V17.normal[7]!;
+    return { seed, raw: shotsRunString(seed, "normal", decodeInputEvents(SHOTS_BANK.solve(seed, "normal")!)).raw, label: "proved run" };
+  },
   goldrush: () => {
     const seed = GOLDRUSH3_DEALS.normal[7]!;
     return { seed, raw: goldrush2OracleRun(seed, "normal", 3).raw, label: "proved run" };
@@ -129,6 +148,10 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   hitme: () => {
     const seed = HITME_DEALS.normal[7]!;
     return { seed, raw: proveHit(seed, "normal", undefined, 2).raw, label: "proved run" };
+  },
+  allrounder: () => {
+    const seed = ALLROUNDER_DEALS.normal[7]!;
+    return { seed, raw: proveRounder(seed, "normal")!.raw, label: "proved run" };
   },
   landing: () => {
     const dealt = generatePuzzle("landing", { bankSeed: 0x4c11 }) as LandingPuzzleData;

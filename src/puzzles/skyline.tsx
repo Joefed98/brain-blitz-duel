@@ -25,7 +25,6 @@ import {
   type CanvasSize,
 } from "@/lib/arcade/engine";
 import {
-  skylineAimOf,
   skylineCheckpoint,
   skylineGameFor,
   SKYLINE_CHECKPOINT_INTERVAL,
@@ -36,6 +35,7 @@ import {
   type SkylineState,
   SKYLINE_WORLD_W,
 } from "@/lib/arcade/skyline";
+import { SKYLINE_REV_THROW } from "@/lib/arcade/skylineThrow";
 import { encodeSkylineRun } from "@/lib/duel/skyline";
 import { skylineRunSummary } from "@/lib/duel/skylineSummary";
 import { puzzleLevel } from "@/lib/levels/levels";
@@ -53,12 +53,13 @@ import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /**
  * The intro still (the Action overhaul, 15 Nov 2026): the dealt stamp's own art, a fixed seed's tower a few floors up
- * at dusk, built by a steady drop (tap when the block lines up). Display only: the sim runs here only for the picture.
+ * at dusk, tipping under an overhang with the floor that will settle it on the hook. Display only: the sim runs here only for the picture.
  */
+const STILL = { seed: 41195448, tick: 430, taps: [32, 65, 93, 121, 158, 200, 237] };
 const stillState = (): SkylineState => {
-  const g = skylineGameFor(SKYLINE_REV_PAIRS);
-  let s = g.init(1);
-  while (s.tick < 330) s = g.step(s, Math.abs(s.x - skylineAimOf(s)) <= 400);
+  const g = skylineGameFor(SKYLINE_REV_THROW);
+  let s = g.init(STILL.seed);
+  while (s.tick < STILL.tick) s = g.step(s, STILL.taps.includes(s.tick + 1));
   return s;
 };
 
@@ -70,7 +71,7 @@ function IntroExample() {
       width={390}
       height={792}
       draw={(ctx, size) => drawSkylineArt(ctx, still, size)}
-      caption="Tap to drop each floor. Land a narrow floor to one side so its steel opens for the wide one."
+      caption="Tap to let the floor go. Hang one over, then hang the next the other way to balance the tower."
     />
   );
 }
@@ -331,6 +332,8 @@ function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
   );
   // skylineRev 15 (22 Dec 2026): no streak or gold; the numbers are the floors, the perfect drops and the pairs.
   const paired = (puzzle.type === "skyline" ? (puzzle.skylineRev ?? 0) : 0) >= SKYLINE_REV_PAIRS;
+  // skylineRev 16 (1 Jan 2027): the floors, the pairs balanced and the level floors.
+  const thrown = summary?.thrown ?? null;
   useEffect(() => {
     const node = canvas.current;
     const box = wrap.current?.getBoundingClientRect();
@@ -355,8 +358,9 @@ function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
     <div data-skyline-run-picture className="flex w-full shrink-0 flex-col items-center gap-3">
       <div className="flex w-full items-start justify-center gap-2">
         <RunStat name="floors" value={summary.placed} label={summary.placed === 1 ? "Floor" : "Floors"} />
-        <RunStat name="perfects" value={summary.perfects} label={summary.perfects === 1 ? "Perfect drop" : "Perfect drops"} />
-        {paired ? <RunStat name="flush" value={summary.flush} label={summary.flush === 1 ? "Flush narrow floor" : "Flush narrow floors"} /> : <RunStat name="streak" value={summary.bestStreak} label="Best streak" />}
+        {thrown ? <RunStat name="pairs" value={thrown.pairs} label={thrown.pairs === 1 ? "Pair balanced" : "Pairs balanced"} /> : null}
+        <RunStat name="perfects" value={summary.perfects} label={thrown ? (summary.perfects === 1 ? "Level floor" : "Level floors") : summary.perfects === 1 ? "Perfect drop" : "Perfect drops"} />
+        {thrown ? null : paired ? <RunStat name="flush" value={summary.flush} label={summary.flush === 1 ? "Flush narrow floor" : "Flush narrow floors"} /> : <RunStat name="streak" value={summary.bestStreak} label="Best streak" />}
       </div>
       <div ref={wrap} className="w-full">
         <canvas
@@ -365,15 +369,15 @@ function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
           data-skyline-tower
           className="block w-full"
           style={{ height: SKYLINE_PICTURE_H }}
-          aria-label={`Your tower: ${summary.placed} floors, ${summary.perfects} perfect, ${summary.livesLost} ${summary.livesLost === 1 ? "life" : "lives"} lost`}
+          aria-label={`Your tower: ${summary.placed} floors, ${summary.perfects} ${thrown ? "level" : "perfect"}, ${summary.livesLost} ${summary.livesLost === 1 ? "life" : "lives"} lost`}
         />
       </div>
       <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
-        <LegendChip name="perfect" colour={SKYLINE_RUN_COLOURS.perfect} label="Perfect" count={perfects} />
-        <LegendChip name="trim" colour={SKYLINE_RUN_COLOURS.trim} label="Trimmed" count={trims} />
-        {wides > 0 ? <LegendChip name="wide" colour={SKYLINE_RUN_COLOURS.wide} label="Wide block" count={wides} /> : null}
+        <LegendChip name="perfect" colour={SKYLINE_RUN_COLOURS.perfect} label={thrown ? "Level" : "Perfect"} count={perfects} />
+        <LegendChip name="trim" colour={SKYLINE_RUN_COLOURS.trim} label={thrown ? "Others" : "Trimmed"} count={trims} />
+        {wides > 0 ? <LegendChip name="wide" colour={SKYLINE_RUN_COLOURS.wide} label={thrown ? "Setback" : "Wide block"} count={wides} /> : null}
         {golds > 0 ? <LegendChip name="gold" colour={SKYLINE_RUN_COLOURS.gold} label="Gold block" count={golds} /> : null}
-        {summary.livesLost > 0 ? <LegendChip name="lost" colour={SKYLINE_RUN_COLOURS.lost} label="Life lost" count={summary.livesLost} ring /> : null}
+        {summary.livesLost > 0 ? <LegendChip name="lost" colour={SKYLINE_RUN_COLOURS.lost} label={thrown ? "Missed" : "Life lost"} count={summary.livesLost} ring /> : null}
       </div>
     </div>
   );
@@ -400,7 +404,7 @@ export const skylinePuzzle: PuzzleDefinition = {
   RunPicture,
   roundEnd: arcadeRoundEnd<SkylineState>({
     // An older deal ends as it did.
-    outcome: (s) => (s.pairs ? skylineOutcome(s) : null),
+    outcome: (s) => (s.pairs || s.thr ? skylineOutcome(s) : null),
     finishMs: { win: SKYLINE_WIN_MS, loss: SKYLINE_LOSS_MS },
     Box: SkylineBox,
   }),

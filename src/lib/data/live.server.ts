@@ -96,7 +96,7 @@ export async function readRoomsToDeal(client: Db, hosts: readonly string[]): Pro
   return { data, error };
 }
 
-/** Whether Ranked may be dealt live (supabase/migrations/20270102100000_live_ranked.sql): its own door, and the one every live round needs. */
+/** Whether Ranked may be dealt live (supabase/migrations/20270102150000_live_ranked.sql): its own door, and the one every live round needs. */
 export async function readRankedDoor(client: Db): Promise<Result<{ open: boolean; ranked: boolean } | null>> {
   const { data, error } = await client.from("live_door").select("open, ranked").maybeSingle();
   return { data, error };

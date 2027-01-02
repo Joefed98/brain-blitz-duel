@@ -1,13 +1,13 @@
 /**
  * Films a computer player's race on the real view (swerveRev 6): what the camera, the ship and the thumbs really do.
- *   bun scripts/swerve-race/rig.ts <out dir> [--level=normal] [--deal=1] [--who=good|best|proof] [--at=300,420] [--from=600 --to=900 --every=3] [--flat] [--scale=1] [--size=390x740]
+ *   bun scripts/swerve-race/rig.ts <out dir> [--level=normal] [--deal=1] [--who=good|best|proof] [--at=300,420] [--from=600 --to=900 --every=3] [--flat] [--rev=6] [--log=<file>] [--scale=1] [--size=390x740]
  * `--at` takes stills at those ticks; `--from/--to/--every` a strip of frames (every 3 = 20 a second).
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright";
-import type { SvrLevel } from "../../src/lib/arcade/swerveRaceCourse";
-import { fly, prove } from "./pilot";
+import type { SvrLevel, SvrRev } from "../../src/lib/arcade/swerveRaceCourse";
+import { fly, prove, type Ev } from "./pilot";
 import { PLAYERS, tuningSeed } from "./players";
 import { proofRun } from "./proofs";
 
@@ -17,14 +17,19 @@ const out = process.argv[2]!,
   level = (arg("level") ?? "normal") as SvrLevel,
   deal = Number(arg("deal") ?? 1),
   who = arg("who") ?? "good",
-  seed = Number(arg("seed") ?? tuningSeed(deal));
+  seed = Number(arg("seed") ?? tuningSeed(deal)),
+  rev: SvrRev = arg("rev") === "6" ? 6 : 7,
+  log = arg("log");
 const [W, H] = (arg("size") ?? "390x740").split("x").map(Number) as [number, number];
-const events =
-  who === "proof"
-    ? proofRun(level, seed)
-    : who === "best"
-      ? prove(seed, level, 24).events
-      : fly(seed, level, PLAYERS[who as "good"], deal + 1).events;
+const events: Ev[] =
+  log && existsSync(log)
+    ? JSON.parse(readFileSync(log, "utf8"))
+    : who === "proof"
+      ? proofRun(level, seed, rev)
+      : who === "best"
+        ? prove(seed, level, 24, undefined, 10, rev).events
+        : fly(seed, level, PLAYERS[who as "good"], deal + 1, {}, rev).events;
+if (log && !existsSync(log)) writeFileSync(log, JSON.stringify(events));
 const built = await Bun.build({
   entrypoints: [new URL("rig-page.ts", import.meta.url).pathname],
   target: "browser",
@@ -64,9 +69,9 @@ try {
   await page.goto(`http://127.0.0.1:${server.port}/`);
   await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready);
   const deep = await page.evaluate(
-    ([s, l, e, t]) =>
-      (window as unknown as { start: (...a: unknown[]) => Promise<boolean> }).start(s, l, e, t),
-    [seed, level, events, !process.argv.includes("--flat")] as const,
+    ([s, l, e, t, r]) =>
+      (window as unknown as { start: (...a: unknown[]) => Promise<boolean> }).start(s, l, e, t, r),
+    [seed, level, events, !process.argv.includes("--flat"), rev] as const,
   );
   if (!deep && !process.argv.includes("--flat")) console.log("no 3D view");
   mkdirSync(out, { recursive: true });

@@ -14,6 +14,9 @@ import { INTRO_COUNTDOWN_MS, INTRO_MS } from "@/lib/duel/types";
  *    to be drawn: building its scene would otherwise freeze the 3 for as long as it takes;
  *  - then the clock starts, on a fresh 3;
  *  - during the count a stuck frame adds one tick, never a number's worth.
+ *
+ * The first time a game is played (lib/games/met.ts) its intro waits for Ready, however long it is read: the clock stands still
+ * before the count, and Ready starts the 3-2-1 (`count`).
  */
 
 /** The most one tick of the count may add. */
@@ -39,25 +42,36 @@ export interface IntroClock {
   elapsed: number;
   /** The loading screen's picture is still over it. */
   held: boolean;
-  /** Puts the picture up and sets the clock, before the intro is shown. `counting`: straight into the 3-2-1. */
-  begin: (counting: boolean) => void;
+  /** The intro is being read: no clock runs until `count`. */
+  waiting: boolean;
+  /** Puts the picture up and sets the clock, before the intro is shown. `counting`: straight into the 3-2-1; `waits`: never into it by itself. */
+  begin: (counting: boolean, waits?: boolean) => void;
+  /** Ready on an intro that waits: the 3-2-1 starts now. */
+  count: () => void;
 }
 
 export function useIntroClock(active: boolean, tickMs: number, threeD: boolean): IntroClock {
   const [elapsed, setElapsed] = useState(0);
   const [held, setHeld] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const hold = useRef<ScreenHold | null>(null);
   const straight = useRef(false);
   const progress = useRef(0);
 
-  const begin = useCallback((counting: boolean) => {
+  const begin = useCallback((counting: boolean, waits = false) => {
     hold.current?.release();
     const shown = screenOnShow();
     hold.current = shown ? holdScreen(shown, "loader") : null;
     straight.current = counting;
     progress.current = counting ? COUNT_FROM : 0;
     setElapsed(progress.current);
+    setWaiting(waits && !counting);
     setHeld(true);
+  }, []);
+  const count = useCallback(() => {
+    progress.current = COUNT_FROM;
+    setElapsed(COUNT_FROM);
+    setWaiting(false);
   }, []);
 
   useEffect(() => {
@@ -69,6 +83,7 @@ export function useIntroClock(active: boolean, tickMs: number, threeD: boolean):
       return;
     }
     if (!held) {
+      if (waiting) return;
       // During the count only the digit changes. Keep measuring every gap (including
       // stalls), but avoid rebuilding the intro and its board preview ten times a second.
       let at = progress.current;
@@ -116,7 +131,7 @@ export function useIntroClock(active: boolean, tickMs: number, threeD: boolean):
       cancelAnimationFrame(frame);
       window.clearTimeout(late);
     };
-  }, [active, held, tickMs, threeD]);
+  }, [active, held, waiting, tickMs, threeD]);
 
   useEffect(
     () => () => {
@@ -125,5 +140,5 @@ export function useIntroClock(active: boolean, tickMs: number, threeD: boolean):
     },
     [],
   );
-  return { elapsed, held, begin };
+  return { elapsed, held, waiting, begin, count };
 }

@@ -881,3 +881,13 @@
   accounts let in plays a game live when it has a live form and both phones can play it; Rally first (`RANKED_LIVE_GAMES`). New stamp on a dealt live round,
   `liveField.toWin: 1`: level at time, the next point wins. A live round without it, and every ordinary round, plays and scores as before. Rules and reasons:
   `docs/rated/live-ranked.md`. Checks `live-ranked-check`, `live-ranked-match-check`, `live-ranked-screen-check`.
+- **Four more games in rooms** (2 Jan 2027): Hit Me, Past Lives, Return to Sender and Flail left the practice only shelf, for rooms, the Daily,
+  challenges and tournaments; not Ranked. New era `roomPreJan2Games`, stored token `games:2`; older rooms deal as before.
+  `docs/roster-moves-dec26.md` section 11. Check: room-games-jan2-check.
+- **Bans and picks in rooms** (2 Jan 2027, `docs/stage9-rooms-tournaments/draft.md`): the 1v1 draft taken to Joe's signed design and to rooms of
+  up to 16. Behind `ROOM_DRAFT_ON` (`src/config/roomDraftConfig.ts`, off), independent of `ROOM_FORMATS_ON`. Two players: seven games, ban, ban,
+  pick, pick, 10 s a turn, the decider of the three left drawn by the seed, best of three. Three or more: everyone bans at once from twelve (up to
+  three go), everyone picks at once, up to six rounds, the favourite last. New deal era `roomPreDraft` (`DEAL_PINS`): a draft dealt since carries
+  `format_state.draft.rev` 2; rooms before it, and every room without a draft, deal the same (room-bans-check against
+  `scripts/fixtures/room-draft-old-deals.json`, recorded on the commit before). Scouting averages are worked out once at the start
+  (`room_draft_scout`) and stored with the draft. Migration `20270102110000_room_bans_and_picks.sql`.

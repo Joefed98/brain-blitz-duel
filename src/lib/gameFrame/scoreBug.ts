@@ -111,6 +111,7 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   // One Bolt and Hit Me (27 Dec 2026): ArcadeCanvasStages whose HUDs show no score.
   "onebolt",
   "hitme",
+  "allrounder",
 ] as PuzzleType[]);
 
 export type ScoreMode = "practice" | "room" | "daily";

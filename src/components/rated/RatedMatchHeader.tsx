@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import type { CardLook } from "@/design/identity";
 import { PlayerDisc } from "@/design/identity/card";
 import type { RatedMatch, RatedPlayer, RatedStakes } from "@/lib/rated/backend";
-import { backendNow } from "@/lib/rated/ratedApi";
+import { matchSeen, readRatedMatch } from "@/lib/rated/ratedApi";
 import { bestOfLabel, pickLabel } from "@/lib/rated/rules";
 import { changeText, ratingText } from "@/lib/rated/tierDisplay";
 
@@ -134,11 +134,10 @@ export function RatedRoomMatchHeader({
   myWins: number;
   theirWins: number;
 }) {
-  const [match, setMatch] = useState<RatedMatch | null>(null);
+  const [match, setMatch] = useState<RatedMatch | null>(() => matchSeen(matchId));
   useEffect(() => {
     let on = true;
-    void backendNow().then(async (b) => {
-      const m = b ? await b.match(matchId).catch(() => null) : null;
+    void readRatedMatch(matchId).then((m) => {
       if (on) setMatch(m);
     });
     return () => {

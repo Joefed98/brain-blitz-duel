@@ -202,7 +202,7 @@ const BATCH_1: Spec[] = [
   /* Added with Joe's approval, 6 Dec 2026 (batch: stage 9's room formats, each validated through validate.ts). */
   { file: DU, name: "castVetoFn", good: { roomId: ROOM, game: "reaction", lock: true }, fields: { roomId: "text", game: "text", lock: "bool" } },
   { file: DU, name: "pickUnderdogFn", good: { roomId: ROOM, game: "reaction" }, fields: { roomId: "text", game: "text" } },
-  { file: DU, name: "castDraftFn", good: { roomId: ROOM, game: "reaction" }, fields: { roomId: "text", game: "text" } },
+  { file: DU, name: "castDraftFn", good: { roomId: ROOM, game: "reaction", lock: true }, fields: { roomId: "text", game: "text", lock: "bool" } },
   { file: DU, name: "underdogOptionsFn", good: { roomId: ROOM }, fields: { roomId: "text" } },
   { file: DU, name: "offerSeriesFn", good: { roomId: ROOM, start: "counts" }, fields: { roomId: "text", start: "text" } },
   { file: DU, name: "answerSeriesFn", good: { roomId: ROOM, accept: true, start: "level" }, fields: { roomId: "text", accept: "bool", start: "text" } },

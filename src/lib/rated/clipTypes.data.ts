@@ -52,6 +52,7 @@ export const CLIP_TYPES: ReadonlySet<string> = new Set([
   "tightfit",
   "onebolt",
   "hitme",
+  "allrounder",
   "landing",
   "reactor",
   "bubble",

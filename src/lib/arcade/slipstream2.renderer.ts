@@ -12,6 +12,7 @@ import { DAY_BELL, DAY_FINISH, DAY_HALL, DAY_JUDGE, DAY_LINES, DAY_W, dayArch, d
 import { artHash, reducedMotion } from "./art.renderer";
 import { characterNow } from "./cast/cast";
 import { dressCut } from "./cast/castSuit.renderer";
+import { drawGhostFigure, rivalGhostNow } from "./courseGhosts.renderer";
 import { rivalAt, SS_DIST, SS_E_MAX, SS_LAP, SS_LAPS, SS_M, SS_RIVALS, SS_RUN_TICKS, slipstreamSprintNeed, type SlipstreamState } from "./slipstream";
 import { slipstreamEnd, slipstreamEndRun, slipstreamEnergyBar, slipstreamOutcome, slipstreamShade, SLIPSTREAM2_FINISH_MS, type SlipstreamLossCause } from "./slipstream2End";
 import { drawCut, flatSheet, type FlatCut } from "./flatSheet";
@@ -654,6 +655,18 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
   riders.push({ z: mine, mine: true, gap: 0, x: 0, draw: () => {
     if (!photo(L, s, e, eye, -1, ss3dCrank(s), sprint, 0)) rider(L, s, e, { suit: "", ink: "", skin: "", no: "", me: true }, ss3dCrank(s), sprint, 0, clock);
   } });
+  // The opponent in a ranked race: your own rider where they are, washed in their colour.
+  const g = over ? null : rivalGhostNow();
+  if (g) {
+    const at = g.gx / SS_M, on = slipstreamRideE(g.gy, g.gz ?? 0), feet = at - s > -3.6 && at - s < 110 ? L.at(dayOn(at, on)) : null;
+    if (feet) {
+      const k = feet.k, clear = (Math.hypot(at - s, on - e) - 0.5) / 1.3;
+      riders.push({ z: near(dayOn(at, on)), mine: false, gap: 0, x: 0, draw: () => drawGhostFigure(ctx, { ...g, clear }, { x: feet.x - 1.6 * k, y: feet.y - 2.3 * k, w: 3.2 * k, h: 3 * k }, (c) => {
+        const l = new Lens(cam, b, c, see);
+        if (!photo(l, at, on, eye, -1, ss3dCrank(at), 0, 0)) rider(l, at, on, { suit: "", ink: "", skin: "", no: "", me: true }, ss3dCrank(at), 0, 0, clock);
+      }) });
+    }
+  }
   // Each rider's shadow on the boards, back and down the banking from the roof's sun.
   const fall = (at: number, u: number) => {
     const c = L.at(dayOn(at - 0.7, u - 0.75)), p = L.at(dayOn(at - 1.7, u - 1.5)), q = L.at(dayOn(at - 1.15, u - 0.2));

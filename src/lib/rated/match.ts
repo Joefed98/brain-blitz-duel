@@ -389,7 +389,7 @@ interface Side {
  * stored grades carry its fact (duel/placeRule.ts), else from the stored scores, exactly as matchmaking.ts gameWinner
  * decides it.
  */
-function gameScore(g: RatedGame, a: string, b: string): 1 | 0.5 | 0 {
+export function gameScore(g: RatedGame, a: string, b: string): 1 | 0.5 | 0 {
   const live = liveSide(g.gradeExtras?.[a], g.gradeExtras?.[b]);
   if (live) return live === "a" ? 1 : live === "b" ? 0 : 0.5;
   const row = (id: string) => ({ score: g.scores[id]!, place: placeFactOf(g.gradeExtras?.[id]) });

@@ -7,6 +7,69 @@ Joe's row: "High Rise: core up to 140 = floors built, full at the near-flawless 
 folded into core). Perfect drops 30 (by share of drops that are perfect). Perfect streak 10 (full for a streak of
 10+). Gold blocks landed perfectly 20, split. Replaces the 1,100-point scale."
 
+## skylineRev 16: the thrown floor (1 Jan 2027)
+
+Joe's agreed rebuild (`docs/build-dec-2026/races-final-dec31.md`, High Rise and "After the clips"). Rooms deal
+**`skylineRev 16`** (`SKYLINE_REV_THROW`; the sim is `src/lib/arcade/skylineThrow.ts`, run by `skylineThrowGameFor(level)` in
+`skyline.ts`). Every older stamp plays and scores exactly as before; the deal pin `skylinePreThrow` deals skylineRev 15.
+
+**The rules.** 60 seconds, three lamps, one tap to let go.
+
+- **The throw.** The crane swings each floor over the roof, each pass a little slower and shorter. Let go, the floor keeps the
+  swing's speed for 17 ticks in the air, lands, slides and stops by its weight's friction. An edge within 4 px of the roof's
+  lines up with it. A tap up to 9 ticks before the floor is ready is kept for it.
+- **Weights.** Light (glass, one cable) slides furthest and the wind pushes it most; standard (silver, two cables); heavy
+  (stone, four cables) stops short and tips hardest. The next two floors hang small under the jib.
+- **The lean.** An overhang stays. Steel fills the storey out to it, so the roof is wider, and the tower tips that way with the
+  overhang's width times its weight. Overhang the other side with the next floor: when what is left of the pull is small
+  enough the **pair** settles, both stay, and the sway is steadied for 7 seconds. Too little eases the lean, too much turns
+  it over. Left longer than it holds, everything past the edge **snaps** off; the floors still count.
+- A floor evenly over both edges balances by itself.
+- **Setbacks.** Every ten floors or so the building steps in to a narrower roof, so a wide roof is never won once and for all.
+- **Higher up** the crane swings faster, the tower sways further (more when it is thin or tipped), gusts push a floor in the
+  air, and an overhang holds for less time. The sock turns 18 ticks before a gust.
+- **A miss** costs a lamp and 3 seconds (2 on Easy) while the crane fetches another; an overhang's time waits with it. The
+  third ends the run. The tower never falls.
+- A floor in the air at the buzzer comes down and counts.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| First roof | 220 px | 200 | 200 | 200 |
+| An overhang holds at most | 4.5 s | 3.9 s | 3.7 s | 3.5 s |
+| Sway from floor | 10 | 10 | 8 | 5 |
+| Wind from floor | 14 | 11 | 7 | 4 |
+| Full height / level floors | 39 / 58 | 33 / 50 | 32 / 46 | 32 / 42 |
+
+**The score** (`SKYLINE_STD_SPEC_V16`): **Height 160**, an equal share for every floor up to the level's full height, and
+**Level floors 40**: a floor wholly on the roof, one evenly over both edges, and both floors of a pair that settles. Level
+floors are full where the proved best run of every dealt tower is, so 200 still takes 42 floors or more on every level.
+
+Retuned 2 Jan 2027, before any room was dealt the stamp (Joe: the game is right, the scoring too harsh). Full height had stood
+at the proved computer run's 64 / 56 / 52 / 48 floors, and the made-up master averaged 164 / 157 / 151 / 159. Rules, physics and
+the dealt seeds are untouched.
+
+**The deal** (`src/lib/duel/skylineDealV16.server.ts`, built by `bun scripts/skyline-throw-deal.ts`): 300 seeds a level, each
+kept only when a run that never taps sooner than a quarter of a second after its floor comes in scores exactly 200 through the
+server's own grade.
+
+**The players** (`bun scripts/skyline-throw-players.ts`, 60 dealt towers a level, mean floors and, in brackets, mean score):
+
+| | Master | Good | Beginner | Master who never leans | Master who ignores the wind | Master who ignores the sway |
+|---|---|---|---|---|---|---|
+| Easy | 52.8 (193) | 29.5 (136) | 11.0 (52) | 37.5 (170) | 45.5 (185) | 48.3 (187) |
+| Normal | 44.5 (190) | 24.6 (133) | 11.9 (66) | 34.5 (176) | 36.8 (180) | 40.3 (185) |
+| Hard | 40.2 (188) | 23.9 (134) | 11.9 (68) | 32.9 (174) | 32.5 (170) | 35.9 (179) |
+| Expert | 39.1 (188) | 23.7 (134) | 11.7 (67) | 31.7 (174) | 27.7 (153) | 33.5 (176) |
+
+Over 240 towers a level the master reached 200 on 15 / 4 / 5 / 10. They are computer players whose taps are off by 22, 38 and 85 thousandths of a second (one standard deviation); people will differ.
+
+**The look** is skylineRev 15's (`skyline16Look.renderer.ts` on `skyline15Look.renderer.ts`'s painters, the finishes in
+`skyline15End.renderer.ts`). The lean is drawn in the top nine storeys and paid out downwards, so the roof stays where the sim
+has it. How long an overhang has left is shown only by the crack, the sparks and the groaning steel.
+
+Checks: **skyline-throw-check** (rules, deal and players; `--full` proves every dealt seed), arcade-self-replay-check
+(`skyline/throw-<level>`), arcade-standard-check.
+
 ## skylineRev 15: the planned pairs (22 Dec 2026)
 
 Joe's agreed gameplay of 21 December 2026 (`docs/gameplay/games/skyline.md`). Rooms deal **`skylineRev 15`**

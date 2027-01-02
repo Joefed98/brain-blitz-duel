@@ -15,14 +15,20 @@ const destinations: Record<string, string> = {
   "/leaderboards": "leaderboards",
   "/rated": "Ranked",
   "/account": "your account",
+  "/challenge": "the challenge",
+  "/tournament": "the tournament",
+  "/daily-archive": "the Daily archive",
+  "/tv": "the TV screen",
 };
 
 /** A cold route chunk can take longer than a normal slide. Keep the page and its
- * Back action live. The destination takes over as soon as it has a screen. */
+ * Back action live. The destination takes over as soon as it has a screen.
+ * 2 Jan 2027 (the fault hunt): also the page the app was opened at, behind the opening's cover: a page drawn by the server is
+ * already resolved, and one that isn't would be a black screen once the cover leaves. */
 export function RouteWait() {
   const pending = useRouterState({
     select: ({ isLoading, location, resolvedLocation }) =>
-      isLoading && resolvedLocation && location.pathname !== resolvedLocation.pathname
+      isLoading && location.pathname !== resolvedLocation?.pathname
         ? location.pathname
         : null,
   });
@@ -36,7 +42,7 @@ export function RouteWait() {
     };
   }, [pending]);
   if (!pending || pending !== shown) return null;
-  const name = pending.startsWith("/duel/") ? "the room" : destinations[pending];
+  const name = pending.startsWith("/duel/") ? "the room" : pending.startsWith("/c/") ? "the challenge" : destinations[pending];
   return (
     <div className="jz-route-wait jz-panel" role="status">
       <LoadingLine label={name ? `Opening ${name}` : "Loading"} size={24} />

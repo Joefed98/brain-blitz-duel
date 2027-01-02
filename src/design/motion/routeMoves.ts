@@ -42,6 +42,7 @@ export const ROUTE_MOVES: Record<FileRouteTypes["fullPaths"], RouteMove> = {
   "/badges": { kind: "page" },
   "/c/$code": { kind: "page" },
   "/career": { kind: "page", deeper: ["player", "season", "game", "moments", "moment"] },
+  "/ranked-roster": { kind: "page" },
   "/challenge": { kind: "page" },
   "/challenges": { kind: "page" },
   "/customise": { kind: "page" },

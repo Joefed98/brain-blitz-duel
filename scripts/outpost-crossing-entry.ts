@@ -1,5 +1,5 @@
 /**
- * Outpost's live entry in arcade-standard-check: outpostRev 2 (The Crossing, 22 Dec 2026; docs/arcade-standard/outpost.md
+ * Outpost's archived entry in arcade-standard-check since outpostRev 3 (2 Jan 2027, scripts/outpost-valleys-entry.ts): outpostRev 2 (The Crossing, 22 Dec 2026; docs/arcade-standard/outpost.md
  * "outpostRev 2"). Perfect runs are the proved deal's stored witnesses, replayed through the server. outpostRev 1's entry
  * (scripts/arcade-standard/outpost.ts firstEntry) still runs as an archived one.
  */
@@ -27,7 +27,8 @@ export const outpostCrossingEntry: StdEntry = {
   before: OUTPOST_REV,
   parts: OP_X_STD.parts,
   spec: OP_X_STD,
-  liveSpec: true,
+  // Changed 2 Jan 2027 (routine consequence of outpostRev 3): archived, so the live parts are outpostRev 3's.
+  liveSpec: false,
   perfect: () =>
     readWitnesses(OUTPOST_CROSSING_BANK.witness)
       .witnesses.filter((_, n) => n % 40 === 0)

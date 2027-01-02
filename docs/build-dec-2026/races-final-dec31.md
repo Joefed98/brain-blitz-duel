@@ -268,3 +268,10 @@ Joe: "a boomerang type motion sounds good."
 # Where the seven "keep but improve" games ended up (31 December)
 
 The Divide, Circuit Duel, Charge & Bank, Rainbow Bridge, Return to Sender and Flail each get a playable prototype page for Joe's phone before any stamped build. Night Shift stays as it is.
+
+# Joe, 1 January 2027, after playing the prototype pages
+
+- All the playable pages pass: "the games look good" (The Divide, Circuit Duel, Charge & Bank, Rainbow Bridge, Return to Sender, Flail, Roofbound, High Rise). Stamped builds follow.
+- Top Bins clips look good; only the AI defenders do not play well.
+- One Bolt is no longer retired.
+- The Reactor could have potential but needs changing.

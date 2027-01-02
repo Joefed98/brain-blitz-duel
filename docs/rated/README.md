@@ -9,6 +9,9 @@ changed: the engine reads finished matches' stored scores.
 
 **The games Ranked deals** (one list, `src/lib/duel/rankedRoster.ts`; what a smaller roster changes; how each game is to be played live later): `roster-jan1.md`.
 
+**Before and around a match** (2 Jan 2027): Accept and Decline, `accept.md`; the tale of the tape, `tape.md`; the duel score bar,
+`score-bar.md`; the opponent's ghost in a race, `ghosts.md`.
+
 **Fair play** (the server's deadline, runs in their own time, match time, boards met before; `fairRev`): `fair-play.md`.
 
 **Live games in Ranked** (the rules and why, who gets them, the switch): `live-ranked.md`.
@@ -202,6 +205,41 @@ wins in a row, categories won in (games won in matches won).
   90-day window moving) but never advances it. A drop by a cap isn't a floor fall (the cap's 3-day grace applies). Top
   500 falling below 2,400 holds Lightning. Stored as `rated_profiles.floor_grace` (0–2, null when not in it);
   `tier_changed` fires at the drop, not during the grace.
+
+## A rating for every game (Joe's signed Ranked roster; 2 Jan 2027)
+
+Each ranked game has its own rating, beside Puzzles, Arcade and the 11 categories. It feeds nothing: matchmaking, the
+Joulz Rating, tiers, placement, seasons, badges and Joules read exactly what they read before.
+
+**From when.** From the moment migration `20270102130000_rated_game_ratings.sql` runs (`public.rated_game_start`). Only
+matches stored from then on count. Nothing earlier is counted, and nothing already saved is changed.
+
+- **One game, one result.** Each game of a 1v1 is one full Glicko-2 result (`glicko2.ts`, weight 1) for that game, won,
+  lost or drawn as the match counted it. Mixed is not halved: the half weight is about two sides sharing a match.
+- **Where a game starts.** At the player's Puzzles or Arcade rating as it stood before the match (1,000 with none) and
+  the start RD of 350, so it moves fast for its first matches. Ranked pairs equals, so a strong player starting every
+  game at 1,000 would only climb back from there by the pairings' luck. An opponent not yet rated in the game counts at
+  their own pool rating.
+- **Freezes are the match's own**, read from its stored outcome (`frozen`): the 4th match against one opponent in a UK
+  day and a flagged run move neither player's games or records; a recorded run moves its owner at half, only while the
+  match moved them, only in a game they already have a rating in, and never adds to their won and lost.
+- **A forfeit counts only games both players have a score in**, each on its own result. The leaver's full loss is the
+  match's; a game cut short says nothing about who plays it better.
+- **4 and 8 players** (switched off today) rate no single game: they are decided on placings.
+- **A season's reset** leaves game ratings and records alone. They are hidden again while the new season's placement is
+  played, as every rating is.
+- **Once per match.** `finishRatedMatch` counts a match's games straight after it is recorded
+  (`gameRatings.server.ts` `rateMatchGames`). `public.rated_game_apply` writes the match's mark and every row in one
+  transaction, or nothing. It never throws and never changes the match; a failure leaves no mark, and the hourly
+  standings job takes up every match without one (`public.rated_game_owed`, `rateOwedGames`).
+
+**The roster** (`/ranked-roster`, `src/components/career/RankedRoster.tsx`; opened from You, under Career): Puzzles |
+Arcade, that side's rating, then the games the player has a rating in, strongest first, each with its tier (its rating's
+own, with no Storm or Top 500 cap), won and lost, division bar and rating; then the rest of the roster as "Not rated
+yet". The rows are the games Ranked deals today (`isRanked`). A game that has left Ranked isn't listed; its rating stays
+stored and is there again if it returns. In placement the rows come in the roster's own order with the records alone.
+
+Checks: `rated-game-ratings-check`; the screens are in `scripts/screens/ranked-roster.ts`.
 
 ## Who can write
 
