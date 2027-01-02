@@ -14,7 +14,7 @@
  */
 import { existsSync, mkdirSync } from "node:fs";
 import { chromium, type Page } from "playwright";
-import { buildTvView } from "../src/lib/tv/tv";
+import { buildTvView } from "../src/lib/tv/tv.server";
 import { liveCue, openCue, startCueBench } from "./live-cueball-bench";
 import type { CueScene } from "./live-cueball-harness";
 import type { CueTvScene } from "./live-cueball-tv-harness";

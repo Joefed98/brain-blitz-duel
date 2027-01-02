@@ -168,7 +168,7 @@ await liveBenchPage<CueBallLiveState, CueScene>({
     return (now) => {
       if (busy) return;
       const v = eyes.view(now);
-      if (!v || v.count > 0) return;
+      if (!v || v.count > 0 || !(v.opening || v.mine)) return;
       const press = mind.look(v.state, now);
       if (!press) return;
       const of = press.k === CUE_BALL_INPUT_LAG ? null : v.state.play.turns * 10 + press.k;
@@ -194,10 +194,11 @@ await liveBenchPage<CueBallLiveState, CueScene>({
     return (now) => {
       const v = eyes.view(now);
       shown = null;
-      if (!v || v.count > 0) return;
+      // As on a phone: a shot goes only once the server agrees the turn has begun.
+      if (!v || v.count > 0 || !(v.opening || v.mine)) return;
       const press = mind.look(v.state, now);
       const key = `${v.opening ? `l${v.state.opener.since}` : v.state.play.turns}:${press?.k}`;
-      if (!v.opening && v.mine && !v.state.play.moving) {
+      if (!v.opening) {
         const { table, turns } = v.state.play;
         const think = bench.scene.think ?? 900;
         const gone = now - mind.since;
@@ -215,5 +216,5 @@ await liveBenchPage<CueBallLiveState, CueScene>({
       phone.input(press.k, press.p, now);
     };
   },
-  shows: (phone) => (shown ? phone.show(cueBallShow(shown)) : null),
+  shows: (phone) => (shown ? phone.show(cueBallShow(shown), Date.now()) : null),
 });

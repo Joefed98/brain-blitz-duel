@@ -1748,11 +1748,11 @@ export function cueBallLiveSounds() {
     cushion: (_mine: boolean) => effectCue("pool.cushion", 60),
     pot(mine: boolean) {
       ownCue("pool.pocket", "shared.celebrate.countDing", 0.9);
-      if (mine) feel("success");
+      if (mine) cardFeel();
     },
     foul(mine: boolean) {
       ownCue("pool.foul", "shared.celebrate.zap", 0.7);
-      if (mine) feel("error");
+      if (mine) cardFeel();
     },
     turn: () => effectCue("pool.chalk"),
     hurry: () => sfx("pool.click", "tick", 0.8, 1.5, true),
@@ -1760,7 +1760,7 @@ export function cueBallLiveSounds() {
     end(won: boolean | null) {
       if (!won) return;
       ownCue("pool.blackWin", "shared.celebrate.chime");
-      feel("celebrate");
+      cardFeel();
     },
   };
 }
