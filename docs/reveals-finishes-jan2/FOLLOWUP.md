@@ -240,3 +240,6 @@ The earlier `cast-check` failure was reproduced on the batch and left alone. The
 | `tsc --noEmit --pretty false` | PASS |
 | `signed-finish-check kakuro target balance` | PASS, first rework including reduced motion |
 | `git diff --cached --check` | PASS, rework only |
+| `signed-finish-check kakuro target` | PASS, second rework including reduced motion |
+| `bash -n compare.sh` | PASS |
+| `frame-report.py` against the first rework | PASS, identical gap CSV |

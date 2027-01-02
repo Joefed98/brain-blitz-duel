@@ -38,3 +38,16 @@ The result board now reuses unchanged inputs while its win callback stays curren
 | vertigo | reveal | 33.7 / 16.7 / 50.0 | 31.1 / 16.7 / 50.1 | -2.62 | 475 / 515 |
 
 Three finish means and one reveal mean were still higher. The first Kakuro pair was much slower and the second faster. Both are included. The solved Kakuro scores were 200 in the first pair and 185 in the reverse pair on both sides. Stored grades matched within each pair across all six games.
+
+## Repeating the measurements
+
+Run from the clean candidate checkout with Bun and Chromium installed. Set `PLAYWRIGHT_CHROMIUM` to the browser executable. Supply a Git tree containing the same batch, shared frame and premium revision, excluding this PR's changes. Inspect the source diff before testing. The driver overlays the control source through Vite and shares the same public assets, harness and server grader. Neither test merges branches.
+
+```sh
+bash docs/reveals-finishes-jan2/compare.sh "$control" played
+bash docs/reveals-finishes-jan2/compare.sh "$control" catalogue
+```
+
+Each command prints its own temporary directory. Retain the revisions, gap CSV and Markdown report. Review every positive delta and unmatched pair. A completed script only means the browser run finished.
+
+The catalogue run reads `ACTIVE_PUZZLE_TYPES` from the catalogue, alternates which build goes first every ten games, and records one pair per game. It lets a round without input end naturally or advances the Practice start time to exercise the existing timeout path. This measures idle finishes and their reveals. It does not establish performance for every winning solution, near miss or cause of loss. Use the separate played run for the six original examples.

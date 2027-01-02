@@ -1,0 +1,438 @@
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import type { Browser } from "playwright";
+
+import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
+import { withSeededRandom } from "../src/lib/duel/random";
+import { splitPuzzle } from "../src/lib/duel/secrets";
+import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen } from "./theme-screens";
+const W = 390,
+  H = 844;
+type Kind = "win" | "loss";
+const games = process.argv.slice(2);
+if (!process.env.BENCH_DIR || !games.length || !process.env.LABEL || !process.env.RUN || !process.env.TAG)
+  throw new Error("Supply LABEL, RUN, TAG and game names");
+const CHROMIUM = CHROMIUM_PATHS.find((p): p is string => Boolean(p && existsSync(p)));
+if (!CHROMIUM) {
+  console.log("FAIL: environment: no Chromium (set PLAYWRIGHT_CHROMIUM)");
+  process.exit(1);
+}
+
+import { harnessEdge } from "./safe-area-server";
+import { resolve } from "node:path";
+import { readFileSync } from "node:fs";
+const src = process.env.BENCH_DIR + "/" + process.env.TAG + "/";
+const prof = process.env.PROFILE;
+const dir = process.env.BENCH_DIR + "/" + process.env.RUN + "/";
+mkdirSync(dir, { recursive: true });
+const api = await (
+  await import("vite")
+).createServer({
+  configFile: false,
+  root: process.cwd(),
+  logLevel: "error",
+  plugins: [
+    harnessEdge(),
+    {
+      name: "remount",
+      enforce: "pre",
+      transform(code, id) {
+        if (id.startsWith(process.cwd() + "/src/")) {
+          const path = id.slice(process.cwd().length + 1);
+          if (existsSync(src + path)) code = readFileSync(src + path, "utf8");
+        }
+        if (id.endsWith("/routes/practice.tsx")) {
+          // A catalogue smoke run can end an idle Practice board on its own buzzer.
+          // The signed sample below never calls this.
+          return code.replace(
+            "const durationMs = puzzleDurationMs(puzzle ?? undefined);",
+            "$& window.expireBoard=()=>setStartedAt(Date.now()-durationMs-1000);",
+          );
+        }
+        if (id.endsWith("/ArcadeCanvasStage.tsx")) {
+          return code.replace(
+            "accumulator += delta;",
+            `
+   if (window.advanceLog && tickOf()>0 && window.__DUELZ_AUDIT_INPUT__?.events) {
+      window.advanceLog=false
+      // Replay the recorded log until the last second in this temporary timing harness.
+      const eventsCopy=events.current.slice()
+      let frame=structuredClone(state.current)
+      for(let i=0;i<18000&&!game.isOver(frame);i++){
+        const t=frame.tick+1
+        const e=auditEventAt(t)
+        if(e)recordInput(eventsCopy,e,game.inputRanges)
+        frame=game.step(frame,inputAt(eventsCopy,t))
+      }
+      if(game.isOver(frame)){
+        while(tickOf()<frame.tick-55 && !game.isOver(state.current)){
+          const t=tickOf()+1,e=auditEventAt(t)
+          if(e)recordInput(events.current,e,game.inputRanges)
+          state.current=game.step(state.current,inputAt(events.current,t))
+          if(tickOf()%propsRef.current.interval===0)checkpoints.current.push(propsRef.current.checkpoint(state.current))
+          if(tickOf()<t)break
+        }
+      }
+   }
+   accumulator += delta;`,
+          );
+        }
+        if (id.startsWith(process.cwd() + "/src/")) return code;
+        if (id.endsWith("/safe-area-harness.tsx"))
+          return (
+            code.replace(
+              'createRoot(document.getElementById("root")!).render(',
+              'const root=createRoot(document.getElementById("root")!); window.showGame=()=>root.render(',
+            ) + "\nwindow.unmountGame=()=>root.render(null);window.showGame()"
+          );
+      },
+    },
+    (await import("@vitejs/plugin-react")).default(),
+    (await import("@tailwindcss/vite")).default(),
+  ],
+  resolve: { alias: { "@": resolve("src") } },
+  define: { __DUELZ_BUILD_ID__: JSON.stringify("fast") },
+  server: { host: "127.0.0.1", port: 0, hmr: false },
+  optimizeDeps: { entries: ["scripts/safe-area-harness.tsx"] },
+  cacheDir: "node_modules/.vite-jan-afterlogic",
+});
+await api.listen();
+const server = {
+  origin: "http://127.0.0.1:" + api.httpServer.address().port,
+  close: () => api.close(),
+};
+let failed = false;
+const saved = {};
+
+fixThemeClock();
+const { chromium } = await import("playwright");
+const browser: Browser = await chromium.launch({ executablePath: CHROMIUM });
+
+/** One round of `game` played to its end; the picture from the live board through the reveal. */
+async function round(game: string, kind: Kind, still: boolean): Promise<void> {
+  const full = withSeededRandom(41, () =>
+    generatePuzzle(
+      game as never,
+      ["storm", "chargebank", "onebolt", "divide", "hitme", "circuit"].includes(game)
+        ? { level: "normal" }
+        : ["blockparty", "flow", "iceslide", "gravity"].includes(game)
+          ? {
+              bankSeed: 41,
+              level: game === "gravity" || game === "flow" ? "easy" : "normal",
+            }
+          : [
+                "hover",
+                "swerve",
+                "skyline",
+                "bullseye",
+                "matchup",
+                "breaker",
+                "pinball",
+                "mahjong",
+                "racing",
+                "freecell",
+                "tripeaks",
+                "fivehands",
+                "minigolf",
+                "pool",
+                "curling",
+                "blockfall",
+                "puckrush",
+                "vertigo",
+                "pastlives",
+                "sender",
+                "flail",
+                "outpost",
+                "rally",
+                "bubble",
+                "beat",
+                "snake",
+                "cross",
+                "ricochet",
+                "wavefront",
+                "bastion",
+                "flip",
+                "inkbridge",
+                "burst",
+                "orbit",
+                "swing",
+                "tilt",
+                "downhill",
+                "slipstream",
+                "goldrush",
+                "nightshift",
+                "storm",
+                "chargebank",
+                "circuit",
+                "divide",
+                "onebolt",
+                "hitme",
+                "sudoku",
+                "tilegrid",
+                "letterwheel",
+                "strikeout",
+                "swapword",
+                "tightfit",
+                "fragile",
+                "trio",
+                "spotdiff",
+                "maze",
+                "bomb",
+                "pairmatch",
+                "commonground",
+                "cups",
+                "landing",
+                "blockparty",
+                "laser",
+                "iceslide",
+                "wordthief",
+                "onematch",
+              ].includes(game)
+            ? {}
+            : { level: game === "gravity" ? "expert" : "easy" },
+    ),
+  );
+  console.log(game, kind, W, "start");
+  const go = async (p) => {
+    await p.locator("[data-game-page-play]").first().click({ timeout: 20000 });
+    await p.locator("[data-game-stage], [data-arcade-play], [data-arcade-stage]").first().waitFor({ timeout: 95000 });
+    await p.waitForTimeout(1350);
+  };
+  const { context, page } = (saved[kind] ??= await openThemeScreen(
+    browser,
+    server.origin,
+    {
+      name: game,
+      mode: "practice",
+      search: { page: game },
+      plain: true,
+    },
+    { name: `${W}x${H}`, w: W, h: H, scale: 1 },
+    async (ctx) => {
+      // The loss runs its clock out: the page's clock can be moved on.
+
+      await ctx.addInitScript(
+        ([g, p]) => {
+          let held: { puzzles?: Record<string, unknown> } | undefined;
+          Object.defineProperty(window, "__harness", {
+            configurable: true,
+            get: () => held,
+            set: (v) => {
+              held = v;
+              if (held?.puzzles) held.puzzles[g as string] = p;
+            },
+          });
+        },
+        [game, splitPuzzle(full).pub] as const,
+      );
+    },
+  ));
+  try {
+    await page.setViewportSize({ width: W, height: H });
+    await page.evaluate(
+      async ({ g, p }) => {
+        window.__liveRound = true;
+        const h = window.__harness;
+        if (window.baseCall) {
+          const bucket = await import("/src/lib/duel/stageState.ts");
+          bucket.clearAllStageStateForReload();
+          h.call = window.baseCall;
+          h.puzzles[g] = p;
+          h.search = { page: g };
+          h.submissions = [];
+          h.verdictAt = null;
+          window.showGame();
+        } else window.baseCall = h.call;
+      },
+      { g: game, p: splitPuzzle(full).pub },
+    );
+    const idle = process.env.IDLE === "1";
+    let stamp = 0,
+      gradeScore: number | null = null;
+    const recipes = idle ? null : (await import("./shots/round-ends/" + game + ".ts")).default;
+    const recipe = idle
+      ? { audit: () => ({ events: [] }) }
+      : kind === "win"
+        ? recipes.win
+        : (recipes["loss-clock"] ?? Object.entries(recipes).find(([k]) => k.startsWith("loss-"))[1]);
+    await page.evaluate(() => (window.advanceLog = false));
+    await page.exposeFunction("moves" + game + 375, async (d) =>
+      (await import("../src/lib/duel/moves.server")).checkPuzzleMoves(
+        full,
+        d.moves,
+        game === "wordthief" ? Date.now() - (stamp ||= Date.now()) : null,
+        { practice: true },
+      ),
+    );
+    await page.exposeFunction("dict" + game + 375, async (d) => {
+      if (game === "letterwheel")
+        return (await import("../src/lib/duel/letterWheel")).checkLetterWheelWord(
+          full.words,
+          d.word.toLowerCase(),
+          d.found,
+          (await import("../src/lib/duel/dictionary.server")).isWord(d.word.toLowerCase()),
+        );
+      if (game === "tilegrid")
+        return (await import("../src/lib/duel/wordPlay/interlock.server")).checkInterlockWord(full, d.word);
+      if (game === "wordsmith")
+        return (await import("../src/lib/duel/wordPlay/nucleus.server")).checkNucleusWord(full, d.word, d.found);
+    });
+    await page.evaluate(
+      async ({ g, values, audit }) => {
+        if (values)
+          (await import("/scripts/shots/seed.tsx")).seedStageState(["practice-1", "practice-2", "practice-3"], values);
+        window.__DUELZ_AUDIT_INPUT__ = audit;
+        let h = window.__harness,
+          prev = h.call;
+        h.call = (mod, key) =>
+          key === "practiceCheckMovesFn"
+            ? ({ data }) => window["moves" + g + 375](data)
+            : key === "practiceCheckWordFn"
+              ? ({ data }) => window["dict" + g + 375](data)
+              : prev(mod, key);
+      },
+      { g: game, values: recipe.seed?.(full), audit: recipe.audit?.(full) },
+    );
+    await page.evaluate(async (g) => (await import("/src/lib/games/met.ts")).noteGameMet(g), game);
+    await go(page);
+    page.setDefaultTimeout(7500);
+    page.setDefaultTimeout(8000);
+    await page.exposeFunction("grade" + game + 375, ({ answer, msRemaining }) => {
+      let r = gradeAnswer(full, answer, msRemaining, {});
+      gradeScore = r.score;
+      console.log(game, kind, "grade", r.score);
+      return {
+        ...r,
+        puzzle: full,
+        answer: r.answer ?? answer,
+        msRemaining: r.storedMs ?? msRemaining,
+        extraJson: JSON.stringify(r.extra ?? null),
+      };
+    });
+    await page.evaluate(async (g) => {
+      let h = window.__harness,
+        call = h.call;
+      h.call = (mod, name) => (name === "practiceGradeFn" ? ({ data }) => window["grade" + g + 375](data) : call(mod, name));
+      let m = await import("/src/lib/roundEnd/moment.ts");
+      window.peek = () => m.roundEndNow(g);
+    }, game);
+
+    let cdp = await context.newCDPSession(page);
+    const rate = (rate) => cdp.send("Emulation.setCPUThrottlingRate", { rate });
+    await rate(4);
+    const base = dir + process.env.LABEL + "-" + game;
+    if (prof) await cdp.send("Profiler.enable");
+    const start = async () => {
+      if (prof) await cdp.send("Profiler.start");
+    };
+    const stop = async (phase) => {
+      if (prof) writeFileSync(base + "-" + phase + ".cpuprofile", JSON.stringify((await cdp.send("Profiler.stop")).profile));
+    };
+    await cdp.send("Performance.enable");
+    const metrics = async () =>
+      Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((m) => [m.name, m.value]));
+
+    try {
+      await page.evaluate(() => {
+        window.measure = true;
+        window.gaps = [];
+        window.started = performance.now();
+        let previous = 0;
+        function tick(t) {
+          if (!window.measure) return;
+          let m = window.peek();
+          if (previous) window.gaps.push([t, t - previous, m?.phase ?? "live", m ? t - m.startedAt : 0, m?.ms]);
+          previous = t;
+          requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+      await page.waitForTimeout(5300);
+      if (idle) {
+        await page.evaluate(() => (window.advanceLog = true));
+        await page.waitForTimeout(1850);
+        await page.evaluate(() => {
+          if (!window.peek()) window.expireBoard();
+        });
+      } else if (recipe.play) {
+        await recipe.play({
+          page,
+          puzzle: full,
+          wait: (ms) => page.waitForTimeout(ms),
+        });
+      } else await page.evaluate(() => (window.advanceLog = true));
+      const end = await page.waitForFunction(() => window.peek(), undefined, {
+        timeout: 35000,
+      });
+      const atFinish = prof ? await metrics() : null;
+      await start();
+      await page.waitForSelector("[data-round-end-box]", {
+        state: "attached",
+        timeout: 12500,
+      });
+      await stop("finish");
+      const atBox = await metrics();
+      const button = page.getByRole("button", { name: /^Continue/ }).first();
+      await button.waitFor({ timeout: 45000 });
+      await page.waitForTimeout(2000);
+      await start();
+      const preReveal = await metrics();
+      await button.evaluate((el) => {
+        window.clickAt = performance.now();
+        el.click();
+      });
+      await page.locator("[data-reveal-score], [data-arcade-reveal]").first().waitFor({ timeout: 30000 });
+      await page.evaluate(() => {
+        window.seenAt = performance.now();
+        return window.seenAt;
+      });
+      await page.waitForTimeout(8100);
+      const postReveal = await metrics();
+      await stop("reveal");
+      const data = await page.evaluate(() => {
+        window.measure = false;
+        return {
+          clickAt: window.clickAt,
+          seenAt: window.seenAt,
+          gaps: window.gaps,
+          started: window.started,
+          outcome: window.peek()?.outcome,
+          box: window.peek()?.startedAt,
+        };
+      });
+      writeFileSync(
+        base + ".json",
+        JSON.stringify({
+          ...data,
+          gradeScore,
+          moment: await end.evaluate((m) => ({ outcome: m.outcome, phase: m.phase, ms: m.ms })),
+          atFinish,
+          atBox,
+          preReveal,
+          postReveal,
+        }),
+      );
+      console.log(game, kind, "measured", data.gaps.length, data.outcome);
+    } finally {
+      await rate(1);
+      await cdp.detach();
+    }
+  } catch (e) {
+    failed = true;
+    console.log(game, "problem", String(e).slice(0, 480));
+  } finally {
+    await page.evaluate(() => window.unmountGame());
+    await page.waitForTimeout(300);
+  }
+}
+try {
+  for (const game of games)
+    await round(
+      game,
+      ["target", "kakuro", "numpyramid", "balance", "checkout", "queens", "unblock"].includes(game) ? "win" : "loss",
+      false,
+    );
+} finally {
+  await browser.close();
+  await server.close();
+}
+process.exit(failed ? 1 : 0);
