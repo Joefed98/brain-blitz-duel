@@ -425,7 +425,7 @@ export default function PartyPad({
     setTimeout(() => setFinding(false), FIND_MS);
   };
   const room = partyTypeOfKey(liveKeyOf(puzzle) ?? "") ?? "offbalance";
-  const featured = ["offbalance", "joinstorm", "goldgrab", "jumpstart", "lastfloor", "brink", "blastmaze", "spitfire", "goingup", "bluff", "ringout"].includes(room);
+  const featured = ["offbalance", "joinstorm", "goldgrab", "jumpstart", "lastfloor", "brink", "blastmaze", "spitfire", "goingup", "bluff", "decoys", "ringout"].includes(room);
   const style = useMemo(
     () =>
       ({ "--pc": inkOf(colour), "--pr": `var(--jz-party-room-${room})` }) as React.CSSProperties,

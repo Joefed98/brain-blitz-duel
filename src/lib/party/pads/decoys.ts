@@ -8,7 +8,7 @@ export const pad: PadOf<DecoyState> = (s, seat) => {
   if (!p) return WATCH;
   const have = lampsOf(p.lamps);
   const left = DECOY.lamps - have;
-  const base = { status: "", lives: [have, DECOY.lamps] as const, lit: p.lamps, unseen: true, knock: have + p.caught + s.race * 10, hit: p.out ? s.tick : 0 };
+  const base = { score: have + p.caught, status: "", lives: [have, DECOY.lamps] as const, lit: p.lamps, unseen: true, knock: have + p.caught + s.race * 10, hit: p.out ? 1 : 0 };
   const hands = { stick: "Walk", button: { label: "Expose", danger: true, ready: 1 - p.ready / DECOY.again } };
   // The hands stay where they are: in a moment they are wanted again.
   const waits = { ...hands, button: { ...hands.button, ready: 0 } };
