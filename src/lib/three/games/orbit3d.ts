@@ -437,6 +437,9 @@ class OrbitView implements ThreeView<OrbitRev3State> {
     this.charge.position.y = 0.3;
     scene.add(this.charge);
     this.buildStatic(state);
+    // Later ribbon updates use basic materials. Convert the lit meshes once,
+    // after the planets and the rocket have been added to the scene.
+    if (this.host.software) liteMaterials(this.host.scene);
   }
 
   private texture(name: keyof typeof ORBIT_PLANET_MAPS): Texture | null {
@@ -786,17 +789,16 @@ class OrbitView implements ThreeView<OrbitRev3State> {
       this.horizon.position.set(eye[0] + ux * SUN_NEAR * 0.98, eye[1] * 0.5, eye[2] + uy * SUN_NEAR * 0.98);
       this.horizon.scale.set(SUN_NEAR * 1.5, SUN_NEAR * 0.9, 1);
     }
-    // Only the next few planets are drawn (PLANETS_AHEAD); the sun always.
-    for (const body of this.planets.values()) {
-      const shown = body.index === ORBIT_TOTAL || (body.index >= state.cur - 1 && body.index <= state.cur + PLANETS_AHEAD);
-      for (const m of body.meshes) m.visible = shown;
-      const halo = this.lavaGlow.get(body.index);
-      if (halo) halo.visible = shown;
-    }
-    // Planets turn on the round's tick (the 2D renderer's turn), each about its own tilted axis.
+    // Rotation is absolute on the current tick. A planet entering the view
+    // picks up exactly where it should without updating hidden meshes.
     const t = state.tick / 60;
     for (const body of this.planets.values()) {
+      const shown = body.index === ORBIT_TOTAL || (body.index >= state.cur - 1 && body.index <= state.cur + PLANETS_AHEAD);
+      const halo = this.lavaGlow.get(body.index);
+      if (halo) halo.visible = shown;
       for (const m of body.meshes) {
+        m.visible = shown;
+        if (!shown) continue;
         const look = m.userData["look"] as Parameters<typeof orbitPlanetTurn>[0] | undefined;
         if (look) m.rotation.y = orbitPlanetTurn(look, t) * Math.PI * 2;
       }
@@ -804,7 +806,6 @@ class OrbitView implements ThreeView<OrbitRev3State> {
     this.placeRibbons(state);
     this.placeFeatures(state);
     this.placeRocket(state);
-    if (this.host.software) liteMaterials(this.host.scene);
     this.host.setCamera(this.cam);
     this.host.render(W, H, ratio);
   }

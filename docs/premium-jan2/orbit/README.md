@@ -29,3 +29,33 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 ## Frame rate follow-up
 
 Reuse the trail buffers and compare squared distances. Reduced effects shorten the trail from 40 ticks to 16.
+
+## Before the last rendering changes
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build (22b27077ca). Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 135.5 → 134.6 → 131.2
+- Median — 116.8 → 116.7 → 116.7
+- 95th percentile — 216.7 → 233.3 → 216.6
+- Compared with the original, the combined build was slower in 4 of 12 pairs. Mean paired difference when the combined build ran first -8.9 ms, when it ran second +1.5 ms.
+- Compared with the frame-rate branch, the combined build was slower in 6 of 12 pairs. Mean paired difference when the combined build ran first -7.6 ms, when it ran second +1.8 ms.
+
+### 375 × 667
+
+- Mean — 131.1 → 125.7 → 123.6
+- Intervals — 461 → 462 → 475
+- Original run means — 140.7, 121.6, 135.3, 123.7, 139.0, 125.9
+- Frame-rate branch run means — 134.4, 150.5, 109.7, 122.4, 125.4, 113.2
+- Combined run means — 117.3, 105.0, 120.6, 146.4, 146.7, 109.6
+
+### 390 × 844
+
+- Mean — 139.9 → 143.8 → 139.4
+- Intervals — 462 → 446 → 437
+- Original run means — 130.0, 124.0, 167.1, 145.5, 129.3, 146.8
+- Frame-rate branch run means — 142.9, 120.7, 134.8, 159.2, 127.7, 177.5
+- Combined run means — 117.1, 147.8, 159.9, 142.2, 138.4, 132.7
+
+## Rendering cost
+
+Simplify materials once on software rendering and skip hidden planet rotation.
