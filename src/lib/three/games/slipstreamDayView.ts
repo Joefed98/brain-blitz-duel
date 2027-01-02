@@ -129,7 +129,7 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
         },
         dispose: () => him?.dispose(),
       };
-    });
+    }, 1.1);
   }
 
   draw(state: Readonly<SlipstreamState>, size: CanvasSize, ratio: number, nowMs: number): void {

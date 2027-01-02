@@ -148,7 +148,7 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     this.rivals = new Rivals3D(s, canvas, () => {
       const cap = new SkiCaptain(captain, true, { cape: "#ffffff" }); // design-lint-ignore: 3D game art (a cape to be dyed)
       return { root: cap, paint: ghostly(cap), stand: (run) => this.race?.rival(cap, run, this.at) ?? null, dispose: () => cap.dispose() };
-    });
+    }, 1.2);
   }
   /** How far down the hill he is drawn, m. */
   private at = 0;

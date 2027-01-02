@@ -624,7 +624,7 @@ export const threeView: ThreeViewModule<SvrState> = {
           },
         };
         // Under the course's strip.
-      }, 30);
+      }, 4.5, 30);
 
     /* Dust streams along the course it is really on; two ribbons keep the path its wings have flown. */
     const R = stream(3),

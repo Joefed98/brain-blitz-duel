@@ -117,12 +117,12 @@ export interface RivalFigure<R> {
 }
 
 export class Rivals3D<R> {
-  private readonly pool: { f: RivalFigure<R>; key: string; colour: string }[] = [];
+  private readonly pool: { f: RivalFigure<R>; key: string; colour: string; warm: boolean }[] = [];
   private readonly layer: HTMLCanvasElement | null = null;
   private tags: { g: CourseGhostView; at: At }[] = [];
   private drew = false;
 
-  constructor(private readonly root: Object3D, private readonly canvas: HTMLCanvasElement | null, private readonly build: () => RivalFigure<R>, /** What the game itself keeps at the picture's top, CSS px: no name goes there. */ private readonly top = 0) {
+  constructor(private readonly root: Object3D, private readonly canvas: HTMLCanvasElement | null, private readonly build: () => RivalFigure<R>, /** Two bodies apart, in the scene: nearer than side by side and they stand in each other. */ private readonly near: number, /** What the game itself keeps at the picture's top, CSS px: no name goes there. */ private readonly top = 0) {
     const most = courseGhostsMost();
     if (!most) return;
     // All of them before the race, so that nothing is built (or compiled) while it runs.
@@ -142,12 +142,13 @@ export class Rivals3D<R> {
     const f = this.build();
     f.root.visible = false;
     this.root.add(f.root);
-    this.pool.push({ f, key: "", colour: "" });
+    this.pool.push({ f, key: "", colour: "", warm: false });
   }
 
   /**
    * Stands everybody for this frame, before the picture is drawn from `eye`. `me` is where the player's own figure is: whoever
-   * comes between the two thins out, so a rival on your heels never hides you or the way ahead.
+   * comes between the two thins out, so a rival on your heels never hides you or the way ahead. So does one who is where you are,
+   * as everybody is at the start: two bodies in one place flicker through each other. Their name still says who it is.
    */
   pose(eye: At, me: At): void {
     const far = Math.hypot(me[0] - eye[0], me[1] - eye[1], me[2] - eye[2]);
@@ -162,8 +163,12 @@ export class Rivals3D<R> {
       p.key = g.key;
       if (p.colour !== g.colour) p.f.paint.dye((p.colour = g.colour));
       const at = p.f.stand(g.run as R, (g.past ?? []) as readonly R[]);
-      p.f.root.visible = at !== null;
-      if (at) p.f.paint.fade(THIN + (1 - THIN) * smooth(0.72, 0.98, Math.hypot(at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]) / far));
+      // `at` is over their head, so height only counts once it is more than that.
+      const clear = at ? smooth(0.2, 1, Math.hypot(at[0] - me[0], Math.max(0, Math.abs(at[1] - me[1]) - this.near * 2), at[2] - me[2]) / this.near) : 0;
+      // Drawn once whatever it shows, so its paints are made on the grid and not at the first pass.
+      p.f.root.visible = clear > 0.02 || (at !== null && !p.warm);
+      p.warm ||= at !== null;
+      if (at) p.f.paint.fade(clear * (THIN + (1 - THIN) * smooth(0.72, 0.98, Math.hypot(at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]) / far)));
       if (at && g.name) this.tags.push({ g, at });
     }
   }

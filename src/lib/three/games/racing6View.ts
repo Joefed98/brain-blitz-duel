@@ -131,7 +131,7 @@ export class Racing6View implements ThreeView<RacingState> {
         },
         dispose: () => car.dispose(),
       };
-    });
+    }, 2.1);
     const px = () => (canvas ? canvas.height || canvas.clientHeight || 800 : 800);
     this.smoke = new Puffs("#fff4ea", px); // design-lint-ignore: 3D game art (tyre smoke)
     this.dust = new Puffs(["#c9a071", "#c4bfae", "#8d8aa0"][this.world.place]!, px); // design-lint-ignore: 3D game art (dust)

@@ -167,7 +167,7 @@ export class VertigoRollView extends VertigoStoneView {
     super(host, props);
     this.under.position.set(-6, -30, 10);
     host.scene.add(this.under, this.under.target);
-    this.rivals = new Rivals3D(host.scene, host.renderer?.domElement ?? null, () => this.rival());
+    this.rivals = new Rivals3D(host.scene, host.renderer?.domElement ?? null, () => this.rival(), 2 * VR_R);
   }
 
   /** Lays the whole course before it is shown, a stretch at a time. */
