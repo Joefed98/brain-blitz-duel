@@ -1,6 +1,7 @@
 /** The page of scripts/live-puck-rush-play.ts: the live game's phone code under Puck Rush's own table. Not app code. */
+import { PuckRushAction } from "../src/lib/live/games/puckrush/action";
 import { PUCK_RUSH_LIVE_INPUT, puckRushLiveWith } from "../src/lib/live/games/puckrush/game";
-import { drawPuckRushLive, puckRushLiveTouch } from "../src/lib/live/games/puckrush/picture.renderer";
+import { drawPuckHold, drawPuckRushLive, puckRushLiveTouch } from "../src/lib/live/games/puckrush/picture.renderer";
 import type { PuckRushLiveTuning } from "../src/lib/live/games/puckrush/tuning";
 import { PuckRushLiveCamera } from "../src/lib/live/games/puckrush/view";
 import { connectFieldPlay, fieldPlayData } from "./live-play-client";
@@ -8,6 +9,7 @@ import { connectFieldPlay, fieldPlayData } from "./live-play-client";
 const tuning = fieldPlayData<PuckRushLiveTuning>();
 const { phone, now } = connectFieldPlay(puckRushLiveWith(tuning));
 const camera = new PuckRushLiveCamera(phone, tuning);
+const action = new PuckRushAction(null);
 
 const canvas = document.querySelector("canvas")!;
 const g = canvas.getContext("2d")!;
@@ -72,7 +74,9 @@ function draw(): void {
     const line = { waiting: "Waiting for the other player", refused: phone.refusal, done: "The other player never came" }[phone.phase as string] ?? "Connecting";
     return text(line, H / 2, 20);
   }
-  drawPuckRushLive(g, v, size, tuning);
+  drawPuckRushLive(g, action.frame(v, now()), size, action);
+  if (v.hold !== null && v.holding) drawPuckHold(g, v.puck, v.hold, size, tuning);
+  text(`${v.points[0]} – ${v.points[1]}   ${v.seconds}`, 30, 24);
   const result = phone.done?.result;
   if (phone.phase === "done") {
     doneAt ||= now();

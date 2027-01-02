@@ -3,8 +3,10 @@
  * the push-off, the slide out, the curl, the brushing, the knocks, the hog line and the boards. What solo adds round it (its
  * reds, its clock, its eight stones and its points) is held at nothing, so a sheet only ever carries stones.
  */
-import { CU, CURL_AIM, curlDist, curlingGameFor, curlInHouse, TEAM_MINE, type CurlingState } from "@/lib/arcade/curling";
-import type { ArcadeInputEvent } from "@/lib/arcade/engine";
+import {
+  CU, CURL7_SLIDE_TICKS, CURL9_SLIDE_TICKS, CURL9_TRAVEL_CAP, CURL_AIM, curlDist, curlFrost, curlingGameFor, CURLING_INPUT_RANGES_V7, CURLING_INPUT_RANGES_V9, curlInHouse, CURL_TRAVEL_CAP, isCurlLevel, TEAM_MINE, type CurlingState,
+} from "@/lib/arcade/curling";
+import type { ArcadeInputEvent, InputRange } from "@/lib/arcade/engine";
 
 /** The solo rules this match is made of, whatever solo Curl Champ plays by now: another rev of them is another curlChampLiveRev. */
 export const CURL_SHEET_REV = 7;
@@ -18,6 +20,51 @@ export const clearSheet = (seed: number): CurlingState => ({
 });
 
 export const stepSheet = (s: CurlingState, input: ArcadeInputEvent | null): CurlingState => solo.step({ ...s, thrown: 0, pts: [], four: [], clock: 0, late: 0 }, input);
+
+/**
+ * One sheet of ice under one of solo's revs: what a live rev is made of. curlchamp@1 plays curlRev 7 (everything above) and
+ * curlchamp@2 curlRev 9, whose stone slides out for longer, is swept by holding, and crosses frost.
+ */
+export interface CurlIce {
+  /** The longest from the finger lifting to everything at rest. */
+  slideTicks: number;
+  travelCap: number;
+  ranges: readonly InputRange[];
+  /** Clear ice for the end (or the extra stones) numbered `end`. */
+  clear: (seed: number, level: unknown, end: number) => CurlingState;
+  step: (s: CurlingState, input: ArcadeInputEvent | null) => CurlingState;
+  /** The ice as it lies for a player's `nth` stone of it (from 0). */
+  lay: (s: CurlingState, seed: number, end: number, nth: number) => CurlingState;
+}
+export const CURL_ICE_V7: CurlIce = {
+  slideTicks: CURL7_SLIDE_TICKS,
+  travelCap: CURL_TRAVEL_CAP,
+  ranges: CURLING_INPUT_RANGES_V7,
+  clear: (seed, _level, end) => clearSheet(seed + end),
+  step: stepSheet,
+  lay: (s) => s,
+};
+
+/** The sheet of the first stones, which no end is numbered as. */
+export const CURL_OPENER_END = 90;
+const solo9 = curlingGameFor(9);
+/**
+ * curlRev 9's ice. **The frost is the same for both players** (Joe, 1 Jan 2027): an end's bands come from the match's seed and
+ * the end's number, and are laid by how many stones the thrower has thrown in it, so their first stone and yours cross the
+ * same ones, and so on. A stone lost to the clock counts, so a missed turn never puts the two out of step.
+ */
+export const CURL_ICE_V9: CurlIce = {
+  slideTicks: CURL9_SLIDE_TICKS,
+  travelCap: CURL9_TRAVEL_CAP,
+  ranges: CURLING_INPUT_RANGES_V9,
+  clear: (seed, level, end) => CURL_ICE_V9.lay({ ...clearSheet(seed), rev: 9, ...(isCurlLevel(level) ? { lvl: level } : {}) }, seed, end, 0),
+  step: (s, input) => solo9.step({ ...s, thrown: 0, pts: [], four: [], clock: 0, late: 0 }, input),
+  lay: (s, seed, end, nth) => {
+    const way = curlFrost((seed + Math.imul(end + 1, 0x9e3779b1)) | 0, s.lvl)[nth]!;
+    // By the stone's place on the sheet, which is how the sim looks it up; only the next one is ever thrown on it.
+    return { ...s, frost: Array.from({ length: s.x.length + 1 }, () => way) };
+  },
+};
 
 /** Nothing is moving and no stone is in anyone's hands on its way: the next may be thrown. */
 export const sheetAtRest = (s: CurlingState): boolean => s.phase === CURL_AIM;

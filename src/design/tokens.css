@@ -169,6 +169,11 @@
   --jz-live-dock: #0F1526;
   --jz-live-key: #1C2A52;
   --jz-live-page: #0E1320;
+  --jz-live-wood: #2A1914;
+  --jz-live-wood-mid: #4A2D24;
+  --jz-live-wood-lit: #5F3E33;
+  --jz-live-brass: rgb(226 170 100 / 0.6);
+  --jz-live-cream: #F0DDCB;
   /* The JOULZ wordmark's letters only (DESIGN.md section 2's wordmark: white). */
   /*
    * Ranked story's pages (Joe, 27 Dec 2026; DESIGN.md hard rule 5's tier light): near black, the tier's own light behind
@@ -633,6 +638,32 @@
   --jz-wl-plate: linear-gradient(180deg, #FFE9A8, #E2B04A);
   --jz-wl-plate-ink: #2A1A00;
   --jz-wl-field: #0C1326;
+}
+
+/* Live Puck Rush (docs/live/next-live): gold against red, as the sticks on its table are. */
+[data-live-game="puckrush"] {
+  --jz-live-you: #FFB21C;
+  --jz-live-you-ink: #FFC94F;
+  --jz-live-them: #FF5238;
+  --jz-live-them-ink: #FF9A80;
+  --jz-live-head: #0C0D42;
+  --jz-live-dark: #04050F;
+}
+
+/* Live Curl Champ (docs/live/next-live): gold against red, as the stones are, and the parts of its header. */
+[data-live-game="curling"] {
+  --jz-live-you: #FFC34A;
+  --jz-live-you-ink: #FFC94F;
+  --jz-live-them: #FF6A78;
+  --jz-live-them-ink: #FF97A0;
+  --jz-live-head: #16265E;
+  --ccl-line: #FFC24A;
+  --ccl-tile: #F2F7FD;
+  --ccl-tile-ink: #101B44;
+  --ccl-rim: #8C96AC;
+  --ccl-granite: #B4BDCE;
+  --ccl-gone: #66718F;
+  --ccl-gone-top: #4A5677;
 }
 
 /*

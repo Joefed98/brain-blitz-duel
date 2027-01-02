@@ -223,7 +223,16 @@ export const SHARDS: Record<string, string[]> = {
     "live-race-screen-check.ts@1/7", "live-race-screen-check.ts@2/7", "live-race-screen-check.ts@3/7", "live-race-screen-check.ts@4/7"],
   play28: ["battery-check.ts", "practice-switch-check.ts", "phone-gap-check.ts", "small-text-check.ts", "puzzle-frame-check.ts", "live-art-motion-check.tsx",
     // Live Rally on its own dev server (30 Dec 2026, about 105 s whole), in halves.
-    "live-rally-screen-check.ts@1/2", "live-rally-screen-check.ts@2/2",
+    "live-rally-screen-check.ts@1/2", "live-rally-screen-check.ts@2/2", "live-puck-rush-screen-check.ts@1/2", "live-puck-rush-screen-check.ts@2/2",
+    // Live Cue Ball (2 Jan 2027) the same way: whole matches are played on its screen.
+    "live-cueball-screen-check.ts@1/4", "live-cueball-screen-check.ts@2/4", "live-cueball-screen-check.ts@3/4", "live-cueball-screen-check.ts@4/4",
+    // Live Curl Champ on its own dev server (2 Jan 2027).
+    "live-curlchamp-screen-check.ts@1/5", "live-curlchamp-screen-check.ts@2/5", "live-curlchamp-screen-check.ts@3/5", "live-curlchamp-screen-check.ts@4/5", "live-curlchamp-screen-check.ts@5/5", "live-curlchamp-tv-check.ts",
+    // Live Blockzone likewise, with its TV (2 Jan 2027), in thirds.
+    "live-blockzone-screen-check.ts@1/3", "live-blockzone-screen-check.ts@2/3", "live-blockzone-screen-check.ts@3/3", "live-blockzone-tv-check.ts",
+    // The Storm live the same way (2 Jan 2027), in thirds.
+    "live-storm-screen-check.ts@1/3", "live-storm-screen-check.ts@2/3", "live-storm-screen-check.ts@3/3",
+    // And the last of the live races' screens.
     "live-race-screen-check.ts@5/7", "live-race-screen-check.ts@6/7", "live-race-screen-check.ts@7/7"],
   // The longest single check (244 answer reveals, ~20 min on 2 cores), on its own dev server: on the bundled page Sprint's
   // answer board settles smaller every time, on a dev server only some of the time, so it is not one that shares.

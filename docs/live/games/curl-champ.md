@@ -82,6 +82,40 @@ its record is about 1,200 characters.
 - The clock shows 0 half a second before it runs out, so a stone let go at 0 still counts.
 - The other player's opening stone does reach your phone while it runs. The phone hides it; a tampered one could look.
 
+## Rev 2 (2 January 2027): the new stone, and its screens
+
+Joe, 2 January 2027: live Curl Champ with the new Curl Champ, the same frost for both players, and the rival's aim shown. It is **`curlchamp@2`**, and
+it is what a room is dealt. Rev 1 stays registered and plays its stored matches as it did (`scripts/fixtures/live-curlchamp-v1.json`). The
+switch, `LIVE_CURL_CHAMP_ENABLED`, is off in the repo.
+
+What is not as in rev 1:
+
+| Part | Rule |
+|---|---|
+| The ice and the stone | Solo's `curlRev` 9: aim the stone itself, push up to the mark, and sweep the frost in front of it. |
+| The frost | From the room's seed, and **the same for both players**: each one's nth stone of an end crosses the same bands. So do the two opening stones, and the two of a pair of extra ones. |
+| The shot clock | 10 s as before, after a second to read the ice. |
+| Level | Up to two pairs of extra stones, then a draw. In the room's last round with the room itself level, up to four. |
+| The opening stones | Neither phone is told of the other's until both have stopped, and the screen says who was nearer only once the server has. |
+
+100 scripted matches of each:
+
+| Players | Middle length | 9 in 10 within | Longest played | To extra stones | Drawn |
+|---|---|---|---|---|---|
+| casual v casual | 3:09 | 3:43 | 3:45 | 31 | 0 |
+| club v club | 2:51 | 3:21 | 3:22 | 26 | 0 |
+| expert v expert | 2:54 | 2:58 | 3:26 | 51 | 0 |
+| club v casual | 3:00 | 3:33 | 3:34 | 21 | 0 |
+
+The longest one can be is 7:59 (rev 1: 8:21). Between equal players neither seat had an edge (50, 46 and 47 of 100), nor had the first end's last stone (46, 53 and 46).
+At most 2,405 messages in (143 billed requests) and 151 rows; a record is about 1,400 characters.
+
+**The rival is drawn 0.4 to 0.5 s late**, on any line up to 150 ms there and back. Only what they do is: their aim, and their stone as it runs. It is never
+seen to matter, because nobody plays while the other's stone runs; your turn begins as it comes to rest in your picture. Your own stone leaves on the
+next frame.
+
+Its screens, and every way they differ from the drawings: `docs/live/next-live/built/curl-champ.md`.
+
 ## Files
 
 | | |
@@ -92,9 +126,12 @@ its record is about 1,200 characters.
 | Shared with Cue Ball | `src/lib/live/games/opener.ts` (who goes first), `turnsView.ts` (which moment to draw) |
 | Check | `bun scripts/live-curlchamp-check.ts` |
 | Try it | `bun scripts/live-curlchamp-play.ts` (`?bot=1`, `?lag=80`; `--shot --stones --ends --count --opener --skill --extras`) |
-| Scripted players | `bun scripts/live-curlchamp-bots.ts [matches]` |
+| Scripted players | `bun scripts/live-curlchamp-bots.ts [matches]`, and rev 2's `live-curlchamp-v2-bots.ts` |
+| Rev 2's screen | `CurlChampLive.tsx`; what it draws `look.ts`, `table.renderer.ts`, `hall.tsx`; the finger `hand.ts`; the words `hud.ts`; the sounds `action.ts` |
+| Rev 2 after the match | `match.ts` (the stored match read back), `after.tsx` (result and replay), `Story.tsx` |
+| Rev 2 on a TV | `tv.ts`, `tvView.ts`, `sheetTv.renderer.ts`, `tvResult.tsx` |
+| Rev 2's checks | `live-curlchamp-v2-check` (rules, frost, rev 1's stored run), `-feel-check`, `-screen-check`, `-tv-check` |
 
 ## Not built
 
-The round screen in the app (the try-it page is not its look, and draws no hero: its server has no pictures), sounds, the
-result screen, and a room dealing the game.
+Ranked. Everything else rev 1 was waiting for came with rev 2.

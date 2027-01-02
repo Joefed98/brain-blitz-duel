@@ -15,6 +15,11 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 export const HOSTS_SWITCHES: Readonly<Record<string, string>> = {
   "src/config/liveFieldConfig.ts": "LIVE_FIELD_ENABLED",
   "src/config/liveRallyConfig.ts": "LIVE_RALLY_ENABLED",
+  "src/config/livePuckRushConfig.ts": "LIVE_PUCK_RUSH_ENABLED",
+  "src/config/liveCueBallConfig.ts": "LIVE_CUE_BALL_ENABLED",
+  "src/config/liveCurlChampConfig.ts": "LIVE_CURL_CHAMP_ENABLED",
+  "src/lib/live/games/blockzone/switch.ts": "BLOCKZONE_LIVE_ENABLED",
+  "src/config/liveStormConfig.ts": "LIVE_STORM_ENABLED",
 };
 
 /** `file`'s text with its switch on. Throws when the line isn't there, so no half-made build goes out. */
