@@ -455,8 +455,14 @@ export function drawSprintCaptain(ctx: Ctx, pose: SprintPose, x: number, ground:
     if (air < tall * 0.25) {
       ctx.save();
       ctx.globalAlpha *= (1 - air / (tall * 0.25)) ** 2;
-      glow(ctx, x + tall * 0.13, ground + 1, tall * 0.17, [[0, "rgba(24,6,5,0.61)"], [1, "rgba(24,6,5,0)"]], 0.17);
-      glow(ctx, x - tall * 0.42, ground + 1, tall * 0.17, [[0, "rgba(24,6,5,0.49)"], [1, "rgba(24,6,5,0)"]], 0.17);
+      ctx.fillStyle = "rgba(24,6,5,0.31)";
+      ctx.beginPath();
+      for (const offset of [0.13, -0.42]) {
+        const sole = x + tall * offset;
+        ctx.moveTo(sole + tall * 0.105, ground + 1);
+        ctx.ellipse(sole, ground + 1, tall * 0.105, tall * 0.014, 0, 0, Math.PI * 2);
+      }
+      ctx.fill();
       ctx.restore();
     }
   }
