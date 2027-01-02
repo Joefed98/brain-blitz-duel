@@ -100,4 +100,4 @@ Rooms deal `landingRev` 3: rev 2's rules on `LANDING_PACE_SPECS`. The landings f
 
 ## Rev 4 (2 Jan 2027): the level pace, second lap
 
-Rooms deal `landingRev` 4: rev 3's rules on `LANDING_PACE2_SPECS`. Easy never has more than two planes up. Expert's planes are slower and arrive a little further apart, and 28 landings fill the core. Normal and Hard keep rev 3's settings. Every deal is proved to reach 200 by its own planner (`landing-200-check`). Rounds on older stamps replay as they did.
+Rooms deal `landingRev` 4: rev 3's rules on `LANDING_PACE2_SPECS`. Easy never has more than two planes up, and 9 landings fill the core. Expert's planes are slower and arrive a little further apart, and 28 landings fill the core. Normal and Hard keep rev 3's settings. Every deal is proved to reach 200 by its own planner (`landing-200-check`). Rounds on older stamps replay as they did.

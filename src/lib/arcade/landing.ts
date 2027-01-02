@@ -137,7 +137,7 @@ export const LANDING_PACE_SPECS: Readonly<Record<LandingLevel, LandingLevelSpec>
 /** Revision 4's levels (the second lap): never more than two planes up on Easy; slower planes, a little further apart, on Expert. Normal and Hard are revision 3's. */
 export const LANDING_PACE2_SPECS: Readonly<Record<LandingLevel, LandingLevelSpec>> = {
   ...LANDING_PACE_SPECS,
-  easy: { ...LANDING_PACE_SPECS.easy, maxAir: 2 },
+  easy: { ...LANDING_PACE_SPECS.easy, goal: 9, maxAir: 2, gap: [320, 280] },
   expert: { ...LANDING_PACE_SPECS.expert, goal: 28, gap: [170, 120], prop: 120 },
 };
 

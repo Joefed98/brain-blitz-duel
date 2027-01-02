@@ -508,7 +508,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Draw a new path", detail: "any time by touching the plane again: send a slow one the long way round to let another in first.", helpOnly: true },
         { action: "A coloured mark at the edge", detail: "shows where the next plane comes in, 2 s before it does.", helpOnly: true },
         { action: "The same planes", detail: "come at the same times for everyone, for 75 seconds. Normal has 3 runways, up to 4 planes at once and a goal of 18.", helpOnly: true },
-        { action: "Levels:", detail: "Easy 2 runways, up to 2 planes, goal 10, no low fuel; Hard up to 6 planes with fast jets, goal 24; Expert 4 runways, up to 8 planes, jets and helicopters that land on the H from any side, goal 28.", helpOnly: true },
+        { action: "Levels:", detail: "Easy 2 runways, up to 2 planes, goal 9, no low fuel; Hard up to 6 planes with fast jets, goal 24; Expert 4 runways, up to 8 planes, jets and helicopters that land on the H from any side, goal 28.", helpOnly: true },
       ],
       score: liveStdHelp("landing", "A touch ends the run. Land no plane and you score 0."),
     },

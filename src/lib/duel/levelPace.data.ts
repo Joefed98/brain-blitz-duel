@@ -107,7 +107,7 @@ export const LEVEL_PACE_2: Partial<Record<PuzzleType, Partial<Record<Level, read
   roundtrip: { expert: [38, 19] },
   blueprint: { easy: [36, 5], normal: [41, 10], expert: [53, 27] },
   untangle: { expert: [36, 18] },
-  target: { easy: [45, 5] },
+  target: { easy: [45, 5], normal: [68, 14], hard: [84, 30] },
   trio: { easy: [112, 17] },
   bomb: { easy: [120, 14] },
   sudoku: { easy: [110, 20], expert: [103, 50] },

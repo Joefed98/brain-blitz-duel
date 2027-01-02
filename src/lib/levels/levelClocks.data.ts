@@ -46,7 +46,7 @@ export const LEVEL_CLOCK_MS: Readonly<Record<string, Readonly<Record<string, num
   strikeout: { easy: 115000, hard: 105000, expert: 105000 },
   sudoku: { easy: 110000, hard: 95000, expert: 103000 },
   swapword: { easy: 115000, hard: 120000, expert: 120000 },
-  target: { easy: 45000, hard: 100000, expert: 120000 },
+  target: { easy: 45000, hard: 84000, expert: 120000 },
   tents: { easy: 115000, hard: 100000, expert: 93000 },
   tilegrid: { hard: 105000, expert: 105000 },
   tower: { easy: 110000, hard: 100000, expert: 111000 },

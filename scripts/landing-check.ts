@@ -194,7 +194,7 @@ function dragTo(s: LandingState, fx: number, fy: number, from?: { x: number; y: 
   ok(q.every((l, i) => l.rws === g[i]!.rws && l.fuel === g[i]!.fuel && l.jetEvery > 0 === g[i]!.jetEvery > 0 && l.heliEvery === g[i]!.heliEvery), "revision 3: the same runways, fuel, jets and helicopters");
   // landingRev 4 (the second lap): fewer planes up on Easy, slower ones further apart on Expert; the rest is revision 3's.
   const q4 = LANDING_LEVELS.map((l) => landingLevelSpec(l));
-  ok(q4.map((l) => l.maxAir).join() === "2,4,6,8" && q4.map((l) => l.goal).join() === "10,18,24,28", "revision 4: up to 2 / 4 / 6 / 8 in the air, goals 10 / 18 / 24 / 28");
+  ok(q4.map((l) => l.maxAir).join() === "2,4,6,8" && q4.map((l) => l.goal).join() === "9,18,24,28", "revision 4: up to 2 / 4 / 6 / 8 in the air, goals 9 / 18 / 24 / 28");
   ok(q4.every((l, i) => l.rws === q[i]!.rws && l.fuel === q[i]!.fuel && l.jetEvery === q[i]!.jetEvery && l.heliEvery === q[i]!.heliEvery), "revision 4: the same runways, fuel, jets and helicopters");
   ok(!g[0]!.fuel && g[1]!.fuel && g[2]!.fuel && g[3]!.fuel, "low-fuel planes from Normal up");
   ok(!g[0]!.jetEvery && !g[1]!.jetEvery && g[2]!.jetEvery > 0 && g[3]!.jetEvery > 0 && !g[2]!.heliEvery && g[3]!.heliEvery > 0, "jets on Hard and Expert, helicopters on Expert");
