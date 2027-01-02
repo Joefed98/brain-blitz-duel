@@ -54,14 +54,14 @@ Sports · 60 s clock · Easy, Normal, Hard, Expert · written for `bullRev` 11 a
 
 ## 2. Intro demo
 
-Normal deal, about 19 s, then loops. The screen has no words, so the demo teaches the pull. Draw a thumb mark and its pull line.
+Recorded again on `bullRev` 12 (2 Jan 2027): a press draws the bow by itself and the drag moves the dot, so stages 1 and 4 have new words. Normal deal, about 15 s, then loops.
 
 | Stage | What the demo does | What the player learns (caption) | Seconds |
 |---|---|---|---|
-| 1. Draw and shoot | A thumb pulls down, the bow bends and the gold strip fills. It lifts and the arrow lands in the rings | Pull down, lift to shoot | 4 |
-| 2. Hold steady | At full draw the thumb stops: the blue strip runs down, the sight steadies, it lifts and hits the middle | Hold still to steady | 5 |
-| 3. Too long | The blue strip runs out, the sight shakes hard and the arrow lands wide | Too long and it shakes | 5 |
-| 4. Wind | Cut to the second set: the orange flags blow right. The thumb moves the sight left and the arrow drifts back to the middle | Aim off for the wind | 5 |
+| 1. Aim and shoot | A thumb presses, the bow draws itself, and the thumb drags the dot onto the gold. It lifts and the arrow lands in the 9 | Drag to aim, lift to shoot | 2 |
+| 2. Hold steady | The thumb stops: the ring closes and turns green, it lifts and hits the middle | Hold still to steady | 4 |
+| 3. Too long | The green runs out, the ring opens again and the arrow lands wide | Too long and it shakes | 6 |
+| 4. Wind | Cut to the second set: the orange flags blow right. The thumb drags the dot back onto the gold against it, and hits the middle | Wind leans the dot: drag it back | 4 |
 
 Hard and Expert add: more wind and moving, further targets. They need no stage of their own.
 
