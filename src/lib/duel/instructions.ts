@@ -2958,7 +2958,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: "First to the sun wins the race.",
       how: [
         { action: "Tap", detail: "as the rocket faces the next planet." },
-        { action: "Circle longer", detail: dealPinned("arcadePreDifficulty") ? "to charge up and fly further." : "to charge up. The dots ahead show how far this launch goes: far enough, and you fly past a planet." },
+        { action: "Circle longer", detail: "to charge up and fly further." },
+        ...(dealPinned("arcadePreDifficulty") ? [] : [{ action: "The dots ahead", detail: "show how far this launch goes: far enough, and you fly past a planet.", helpOnly: true }]),
         { action: "Hit a planet’s middle", detail: "to charge faster." },
         { action: "The charge", detail: dealPinned("arcadePreDifficulty") ? "shows in the rocket’s exhaust and in the trail along the orbit: both grow longer as it fills. A quick launch reaches the next planet; a full charge can fly past one or two." : "shows in the rocket’s exhaust, in the trail along the orbit and in the line of dots ahead, which ends where this launch would: all grow longer as it fills. A quick launch reaches the next planet; a full charge can fly past one or two.", helpOnly: true },
         { action: "Any planet you reach catches you.", detail: "Fly in near the middle for a close orbit: you go round faster and charge faster, but have less time to aim. Clip the edge for a wide, slow orbit.", helpOnly: true },
@@ -3027,7 +3028,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Drag the dial", detail: "to lean; further leans it more." },
         { action: "Keys open gates;", detail: "do every maze in 90 seconds." },
-        ...(dealPinned("arcadePreDifficulty") ? [] : [{ action: "Beat each maze’s time", detail: "on the brass plate. After it, the points left count down." }]),
+        ...(dealPinned("arcadePreDifficulty") ? [] : [{ action: "Beat each maze’s time", detail: "on the brass plate. After it, the points left count down.", helpOnly: true }]),
         { action: "Two marbles at once?", detail: "Each to its own colour." },
         { action: "Leaning:", detail: "the further you drag from the dial’s centre, the harder the marbles pull. Let go to level the table. On a computer, hold the arrows or WASD, two at once for a diagonal; short taps lean gently.", helpOnly: true },
         { action: "Keys and gates:", detail: "a gate stays shut until either marble rolls over its key. A gate and its key share a colour.", helpOnly: true },
