@@ -39,7 +39,7 @@
  * it. Goals, accuracy, speed, quotas, courses, rails and the keeper are puckRev 2's.
  */
 import { inputRange, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
-import { stdEach, stdLine, stdPart, stdScore, stdSpeed, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
+import { stdEach, stdLine, stdPart, stdScore, stdSpeed, stdSpeedInt, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve, type BandParts } from "./scoreBands";
 import { hashInts } from "./cards/cards";
 import { icos, isin, isqrt } from "./trig";
@@ -255,6 +255,15 @@ function prGlideX(q: { sway: number; glide: number; stay: number }, t: number, w
 }
 /** When puckRev 4's proof may strike (ticks after the serve is ready). */
 const PR4_PROOF_WAITS: readonly number[] = Array.from({ length: 10 }, (_, i) => 42 + 5 * i);
+
+/**
+ * puckRev 4's proof has to be home for full Speed too (PR4_SPEED_FULL, 1440 ticks). It nearly always is, by about 120 ticks; the last
+ * three serves are drawn again until what has been spent leaves a quick serve's ticks for each one still to come.
+ */
+const PR4_PROOF_END = 1436;
+/** A quick serve of the last quarter: the drop, a 47 tick wait and the puck's way in, then the show after it (none after the tenth goal). */
+const PR4_PROOF_SERVE = 127;
+const PR4_PROOF_TRIES = 150;
 
 /** The proof's strikes (the puck's speed a tick; the stick moves at 16/21 of that) and when they land. */
 const PR3_PROOF_SPEED = u(0.145);
@@ -1018,6 +1027,7 @@ export function prDeal(seed: number, level: PrLevel, rev: number = PUCKRUSH_REV)
     const own = course(q.course);
     return { ...own, rules: { ...own.rules, reach: q.reach }, keeperSpeed: faster(q.keeperSpeed), delay: q.delay + late, sway: { sway: q.sway, glide: faster(q.glide), stay: q.stay }, spots, proof };
   });
+  let spent = 0;
   for (let i = 0; i < PR_SERVES; i++) {
     const stood = new Map<number, ReturnType<typeof prKeeperAt>>();
     for (let tries = 0; ; tries++) {
@@ -1035,7 +1045,9 @@ export function prDeal(seed: number, level: PrLevel, rev: number = PUCKRUSH_REV)
         : v2
         ? prAnyGoal(course(prCourseAt(level, i)), sx, sy, PR2_ORACLE_WAIT, PR2_PROOF_MAX_TICKS)
         : prBestShot(base, sx, sy, PR_ORACLE_WAIT, PR_PROOF_MAX_TICKS);
-      if (shot) {
+      const took = build && shot ? PR_SERVE_TICKS + shot.c + prTryStrike(quarters![at]!, sx, sy, shot.c, trunc((isin(shot.a) * shot.b) / 16384), trunc((icos(shot.a) * shot.b) / 16384), prWay(seed, i)).ticks + (i < rules.target - 1 ? PR_SHOW_TICKS : 0) : 0;
+      if (shot && (!build || i < rules.target - 3 || tries > PR4_PROOF_TRIES || spent + took <= PR4_PROOF_END - Math.max(0, PR4_PROOF_SERVE * (rules.target - 1 - i) - PR_SHOW_TICKS))) {
+        spent += took;
         spots.push([sx, sy]);
         proof.push(shot);
         break;
@@ -1326,21 +1338,24 @@ export const PR_STD_SPEC_V3: StdSpec = {
  * puckRev 4's parts: goals, with a little for a shot the keeper saves; goals made with a serve's first shot; and speed. Each of them
  * only ever rises while a run is played (puckRev 3 and older paid accuracy as a share, which fell with every miss).
  */
-export const PR4_GOALS_MAX = 130;
-/** Of a goal's 13, this much is for being on target: a saved shot earns it too, for the first so many shots on target of a run. */
+export const PR4_GOALS_MAX = 140;
+/** Of a goal's 14, this much is for being on target: a saved shot earns it too, for the first so many shots on target of a run. */
 export const PR4_TARGET_EACH = 3;
 export const PR4_TARGET_SHOTS = 10;
 /** Each goal made with the first shot of its serve. */
-export const PR4_CLEAN_EACH = 4;
-export const PR4_CLEAN_MAX = 40;
-export const PR4_SPEED_MAX = 30;
+export const PR4_CLEAN_EACH = 2;
+export const PR4_CLEAN_MAX = 20;
+/** The last points are a master's: all of them for a win inside 24 s, none from 50 s. */
+export const PR4_SPEED_MAX = 40;
+export const PR4_SPEED_FULL = 24 * 60;
+export const PR4_SPEED_NONE = 50 * 60;
 export const PR_STD_SPEC_V4: StdSpec = {
   field: "puckRev",
   rev: PUCKRUSH_REV_BUILD,
   parts: [
-    { key: "core", label: "Goals", max: PR4_GOALS_MAX, item: "goal", how: `13 for each goal, up to ten; a shot the keeper saves earns ${PR4_TARGET_EACH}, for your first ${PR4_TARGET_SHOTS} shots on target` },
+    { key: "core", label: "Goals", max: PR4_GOALS_MAX, item: "goal", how: `14 for each goal, up to ten; a shot the keeper saves earns ${PR4_TARGET_EACH}, for your first ${PR4_TARGET_SHOTS} shots on target` },
     { key: "first", label: "First shots", max: PR4_CLEAN_MAX, item: "goal", how: `${PR4_CLEAN_EACH} more for each goal scored with the first shot after the puck drops` },
-    { key: "speed", label: "Speed", max: PR4_SPEED_MAX, how: `reach the target fast: all of it within ${PR2_PAR_PER_GOAL / 60} s a goal, none at the buzzer` },
+    { key: "speed", label: "Speed", max: PR4_SPEED_MAX, how: `reach the target fast: all of it inside ${PR4_SPEED_FULL / 60} s, none after ${PR4_SPEED_NONE / 60} s` },
   ],
 };
 
@@ -1357,7 +1372,7 @@ export function puckRushStdParts(state: PrState): StdPart[] | null {
     return [
       stdPart(PR_STD_SPEC_V4, "core", stdLine(PR4_GOALS_MAX - PR4_TARGET_SHOTS * PR4_TARGET_EACH, state.goals, target) + PR4_TARGET_EACH * Math.min(PR4_TARGET_SHOTS, state.goals + state.saves), `${state.goals} of ${target} goals, ${state.saves} saved`),
       stdPart(PR_STD_SPEC_V4, "first", stdEach(state.clean ?? 0, PR4_CLEAN_EACH, PR4_CLEAN_MAX), `${state.clean ?? 0} with the first shot`),
-      stdPart(PR_STD_SPEC_V4, "speed", won ? stdSpeed(PR4_SPEED_MAX, state.endTick, target * PR2_PAR_PER_GOAL, PR_RUN_TICKS) : 0, won ? `${Math.max(0, Math.floor((PR_RUN_TICKS - state.endTick) / 60))} s left` : "no win"),
+      stdPart(PR_STD_SPEC_V4, "speed", won ? stdSpeedInt(PR4_SPEED_MAX, state.endTick, PR4_SPEED_FULL, PR4_SPEED_NONE) : 0, won ? `${Math.max(0, Math.floor((PR_RUN_TICKS - state.endTick) / 60))} s left` : "no win"),
     ];
   if (state.rev >= PUCKRUSH_REV_AGREED)
     return [
