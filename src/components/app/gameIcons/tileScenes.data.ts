@@ -147,7 +147,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   wordsearch: "6866770c37",
   wordslide: "aee708499f",
   wordsmith: "7f04ef92c5",
-  wordthief: "e3011e0e1a",
+  wordthief: "154faf6010",
 };
 
 /** The active games' larger tile (public/tiles-416/<type>.webp, 416 px), never kept offline, and its content hash. */
@@ -260,7 +260,7 @@ export const TILE_SCENES_LARGE: Partial<Record<PuzzleType, string>> = {
   wordhunt: "869da72dc6",
   wordsearch: "2909d786d0",
   wordsmith: "f2244c5cc6",
-  wordthief: "53dd695560",
+  wordthief: "7c734f4837",
 };
 
 /**
