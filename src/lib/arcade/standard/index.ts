@@ -56,6 +56,7 @@ import * as tightfit from "./tightfit";
 import * as swerve from "./swerve";
 import * as divide from "./divide";
 import * as hitme from "./hitme";
+import * as allrounder from "./allrounder";
 import * as onebolt from "./onebolt";
 import * as reactor from "./reactor";
 import * as breaker from "./breaker";
@@ -125,6 +126,7 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   divide,
   onebolt,
   hitme,
+  allrounder,
   reactor,
   breaker,
   hover,

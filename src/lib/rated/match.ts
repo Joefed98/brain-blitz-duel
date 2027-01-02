@@ -29,7 +29,7 @@ import type {
 import { RATED_CATEGORIES, RATED_CHOICES, RATED_POOLS, RATED_VERSIONS, RATING_KEYS, RUN_SOURCES } from "@/lib/data/ratings";
 import { roomGroupOf } from "@/lib/duel/arcadeGroups";
 import { scoredZeroForLog } from "@/lib/duel/brokenLog";
-import { ARCADE_CATEGORY, isLiveType, isRetired, puzzleInfo } from "@/lib/duel/catalogue";
+import { ARCADE_CATEGORY, PLAY_ON_TYPES, isLiveType, isRetired, puzzleInfo } from "@/lib/duel/catalogue";
 import { ukDayKey } from "@/lib/duel/daily";
 import { placeAhead, placeFactOf, placeRound } from "@/lib/duel/placeRule";
 import { liveSide } from "@/lib/duel/roundRank";
@@ -111,7 +111,8 @@ export function checkMatch(input: unknown, nowMs: number, storedFinishMs: number
   const maxGames = f.kind === "duel" ? f.bestOf : 12;
   if (!Array.isArray(games) || games.length < 1 || games.length > maxGames) return { ok: false, reason: "bad_games" };
   for (const g of games as RatedGame[]) {
-    if (!g || typeof g.type !== "string" || isRetired(g.type as never) || !isLiveType(g.type)) return { ok: false, reason: "bad_games" };
+    // A match dealt before its game retired on 31 Dec 2026 is still rated (PLAY_ON_TYPES).
+    if (!g || typeof g.type !== "string" || (isRetired(g.type as never) && !PLAY_ON_TYPES.has(g.type as never)) || !isLiveType(g.type)) return { ok: false, reason: "bad_games" };
     if (!(RATED_POOLS as readonly string[]).includes(g.pool) || !(RATED_CATEGORIES as readonly string[]).includes(g.category))
       return { ok: false, reason: "bad_games" };
     if (!(RATED_VERSIONS as readonly string[]).includes(g.version)) return { ok: false, reason: "bad_games" };
@@ -387,7 +388,7 @@ interface Side {
  * stored grades carry its fact (duel/placeRule.ts), else from the stored scores, exactly as matchmaking.ts gameWinner
  * decides it.
  */
-function gameScore(g: RatedGame, a: string, b: string): 1 | 0.5 | 0 {
+export function gameScore(g: RatedGame, a: string, b: string): 1 | 0.5 | 0 {
   const live = liveSide(g.gradeExtras?.[a], g.gradeExtras?.[b]);
   if (live) return live === "a" ? 1 : live === "b" ? 0 : 0.5;
   const row = (id: string) => ({ score: g.scores[id]!, place: placeFactOf(g.gradeExtras?.[id]) });

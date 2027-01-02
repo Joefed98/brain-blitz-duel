@@ -104,6 +104,7 @@ const { divideArtGame } = await import("../src/lib/arcade/divide.renderer");
 // One Bolt and Hit Me (27 Dec 2026; pre-approved: follows from adding the games).
 const { oneboltArtGame } = await import("../src/lib/arcade/onebolt.renderer");
 const { hitmeArtGame } = await import("../src/lib/arcade/hitme.renderer");
+const { rounderArtGame } = await import("../src/lib/arcade/allrounder.renderer");
 const { skylineRev2Game } = await import("../src/lib/arcade/skyline");
 const { crossArtGameFor } = await import("../src/lib/arcade/cross.renderer");
 const { junctionRev2ArtGame: junctionArtGame } = await import("../src/lib/arcade/junction.renderer");
@@ -271,7 +272,8 @@ const GAMES: Record<string, AnyGame> = {
   touchdown: { ...touchdownArtGame(), draw: withArcadeFx(TOUCHDOWN_FX, touchdownArtGame().draw) } as AnyGame,
   // Past Lives and Return to Sender (Action, 27 Dec 2026; pre-approved: follows from adding the games): their own art, which draws its own juice.
   pastlives: pastArtGame() as AnyGame,
-  sender: senderArtGame() as AnyGame,
+  // The stamp rooms deal (senderRev 3, 1 Jan 2027).
+  sender: senderArtGame(null, 3) as AnyGame,
   // Swallow the Sun and Flail (Retro, 27 Dec 2026): Normal on seed 5, each through its success layer.
   swallow: { ...swallowArtGame(), draw: withArcadeFx(SWALLOW_FX, swallowArtGame().draw) } as AnyGame,
   flail: { ...flailArtGame(), draw: withArcadeFx(FLAIL_FX, flailArtGame().draw) } as AnyGame,
@@ -280,6 +282,7 @@ const GAMES: Record<string, AnyGame> = {
   // One Bolt and Hit Me (27 Dec 2026; pre-approved: follows from adding the games): their own art, which draws its own effects.
   onebolt: oneboltArtGame("normal") as AnyGame,
   hitme: hitmeArtGame("normal") as AnyGame,
+  allrounder: rounderArtGame("normal") as AnyGame,
   // The Reactor (reactorRev 1, 19 Dec 2026, Action): its sim (Normal) with its own art through its success layer.
   reactor: { ...reactorGameFor("normal"), ...reactorArtGame } as AnyGame,
   // Outpost (Dec 2026): the defence's 2D renderer through its success layer, at Normal.
@@ -446,6 +449,10 @@ if (FIRST_PART) {
       (s) => ({ ...s, race16: 1, flying: 1 }),
       (s) => ({ ...s, race16: 1, boosts: 1 }),
       (s) => ({ ...s, race16: 1, ended: 1 }),
+      // hoverRev 17 (the agreed race): a whole roll, a power skip, ten skips and rolls in a row.
+      (s) => ({ ...s, skim17: 1, rolls: 1 }),
+      (s) => ({ ...s, skim17: 1, powers: 1 }),
+      (s) => ({ ...s, skim17: 1, bestChain: 10 }),
     ],
     // brkRev 9: a 9-column wall (gold bricks apart), then the gold-brick and combo moments.
     breaker: [
@@ -583,6 +590,11 @@ if (FIRST_PART) {
       (s) => ({ ...s, saves: (s.saves ?? 0) + 1 }),
       (s) => ({ ...s, tick: s.v8.zones[0] + 1 }),
       (s) => ({ ...s, sweetGot: (s.sweetGot ?? 0) | 1, sweetT: s.tick }),
+      // The lava sprint (flipRev 19, 1 Jan 2027): a late leap, a rock smashed, a slide, out of the cave.
+      (s) => ({ ...s, fr: 19, lates: 1 }),
+      (s) => ({ ...s, fr: 19, smashes: 1 }),
+      (s) => ({ ...s, fr: 19, slides: 1 }),
+      (s) => ({ ...s, fr: 19, done: s.tick }),
     ],
     swing: [
       (s) => ({ ...s, maxX: s.maxX + 100 * 256 * 40 }),
@@ -604,6 +616,11 @@ if (FIRST_PART) {
       () => ({ ...assaultAt(), starsTaken: [0], stars: 1 }),
       () => ({ ...assaultAt(), sec: 1, secTicks: assaultAt().secTicks.map((t: number, i: number) => (i === 0 ? 100 : t)) }),
       () => ({ ...assaultAt(), sec: assaultAt().sections.length }),
+      // swingRev 24 (the race through the forest, 2 Jan 2027): a wheel's throw, a kick off a trunk, a high vine, the flag.
+      (s) => ({ ...s, gr: 24, flings: 1 }),
+      (s) => ({ ...s, gr: 24, kicks: 1 }),
+      (s) => ({ ...s, gr: 24, high: 1 }),
+      (s) => ({ ...s, gr: 24, done: s.tick }),
     ],
     snip: [
       (s) => ({ ...s, stars: s.stars + 1 }),
@@ -733,6 +750,12 @@ if (FIRST_PART) {
       (s) => ({ ...s, lances: s.lances + 1, lastLance: { tick: s.tick, x: 0, y: 0, z0: 0, z1: 720, breaks: 4 } }),
       (s) => ({ ...s, shards: 60 }),
       (s) => ({ ...s, ended: 1, endedTick: s.tick, hits: 0 }),
+      // The race (swerveRev 6, 31 Dec 2026): a burn, a roll and a flip that paid, a boost, the finish ring.
+      (s) => ({ ...s, svr: 6, burns: 1 }),
+      (s) => ({ ...s, svr: 6, rolls: 1 }),
+      (s) => ({ ...s, svr: 6, flips: 1 }),
+      (s) => ({ ...s, svr: 6, boosts: 1 }),
+      (s) => ({ ...s, svr: 6, done: s.tick }),
     ],
     // Moon Climb: a Flow step, a sky lantern ridden, a scroll, 50 m, the core's full height.
     ricochet: [
@@ -809,6 +832,7 @@ if (FIRST_PART) {
     // One Bolt and Hit Me (27 Dec 2026): their own art draws its effects, no shared events.
     onebolt: [],
     hitme: [],
+    allrounder: [],
     // Outpost: the first wave held (its every orb destroyed), a special fired, the outpost held.
     outpost: [
       (s) => ({ ...s, st: s.st.map((v: number, i: number) => (opDealOf(s).orbs[i]!.wave === 0 ? 2 : v)) }),

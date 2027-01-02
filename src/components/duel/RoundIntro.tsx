@@ -62,10 +62,13 @@ import "@/components/moments/introHero.css";
 import { haptic } from "@/lib/haptics";
 import { useReducedMotion } from "@/lib/motion";
 import { soundCue } from "@/lib/fx/soundCues";
+import { noteGameMet } from "@/lib/games/met";
 
 /* Game code arrives with the game (speed fix 1, Nov 2026): these build a deal or load a game's art while the intro
    is up, fetching that game's sim or art chunk on first use, never with the room screen. */
-const prepareSwingCourse = (seed: number, rev?: number, level?: unknown) => void import("@/lib/arcade/swing").then((m) => m.prepareSwingCourse(seed, rev, level)).catch(() => undefined);
+const prepareSwingCourse = (seed: number, rev?: number, level?: unknown) =>
+  // swingRev 24 (the race through the forest) has a course of its own.
+  (rev ?? 0) >= 24 ? void Promise.all([import("@/lib/arcade/grapplerCourse"), import("@/lib/arcade/grapplerLevels")]).then(([c, l]) => c.grCourse(seed, l.grLevelOf(level))).catch(() => undefined) : void import("@/lib/arcade/swing").then((m) => m.prepareSwingCourse(seed, rev, level)).catch(() => undefined);
 const prepareFlipCourse = (seed: number, rev: number | undefined, level: unknown) => void import("@/lib/arcade/flip").then((m) => m.prepareFlipCourse(seed, rev, level)).catch(() => undefined);
 const prepareMoonTower = (seed: number, rev: number | undefined, level: unknown) => void import("@/lib/arcade/moonRace").then((m) => m.moonAnyGameFor(rev, level).init(seed)).catch(() => undefined);
 const prepareInkLevels = (seed: number, rev?: number | null, level?: unknown) => void import("@/lib/arcade/inkBridge").then((m) => m.prepareInkLevels(seed, rev, level)).catch(() => undefined);
@@ -113,7 +116,7 @@ interface RoundIntroProps {
   totalRounds?: number;
   /**
    * False where the intro waits for READY (an async room's round, played on the player's own
-   * clock): no "auto-start in" line. Rooms and practice keep it.
+   * clock, or a game met for the first time in Practice): no "auto-start in" line. Rooms and practice keep it.
    */
   autoStart?: boolean;
   /** A control in the header before the sound button (a room guest's or the daily's "⋯" menu). */
@@ -241,6 +244,13 @@ export function RoundIntro({
     },
     [],
   );
+  // This player has met the game once its intro has been up and the count begins (lib/games/met.ts). Practice says so itself,
+  // as its round starts. A live round is another game than Practice's.
+  const read = useRef<PuzzleType | null>(null);
+  if (!atCount && !live) read.current = type;
+  useEffect(() => {
+    if (counting && !practice && read.current === type) noteGameMet(type);
+  }, [counting, practice, type]);
   // Haptics: a firmer one on GO.
   useEffect(() => (counting ? goFelt(onGo) : undefined), [counting]);
 
@@ -291,7 +301,8 @@ export function RoundIntro({
   // Roofbound (flipRev 13, every level): the course is built and proved from the seed (cached) while the intro is up, so
   // the round's own init is a cache hit (a level's course can take seconds on a phone; rooms and practice).
   useEffect(() => {
-    if (puzzle?.type !== "flip") return;
+    // The lava sprint (flipRev 19) builds its cave in a moment: nothing to prepare.
+    if (puzzle?.type !== "flip" || (puzzle.flipRev ?? 0) >= 19) return;
     const level = (puzzle as { level?: unknown }).level;
     const { seed, flipRev } = puzzle;
     const timer = window.setTimeout(() => prepareFlipCourse(seed, flipRev, level), 120);
@@ -483,6 +494,8 @@ export function RoundIntro({
                 howLine={steer.howLine}
                 words={live}
                 beforeScore={
+                  // The picture's box: a step by step guide of the game goes here in place of the demo, and every way into a round
+                  // then shows it. A first play waits for Ready (introClock.ts), so it may be any length; a room gives it 30 s.
                   <>
                   <IntroStage
                     key={type}

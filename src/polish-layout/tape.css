@@ -1,0 +1,189 @@
+/*
+ * The tale of the tape (components/rated/TaleOfTheTape.tsx; signed Dec 2026, wave-1-galleries round 3): four seconds in
+ * Prepare to Duel's place, the whole screen over the versus backdrop, always the dark set (.game-screen). Everything that
+ * enters ends visible; the rows follow one another inside the first second.
+ */
+.tt {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  background: var(--jz-stage-bottom);
+  color: var(--jz-text);
+}
+.tt-stage {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  display: flex;
+  width: 100%;
+  max-width: 480px;
+  flex-direction: column;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--jz-space-12)) 0 calc(env(safe-area-inset-bottom, 0px) + var(--jz-space-24));
+  transform: translateX(-50%);
+}
+.tt-head {
+  margin-bottom: 10px;
+  color: var(--jz-text-2);
+  font: var(--jz-type-caption);
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.tt-cards {
+  display: flex;
+  min-height: 84px;
+  justify-content: space-between;
+  margin: 0 var(--jz-space-16);
+}
+.tt-card[data-side="me"] { animation: tt-from-left var(--jz-dur-reward) var(--jz-ease) both; }
+.tt-card[data-side="them"] { animation: tt-from-right var(--jz-dur-reward) var(--jz-ease) both; }
+.tt-lines { margin: var(--jz-space-8) var(--jz-space-20) 0; }
+.tt-line {
+  display: grid;
+  min-height: 42px;
+  grid-template-columns: minmax(0, 1fr) 112px minmax(0, 1fr);
+  align-items: center;
+  border-bottom: 1px solid var(--jz-line);
+  animation: tt-rise var(--jz-dur-page) var(--jz-ease) both;
+}
+.tt-line:nth-child(1) { animation-delay: 160ms; }
+.tt-line:nth-child(2) { animation-delay: 230ms; }
+.tt-line:nth-child(3) { animation-delay: 300ms; }
+.tt-line:nth-child(4) { animation-delay: 370ms; }
+.tt-line:nth-child(5) { animation-delay: 440ms; }
+.tt-line:nth-child(6) { animation-delay: 510ms; }
+.tt-line dt {
+  color: var(--jz-text-3);
+  font: var(--jz-type-caption);
+  text-align: center;
+}
+.tt-line dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: var(--jz-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--jz-line-body);
+}
+.tt-line dd[data-side="them"] { text-align: right; }
+.tt-line dd[data-side="them"] .tt-marks { justify-content: flex-end; }
+.tt-line dd[data-dim] { color: var(--jz-text-2); }
+.tt-line dd[data-tier="spark"] { color: var(--jz-tier-spark); }
+.tt-line dd[data-tier="charge"] { color: var(--jz-tier-charge); }
+.tt-line dd[data-tier="volt"] { color: var(--jz-tier-volt); }
+.tt-line dd[data-tier="surge"] { color: var(--jz-tier-surge); }
+.tt-line dd[data-tier="storm"] { color: var(--jz-tier-storm); }
+.tt-line dd:is([data-tier="lightning"], [data-tier="top500"]) { color: var(--jz-tier-lightning); }
+.tt-marks {
+  display: flex;
+  gap: 3px;
+}
+.tt-mark {
+  display: grid;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--jz-text-3);
+  color: var(--jz-bg);
+}
+.tt-mark[data-result="win"] { background: var(--jz-win); }
+.tt-mark[data-result="loss"] {
+  background: var(--jz-loss);
+  color: var(--jz-text);
+}
+.tt-met {
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: var(--jz-space-12) var(--jz-space-20) 0;
+  border-radius: var(--jz-radius-lg);
+  background: var(--jz-cyan-panel);
+  color: var(--jz-cyan);
+  font: var(--jz-type-caption);
+  font-weight: var(--jz-weight-bold);
+  animation: tt-rise var(--jz-dur-page) var(--jz-ease) 600ms both;
+}
+.tt-met .tt-marks { gap: 4px; }
+.tt-met .tt-mark {
+  width: 18px;
+  height: 18px;
+}
+.tt-met span,
+.tt-met strong { display: block; }
+.tt-met .tt-marks { display: flex; }
+.tt-met .tt-mark { display: grid; }
+.tt-met strong {
+  color: var(--jz-text);
+  font: var(--jz-type-title);
+  font-stretch: var(--jz-width-score);
+  font-variant-numeric: tabular-nums;
+}
+.tt-met strong b { color: var(--jz-gold); }
+.tt-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jz-space-12);
+  margin: auto var(--jz-space-20) 0;
+}
+.tt-foot span {
+  color: var(--jz-text-3);
+  font: var(--jz-type-caption);
+}
+.tt-game {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+}
+.tt-game > div { min-width: 0; }
+.tt-game b {
+  display: block;
+  font: var(--jz-type-body);
+}
+.tt-game b span {
+  color: var(--jz-text);
+  font: inherit;
+}
+.tt-tile {
+  flex: none;
+  overflow: hidden;
+  border: 2px solid var(--tt-cat);
+  border-radius: var(--jz-radius-md);
+}
+.tt-tile .cr-art {
+  display: block;
+  border-radius: 0;
+}
+.tt-count { text-align: right; }
+.tt-count strong {
+  display: block;
+  font-size: 28px;
+  font-weight: var(--jz-weight-black);
+  font-stretch: var(--jz-width-countdown);
+  font-variant-numeric: tabular-nums;
+  line-height: 30px;
+}
+/* Both in: one soft gold flash, and gone (it never takes a press). */
+.tt-flash {
+  position: absolute;
+  inset: 0;
+  background: var(--jz-gold);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-battery-saver]) .tt-flash { animation: tt-flash 700ms ease-out; }
+}
+@keyframes tt-flash { 30% { opacity: 0.4; } }
+@keyframes tt-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes tt-from-left { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+@keyframes tt-from-right { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  :is(.tt-card[data-side], .tt-line, .tt-met) { animation: mf-in var(--jz-dur-reduced) linear both; }
+}
+[data-battery-saver] :is(.tt-card[data-side], .tt-line, .tt-met) { animation: mf-in var(--jz-dur-reduced) linear both; }

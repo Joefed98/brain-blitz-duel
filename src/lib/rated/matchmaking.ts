@@ -7,7 +7,7 @@
 import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { RATED_CHOICES_ON, RATED_FORMATS_ON } from "@/config/matchmakingConfig";
 import { RATED_PLAY_FOR_EVERYONE } from "@/config/ratedConfig";
-import { isPlayable, isRanked, puzzleInfo } from "@/lib/duel/catalogue";
+import { isPlayable, isRanked, PUZZLE_TYPES, puzzleInfo } from "@/lib/duel/catalogue";
 import { stampSignature, dealtSignature } from "@/lib/duel/dealSignature";
 import {
   ARCADE_PICKS,
@@ -61,12 +61,20 @@ export const RATED_SWITCHES: RatedSwitches = {
   choices: RATED_CHOICES_ON,
 };
 
+/**
+ * Whether the roster (rankedRoster.ts) holds a different game for every game of a match: a choice of one category with fewer
+ * (Speed and Cards & Board have two) isn't offered until more of its games join.
+ */
+export function enoughGames(format: RatedFormat, choice: RatedChoice): boolean {
+  return PUZZLE_TYPES.filter((t) => typeFitsChoice(t, choice)).length >= FORMAT_GAMES[format];
+}
+
 /** Why this format and choice can't be queued for (null: they can). The server's own answer, whatever a phone sends. */
 export function ratedOptionRefusal(format: unknown, choice: unknown, switches: RatedSwitches = RATED_SWITCHES): string | null {
   if (!isRatedFormat(format)) return "That match type doesn’t exist.";
   if (!isRatedChoice(choice)) return "That choice doesn’t exist.";
   if (!switches.formats[format]) return "That match type isn’t open yet.";
-  if (!switches.choices[choice]) return "That choice isn’t open yet.";
+  if (!switches.choices[choice] || !enoughGames(format, choice)) return "That choice isn’t open yet.";
   return null;
 }
 
@@ -87,9 +95,10 @@ export function ratedAccessFor(player: { account: boolean; tester: boolean }, sw
 
 /** What the phone may offer (only what is switched on). */
 export function openOptions(switches: RatedSwitches = RATED_SWITCHES): { formats: RatedFormat[]; choices: RatedChoice[] } {
+  const formats = RATED_FORMATS.filter((f) => switches.formats[f]);
   return {
-    formats: RATED_FORMATS.filter((f) => switches.formats[f]),
-    choices: RATED_CHOICES.filter((c) => switches.choices[c]),
+    formats,
+    choices: RATED_CHOICES.filter((c) => switches.choices[c] && formats.some((f) => enoughGames(f, c))),
   };
 }
 
@@ -103,7 +112,7 @@ export function choicePicks(choice: RatedChoice): RoomPick[] {
 
 /**
  * The room settings a match deals with (roomDeal.ts `dealRoomRounds`, the room seed). `ranked` false is a tournament's duel,
- * which deals the games Ranked leaves out too (catalogue.ts RANKED_OUT_TYPES).
+ * which deals every dealt game, on Ranked's roster (rankedRoster.ts) or not.
  */
 export function matchSettings(format: RatedFormat, choice: RatedChoice, ranked = true): RoomSettings {
   const pool = choicePool(choice);
@@ -156,6 +165,13 @@ export function recordedDue(waitMs: number): boolean {
   return waitMs >= RECORDED_AFTER_MS;
 }
 
+/* ------------------------------------------------------------------ accept and decline (docs/rated/accept.md) */
+
+/** The ring: how long both players have to accept. */
+export const ACCEPT_MS = 10_000;
+/** Before it: both phones ask about once a second, so both have heard by the time the ring starts. */
+export const ACCEPT_HEAR_MS = 1_000;
+
 /** One waiting player as the queue holds them. */
 export interface QueueEntry {
   userId: string;
@@ -170,6 +186,8 @@ export interface QueueEntry {
    * recorded run.
    */
   placement: boolean;
+  /** Their phone knows Accept and Decline (docs/rated/accept.md); a page opened before it counts as accepted. */
+  accepts?: boolean;
 }
 
 /**
@@ -515,8 +533,10 @@ export function typesOf(games: readonly { type: string }[]): PuzzleType[] {
 export interface AbortCooldown {
   /** When the player may search again (server ms). */
   untilMs: number;
-  /** Set-up leaves counted in the window. */
+  /** Set-up leaves counted in the window, and matches turned down or not accepted in time. */
   aborts: number;
+  /** How many of them were matches not accepted; absent for none. */
+  misses?: number;
 }
 
 /**
@@ -527,13 +547,16 @@ export function abortCooldown(
   abortTimesMs: readonly number[],
   nowMs: number,
   ladder: { periodMs: number; waitsMs: readonly number[] },
+  /** Matches turned down or not accepted in time: on the same ladder, and the latest always waits at least `waitMs`. */
+  missed: { timesMs: readonly number[]; waitMs: number } = { timesMs: [], waitMs: 0 },
 ): AbortCooldown | null {
-  const counted = abortTimesMs.filter((t) => Number.isFinite(t) && t <= nowMs && nowMs - t < ladder.periodMs);
+  const inWindow = (t: number) => Number.isFinite(t) && t <= nowMs && nowMs - t < ladder.periodMs;
+  const misses = missed.timesMs.filter(inWindow);
+  const counted = [...abortTimesMs.filter(inWindow), ...misses];
   if (counted.length === 0) return null;
   const wait = ladder.waitsMs[Math.min(counted.length, ladder.waitsMs.length) - 1] ?? 0;
-  if (wait <= 0) return null;
-  const untilMs = Math.max(...counted) + wait;
-  return untilMs > nowMs ? { untilMs, aborts: counted.length } : null;
+  const untilMs = Math.max(wait > 0 ? Math.max(...counted) + wait : 0, misses.length ? Math.max(...misses) + missed.waitMs : 0);
+  return untilMs > nowMs ? { untilMs, aborts: counted.length, ...(misses.length ? { misses: misses.length } : {}) } : null;
 }
 
 /* ------------------------------------------------------------------ leaving a match (Joe, 12 Nov 2026) */

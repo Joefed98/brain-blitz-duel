@@ -69,25 +69,25 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Tilt | `tilt` | `tiltRev` 15 (pressure plates, 22 Dec 2026; 10 to 14 before) | A | [tilt.md](tilt.md) |
 | Fission | `burst` | `burstRev` 10 | A | [burst.md](burst.md) |
 | Gemstone | `matchup` | `matchupRev` 16 (planned refills, 22 Dec 2026; 12 to 15 before) | A | [matchup.md](matchup.md) |
-| Meteor | `snake` | `snakeRev` 12, live 18 | A | [snake.md](snake.md) |
-| Hover | `hover` | `hoverRev` 10, live 16 | A | [hover.md](hover.md) |
-| High Rise | `skyline` | `skylineRev` 15 | B | [skyline.md](skyline.md) |
+| Meteor | `snake` | `snakeRev` 19 (the rush, 31 Dec 2026; 12 to 18 before) | A | [snake.md](snake.md) |
+| Hover | `hover` | `hoverRev` 10, live 17 | A | [hover.md](hover.md) |
+| High Rise | `skyline` | `skylineRev` 16 | B | [skyline.md](skyline.md) |
 | Swish | `bintoss` | `binRev` 11 (the agreed gameplay, 22 Dec 2026; 10 the comeback, 18 Dec 2026; 9 before) | B | [bintoss.md](bintoss.md) |
 | Flightpath | `bullseye` | `bullRev` 11 (the agreed gameplay, 22 Dec 2026; 10 the comeback, archery, 18 Dec 2026; 9 before) | B | [bullseye.md](bullseye.md) |
 | Pinball | `pinball` | `pinRev` 6 | B | [pinball.md](pinball.md) |
 | Rally | `rally` | `rallyRev` 12 | B | [rally.md](rally.md) |
-| Coral Pop | `bubble` | `bubbleRev` 16 (coral roots, 22 Dec 2026; 11 to 15 before) | B | [bubble.md](bubble.md) |
+| Coral Pop | `bubble` | `bubbleRev` 17 (earned shots and swinging roots, 2 Jan 2027; 11 to 16 before) | B | [bubble.md](bubble.md) |
 | Tempo | `beat` | `beatRev` 11 | B | [beat.md](beat.md) |
 | Spacewalk (was Jaywalk) | `cross` | `crossRev` 19 (26 Dec 2026, the timetable; 18, the cargo run, and before, back to 10) | C | [cross.md](cross.md) |
 | Wavefront | `wavefront` | `wavRev` 12 | C | [wavefront.md](wavefront.md) |
-| Roofbound | `flip` | `flipRev` 18 (30 Dec 2026, the cave stands still; 17, the paired gates; 16, the cave of forty gates, and before, back to 10) | C | [flip.md](flip.md) |
+| Roofbound | `flip` | `flipRev` 19 (1 Jan 2027, the lava sprint: Distance 150, Time 50; 18, the cave stands still; 17, the paired gates; 16, the cave of forty gates, and before, back to 10) | C | [flip.md](flip.md) |
 | Rainbow Bridge | `inkbridge` | `inkRev` 19 (flexible ink, 22 Dec 2026; 12 to 18 before) | C | [inkbridge.md](inkbridge.md) |
 
 | Roofbound | `flip` | `flipRev` 16 (22 Dec 2026, the cave of forty gates; 15 and before, back to 10) | C | [flip.md](flip.md) |
-| Rainbow Bridge | `inkbridge` | `inkRev` 21 (the way the coin will go, 30 Dec 2026; 12 to 20 before) | C | [inkbridge.md](inkbridge.md) |
+| Rainbow Bridge | `inkbridge` | `inkRev` 22 (firm ink and the pluck, 1 Jan 2027; 12 to 21 before) | C | [inkbridge.md](inkbridge.md) |
 | Orbit | `orbit` | `orbitRev` 20 | C | [orbit.md](orbit.md) |
 | Ball Tracker | `balltrack` | `btRev` 8 | C | [balltrack.md](balltrack.md) |
-| Grappler | `swing` | `swingRev` 23 (30 Dec 2026, the swing that flows; 21 and 22 before) | D | [swing.md](swing.md) |
+| Grappler | `swing` | `swingRev` 24 (2 Jan 2027, the race through the forest: Course 150, Time 50; 23, the swing that flows, and 21 and 22 before) | D | [swing.md](swing.md) |
 | Minefield (was Minesweeper) | `minesweeper` | `minesRev` 1 | Cards & Board | [minesweeper.md](minesweeper.md) |
 | Mahjong Solitaire | `mahjong` | `mahjongRev` 7 (1–6 for stored rounds) | Cards & Board | [mahjong.md](mahjong.md) |
 | Home Run (was Home Run Derby) | `homerun` | `homerunRev` 10 (26 Dec 2026; 1 to 9 replay) | Sports | [homerun.md](homerun.md) |
@@ -109,11 +109,12 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Curl Champ (was Curling) | `curling` | `curlRev` 8 (four stones, 26 Dec 2026; 1 to 7 for stored rounds) | Sports | [curling.md](curling.md) |
 | Blockzone (was Blockfall) | `blockfall` | `blockfallRev` 6 (22 Dec 2026, cascades and Hold: Rows 200; 1 to 5 for stored rounds) | Retro | [blockfall.md](blockfall.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 2 (rev 1 before 3 Nov 2026) | Sports | [alleyroll.md](alleyroll.md) |
-| Downhill | `downhill` | `downhillRev` 4 (26 Dec 2026; 1 to 3 replay) | Sports | [downhill.md](downhill.md) |
+| Downhill | `downhill` | `downhillRev` 5 (31 Dec 2026, the race; 1 to 4 replay) | Sports | [downhill.md](downhill.md) |
 | Puck Rush | `puckrush` | `puckRev` 3 (23 Dec 2026; 1 and 2 replay) | Sports | [puckrush.md](puckrush.md) |
+| All-Rounder (new 2 Jan 2027) | `allrounder` | `rounderRev` 1 (2 Jan 2027, born on the standard) | Sports | [allrounder.md](allrounder.md) |
 | Vertigo | `vertigo` | `vertigoRev` 3 (23 Dec 2026, drag from anywhere; 1 and 2 replay) | Action | [vertigo.md](vertigo.md) |
 | Stampede | `stampede` | `stampedeRev` 2 (30 Dec 2026; 1 from 27 Dec 2026) | Action | [stampede.md](stampede.md) |
-| Outpost | `outpost` | `outpostRev` 2 (The Crossing, 22 Dec 2026; 1 before) | Strategy | [outpost.md](outpost.md) |
+| Outpost | `outpost` | `outpostRev` 3 (the forked valleys, 2 Jan 2027; 2, The Crossing, and 1 before) | Strategy | [outpost.md](outpost.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 11 (30 Dec 2026, the double jump flips; 9, the race to the summit; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
 | Landing Lights (Attention, new 18 Dec 2026) | `landing` | `landingRev` 2 (born on the standard at 1) | Attention | [landing.md](landing.md) |
 | Fragile (Speed, new 27 Dec 2026) | `fragile` | `fragileRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Speed | [fragile.md](fragile.md) |
@@ -122,19 +123,19 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Tight Fit (Pattern, new 27 Dec 2026) | `tightfit` | `tightFitRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Pattern | [tightfit.md](tightfit.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 4 (the agreed gameplay, 22 Dec 2026; 3 the comeback, 18 Dec 2026; 2 from 3 Nov 2026, 1 before) | Sports | [alleyroll.md](alleyroll.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 11 (30 Dec 2026, the double jump flips; 9, the race to the summit; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
-| Swerve | `swerve` | `swerveRev` 5 (26 Dec 2026, the gun fires by itself and a beam pays by its cut: Shards 80, Near misses 50, Lance breaks 50, Untouched 20; 4, 22 Dec 2026, the Lance's own press and the final storm; 2 and 3 on the same parts with lower targets; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
+| Swerve | `swerve` | `swerveRev` 7 (2 Jan 2027, the space race made readable and tuned again: Course 150, Time 50; 6, the race as first built, and 2 to 5, the rock field and the gun, for stored rounds; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
 | Gold Rush | `goldrush` | `goldrushRev` 3 (23 Dec 2026, the deep dig; born on the standard at 1) | Retro | [goldrush.md](goldrush.md) |
 | Touchdown | `touchdown` | `touchdownRev` 2 (22 Dec 2026, one tank for five pads; born on the standard at 1) | Retro | [touchdown.md](touchdown.md) |
 | Swallow the Sun | `swallow` | `swallowRev` 2 (30 Dec 2026, the thumb steers; born on 1) | Retro | [swallow.md](swallow.md) |
-| Flail | `flail` | `flailRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Retro | [flail.md](flail.md) |
-| The Divide (Joulz) | `divide` | `divideRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
+| Flail | `flail` | `flailRev` 3 (1 Jan 2027, the ball is thrown; 2, 30 Dec 2026, and 1, 27 Dec 2026, the swing, born on the standard) | Retro | [flail.md](flail.md) |
+| The Divide (Joulz) | `divide` | `divideRev` 3 (1 Jan 2027, sparks, fire and cages: Cuts 110, Cages 30, Gold beacons 30, Time 20, Lives left 10; 2 and 1 for stored rounds) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
 | One Bolt (new 27 Dec 2026) | `onebolt` | `boltRev` 2 (30 Dec 2026, the finger draws the line; born on 1) | Action | [onebolt.md](onebolt.md) |
 | Hit Me (new 27 Dec 2026) | `hitme` | `hitRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Cards & Board | [hitme.md](hitme.md) |
 | The Storm (Joulz) | `storm` | `stormRev` 3 (26 Dec 2026, three storms; 2 and 1 for stored rounds) | Action (until Joe sets a Joulz group) | [storm.md](storm.md) |
 | Past Lives | `pastlives` | `pastRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Action (proposed) | [pastlives.md](pastlives.md) |
-| Return to Sender | `sender` | `senderRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Action (proposed) | [sender.md](sender.md) |
-| Charge & Bank (Joulz) | `chargebank` | `bankRev` 3 (30 Dec 2026, a steady beat; 1 and 2 for stored rounds) | Action (until Joe sets a Joulz group) | [chargebank.md](chargebank.md) |
-| Circuit Duel (Joulz) | `circuit` | `circuitRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [circuit.md](circuit.md) |
+| Return to Sender | `sender` | `senderRev` 3 (1 Jan 2027, one at a time; 2 from 30 Dec 2026, 1 from 27 Dec 2026, born on the standard) | Action (proposed) | [sender.md](sender.md) |
+| Charge & Bank (Joulz) | `chargebank` | `bankRev` 4 (1 Jan 2027, the beat and the catch; 1 to 3 for stored rounds) | Action (until Joe sets a Joulz group) | [chargebank.md](chargebank.md) |
+| Circuit Duel (Joulz) | `circuit` | `circuitRev` 3 (1 Jan 2027; 1 and 2 for stored rounds) | Action (until Joe sets a Joulz group) | [circuit.md](circuit.md) |
 
 The batches land one at a time on top of this; each adds its games' entries, pages and its summary section below.
 
@@ -157,7 +158,7 @@ identical seeded run. Per-game detail, rules and assumptions are in this folder 
 | Tilt | `tiltRev` 10 | 140, 35 a maze (30 finish + 5 progress), 4 mazes | all four 10, speed 20 (full by 75 s), gold stars 30 | 200 |
 | Tilt (Nov 2026) | `tiltRev` 11 | 140, 35 a maze (15 finish + 20 progress), 4 mazes; no gold stars | par 24 (6 a maze within its par), clean run 12 (3 a maze before the first fall), speed 24 (all four, full by 60 s) | 200 |
 | Tilt (Dec 2026) | `tiltRev` 15 | 170, an equal share a maze (part of one for the maze being played) | par times 30, an equal share a maze within its par | 200 |
-| Outpost (Dec 2026) | `outpostRev` 2 | 120, the weight of the enemies destroyed | hearts kept 40, 10 a heart; early waves defended 40, 10 each up to four | 200 |
+| Outpost (Jan 2027) | `outpostRev` 3 | 100, a point for each health the base has left | enemies stopped 60, by weight; coins left 20; sent early 20, the seconds given up in clean waves | 200 |
 | Fission | `burstRev` 10 | 140, share of all 87 atoms (splits count) | wave clears 35 (7 × 5), golden atoms 25; a lost life −5 | 200 |
 | Gemstone | `matchupRev` 11 | 110, gems cleared, full at 375 | treasure 40 (10 × 4), goals 30, ice 10, big lines 10 | 200 |
 | Gemstone (Nov 2026) | `matchupRev` 12 | 108, gems cleared, full at 360 | treasure 36 (6 × 6), goals 36 (6 × 6), ice 10, big lines 10 | 200 |
@@ -220,7 +221,7 @@ replays runs recorded on the live stamp before the change). Per-game notes, assu
 
 | Game | Stamp | Core (max, full at) | Features | Play change |
 | --- | --- | --- | --- | --- |
-| High Rise (skylineRev 15 since 22 Dec 2026: floors 200, five each to 40; skyline.md) | `skylineRev` 9 | floors 140, full at 61 (near median) | perfect drops 30 (share of drops, over at least 61), perfect streak 10 (1 per perfect in the best streak), gold blocks 20 (4 each of 5 seeded golds) | 5 seeded gold blocks, one per fifth of blocks 4–60; no multiplier or milestone points |
+| High Rise (skylineRev 16 since 1 Jan 2027: height 160, level floors 40; skylineRev 15 from 22 Dec 2026: floors 200, five each to 40; skyline.md) | `skylineRev` 9 | floors 140, full at 61 (near median) | perfect drops 30 (share of drops, over at least 61), perfect streak 10 (1 per perfect in the best streak), gold blocks 20 (4 each of 5 seeded golds) | 5 seeded gold blocks, one per fifth of blocks 4–60; no multiplier or milestone points |
 | Swish | `binRev` 9 | buckets 130 (13 each, +1 a close miss), full at 10 | far buckets 36 (6 each, throws 1–6), hoops 24 (8 each of 3), all ten in 10 | exactly 3 hoops on every seed (rev 8 sometimes dealt fewer) |
 | Flightpath | `bullRev` 9 | dart total 150, full at **112** (Joe: 130) | bull streak 30 (as today), dead-centre 20 (shared between the darts whose 10 is the middle ring) | none |
 | Pinball | `pinRev` 6 | table points 130, full at 61,000 (near median 60,780) | J-O-U-L-Z 20 (10 a set, up to 2), multiball 20, jackpots 15 (5 each, 3), ramp combos 15 (5 each, 3) | the table's ×2–×5 multiplier and rising combo chain are gone (×1, a flat 1,000 a combo) |
@@ -229,6 +230,7 @@ replays runs recorded on the live stamp before the change). Per-game notes, assu
 | Rainbow Bridge (26 Dec 2026) | `inkRev` 20 | coins potted 120 (20 a level) | ink efficiency 48 (8 a potted level against its target), completion speed 32 (all six only) | six anchor puzzles in 75 s, each asking the flexible ink for something else |
 | Rainbow Bridge (22 Dec 2026) | `inkRev` 19 | coins potted 120 (12 a level) | ink efficiency 50 (5 a potted level against its par), completion speed 30 (all ten only) | flexible ink and anchors; clovers, trick shots and Overcharge gone, clouds only scenery |
 | Coral Pop (22 Dec 2026) | `bubbleRev` 16 | the reef's own bubbles 120, full at the whole reef | treasure 60 (10 each of 6), shots 20 (a clear reef only) | coral roots hold the reef; the loaded and next bubbles swap |
+| Coral Pop (2 Jan 2027) | `bubbleRev` 17 | as bubbleRev 16 | as bubbleRev 16; earned shots pay nothing of their own | two-root clusters swing; the Joker, Mine and Torpedo are earned and kept |
 | Tempo | `beatRev` 11 | accuracy 130, full at 1,000 per mille (see below) | fever 25 (6/12/18/25 for 1–4 fevers), golden notes 15 (share), double taps 15 (share), Perfect streak 15 (share of the song) | none (fever no longer doubles) |
 
 #### Deviations from Joe's rows (decisions for Joe)
@@ -506,11 +508,12 @@ A run of short lives on one deck, each finished life running again beside you as
 Easy, Normal, Hard and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replayPastRun` (pastlives-check).
 [pastlives.md](pastlives.md) has the rules and the levels.
 
-## Return to Sender (Action): `senderRev` 1 (27 Dec 2026), 2 (30 Dec 2026)
+## Return to Sender (Action): `senderRev` 1 (27 Dec 2026), 2 (30 Dec 2026), 3 (1 Jan 2027)
 
-A gravity well that swings the ships' own missiles back at them: Ships 130, To sender 50 and City 20, at Easy, Normal, Hard and
-Expert. Every dealt seed (120 a level) reaches exactly 200 through `replaySenderRun` (sender-check). [sender.md](sender.md) has
-the rules and the levels.
+A gravity well that swings a whole volley of the ships' own missiles: a blink throws one, a lift the rest. To sender 100, Ships 60, Full
+house 20 and City 20, at Easy, Normal, Hard and Expert. Every dealt seed (300 a level) reaches exactly 200 through `replaySenderRun`
+(sender-blink-check). `senderRev` 1 and 2 were Ships 130, To sender 50 and City 20 (sender-check, sender-polish-check).
+[sender.md](sender.md) has the rules and the levels.
 
 ## Swallow the Sun (Retro): `swallowRev` 1 (27 Dec 2026)
 
@@ -518,6 +521,12 @@ A small black hole eats its way up a solar system, peels what is still too big b
 Worlds 80 (34 of the 37), Skims 40 (six worlds that were bigger than you), The sun 50, Speed 30 (full at 52 s, 0 at 72 s), at Easy,
 Normal, Hard and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replaySwallowRun` (swallow-check).
 [swallow.md](swallow.md) has the rules, the levels and the skill bands.
+
+## Flail (Retro): `flailRev` 3 (1 Jan 2027), the thrown ball
+
+Hold and circle to swing, let go to throw, touch to call it home: Wrecked 30 (every ship), Big cuts 40 (ten; five or more in one throw, out and
+home), Few throws 50 and Speed 60 (earned a wave at a time), Shields 20 (full with one lost, and only with the last wave cleared). Every dealt seed (120 a
+level) reaches exactly 200 through `replayFlailRun` (flail-throw-check). [flail.md](flail.md) "flailRev 3" has the rules, the levels and the skill table.
 
 ## Flail (Retro): `flailRev` 1 (27 Dec 2026)
 

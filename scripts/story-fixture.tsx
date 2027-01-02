@@ -42,7 +42,7 @@ export function rivalFixture(long = false, wins = 13, losses = 9, seasons: [stri
 
 const L: Step[] = ["easy", "normal", "hard", "proven", "master"];
 const game = (type: string, earned: number, average: number | null, o: Partial<GameMastery> = {}): GameMastery => ({
-  type, earned: L.slice(0, earned), open: L, masterWins: earned === 5 ? 3 : 0, count: average === null ? 0 : 10, average, move: null, scores: [], top: null, friends: [], ...o,
+  type, earned: L.slice(0, earned), open: L, ranked: true, masterWins: earned === 5 ? 3 : 0, count: average === null ? 0 : 10, average, move: null, scores: [], top: null, friends: [], ...o,
 });
 const among = (place: number, rest: ["kez" | "finn" | "jo" | "bea", number, number][], mine: number, stars: number): GameMastery["friends"] => {
   const all = [{ them: plate("me"), me: true, average: mine, earned: L.slice(0, stars) }, ...rest.map(([id, average, n]) => ({ them: plate(id), me: false, average, earned: L.slice(0, n) }))];
@@ -174,6 +174,8 @@ export function StoryHarness({ page, runs, long = false }: { page: string; runs:
     game: () => gamePage(bins()),
     "game-few": () => gamePage(apex()),
     "game-alone": () => gamePage(wave()),
+    // A game that left Ranked (1 Jan 2027, docs/rated/roster-jan1.md): its stars, average and scores stay, and nothing asks for more.
+    "game-left": () => gamePage({ ...bins(), ranked: false, open: L.slice(0, 4) }),
     "game-new": () => gamePage(game("snake", 0, null)),
     "game-master": () => gamePage(game("queens", 5, 191.2, { move: 1, scores: [190, 191, 188, 192, 193, 191, 190, 192, 193, 192], top: enough(10), friends: among(1, [["kez", 170, 3]], 191.2, 5) })),
     report: () => report(matchFixture(now, long)),

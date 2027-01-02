@@ -8,6 +8,7 @@ import { chargebankGameOf } from "../../src/lib/arcade/chargebank2";
 import { circuitGameFor } from "../../src/lib/arcade/circuit";
 import { divideGameFor } from "../../src/lib/arcade/divide";
 import { hitmeGameFor } from "../../src/lib/arcade/hitme";
+import { rounderGameFor } from "../../src/lib/arcade/allrounder";
 import { oneboltGameFor } from "../../src/lib/arcade/onebolt";
 import { downhillGameFor } from "../../src/lib/arcade/downhill";
 import { goldrush2GameFor } from "../../src/lib/arcade/goldrush2";
@@ -18,7 +19,7 @@ import { touchdownGameFor } from "../../src/lib/arcade/touchdown";
 import { pastGameFor } from "../../src/lib/arcade/pastlives";
 import { senderGameFor } from "../../src/lib/arcade/sender";
 import { swallowGameFor } from "../../src/lib/arcade/swallow";
-import { flailGameFor } from "../../src/lib/arcade/flail";
+import { flailAnyGameFor } from "../../src/lib/arcade/flailGame";
 import type { PuzzleData } from "../../src/lib/duel/types";
 import { puzzleLevel } from "../../src/lib/levels/levels";
 import { followSourceFor } from "../../src/lib/replay/steppers";
@@ -29,7 +30,8 @@ const OTHERS: Record<string, (p: any) => ArcadeGame<any, any>> = {
   divide: (p) => divideGameFor(puzzleLevel(p), p.divideRev),
   onebolt: (p) => oneboltGameFor(puzzleLevel(p), p.boltRev),
   hitme: (p) => hitmeGameFor(puzzleLevel(p), p.hitRev),
-  downhill: (p) => downhillGameFor(p.level ?? null, p.downhillRev),
+  allrounder: (p) => rounderGameFor(puzzleLevel(p)),
+  downhill: (p) => downhillGameFor(p.level ?? null, p.downhillRev, p.parAt),
   slipstream: (p) => slipstreamGameFor(p.level ?? null, p.slipstreamRev),
   stampede: (p) => stampedeGameFor(p.level ?? null, p.stampedeRev),
   goldrush: (p) => goldrush2GameFor(p.level ?? null, p.goldrushRev),
@@ -37,7 +39,7 @@ const OTHERS: Record<string, (p: any) => ArcadeGame<any, any>> = {
   pastlives: (p) => pastGameFor(p.level ?? null, p.pastRev),
   sender: (p) => senderGameFor(p.level ?? null, p.senderRev),
   swallow: (p) => swallowGameFor(p.level ?? null),
-  flail: (p) => flailGameFor(p.level ?? null, p.flailRev),
+  flail: (p) => flailAnyGameFor(p.level ?? null, p.flailRev),
   landing: (p) => landingGameFor(puzzleLevel(p), p.arrivals, p.landingRev),
 };
 

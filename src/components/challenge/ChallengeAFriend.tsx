@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { nameOrGenerated } from "@/components/account/generatedName";
 import { useShareCardFile } from "@/components/share/ShareResultButton";
 import { ShareSheet, type ShareFormat } from "@/components/share/ShareSheet";
 import { APP_URL } from "@/config/appUrl";
@@ -46,7 +47,7 @@ export function ChallengeAFriendButton({
   });
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const name = accountName ?? (getStoredName() || "Player");
+  const name = accountName ?? nameOrGenerated(getStoredName());
   const look = rememberedLook();
   const game = puzzleName(type);
   const link = state.kind === "ready" ? oneGameLink(APP_URL, state.code) : null;

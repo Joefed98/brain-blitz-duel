@@ -47,6 +47,9 @@ ball 191, 180, 167, 153, its error 2.6 times larger at the goal; stopping a movi
 nothing of bend or pace and is a wait, not a shot; the drawn line 200, 200, 198, 194. The line says place, bend and pace in one
 stroke, so it was kept and the difficulty put into the keeper.
 
+**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with nine others: in `RETIRED_TYPES`, so nothing new deals it. Its code, art,
+sounds and this page stay for a possible return after a rework; its stored rounds replay and score as before, and its checks stay.
+
 ## Natural controls (freekickRev 10, 23 Dec 2026)
 
 From `docs/gameplay/games/freekick.md`. Rooms deal freekickRev 10 at every level; freekickRev 9 and older rounds replay and

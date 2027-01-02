@@ -50,7 +50,8 @@ import { hashInts } from "./cards/cards";
 export const SLIPSTREAM_REV = 1;
 /** slipstreamRev 2 (22 Dec 2026, the agreed gameplay decisions): ranked by finish time; Normal's energy on Hard and Expert. */
 export const SLIPSTREAM_REV_2 = 2;
-export const SLIPSTREAM_REV_DEALT = SLIPSTREAM_REV_2;
+export const SLIPSTREAM_REV_3 = 3;
+export const SLIPSTREAM_REV_DEALT = SLIPSTREAM_REV_3;
 
 /* ================================ Race ================================ */
 
@@ -556,10 +557,17 @@ export function slipstreamStep(state: SlipstreamState, input: ArcadeInputEvent |
       // A dive: the burst comes from how close to the bend's exit it is.
       up = 0;
       const gap = slipstreamExitGap(state.pos);
-      if (gap <= lv.swoopGood) {
+      // At full height the descent always carries speed. Timing the exit
+      // extends the burst, and the perfect line earns the strongest kick.
+      const summit = state.rev >= SLIPSTREAM_REV_3 && state.height === 256;
+      if (summit || gap <= lv.swoopGood) {
         const perfect = gap <= lv.swoopPerfect;
         boost = perfect ? lv.swoopTicks : lv.swoopTicks >> 1;
         boostV = lv.swoopV;
+        if (summit) {
+          boostV += perfect ? 12 : gap <= lv.swoopGood ? 8 : 4;
+          if (gap > lv.swoopGood) boost = 32;
+        }
         swoops += 1;
         lastSwoop = tick;
         pops = pushPop(pops, { t: tick, k: perfect ? 7 : 8, r: -1 });
@@ -731,9 +739,11 @@ export const SLIPSTREAM_V2_STD_SPEC: StdSpec = {
   ],
 };
 
+export const SLIPSTREAM_V3_STD_SPEC: StdSpec = { ...SLIPSTREAM_V2_STD_SPEC, rev: SLIPSTREAM_REV_3 };
+
 /** The dealt spec of a revision (null for a stamp this build doesn't know). */
 export function slipstreamStdSpecFor(rev: number): StdSpec | null {
-  return rev === SLIPSTREAM_REV ? SLIPSTREAM_STD_SPEC : rev === SLIPSTREAM_REV_2 ? SLIPSTREAM_V2_STD_SPEC : null;
+  return rev === SLIPSTREAM_REV ? SLIPSTREAM_STD_SPEC : rev === SLIPSTREAM_REV_2 ? SLIPSTREAM_V2_STD_SPEC : rev === SLIPSTREAM_REV_3 ? SLIPSTREAM_V3_STD_SPEC : null;
 }
 
 /** slipstreamRev 2's target: the last tick that beats the fastest rival over the line. */
@@ -749,7 +759,7 @@ export function slipstreamSeconds(ticks: number): string {
 
 export function slipstreamStdParts(state: SlipstreamState): StdPart[] | null {
   if (!state) return null;
-  if (state.rev === SLIPSTREAM_REV_2) {
+  if (state.rev === SLIPSTREAM_REV_2 || state.rev === SLIPSTREAM_REV_3) {
     const done = state.ended === 1;
     const target = slipstreamTargetTick(state);
     const metres = Math.trunc(clampInt(state.pos, 0, SS_DIST) / SS_M);

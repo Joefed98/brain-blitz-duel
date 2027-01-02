@@ -1,8 +1,83 @@
 # Coral Pop (`bubbleRev 12`, 15 Nov 2026: the fast shot and a clearable reef)
 
+## bubbleRev 17 (the earned shots and the swinging roots, Stage 2, 2 Jan 2027)
+
+Rooms, practice, rated play and the Daily deal **`bubbleRev 17`** (`BUB_REV_SHOTS`, `bubbleShotsGame(level)`), Stage 2 of
+[docs/gameplay/games/bubble.md](../gameplay/games/bubble.md): bubbleRev 16's tank, gun, swap, rope and scoring, with two
+clusters that swing and three shots to earn.
+
+- **Two roots.** On Normal, Hard and Expert two clusters, four bubbles wide, hang from two roots each. Two roots hold a
+  cluster still. Cut one and what is left swings up to 2 bubbles across, towards the root that still holds it, until it
+  meets the wall or another cluster. Cut both and it falls. A cluster cut down the middle swings both ways.
+- **Chains.** Three of a colour that meet where a swing bumps pop too, and can cut the next root. Everything is worked out
+  the moment the shot lands (`bubV17Settle`); the gun waits 30 ticks a swing and 16 a chained pop while it is shown.
+- **The seats.** Each holds one shot, and earns only while it is empty.
+
+| Shot | Earned by | What it does | Worth holding for |
+|---|---|---|---|
+| Joker | 5 matches in a row | counts as every colour at once: every pair it touches pops | a root with two colours on it, or a colour the queue will not give |
+| Mine | 10 bubbles dropped by one shot | clears every bubble within 62 px (`BUB_V17_MINE_REACH`), never a chest | a root behind mixed colours: a blow that drops ten earns the next Mine |
+| Torpedo | every second chest freed | bores through up to 6 bubbles of any colour; a chest stops it | a root deep in the reef: two more chests and it comes back |
+
+- **Why skill and not luck:** nothing special is dealt. Each is paid for by something the aim shows before the shot goes: a
+  run kept, a big cut, a chest's support. The queue is still even bags of colour, the same for everybody.
+- **Hold or spend:** a full seat earns nothing, so waiting costs the next one; a shot that does its seat's job again refills
+  it, so waiting for the right root pays. Firing one costs no shot under par and neither breaks nor adds to the run.
+- **Gentle at the tips, tight at the roots:** colours come in patches of 5 to 7 low down and 1 to 3 near the ceiling
+  (`tips`, `patch`, `deep`). A beginner always finds a match; the roots take a plan.
+- **Loading** (input kind 4, `BUB_INPUT_ARM`, 1 to 3): tap a full seat, or press 1, 2 or 3; the same again, or a tap on the
+  gun, puts it back. Older stamps refuse the input.
+- **The aim** shows the whole result (`bubV17See`, the sim's own): warm white pops, pale blue falls, faint bubbles where a
+  cluster will swing to, the Mine's reach, the Torpedo's path, and in white on the seats what the shot would earn.
+
+| Part | Max | How |
+|---|---|---|
+| Bubbles cleared (core) | 120 | an equal share for each of the reef's own bubbles, popped or dropped, once each; shots fired never add |
+| Treasure | 60 | 10 for each of the six chests that falls |
+| Shots | 20 | on a clear reef only: all of it at the level's `par`, falling in a straight line to 0 at `none`; earned shots never count |
+
+| Trial value (`BUB_V17_LEVELS`) | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Colours (agreed) | 3 | 5 | 5 | 6 |
+| Hangs from | three sections, a root each | two clusters, two roots each | the same | the same |
+| Rows where bubbles join the clusters | 0 | 0 | 1 | 2 |
+| Rows of the reef | 10 | 10 | 11 | 11 |
+| Shots between steps down | 10 | 10 | 9 | 8 |
+| Aim line | two bounces | two bounces | one bounce | short |
+| Shots for all 20 / for none | 14 / 36 | 16 / 40 | 20 / 44 | 22 / 48 |
+
+The score is rounded once from the exact sum (`stdRoundOnce`).
+
+**The proof.** Rooms deal from 120 proved seeds a level (`src/lib/duel/bubbleDealV17.server.ts`). Each has a stored run
+(`scripts/fixtures/coral-shots-witness.json.gz`, from `scripts/coral-shots-oracle.ts`) that the server's replay grades
+exactly 200, with at least two shots to spare under par and 36 ticks before every input (HUMAN_LIMITS allow 24).
+`bun scripts/coral-shots-deal.ts --check` replays all 480; coral-shots-check a sample, and all with `--full`.
+
+**Measured** with computer players that see, aim and plan like people of three strengths
+(`bun scripts/coral-shots-players.ts --seeds=40`): Normal on all 120 dealt reefs, the rest on 40.
+
+| Level | Player | Mean | Middle half | Cleared | Specials fired | Runs with one | Swings | Seconds |
+|---|---|---:|---|---:|---:|---:|---:|---:|
+| Easy | beginner | 105 | 54 to 151 | 10 % | 1.3 | 70 % | 0.8 | 88 |
+| Easy | good | 193 | 191 to 200 | 95 % | 2.6 | 98 % | 0.3 | 42 |
+| Easy | master | 200 | 200 to 200 | 100 % | 2.5 | 95 % | 0.9 | 14 |
+| **Normal** | **beginner** | **67** | 40 to 94 | 0 % | 0.7 | 53 % | 0.1 | 86 |
+| **Normal** | **good** | **156** | 134 to 188 | 38 % | 2.2 | 93 % | 0.9 | 76 |
+| **Normal** | **master** | **187** | 180 to 200 | 78 % | 3.1 | 99 % | 1.2 | 46 |
+| Hard | beginner | 64 | 40 to 87 | 0 % | 0.6 | 42 % | 0.0 | 81 |
+| Hard | good | 150 | 146 to 184 | 32 % | 2.0 | 88 % | 0.9 | 79 |
+| Hard | master | 184 | 180 to 200 | 75 % | 3.3 | 98 % | 0.9 | 45 |
+| Expert | beginner | 54 | 25 to 92 | 0 % | 0.5 | 38 % | 0.1 | 71 |
+| Expert | good | 128 | 85 to 176 | 20 % | 1.7 | 78 % | 0.6 | 76 |
+| Expert | master | 186 | 176 to 200 | 68 % | 3.6 | 100 % | 0.9 | 52 |
+
+The pin `bubblePreShots` deals bubbleRev 16 as before. 174 runs on every older stamp, recorded before the change
+(`scripts/fixtures/coral-shots-legacy.json`), play to the same state, tick by tick. The intro demo is recorded on 17
+(`scripts/staged-demos/games/bubble.ts`).
+
 ## bubbleRev 16 (coral roots, Stage 1, 22 Dec 2026)
 
-Rooms, practice, rated play and the Daily deal **`bubbleRev 16`** (`BUB_REV_ROOTS`, `bubbleRootsGame(level)`), Stage 1 of
+Rooms, practice, rated play and the Daily dealt **`bubbleRev 16`** (`BUB_REV_ROOTS`, `bubbleRootsGame(level)`), Stage 1 of
 [docs/gameplay/games/bubble.md](../gameplay/games/bubble.md), on bubbleRev 15's tank, gun, danger line and fast shots:
 
 - **Roots:** three sections hang side by side, a gap one bubble wide between them, each from a coral root on the ceiling.

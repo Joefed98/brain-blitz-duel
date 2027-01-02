@@ -1,5 +1,9 @@
 # Outpost
 
+> Since 2 Jan 2027 rooms deal `outpostRev` 3, the forked valleys: the design is the Outpost section of
+> `docs/build-dec-2026/races-final-dec31.md` with Joe's richer valleys, and its rules are in `docs/arcade-standard/outpost.md` "outpostRev 3".
+> What follows is the 21 December design that `outpostRev` 2 was built to.
+
 | Type id | Category in the record | Stamps dealt on `main` at 591e720f |
 |---|---|---|
 | `outpost` | Arcade · Strategy | `outpostRev=1` `puzzleScoreRev=3` `speedPar=1` |

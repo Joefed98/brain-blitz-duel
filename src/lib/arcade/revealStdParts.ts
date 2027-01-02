@@ -10,6 +10,7 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { stdPart, type StdPart, type StdSpec } from "./arcadeStandard";
+import { grStdParts, isGrState } from "./grapplerRace";
 import { flipFlowScore, flipFlowUnits, flipGraceScore, flipGraceSpecOf, flipGraceUnits, flipSweetsTaken, FLIP_V11, FLIP_V8_SWEETS, type FlipState } from "./flip";
 import {
   swingAssaultCounts,
@@ -50,6 +51,7 @@ import {
 } from "./matchup";
 import { inkAnchorParts } from "./inkAnchors";
 import { inkFlexParts } from "./inkFlex";
+import { inkPluckParts } from "./inkPluck";
 import { inkClover, inkStdSpecFor, inkV13Score, INK_CLOUD_LEVELS, INK_LEVELS, inkSixRev, INK_RUN_TICKS, INK_V13_CLOVERS, type InkState } from "./inkBridge";
 import { tiltParParts, TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, TILT_RUN_TICKS, TILT_S_MAZES, TILT_S_PROGRESS_SCALE, type TiltState } from "./tilt";
 import { tiltPlateParts, TILT_V15_STD } from "./tiltPlates";
@@ -59,6 +61,7 @@ import { isRaceState } from "./orbitRace";
 import { isSwingRaceState, swingRaceStdParts } from "./swingRace";
 import { ORBIT_TOTAL } from "./orbit";
 import { caveStdParts, isCave } from "./flipCave";
+import { frStdParts, isFrState } from "./flipRace";
 
 /** "1 gate" / "3 gates" (or the plural given). */
 const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
@@ -67,9 +70,11 @@ const of = (got: number, total: number, many: string) => `${got} of ${total} ${m
 /** Ticks as seconds, one decimal, "45.2 s". */
 const secs = (ticks: number) => `${(Math.max(0, ticks) / 60).toFixed(1)} s`;
 
-/* ---- Roofbound: flipRev 11, 12 and 13 (states carry `flow`; 13 also `grace`) ---- */
+/* ---- Roofbound: flipRev 19 (the lava sprint), 16 to 18 (the gates), and 11, 12 and 13 (states carry `flow`; 13 also `grace`) ---- */
 
 function flipParts(s: FlipState): StdPart[] | null {
+  const race: unknown = s;
+  if (isFrState(race)) return frStdParts(race);
   if (isCave(s)) return caveStdParts(s);
   if (!s.flow) return null;
   // flipRev 13 (grace): every crash costs 10 s of clean time and none ends the run.
@@ -110,6 +115,7 @@ const SWING_V15_SPEC: StdSpec = {
 };
 
 function swingParts(s: SwingState): StdPart[] | null {
+  if (isGrState(s)) return grStdParts(s);
   if (isSwingRaceState(s)) return swingRaceStdParts(s);
   if (!s.slide && !s.rework) return null;
   const c = swingAssaultCounts(s);
@@ -186,6 +192,7 @@ function matchupParts(s: MatchupState): StdPart[] | null {
 /* ---- Rainbow Bridge: inkRev 13 and 14 ---- */
 
 function inkParts(s: InkState): StdPart[] | null {
+  if (s.pluck) return inkPluckParts(s);
   if (s.flex) return inkSixRev(s.rev) ? inkAnchorParts(s) : inkFlexParts(s);
   if (!inkClover(s.rev)) return null;
   const spec = inkStdSpecFor(s.rev);

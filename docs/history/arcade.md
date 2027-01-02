@@ -1169,6 +1169,7 @@
   - Rules and stamps are unchanged. The capture driver's Top Bins solve is now a real 200 (it scored 135, and the
     reveal's map now keeps each goal inside the mouth).
   - Checks: three-sports-check (new: the bounds rule and observe-only for both views); three-tilt-check's view list.
+
 ## Landing Lights (Attention, new, 18 Dec 2026)
 
 **Landing Lights** (`landing`) is a new Attention game on the arcade play screen, built to the signed round-3 mockup in
@@ -1179,6 +1180,7 @@ integers, the line's end 42 px above the thumb, low-fuel planes from Normal), de
 stage, reveal and intro `src/puzzles/landing.tsx`, art `src/lib/arcade/landing.renderer.ts`. Checks: landing-check,
 landing-200-check, its arcade-standard-check entry and the `landing/v1` self-replay entry. Sheets
 `bun scripts/shots/landing-sheets.ts --mock=<#752 checkout>` (`screenshots/new-games-build-dec-2026/landing/`).
+
 ## The Divide (Joulz, 19 Dec 2026)
 
 - **The Divide** (`divide`, **`divideRev` 1**, born on the arcade standard: Land 100, Beacons 40, Clean 25, Chain 20,
@@ -1230,6 +1232,7 @@ arcade standard (Gates 130, Gold flags 30, Speed 40 = 200; `docs/arcade-standard
 and Expert; every dealt seed (120 a level, `src/lib/duel/downhillDeal.server.ts`) is proved to reach exactly 200
 through `replayDownhillRun` (downhill-check at full depth). The play view is a 3D chase camera on the shared engine
 (`src/lib/three/games/downhill3d*.ts`, three-downhill-check) with the 2D chase view as the fallback.
+
 ## Slipstream (Sports, Dec 2026): `slipstreamRev` 1
 
 **Slipstream** (`slipstream`) is a Sports arcade game: three laps of a banked 250 m velodrome against five scripted
@@ -1243,6 +1246,7 @@ the arcade standard (Rivals beaten 100, Slipstream 40, Slingshots 30, Speed 30 =
 at Easy, Normal, Hard and Expert; every dealt seed (`src/lib/duel/slipstreamDeal.server.ts`) is proved to reach exactly
 200 through `replaySlipstreamRun` (slipstream-check at full depth). The play view is a 3D chase camera on the shared
 engine (`src/lib/three/games/slipstream3d*.ts`, three-slipstream-check) with the 2D chase view as the fallback.
+
 ## The Retro redesign: Rally rallyRev 16 and Tempo beatRev 15 (18 Dec 2026)
 
 From Joe's gallery #711 (signed 14 Dec 2026) and the scoring agreed on 13 Dec 2026. **Rally `rallyRev 16`**: placement
@@ -1261,6 +1265,7 @@ approval (review of #761, 18 Dec 2026): `docs/design/rally-tempo-redesign-check-
 perfect bot, Normal), both 200, appended. The same review took the `GOLD n/6` chip off Rally's HUD (only POINTS and
 STREAK, what scores), gave Rally's 3D view lit corner zones and glowing gold targets (display only), and the Rally
 reveal three key numbers (Corners and pads, Gold targets, Best streak).
+
 ## Puck Rush (18 Dec 2026, `puckRev` 1)
 
 **Puck Rush** (`puckrush`, Sports) is a new arcade game built to the signed round-3 mockup (#752,
@@ -1273,6 +1278,7 @@ sim is 2D and integer; the 3D view (`puckrush3d.ts`, `public/3d/puckrush/puckrus
 rule at 375 and 390 through the camera, observe-only, loading). Every dealt deal reaches 200 through the server replay at
 every level (the oracle, 80 seeds a level). Adding it raised the live star total from 222 to 225 (Diamond follows it;
 `supabase/migrations/20261218090000_puckrush_star_total.sql` seeds the mirror the server also syncs on start).
+
 ## Vertigo (18 Dec 2026, `vertigoRev` 1)
 
 **Vertigo** (`vertigo`, Action) is a new arcade game built to the signed round-3 mockup (#752,
@@ -1289,6 +1295,7 @@ stays behind the per-game switch (three-vertigo-check: the bounds rule through t
 option B: the course unrolled into three columns with the player's line, hops, boosts and gems (`VertigoSummary`).
 Adding it raises the live star total by 3 (`supabase/migrations/20261218100000_vertigo_star_total.sql`, written against
 main's 222, so 225; with Puck Rush also merged the total is 228 and one of the two migrations needs its numbers moved on).
+
 ## The Action and Strategy redesign build (18 Dec 2026, branch `claude/vibrant-darwin-05lisz`)
 
 From the signed Action gallery (#712) and Strategy gallery (#714). Stamps dealt: **`orbitRev` 19** (`ORBIT_REV_CHASE`:
@@ -1325,6 +1332,7 @@ the bottom with the gun mounted there and SHELLS / RELOAD as two pills, in play 
 closer and steeper (planets larger, the course up the screen) and its rocket model 1.2× (sim radii unchanged). The
 check-line changes the build needed (stamp renames, the deal pins `orbitPreChase`, `tiltPreLean`, `bastionPreBig`) were
 applied with Joe's approval (`screenshots/action-build-dec-2026/CHECK-LINES.md`).
+
 ## Comebacks build 1 (18 Dec 2026)
 
 - **Ringer** (`alleyRollRev` 3; `docs/arcade-standard/alleyroll.md`): back from retirement to its signed gallery
@@ -1366,6 +1374,7 @@ applied with Joe's approval (`screenshots/action-build-dec-2026/CHECK-LINES.md`)
   Smaller rocks (big 16, small 9, iron 13 to 17, walls 20) and 7 to 10 decoys a wave, at most one in four iron, so the
   view holds twenty to thirty rocks like the gallery's belt; rev 2's waves, rules and parts. Proved deal
   `swerveDealV3.server.ts` (260 of 260 at every level); rev 2 (never dealt) keeps its field, deal and replay.
+
 ## Gold Rush (Retro, Dec 2026): `goldrushRev` 1
 
 **Gold Rush** (`goldrush`) is a Retro arcade game built to the signed round-3 mockup (#752): dig through three seeded
@@ -1415,6 +1424,7 @@ boxes (375 × 667, home-screen apps) show the same world narrower with the cave'
   bigger ball), every dealt deal 200 through the server's replay at every level and set; poolRev 1–6 replay exactly
   (`scripts/fixtures/pool-v6-legacy.json`, recorded at 056e7ab49); era pin `poolPreBigBall`; check `pool-v7-check`. The
   3D view draws each revision's ball 15 % bigger, within 2 px of it (three-pool-check on both revisions).
+
 ## Touchdown (Retro, Dec 2026): `touchdownRev` 1
 
 **Touchdown** (`touchdown`) is a Retro arcade game built to the signed round-3 mockup (#752): land a small craft on a
@@ -1424,6 +1434,7 @@ It scores on the arcade standard (Pads landed 120, Softness 30, Centre 30, Fuel 
 `docs/arcade-standard/touchdown.md`) at Easy, Normal, Hard and Expert; every dealt seed (120 a level,
 `src/lib/duel/touchdownDeal.server.ts`) is proved to reach exactly 200 through `replayTouchdownRun` (touchdown-check).
 Input: kind 10, `a` the slider's step 0 … 8, `b` the thrust bit.
+
 ## The Reactor (19 Dec 2026)
 
 - **The Reactor** (`reactor`, Action, **`reactorRev 1`**): a new arcade game built to round 4 option A of the
@@ -1434,6 +1445,7 @@ Input: kind 10, `a` the slider's step 0 … 8, `b` the thrust bit.
   `docs/arcade-standard/reactor.md`; checks reactor-check, arcade-standard-check, arcade-self-replay-check
   (`reactor/<level>`, appended last); bots `scripts/reactor-bots.ts` (Expert below Hard at every skill). No star-total
   migration on its branch (the merge captain sets one).
+
 ## Outpost (19 Dec 2026, `outpostRev` 1)
 
 **Outpost** (`outpost`, Strategy) is a new arcade game built to the signed round-4 mockup (#752,
@@ -1920,3 +1932,218 @@ older runs: `scripts/sports-feel-legacy-check.ts` over `scripts/fixtures/sports-
   eases where it used to cut. One line at the top always says what to do.
 - **Ringer:** a still view to aim in that leans in to the board as the ball rolls. The gold cup is ringed, with a dashed ring where
   it will be (not on Expert), and the last ball's reach is marked.
+
+## Roofbound, the lava sprint (1 Jan 2027): `flipRev` 19
+
+Roofbound stops being the cave of forty gates. The same name, a different game: a 90 second sprint down a six-sided lava cave, seen straight down the
+tunnel. Tap a surface to leap to it; leap late for speed; fill up on crystal and dash through cracked rock; hold his own surface to slide under a bar. Joe passed the
+prototype on 31 December and asked for one change: a full charge is kept until he leaps at a wall. Rooms deal it at every level from its own proved
+deal (`flipDealV19.server.ts`, 120 caves a level, each either way round); rounds on flipRev 18 and before replay as they did behind the deal pin
+`flipPreRace`. Distance 150 and Time 50 against each cave's proved best run. Everything about it, with the tuning tables:
+`docs/arcade-standard/flip.md` "flipRev 19". Proof: `scripts/flip-race-check.ts`; older runs: `scripts/flip-race-legacy-check.ts`.
+
+## Swerve, the space race (31 Dec 2026): `swerveRev` 6
+
+Swerve stops being a shooter. The same name, a different game: a real 3D race seen from behind the ship, 90 seconds, no gun and no pickups. The left
+thumb points the nose, the right thumb is the engine, and lifting it is the drift. The brief: `docs/build-dec-2026/races-final-dec31.md`. Deal pin
+`swervePreRace`. Course 150 and Time 50 against each course's proved best run. Everything about it, with the tuning tables:
+`docs/arcade-standard/swerve.md` "swerveRev 6". Proof: `scripts/swerve-race-check.ts`; older runs: `scripts/swerve-race-legacy-check.ts`.
+
+- **Heavier than the drawing.** Joe found the drawing's play jumpy and its controls too sensitive. The stick, the nose, the course and the camera each
+  have their own ease, so nothing the thumb does arrives at once and the camera never turns more than 1.6° in a tick.
+- **More than one thing to master.** In the drawing the flip and burn was worth far more than the rest together. It is still the heart; rolls and
+  flips pay speed when done by rock, and the boost has to be earned by flying close.
+- **A 120 course deal a level**, each course with a kept run that scores 200 through the server.
+
+## Swerve, made readable (2 Jan 2027): `swerveRev` 7
+
+An independent review called Swerve the weakest game on the Ranked roster, 5 out of 10, because a player cannot see what they are doing: the nose and
+the way the ship is going can differ and nothing showed it, rocks in front hid the gap and the hit, and two circles read as twin sticks. The reading
+was fixed first and the tuning after it. Deal pin `swervePreSight`. Everything about it, with the tables: `docs/arcade-standard/swerve.md` "swerveRev 7".
+Proof: `scripts/swerve-sight-check.ts`; swerveRev 6's rounds: `scripts/swerve-sight-legacy-check.ts` (120 runs recorded before any of it was written).
+
+- **The line is the sim's own.** The blue flight path is the sim run on with the thumbs as they are, and the gold one is the sim run on with the
+  engine pressed, so neither can promise a turn the ship does not make. Both only read: swerveRev 6's numbers would have allowed them, but its rounds
+  keep the look they were played with.
+- **One thing at a time.** One word by the engine pad, for the one move that matters now; the words over the ship for a burn and a boost are gone.
+- **The tuning moved the pay, not the rule.** The engine alone is slower, the flip, the boost and the burn are worth more, and the proved best run is
+  one a person could come near.
+- Found on the way: in 3D the planets and stars were painted over rocks that stood in front of them. Fixed for both stamps (drawing only).
+
+
+## Vertigo, the rolling race (31 Dec 2026): `vertigoRev` 4
+
+Rebuilt as the race Joe agreed (`docs/build-dec-2026/races-final-dec31.md`), with his notes on the drawings: more off the wall from a kerb
+shot, jumps into corners only back spin can make, a smoother camera, the other heights out of the way, and nothing swapping sides under
+the slab. The boost flick, gems, crumbling tiles and moving platforms are gone from new rounds; the signed stone look stays.
+
+- A new sim and courses (`vertigoRoll.ts`, `vertigoRollCourse.ts`), a 90 second clock on the puzzle, Course 150 and Speed 50. Rooms deal
+  only courses with a stored best run of exactly 200 through the server's grade and three computer players' times where Joe asked for them
+  (`vertigoDealV4.server.ts`). Pin `vertigoPreRoll` deals `vertigoRev` 3 as before; revs 1 to 3 replay and score unchanged.
+- Found while building: the ball could be put across a kerb in one tick, and off a tight bend it could go sideways faster than it rolled.
+  Both are fixed in the sim, and a course whose roads do not meet exactly is never dealt.
+- Check: `vertigo-roll-check`. Details in `docs/arcade-standard/vertigo.md`.
+
+## Hover, the agreed race (31 Dec 2026): `hoverRev` 17
+
+A new race with its own sim (`hoverSkim.ts`): an engine under each thumb, lit ledges the ship skips off like a stone, rolls that give speed,
+a scrape between a skim and a crash, no pickups, 90 seconds. Joe passed the drawings with two changes: rolling had to save real time (about a
+second for one roll now; about that over a whole race in the drawing), and the skim had to be a stone skipping, with a hit, a bounce and a rhythm.
+480 dealt courses, each scored for time against its own proved best run. Pin `hoverPreSkim` deals 16. Sounds: `docs/sound-cues/hover.md`. Proof:
+`hoverSkim-check`. Numbers and the three players' table: `docs/arcade-standard/hover.md`.
+
+The staged intro demos can now show a second thumb (`StagedClip.second`), for a game held with both.
+
+## Downhill, the race (31 Dec 2026): `downhillRev` 5
+
+Joe's brief: `docs/build-dec-2026/races-final-dec31.md`. A new sim (`src/lib/arcade/downhillRace.ts`) under the same game: skis with edges, a push that is a swipe
+down and lift in rhythm, a tuck that is held down, rolls to soak up, poles that go flat, falls, five others and a split a part. Course 150, Time 50
+against a proved best run (`parAt` in the puzzle). Pin `downhillPreRace` deals downhillRev 4 and its help.
+
+- The drawing's master was just short of 15 s to spare on Expert; the village run in and the slopes were trimmed until he had 16 (table in
+  `docs/arcade-standard/downhill.md`).
+- The race's tree island drew spruces up to 0.5 m past their net; they are kept inside it now, in 3D and flat.
+- Proof: `downhill-race-check` (240 of 240 dealt mountains at 200 through the server), `downhill-race-legacy-check` (downhillRev 1 to 4 over
+  `scripts/fixtures/downhill-race-legacy.json.gz`). The intro demo (`scripts/staged-demos/games/downhill.ts`) was recorded again on the race.
+
+## Meteor: the rush (31 Dec 2026): `snakeRev` 19
+
+Joe found the loop version (snakeRev 18) low stakes and simple, and asked for the original back, sharper. One star at a time, lanes,
+wormholes and vanishing gold stars again, on the flat board; loops score nothing. New: the skim (a burst of speed for passing right
+beside a rock or your own older tail), a tail that grows about three a star, and a star that is worth more the sooner it is reached.
+150 for stars and 50 for gold. Pin `snakePreRush` deals snakeRev 18. Page: `docs/arcade-standard/snake.md`. Checks: `meteor-rush-check`,
+`meteor-rush-deal-check`. Two practice challenges follow the stamp: Star eater (30 stars) and Golden comet (six gold stars).
+- The intro film was recorded on snakeRev 19 and the tile and poster shot from it on 1 Jan 2027 (`scripts/staged-demos/games/snake.ts`, `photoSpecs.ts`).
+
+## Ten games retired (31 Dec 2026)
+
+- **Rummy Rush, Touchdown, Swallow the Sun, Swish, Top Bins, Home Run, Ringer, Stampede, Bring It Down and The Reactor**
+  are out of all new play (Joe): in `RETIRED_TYPES` and `RETIRED_ARCADE_GAMES`, with migration
+  `20261231100000_ten_games_retired.sql` for the database's list and star total (327, 109 playable games). Stored rounds, stars,
+  bests and completed challenges are kept and still replay and grade. No stamp changed.
+- Code, art, sounds and docs stay, because some may return after a rework. How to bring one back: `docs/roster-moves-dec26.md` section 8.
+- What was already dealt plays on (`PLAY_ON_TYPES`): friend challenges to the end of their week, and a ranked match is still rated.
+  Past Dailies stay in the archive until they age out (`ARCHIVE_OPEN_TYPES`).
+  Check: `retired-mid-play-check`.
+
+## The Divide, divideRev 3 (1 Jan 2027): sparks, fire and cages
+
+More sparks, solid blocks, a wire that smoulders and then burns towards you, small cages that put sparks out, and one stroke of
+lightning for a cage a wire shut. Kept from the prototype Joe passed: the smoulder, lightning's bigger cages, a block as home,
+points for lives left. 1,000 proved boards a level; 75 s; three quarters claimed wins. Cuts 110 (each worth its percent
+squared), Cages 30, Gold beacons 30, Time 20, Lives left 10. Pin `dividePreCage` deals divideRev 2. Rules, levels, scores by
+computer player and proofs: `docs/arcade-standard/divide.md`. Checks: divide3-check; divide-rev2-legacy.ts holds stamps 1 and 2.
+
+## Circuit Duel reworked (1 Jan 2027): `circuitRev` 3
+
+The prototype Joe passed on 31 Dec 2026, built for real: gold terminals, dead squares, the split pulse and the closed loop, a
+run to the buzzer. Fresh wire 50, Loops 90, Gold terminals 40, Sparks left 20. In the prototype loops paid a good player too
+little; here a good player goes from about 110 to 160 on Normal by closing them, and nobody gets far past 110 without. 500
+dealt boards a level, each proved at 200. Rounds on circuitRev 1 and 2 are unchanged (pin `circuitPreSplit` deals 2). The
+page: `docs/arcade-standard/circuit.md`.
+
+## Charge & Bank, the beat and the catch (1 Jan 2027): `bankRev` 4
+
+Joe passed the prototype of 31 Dec and asked for it as a real game, kinder to beginners. A new sim (`src/lib/arcade/chargebank4.ts`): a beat that
+quickens with the multiplier, a miss costing one step, no part banking, and the catch, which doubles the dial or loses it. Pin
+`chargebankPreCatch` deals bankRev 3. Rules, tuning table and proof: `docs/arcade-standard/chargebank.md`.
+
+- **Changed from the prototype:** the beat's window is wider (28 to 23 % of a beat, was 20 to 15), a good tap pays 42 (was 40), the dial fills to
+  6,000 and a catch to 12,000 (was 8,000 and 16,000), the late bank's extra is 5 % (was 25 %, which made the catch a poor bet at six in ten) and
+  the 200 target is a share of the deal's best line.
+- **Time is kept in sixteenths of a tick.** An input carries how long before its tick's end the finger landed, so a beat is judged to about a
+  millisecond and the answer is drawn and heard with the tap (`chargebank4Hand.ts`).
+
+## Rainbow Bridge: firm ink and the pluck (1 Jan 2027): `inkRev` 22
+
+Joe's old complaint was that lines bounced so much that level 1 was hard to pass. He played a prototype of the reworked game and passed it, with two things
+to fix: the last drop was very hard for a beginner, and an average and a strong player scored too close together (172 and 193 on Normal).
+
+- **The rules:** a drawn line is firm; only a pluck throws the coin (touch anywhere once it is dropping, pull, let go as it lands). Six drops in 75 s, one of
+  each kind, dealt from the seed. Less ink pays more. Parts: coins 60, ink saved 54, plucks 55 (the best five), speed 31.
+- **The two fixes:** the pots narrow gently, the last drop's is as wide as the first (Easy and Normal), two misses show a dashed bridge that works, and ink and plucks now
+  hold 109 of the 200. Made-up players on Normal: a beginner 91 with 4.5 coins, a good player 158, a master 186 (`scripts/ink-pluck-players.ts`).
+- **Found on the way:** a coin rolling to the edge of the screen was pushed back up the line by the wall. It now stops there.
+- The pin `inkPrePluck` deals inkRev 21 as before. Proof: `scripts/ink-pluck-check.ts`; older runs: `scripts/fixtures/ink-pluck-legacy.json.gz` (208 runs, inkRev 0 to
+  21, recorded on 58b61cd2a by `scripts/ink-pluck-legacy-record.ts`). New deals: `scripts/ink-pluck-deal.ts`. Sounds: `scripts/sound-ink-pluck-jan1/make.py`.
+  Pictures: `scripts/shots/ink-pluck-shots.ts`. The older checks that read the live Rainbow Bridge now hold inkRev 21 under the pin.
+
+## Return to Sender, one at a time (1 Jan 2027): `senderRev` 3
+
+Joe passed the prototype (`docs/design/prototypes-dec-2026/sender/`) and it became the game: the well fills with a whole volley, a blink throws
+the front one and keeps the rest, a lift throws them all, the swing's speed is the throw's, a ship's own missile sinks it in one, and a
+volley all sent home is a full house. The ships move. To sender 100, Ships 60, Full house 20, City 20; 300 proved deals a level.
+
+- **The blink** is judged on the touches' own times (`src/lib/arcade/senderThumb.ts`). A lift is only called once a touch made in time
+  would have arrived: a browser test had slow blinks read as lifts because the touch back came up to 60 ms late.
+- **Older rounds**: `scripts/fixtures/sender-legacy-runs.json` holds 56 runs on `senderRev` 1 and 2, recorded before the change; they replay tick for tick.
+  The pin `senderPreVolley` deals `senderRev` 2, and `newGamesPrePolish` still deals 1.
+- Checks: `sender-blink-check` (new); `sender-check` and `sender-polish-check` keep the older stamps. Details: `docs/arcade-standard/sender.md`.
+
+## Flail thrown (1 Jan 2027): `flailRev` 3
+
+Joe played the boomerang prototype (`docs/prototypes/flail-dec31/`) and passed it. Hold and circle to swing, let go to throw, touch to call the ball home
+through everything in its path; the going-cold rule, the fire, guards, twins and your own ball's bite are gone. A new sim beside the old one
+(`flailThrow.ts`; `flailGame.ts` picks by the stamp), its own proved deal (`flailDealV3.server.ts`) and the pin `flailPreThrow` for flailRev 2.
+Wrecked 30, Big cuts 40, Few throws 50, Speed 60, Shields 20. Few throws is new: with it the two weakest computer players fell from the prototype's 115
+and 141 on Normal to 50 and 83 with no hazard made harsher. Hit-stop is in the sim. Practice only, as before. Check: flail-throw-check;
+`docs/arcade-standard/flail.md` "flailRev 3".
+
+## High Rise, the thrown floor (1 Jan 2027): `skylineRev` 16
+
+Joe passed the prototype (`docs/design/mockups-dec-2026/clips-dec31/high-rise/`) and asked for two fixes: leaning on purpose was
+worth only a floor, and the wind hardly mattered. The pin `skylinePreThrow` deals skylineRev 15. Rules, numbers and the players'
+table: `docs/arcade-standard/skyline.md` "skylineRev 16". Proof: `scripts/skyline-throw-check.ts`.
+
+- **Why leaning pays now:** a pair widens the roof and the building steps in every ten floors or so, so width keeps having to be won
+  back; a wide roof takes an early throw at full swing. Worth 7 to 15 floors to the made-up master.
+- **Why the wind matters now:** it pushes a floor for its whole fall, harder with height and on light floors. Ignoring it costs the
+  master 7 to 11 floors.
+- The crane waits 3 s after a miss, and an overhang's time waits with it, so a miss never costs the overhang as well.
+- A floor in the air at the buzzer comes down and counts: the last throw is always worth making.
+- 2 Jan 2027, still undealt: Joe played it, kept the rules and asked for kinder scoring. Full height is 33 floors on Normal (was the
+  proved computer run's 56), 39 / 32 / 32 on the other levels (were 64 / 52 / 48). On Normal the made-up players went from
+  157 / 85 / 42 to 190 / 133 / 66, and the master who never leans from 121 to 176.
+
+## Grappler, the race through the forest (2 Jan 2027): `swingRev` 24
+
+Grappler is rebuilt from the prototype Joe played and passed (`docs/prototypes/grappler-jan1/`), more zoomed out. One thumb holds to catch, drags
+down to pull the rope in, lifts to let go and taps to kick or leap, through a forest of three heights against a 90 second clock. Deal pin
+`swingPreForest`. Course 150 and Time 50 against each course's proved best run. Everything about it, with the tuning tables:
+`docs/arcade-standard/swing.md` "swingRev 24". Proof: `scripts/grappler-race-check.ts`; older runs: `scripts/grappler-race-legacy-check.ts`.
+
+- **The view** is 820 units across where the prototype's was 625, still on one scale, with the whole height of the forest always on screen.
+- **Over the top** is read from a gold part of the circle, a chime and a tap in the hand, not guessed: 0.43 s, 0.30 s and 0.22 s wide by the turn.
+- **The best run is a person's.** It is the best of three goes by a computer master whose thumb is as far out as a very good person's.
+- **The floor is slow.** In tuning, a player who never left the ground first got further than a beginner. The ground's pace and its leaps were cut
+  and the low vines hung closer until the vines were always the better way.
+- **A 120 course deal a level**, each course with a kept run that scores 200 through the server.
+## Outpost: the forked valleys (2 Jan 2027): `outpostRev` 3
+
+Joe played the prototype (`docs/prototypes/outpost-jan1/`) and passed it with one change: richer valleys. Six short waves against a base
+of 100 health, a pause before each that shows only the next one, eight towers with two paths each (four or five in a round's shop),
+ten twists. Every kind of enemy has its own way through a valley whose roads fork and rejoin; the bridge turns troops and bikes back to the
+ford, holds the heavy ones at its gate and tips what stands on it. Base health 100, enemies stopped 60, coins left 20, sent early
+20. Every level deals from 120 seeds proved at 200 through the server. Pin `outpostPreValleys` deals outpostRev 2. Page:
+`docs/arcade-standard/outpost.md` "outpostRev 3". Checks: `outpost-valleys-check`; `scripts/outpost-legacy-record.ts` recorded 132 runs of the
+older stamps before the change (`scripts/fixtures/outpost-legacy.json.gz`, never to be re-recorded). The practice challenges Bring it on
+and All heart follow the stamp. The 3D view stays with outpostRev 1.
+## Coral Pop, the shots you earn (2 Jan 2027): `bubbleRev` 17
+
+Stage 2 of `docs/gameplay/games/bubble.md`, signed 24 December and found unbuilt by the mockup audit (row 1.8). The three dim seats by the gun now fill.
+
+- **Earned, never dealt:** Joker for 5 matches in a row, Mine for 10 dropped by one shot, Torpedo for every second chest. A full seat earns nothing, so holding costs; a
+  shot that does its own job again refills its seat, so holding for the right root pays.
+- **Two roots a cluster** on Normal, Hard and Expert: cut one and it swings up to two bubbles towards the other; three that meet pop and can cut the next root.
+- **What made the levels work** was the colours, not the clock: big patches at the tips and small ones at the roots. Even patches everywhere gave either a beginner
+  on 27 or a master done in 17 seconds. Normal now: beginner 67, good 156, master 187 on all 120 reefs (`scripts/coral-shots-players.ts`).
+- The pin `bubblePreShots` deals bubbleRev 16 as before. Proof: `scripts/coral-shots-check.ts`; older runs: `scripts/fixtures/coral-shots-legacy.json` (174 runs, every stamp,
+  recorded on 18fdbb37b). New deals: `scripts/coral-shots-deal.ts` (rebuild after any change to the reef or the rules).
+## All-Rounder (2 Jan 2027)
+
+- **All-Rounder** (`allrounder`, **`rounderRev` 1**, Sports; drawn on draft PR 988, 26 Dec 2026, Joe's pick the meeting): a sprint, long jump, high
+  jump, hammer and pole vault in one round, 40 points each, the vault always last and the other four in a dealt order. One thumb and one verb an
+  event: tap, hold, slide, circle, pull. `docs/arcade-standard/allrounder.md`.
+- 120 proved seeds a level (`scripts/allrounder-deal.ts`), all 200 through the server replay. Normal medians of the computer players: beginner 70,
+  good 163, master 198. Checks: allrounder-check, allrounder-3d-check.
+- Practice only until Joe has played it. Hundred Metres is unchanged.

@@ -8,6 +8,7 @@
  * flicker first. The pulse's own tile carries a lock. The Overdrive bar is the foot of the board.
  *
  * Every track is drawn on circuitWire's geometry, so a tap turns the tile it lands on (`circuit2Layout` places both).
+ * circuitRev 3 (circuit3.renderer.ts) is built from the same plates, tracks, light and finishes, exported from here.
  * Display only: read from the state and the round end's moment, with every flicker a hash of the tick. Never imported by the
  * sim or the server replay.
  */
@@ -35,12 +36,12 @@ import { worldContinuedScene } from "./worldContinued.renderer";
 export const CIRCUIT_FINISH_WIN_MS = 3600;
 export const CIRCUIT_FINISH_LOSS_MS = 3400;
 
-const CYAN: Rgb = [24, 214, 240];
-const GOLD: Rgb = [255, 200, 84];
-const RED: Rgb = [255, 44, 84];
-const STEEL = "#B7C8D3";
-const STEEL_NEW = "#A6CDD8";
-const STEEL_USED = "#75879A";
+export const CYAN: Rgb = [24, 214, 240];
+export const GOLD: Rgb = [255, 200, 84];
+export const RED: Rgb = [255, 44, 84];
+export const STEEL = "#B7C8D3";
+export const STEEL_NEW = "#A6CDD8";
+export const STEEL_USED = "#75879A";
 
 /* ============================== The layout ============================== */
 
@@ -76,7 +77,7 @@ export function circuit2Layout(W: number, A: number): CtLayout {
 
 /* ============================== The plates ============================== */
 
-function paintFloor(c: Ctx, W: number, A: number): void {
+export function paintFloor(c: Ctx, W: number, A: number): void {
   c.fillStyle = "#03050A";
   c.fillRect(0, 0, W, A);
   c.fillStyle = "rgba(64,98,134,0.14)";
@@ -86,7 +87,7 @@ function paintFloor(c: Ctx, W: number, A: number): void {
 export const circuit2Scene = worldContinuedScene("circuit2-floor:384x640", (c) => paintFloor(c, 384, 640));
 
 /** One bare plate: its face, thin steel edge, two rivet holes and their scratches. */
-function plate(c: Ctx, x: number, y: number, cw: number, ch: number): void {
+export function plate(c: Ctx, x: number, y: number, cw: number, ch: number): void {
   const w = cw - 2.6;
   const h = ch - 2.6;
   const px = x + 1.3;
@@ -129,7 +130,7 @@ function paintPlates(c: Ctx, L: CtLayout): void {
 const SIDES = [CT_N, CT_E, CT_S, CT_W] as const;
 
 /** One unlit track: 3 px of pale steel with a collar at each end. */
-function track(c: Ctx, L: CtLayout, m: number, colour: string, rot: number, holes: "none" | "used" | "new"): void {
+export function track(c: Ctx, L: CtLayout, m: number, colour: string, rot: number, holes: "none" | "used" | "new"): void {
   const { cw, ch } = L;
   const w = clamp(L.c * 0.05, 2.6, 4);
   c.lineCap = "butt";
@@ -192,7 +193,7 @@ function middle(L: CtLayout, m: number): [number, number, number] {
 
 /* ============================== The route ============================== */
 
-interface Step {
+export interface Step {
   x: number;
   y: number;
   from: number;
@@ -247,7 +248,7 @@ function liveRoute(s: CtState): Step[] {
 
 const STEPS = 12;
 /** The route as points on the canvas, the last tile only as far as `last` (0 to 1). */
-function routePoints(L: CtLayout, route: readonly Step[], last = 1): Point[] {
+export function routePoints(L: CtLayout, route: readonly Step[], last = 1): Point[] {
   const out: Point[] = [];
   route.forEach((st, k) => {
     const end = k === route.length - 1 ? last : 1;
@@ -294,7 +295,7 @@ function wireArt(c: Ctx, pts: readonly Point[], od: boolean, low: boolean): void
   }
 }
 /** A stretch of it. What has settled is painted once and kept (`slot`); the pulse's own tile grows, so it is drawn as it goes. */
-function liveWire(c: Ctx, pts: readonly Point[], a: number, od: boolean, low: boolean, unit: number, slot?: string): void {
+export function liveWire(c: Ctx, pts: readonly Point[], a: number, od: boolean, low: boolean, unit: number, slot?: string): void {
   if (pts.length < 2 || a <= 0) return;
   if (!slot) {
     const was = c.globalAlpha;
@@ -314,7 +315,7 @@ function liveWire(c: Ctx, pts: readonly Point[], a: number, od: boolean, low: bo
 }
 
 /** A tile's outline as light. */
-function frame(c: Ctx, L: CtLayout, x: number, y: number, rgb: Rgb, core: string, w: number, a: number, reach: number, cut: boolean): void {
+export function frame(c: Ctx, L: CtLayout, x: number, y: number, rgb: Rgb, core: string, w: number, a: number, reach: number, cut: boolean): void {
   if (a <= 0.01) return;
   const px = L.bx + x * L.cw + 2.4;
   const py = L.by + y * L.ch + 2.4;
@@ -323,7 +324,7 @@ function frame(c: Ctx, L: CtLayout, x: number, y: number, rgb: Rgb, core: string
   strokeLight(c, rgb, core, w, a, reach);
 }
 /** The next tile (gold) and the two after it (cyan): a face lit from inside its own bright edge, painted once a size. */
-function nextTile(c: Ctx, L: CtLayout, x: number, y: number, gold: boolean, unit: number): void {
+export function nextTile(c: Ctx, L: CtLayout, x: number, y: number, gold: boolean, unit: number): void {
   const m = 14;
   const { cw, ch } = L;
   stamp(c, `circuit2-${gold ? "next" : "after"}:${cw.toFixed(2)}x${ch.toFixed(2)}`, L.bx + x * cw - m, L.by + y * ch - m, cw + 2 * m, ch + 2 * m, (g) => {
@@ -350,7 +351,7 @@ function routeBox(L: CtLayout, route: readonly Step[], m: number): { x: number; 
   return { x, y, w: L.bx + (Math.max(...xs) + 1) * L.cw + m - x, h: L.by + (Math.max(...ys) + 1) * L.ch + m - y };
 }
 /** A tile of the finished route: a crisp cut-cornered line, its light soft on both sides. Painted once a size and colour. */
-function routeFrame(c: Ctx, L: CtLayout, x: number, y: number, look: "gold" | "cyan" | "wave", a: number, unit: number): void {
+export function routeFrame(c: Ctx, L: CtLayout, x: number, y: number, look: "gold" | "cyan" | "wave", a: number, unit: number): void {
   if (a <= 0.01) return;
   const m = 12;
   const { cw, ch } = L;
@@ -365,13 +366,13 @@ function routeFrame(c: Ctx, L: CtLayout, x: number, y: number, look: "gold" | "c
   }, unit);
   c.globalAlpha = was;
 }
-function tint(c: Ctx, L: CtLayout, x: number, y: number, style: string | CanvasGradient): void {
+export function tint(c: Ctx, L: CtLayout, x: number, y: number, style: string | CanvasGradient): void {
   rrect(c, L.bx + x * L.cw + 1.3, L.by + y * L.ch + 1.3, L.cw - 2.6, L.ch - 2.6, 4.5);
   c.fillStyle = style;
   c.fill();
 }
 /** A tile's track in light: the next one's in gold, the two after it in pale cyan. */
-function litTrack(c: Ctx, L: CtLayout, x: number, y: number, m: number, rgb: Rgb, core: string, a = 1): void {
+export function litTrack(c: Ctx, L: CtLayout, x: number, y: number, m: number, rgb: Rgb, core: string, a = 1): void {
   c.save();
   c.translate(L.bx + (x + 0.5) * L.cw, L.by + (y + 0.5) * L.ch);
   wirePath(c, m, L.cw, L.ch);
@@ -390,7 +391,7 @@ function litTrack(c: Ctx, L: CtLayout, x: number, y: number, m: number, rgb: Rgb
 }
 
 /** A spark with live legs: the pulse (blue) and the warning where the route fails (red). It jumps to a new shape each `beat`. */
-function spark(c: Ctx, x: number, y: number, r: number, rgb: Rgb, leg: string, beat: number, slot: string, unit: number, a = 1): void {
+export function spark(c: Ctx, x: number, y: number, r: number, rgb: Rgb, leg: string, beat: number, slot: string, unit: number, a = 1): void {
   additive(c, true);
   glow(c, x, y, r * 7.4, rgb, 0.7 * a);
   glow(c, x, y, r * 4.6, rgb, 0.75 * a);
@@ -430,7 +431,7 @@ function spark(c: Ctx, x: number, y: number, r: number, rgb: Rgb, leg: string, b
 }
 
 /** The small ringed terminal a source sits on, at the board's edge. */
-function terminal(c: Ctx, x: number, y: number): void {
+export function terminal(c: Ctx, x: number, y: number): void {
   c.fillStyle = "#04141A";
   c.beginPath();
   c.arc(x, y, 5.4, 0, TAU);
@@ -483,7 +484,7 @@ function puck(c: Ctx, x: number, y: number, r: number, left: number, tick: numbe
 }
 
 /** The sparks left, top left under the header. */
-function lives(c: Ctx, L: CtLayout, s: CtState): void {
+export function lives(c: Ctx, L: CtLayout, s: CtState): void {
   if (!livesOnCanvas(s.sparks)) return;
   const n = s.lv.sparks;
   const h = 14;
@@ -519,7 +520,7 @@ function lives(c: Ctx, L: CtLayout, s: CtState): void {
   }
 }
 
-function lock(c: Ctx, x: number, y: number): void {
+export function lock(c: Ctx, x: number, y: number): void {
   c.strokeStyle = "#D7F2FF";
   c.lineWidth = 1.7;
   c.beginPath();
@@ -924,7 +925,7 @@ function bandArt(c: Ctx, L: CtLayout, route: readonly Step[], pts: readonly Poin
       return;
     }
     // Which way it ran: from its first straight stretch on, half way round each bend and where it leaves it.
-    if (route.length > 3 && k < 2) return;
+    if ((route.length > 3 && k < 2) || !st.from || !st.to) return;
     for (const f of [0.42, 0.985]) {
       if (f > upTo) continue;
       const [x, y] = ctPulsePoint(L, st.from | st.to, st.x, st.y, st.from, st.to, CT_P_ONE * f);
@@ -1021,15 +1022,16 @@ function rim(L: CtLayout, k: number): [number, number] {
   return [x0, y0 + h - (d - w)];
 }
 
-function progress(c: Ctx, s: CtState, still: boolean): number {
+export function progress(c: Ctx, s: CtState, still: boolean): number {
   if (still) return 1;
   const end = roundEndNow("circuit");
   if (end) return end.phase === "finish" ? roundEndProgress(end, performance.now()) : 1;
   return clamp01(finishPlaqueAge(c, s.endTick * 4 + s.ended) / circuit2HoldMs(s));
 }
 
-function finish(c: Ctx, L: CtLayout, s: CtState, how: Circuit2End, p: number, low: boolean, unit: number): void {
-  const route = liveRoute(s);
+/** `ran`: the live route, where the caller knows it (circuitRev 3); else it is read back off the board. */
+export function finish(c: Ctx, L: CtLayout, s: CtState, how: Circuit2End, p: number, low: boolean, unit: number, ran?: readonly Step[]): void {
+  const route = ran ?? liveRoute(s);
   const part = s.pulse ? s.pulse.p / CT_P_ONE : 1;
   const pts = routePoints(L, route, part);
   const strike: [number, number] = pts.length ? [pts[pts.length - 1]![0], pts[pts.length - 1]![1]] : strikePoint(L, s, route);

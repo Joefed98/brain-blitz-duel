@@ -540,7 +540,7 @@ section("Intro and \"?\" help");
   // rallyRev 13 (four parts with spin shots).
   if (want("rally")) ok(/one comes at 30 seconds and another at 45/.test(help("rally")) && PUZZLE_INSTRUCTIONS.rally.score.includes(liveStdHelp("rally")) && /Setups/.test(PUZZLE_INSTRUCTIONS.rally.score) && !/counts 6|5 a hit/.test(help("rally")), "Rally: the second bumper from 45 s, the standard's parts new rooms score on (rallyRev 17, setups on the pink pads)"); // rallyRev 17 since 22 Dec 2026 (was a pink pad worth RALLY_V16_PAD_PTS); Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); 21 Dec 2026 (full-suite fallout: #761's rallyRev 16 help)
   // The arcade scoring standard (29 Oct 2026): Tempo's beatRev 11 help states its standard parts (beat-standard-check).
-  if (want("snake")) ok(/Rocks hit only your head/.test(help("snake")) && /starts with 6 rocks/.test(help("snake")) && /starts with 10 rocks/.test(help("snake")) && PUZZLE_INSTRUCTIONS.snake.score.includes("up to 140"), "Meteor: rocks hit only the head, Hard's 6 and Expert's 10 at the start, and the top rooms deal (snakeRev 18)");
+  if (want("snake")) ok(/Rocks hit only your head/.test(help("snake")) && /Normal 7 groups/.test(help("snake")) && /Hard 10/.test(help("snake")) && PUZZLE_INSTRUCTIONS.snake.score.includes("up to 150"), "Meteor: rocks hit only the head, Normal's 7 groups and Hard's 10 at the start, and the top rooms deal (snakeRev 19)");
   // Changed with Joe's approval, 22 Dec 2026 (orbitRev 17's race: a black hole is a way forward).
   if (want("orbit")) ok(/Black holes:/.test(help("orbit")) && /come out several planets further on/.test(help("orbit")), "Orbit: a black hole brings you out several planets further on");
 }

@@ -14,6 +14,7 @@ import { dealtCrowd } from "../crowd/round";
 import { fieldGameFor, FIELD_SUPPORTED } from "../field/games";
 import { dealtLive } from "../field/round";
 import { LIVE_GAME_NAME, LIVE_WORD_MS, liveDealing, type LiveDealing } from "./dealing";
+import { doorLetsHostIn } from "./door.server";
 import { mayDealLive } from "./gate";
 import { LIVE_RULES } from "./rules";
 
@@ -49,10 +50,11 @@ export function dealOneLive(puzzle: PuzzleData, phones: readonly (readonly strin
 }
 
 /** The room's rounds as they are to be stored. Never throws: what can't be read deals them as they are. */
-export async function dealLiveRounds(client: Db, roomId: string, slots: readonly number[], puzzles: PuzzleData[], now: number): Promise<PuzzleData[]> {
+export async function dealLiveRounds(client: Db, roomId: string, slots: readonly number[], puzzles: PuzzleData[], now: number, host: string | null = null): Promise<PuzzleData[]> {
   const dealing = liveDealing();
   if (!dealing || !puzzles.some((p) => LIVE_DEALS[p.type])) return puzzles;
   try {
+    if (dealing.door && !(await doorLetsHostIn(client, host))) return puzzles;
     const { isMatchRoom } = await import("@/lib/tv/tv.server");
     if (await isMatchRoom(client, roomId)) return puzzles;
     const { data, error } = await readLivePhones(client, roomId);

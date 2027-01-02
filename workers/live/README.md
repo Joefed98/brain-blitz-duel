@@ -53,10 +53,11 @@ Wrangler is fetched by `bunx` at a pinned version (Joe, 13 Dec 2026), so `bun.lo
 
 `wrangler.jsonc` always says off. `scripts/live-server.sh` sends the settings with the deploy, so a plain deploy can only turn it off.
 
-**Two copies**, each with its own storage and secret: `joulz-live` for joulz.uk, reached by the route `joulz.uk/live/*`, and `joulz-live-test` for the
+**Two copies** are possible, each with its own storage and secret (the test copy was dropped on 1 January 2027 and isn't up): `joulz-live` for joulz.uk, reached by the route `joulz.uk/live/*`, and `joulz-live-test` for the
 test copy, reached through its app (`docs/test-address.md`). `live-server.sh` takes the copy's name as its first word and refuses without it.
 
 ## What it doesn't do yet
 
 - **Wave 0's judge has no app side**: no tickets for ordinary rounds, no stream from the phone, no `live_runs` table. Its door stays closed.
-- **No live game has a player's screen**, so the app deals none (`docs/live/server-plan.md` sections 16 and 18).
+- **Only Rally has its screens**, so the app can deal no other live game, and deals Rally only in a build made for it, in the rooms of the hosts on the
+  door's list (`docs/live/server-plan.md` sections 18 to 20).

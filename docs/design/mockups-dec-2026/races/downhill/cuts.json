@@ -1,0 +1,16 @@
+[
+{"id": "pushwell", "who": "pushwell", "seed": 0, "from": 0, "secs": 5.5, "near": 0.5},
+{"id": "pushbad", "who": "pushbad", "seed": 0, "from": 0, "secs": 5.5, "near": 0.5},
+{"id": "tuckwell", "who": "tuckwell", "seed": 0, "from": 56.4, "secs": 4},
+{"id": "tuckbad", "who": "tuckbad", "seed": 0, "from": 56.4, "secs": 4},
+{"id": "carvewell", "who": "carvewell", "seed": 0, "from": 15.2, "secs": 4, "near": 0.3},
+{"id": "carvebad", "who": "carvebad", "seed": 0, "from": 15.2, "secs": 4, "near": 0.3},
+{"id": "blockwell", "who": "blockwell", "seed": 0, "from": 49.0, "secs": 3, "near": 0.32},
+{"id": "blockbad", "who": "blockbad", "seed": 0, "from": 49.0, "secs": 3, "near": 0.32},
+{"id": "jumplow", "who": "jumplow", "seed": 0, "from": 34.1, "secs": 3, "low": true, "near": 0.25},
+{"id": "jumphigh", "who": "jumphigh", "seed": 0, "from": 34.1, "secs": 3, "low": true, "near": 0.25},
+{"id": "start", "who": "master", "seed": 1, "from": 0, "secs": 5, "rivals": true, "near": 0.02},
+{"id": "split", "who": "master", "seed": 1, "from": 9.18, "secs": 4.4, "rivals": true, "near": 0.02},
+{"id": "pitch", "who": "best", "seed": 1, "from": 39.5, "secs": 5},
+{"id": "blockplain", "who": "blockplain", "seed": 0, "from": 49.0, "secs": 3, "near": 0.32}
+]

@@ -419,7 +419,7 @@ const ended = (by: "submit" | "clock" = "submit") => ({ answer: "x", by });
     S.puckrushSetback({ saves: 0 }) === "clock" && S.puckrushSetback({ saves: 3 }) === "save",
     "Puck Rush: saved",
   );
-  const hill = Object.freeze(D.downhillInit(7, "normal", D.DOWNHILL_REV));
+  const hill = Object.freeze(D.downhillInit(7, "normal", D.DOWNHILL_REV_V4));
   const [first] = D.downhillSplitGates(hill.plan.gates.length);
   const par = D.downhillSplitPar(hill.plan, 0);
   const all = (n: number) => ({
@@ -449,6 +449,35 @@ const ended = (by: "submit" | "clock" = "submit") => ({ answer: "x", by });
     downhillSetback({ ...hill, ...all(first), gmask: all(first).gmask & ~1, splits: [par + 1] }) ===
       "slower",
     "Downhill: a gate missed before it is not",
+  );
+  // The race (downhillRev 5): read along the way he took, against where each part ended.
+  const race5 = Object.freeze(D.downhillInit(1, "normal", 5, [600, 1200, 1800, 2400, 3000, 3600]));
+  const dealt = race5.plan.race!;
+  const after = dealt.gates.findIndex((g) => g.y > dealt.parts[0]!.y1);
+  const at = (n: number) => ({ ...all(n), ski: { ...race5.ski!, next: n } });
+  ok(after > 0 && !dealt.gates[after]!.way, "Downhill's race: a gate in its second part to read");
+  ok(
+    downhillSetback(race5) === "clock" &&
+      downhillSetback({ ...race5, ...at(after), splits: [600] }) === "clock",
+    "Downhill's race: every gate taken and the part on par is the clock",
+  );
+  ok(
+    downhillSetback({ ...race5, ...at(after), splits: [601] }) === "slower",
+    "Downhill's race: a part behind par",
+  );
+  ok(
+    downhillSetback({
+      ...race5,
+      ...at(after + 1),
+      gmask: all(after + 1).gmask & ~(1 << after),
+      splits: [601],
+    }) === "penalty",
+    "Downhill's race: a gate missed after it is the later setback",
+  );
+  ok(
+    downhillSetback({ ...race5, ...at(after), gmask: all(after).gmask & ~1, splits: [601] }) ===
+      "slower",
+    "Downhill's race: a gate missed before it is not",
   );
 }
 
@@ -1020,7 +1049,7 @@ ok(
   "every live game has its win and loss written down",
 );
 // Reaching the buzzer is the win in both (Dec 2026): their signed "time" loss cannot happen.
-for (const type of ["circuit", "reactor"] as const)
+for (const type of ["circuit"] as const)
   ok(
     !(OUTCOMES[type].losses as readonly string[]).includes("clock") &&
       /^time: /.test(OUTCOMES[type].unreachable),

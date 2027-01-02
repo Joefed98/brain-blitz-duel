@@ -40,6 +40,8 @@ import { useLiveScore } from "@/components/puzzles/useLiveScore";
 import { liveScoreWanted, publishLiveScore } from "@/lib/rated/liveScore";
 import type { GhostReading } from "@/lib/live/liveGhost";
 import { useLiveGhostPublisher } from "@/lib/live/useLiveGhostPublisher";
+import type { RivalRead } from "@/lib/live/rival/rules";
+import { usePublishRival } from "@/lib/live/rival/usePublishRival";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 import { clearLiveHud, offerLiveHud } from "@/lib/rated/liveHud";
 import { arcadeRunTiming } from "@/lib/arcade/runTiming";
@@ -132,9 +134,10 @@ interface Props<S, C> {
   tickInput?: (state: S) => PointerPayload | null;
   /**
    * Discrete stages only (3 Nov 2026, Blockzone's soft drop): called every tick before the queue is read;
-   * a non-null payload joins the queue like a gesture's (tickInput is not read in discrete mode).
+   * a non-null payload joins the queue like a gesture's (tickInput is not read in discrete mode). `endsAt`: when the tick about
+   * to run ends, on performance.now()'s clock, for a game that places a press inside its tick (Charge & Bank, bankRev 4).
    */
-  discreteTick?: (state: S) => PointerPayload | null;
+  discreteTick?: (state: S, endsAt: number) => PointerPayload | null;
   /** The game's own completion cue when it fires as the run ends (state: the last frame), else null; see completeFx. */
   completeCue?: (state: S) => string | null;
   /** Render-side sound observer, created per run and stopped on teardown. */
@@ -212,6 +215,8 @@ interface Props<S, C> {
    * other players see this run as a ghost. Display only; read, never written back.
    */
   ghost?: (state: S) => GhostReading | null;
+  /** A ranked race's own place (src/lib/live/rival/reads.ts), published while the room asks. Display only; read, never written back. */
+  rival?: RivalRead;
   /** What the header and the rivals see while the run is on, in place of the whole running score (Landing Lights: its
    * landings only). Display only. */
   liveScore?: (state: S) => number;
@@ -378,6 +383,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const liveScore = useLiveScore(() => game.score(state.current), enabled && !props.locked);
   const ghostRead = props.ghost;
   useLiveGhostPublisher(enabled && ghostRead ? () => ghostRead(state.current) : null);
+  usePublishRival(props.rival, state, enabled && !props.locked);
   // A rated room's header (wave 3, W3c) shows this run's own running score: published once a second, only while a rated
   // header asks for it (src/lib/rated/liveScore.ts). Display only: it reads the sim's score and never writes to it.
   useEffect(() => {
@@ -551,7 +557,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         accumulator -= ticks * TICK_MS;
         for (let i = 0; i < ticks; i++) {
           if (propsRef.current.discrete) {
-            const extra = propsRef.current.discreteTick?.(state.current);
+            const extra = propsRef.current.discreteTick?.(state.current, time - accumulator - (ticks - 1 - i) * TICK_MS);
             if (extra && queue.current.length < 4) queue.current.push(extra);
             const next = queue.current.shift();
             if (next) {

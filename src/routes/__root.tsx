@@ -41,7 +41,7 @@ import { OFFLINE_BOOT } from "../lib/offline/online";
 import { APPEARANCE_BOOT, installAppearance } from "../lib/appearance";
 import { installContrast } from "../lib/motion";
 import { keepGuestForLink } from "../lib/account/keptGuest";
-import { decideWelcome, holdOpeningForWelcome, welcomeDrawn } from "../lib/firstOpen";
+import { decideWelcome, holdOpeningForWelcome, welcomeDrawn, whenHomeStarted } from "../lib/firstOpen";
 
 /** The 404 page (wave 1, X2): AppErrorScreen.tsx's NotFoundPage on its own light page frame. */
 function NotFoundComponent() {
@@ -281,7 +281,9 @@ function RootComponent() {
     welcomeWanted.current = false;
     holdOpeningForWelcome();
     void import("../components/welcome/welcomeScreens").then((m) => m.loadWelcome()).catch(() => undefined);
-    router.navigate({ to: "/practice", search: { first: "1" } as never, replace: true }).catch(welcomeDrawn);
+    whenHomeStarted(window.location.pathname, () => {
+      router.navigate({ to: "/practice", search: { first: "1" } as never, replace: true }).catch(welcomeDrawn);
+    });
   }, [router]);
 
   return (

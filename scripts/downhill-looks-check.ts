@@ -1,11 +1,12 @@
 /**
- * downhill-looks-check (looks build, 24 Dec 2026; no browser): Downhill's signed look on downhillRev 3 and 4
+ * downhill-looks-check (looks build, 24 Dec 2026; no browser): Downhill's signed look on downhillRev 3, 4 and 5
  * (src/lib/three/games/downhillMtn*.ts, src/lib/arcade/downhill3End.ts, downhill3.renderer.ts) against its rules.
  *
  *  1. The bounds rule (CLAUDE.md rule 3), on a dealt course of every level: each gate side's drawn poles and panel reach
  *     within 2 px of the sim's own solid span (downhillPoles, DH_PANEL_W, DH_POLE_R) through the play camera, beside him.
  *     The Captain, standing or tucked, keeps his joints (shoulders to boots) inside the sim's disc across the hill too.
- *  2. The way is clear: from the start to the line nothing but the gates and the nets stands inside the sim's fences, the
+ *  2. The way is clear: from the start to the line nothing but the gates and the nets (in the race, also the netted trees that
+ *     part its two ways, no wider than the sim's own line round them) stands inside the sim's fences, the
  *     nets stand on them, and every timing arch's beam hangs over the camera's own path.
  *  3. Observe only (rule 1): the end readings, the split boards and the finish places leave the state byte-identical.
  *  4. The end: crossing the line is the win; out of time reads as the shared downhillSetback does: a missed gate, a split
@@ -22,6 +23,8 @@ import { downhillSplitShown } from "../src/lib/arcade/downhillBest";
 import { DV3_CAM, dvHill, dvX } from "../src/lib/arcade/downhillView";
 import { DOWNHILL3_DEAL } from "../src/lib/duel/downhillDealV3.server";
 import { DOWNHILL4_DEAL } from "../src/lib/duel/downhillDealV4.server";
+import { DOWNHILL5_DEAL } from "../src/lib/duel/downhillDealV5.server";
+import { mtnRace } from "../src/lib/three/games/downhillRaceLayer";
 import { ROUND_END_FINISH_MAX_MS, ROUND_END_FINISH_MIN_MS } from "../src/lib/roundEnd/timing";
 import { finishLength } from "../src/lib/roundEnd/types";
 import { DH3D, dh3dPlayPose, dh3dS, dh3dWidths } from "../src/lib/three/games/downhill3dLayout";
@@ -44,11 +47,32 @@ const ok = (good: boolean, msg: string) => {
 const PX = DV3_CAM.focal / Math.hypot(DV3_CAM.back - 1, DV3_CAM.up - 2);
 const LEVELS = ["easy", "normal", "hard", "expert"] as const;
 let sides = 0, worst = 0, inside = 0, things = 0, netOff = 0, low = Infinity;
-for (const [rev, deal] of [[3, DOWNHILL3_DEAL], [4, DOWNHILL4_DEAL]] as const) for (const level of LEVELS) {
+const RACE_DEAL = Object.fromEntries(LEVELS.map((l) => [l, DOWNHILL5_DEAL[l].slice(0, 1).map((r) => r[0]!)])) as unknown as typeof DOWNHILL4_DEAL;
+/** How far the race's trees reach past the line the sim stops him on (m), and how many of them were measured. */
+let trees = 0, treesOver = 0;
+for (const [rev, deal] of [[3, DOWNHILL3_DEAL], [4, DOWNHILL4_DEAL], [5, RACE_DEAL]] as const) for (const level of LEVELS) {
   const seed = deal[level]?.[0];
   if (seed === undefined) continue;
   const s = downhillGameFor(level, rev).init(seed) as DownhillState, scene = new Scene(), F = dh3dS(s.plan.finish), hill = mtnHill(dvHill(s.plan), F), wide = dh3dWidths(rev);
-  const world = new MountainWorld({ scene, software: true, renderer: null } as unknown as ThreeHost, { gates: s.plan.gates, finish: s.plan.finish, lv: s.lv as DownhillLevel }, hill, wide);
+  const world = new MountainWorld({ scene, software: true, renderer: null } as unknown as ThreeHost, { gates: s.plan.gates, finish: s.plan.finish, lv: s.lv as DownhillLevel }, hill, wide, s.plan.race ? mtnRace(s) : undefined);
+  const stand = s.plan.race ? mtnRace(s).trees : null;
+  /** A thing among the race's netted trees, measured at every corner against the sim's line there, not the open piste. */
+  const amongTrees = (o: Mesh, at: Matrix4): boolean => {
+    if (!stand) return false;
+    const p = o.geometry.getAttribute("position"), v = new Vector3();
+    let over = -Infinity;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p as never, i).applyMatrix4(at);
+      if (-v.z < stand.from - 1 || -v.z > stand.to + 1) return false;
+      over = Math.max(over, Math.abs(v.x - stand.x) - stand.half(Math.min(stand.to, Math.max(stand.from, -v.z))));
+    }
+    if (over > 2) return false;
+    trees++;
+    treesOver = Math.max(treesOver, over);
+    return true;
+  };
+  /** The race's last length of snow is short; ground is what runs from net to net. */
+  const ground = (b: Box3): boolean => rev >= 5 && b.min.x <= -wide.fence + 0.01 && b.max.x >= wide.fence - 0.01 && b.max.z - b.min.z > 20;
   scene.updateMatrixWorld(true);
   s.plan.gates.forEach((gate, i) => {
     const poles = downhillPoles(s.lv, gate), solids = world.gates[i]!.solids;
@@ -68,7 +92,7 @@ for (const [rev, deal] of [[3, DOWNHILL3_DEAL], [4, DOWNHILL4_DEAL]] as const) f
         o.getMatrixAt(k, M);
         const q = b.clone().applyMatrix4(M), z = -q.getCenter(P).z;
         things++;
-        if (z > 0 && z < F && q.min.x < fence - 0.2 && q.max.x > -(fence - 0.2)) inside++;
+        if (z > 0 && z < F && q.min.x < fence - 0.2 && q.max.x > -(fence - 0.2) && !amongTrees(o, M)) inside++;
       }
       return;
     }
@@ -78,7 +102,7 @@ for (const [rev, deal] of [[3, DOWNHILL3_DEAL], [4, DOWNHILL4_DEAL]] as const) f
     things++;
     if (b.max.x > -(fence - 0.2) && b.min.x < fence - 0.2) {
       const truss = world.splits.some((a) => Math.abs(a.s - z) < 1.5);
-      if (!truss) inside++;
+      if (!truss && !ground(b) && !amongTrees(o, o.matrixWorld)) inside++;
     }
   });
   for (const a of world.splits) {
@@ -98,6 +122,7 @@ for (const name of ["stand", "tuck", "rest"] as const) {
 const past = Math.max(0, (wide - DH3D.skierR) * PX);
 ok(past <= 2, `the Captain upright: his joints reach ${wide.toFixed(2)} m to a side, the sim's disc ${DH3D.skierR.toFixed(2)} m (${past.toFixed(2)} px past it)`);
 ok(things > 2000 && inside === 0, `a clear way: ${things} things drawn, ${inside} inside the fences before the line`);
+ok(trees > 40 && treesOver * PX <= 2, `the race's netted trees: ${trees} things, at most ${(treesOver * PX).toFixed(2)} px past the sim's own line round them`);
 ok(netOff < 0.01, `the nets stand on the sim's fences (${netOff.toFixed(3)} m off)`);
 ok(low > 0, `the timing arches' boards hang ${low.toFixed(2)} m over the camera's path at least`);
 

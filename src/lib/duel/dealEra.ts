@@ -8,7 +8,7 @@
  * argument), which sets the eras for one call and always restores them. `activeDealPins()` says whether anything is
  * pinned: with nothing pinned, the deal is the live one, and its stamps are `dealtSignature` (dealSignature.ts).
  *
- * Never set by app code. Pure state; shared by phone and server.
+ * Never set by app code, but for a room stored before an era, dealt inside `beforeEra`. Pure state; shared by phone and server.
  */
 import { setCheckOverride } from "@/lib/checkOverride";
 import { rebuildLiveRecords } from "./roundMax";
@@ -179,9 +179,13 @@ export const DEAL_PINS = {
   matchupPreRefill: { texts: false },
   /** arcade.server.ts: Coral Pop bubbleRev 15 at every level, before bubbleRev 16's coral roots (22 Dec 2026). */
   bubblePreRoots: { texts: false },
+  /** arcade.server.ts: Coral Pop bubbleRev 16 at every level, before bubbleRev 17's earned shots and swinging roots (2 Jan 2027). */
+  bubblePreShots: { texts: false },
   /** arcade.server.ts: Rainbow Bridge inkRev 18 at every level, before inkRev 19's flexible ink (22 Dec 2026). */
   inkPreFlex: { texts: false },
   outpostPreCrossing: { texts: false },
+  /** arcade.server.ts: Outpost outpostRev 2 (The Crossing) at every level, before outpostRev 3's forked valleys (2 Jan 2027). */
+  outpostPreValleys: { texts: false },
   /** arcade.server.ts: High Rise skylineRev 12 at every level, before skylineRev 13's Overcharge (lane C, 29 Nov 2026). */
   skylinePreOvercharge: { texts: false },
   /** sports.server.ts: Ringer alleyRollRev 2 (any seed, Normal only), before the comeback's alleyRollRev 3 (18 Dec 2026). */
@@ -200,12 +204,20 @@ export const DEAL_PINS = {
   swervePreLance: { texts: false },
   /** arcade.server.ts: Swerve on swerveRev 4 (its own Fire button), before the gun that fires by itself (swerveRev 5, 26 Dec 2026). */
   swervePreAuto: { texts: false },
+  /** arcade.server.ts: Swerve on swerveRev 5 (the rock field and the gun), before the space race (swerveRev 6, 31 Dec 2026). */
+  swervePreRace: { texts: false },
+  /** arcade.server.ts: Swerve on swerveRev 6 (the space race as first built), before it could be read and was tuned again (swerveRev 7, 2 Jan 2027). */
+  swervePreSight: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 1, before the race (split routes, recovery, finish and speed; vertigoRev 2, 22 Dec 2026). */
   vertigoPreRace: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 2, before drag from anywhere (vertigoRev 3, 23 Dec 2026). */
   vertigoPreDrag: { texts: false },
+  /** arcade.server.ts: Vertigo on vertigoRev 3, before the rolling race (vertigoRev 4, 31 Dec 2026). */
+  vertigoPreRoll: { texts: false },
   /** arcade.server.ts: High Rise on skylineRev 14, before the planned pairs (skylineRev 15, 22 Dec 2026). */
   skylinePrePairs: { texts: false },
+  /** arcade.server.ts: High Rise on skylineRev 15 (the planned pairs), before the thrown floor (skylineRev 16, 1 Jan 2027). */
+  skylinePreThrow: { texts: false },
   /** arcade.server.ts: Iron Wall on bastionRev 7, before River Valley (bastionRev 8, 22 Dec 2026). */
   bastionPreValley: { texts: false },
   /** arcade.server.ts: Night Shift on shiftRev 1, before the bank heist (22 Dec 2026). */
@@ -350,6 +362,8 @@ export const DEAL_PINS = {
    * ranked by finish time, Normal's energy on Hard and Expert). Checks written for slipstreamRev 1 pin it.
    */
   slipstreamPreAgreed: { texts: true },
+  /** Slipstream rev 2 and its timed exit instructions, before the full-height dive. */
+  slipstreamPreDive: { texts: true },
   /**
    * sports.server.ts: Cue Ball poolRev 7, before poolRev 8 (22 Dec 2026, the agreed gameplay decisions: position by the next
    * clear pot, no zones, no run of pots, a bank a level). Checks written for poolRev 7 pin it; poolPreBigBall implies it.
@@ -389,12 +403,16 @@ export const DEAL_PINS = {
   flipPreCave: { texts: false },
   /** arcade.server.ts: Roofbound flipRev 16, before the paired gates (flipRev 17, 26 Dec 2026). */
   flipPrePairs: { texts: false },
+  /** arcade.server.ts: Roofbound flipRev 18 (the cave of gates that stands still), before the lava sprint (flipRev 19, 1 Jan 2027). */
+  flipPreRace: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 19 and before, before the race to the sun (orbitRev 20, 22 Dec 2026). */
   orbitPreRace: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 20, before the bigger craft (orbitRev 21, 24 Dec 2026). */
   orbitPreCraft: { texts: false },
   /** arcade.server.ts: Grappler swingRev 20 and before, before the race through the jungle (swingRev 21, 22 Dec 2026). */
   swingPreRace: { texts: false },
+  /** arcade.server.ts: Grappler swingRev 23 and before (the jungle), before the race through the forest (swingRev 24, 2 Jan 2027). */
+  swingPreForest: { texts: false },
   /** arcade.server.ts: Grappler swingRev 21, before the bigger Captain (swingRev 22, 24 Dec 2026). */
   swingPreHero: { texts: false },
   /** arcade.server.ts: Moon Climb ricoRev 9, before the bigger Captain (ricoRev 10, 24 Dec 2026). */
@@ -498,6 +516,8 @@ export const DEAL_PINS = {
   breakerPreLaunch: { texts: false },
   /** hover.server.ts: Hover hoverRev 14 (and older, by their own pins), before hoverRev 16's flight race (22 Dec 2026). */
   hoverPreRace: { texts: false },
+  /** hover.server.ts: Hover hoverRev 16 (and older, by their own pins), before hoverRev 17's skimming race (31 Dec 2026). */
+  hoverPreSkim: { texts: false },
   /**
    * sports.server.ts: Home Run on homerunRev 7 (its five parts and level kinds), before homerunRev 8 (22 Dec 2026, the
    * agreed gameplay decisions: runs, hits and walks alone score). Checks written for homerunRev 7 pin it.
@@ -517,6 +537,11 @@ export const DEAL_PINS = {
    * Wall, Grappler, Roofbound and Rainbow Bridge on the stamps before that batch. Checks written for those stamps pin it.
    */
   actionPreFeel: { texts: false },
+  /**
+   * generate.server.ts: Charge & Bank bankRev 3 (and older, by their own pins), before bankRev 4's beat and catch (1 Jan 2027).
+   * Checks written for bankRev 3 pin it.
+   */
+  chargebankPreCatch: { texts: false },
   /** goldrush.server.ts: Gold Rush goldrushRev 2 (the surface depot), before goldrushRev 3 (the deep dig, 23 Dec 2026). */
   goldrushPreDeep: { texts: false },
   /**
@@ -545,6 +570,30 @@ export const DEAL_PINS = {
    * Down, Stampede and Who Blows First on stamp 1, before stamp 2. Checks written for that stamp pin it.
    */
   newGamesPrePolish: { texts: false },
+  /** downhill.server.ts: Downhill downhillRev 4 (the clean run), before downhillRev 5 (the race, 31 Dec 2026). Checks written for downhillRev 4 pin it. */
+  downhillPreRace: { texts: true },
+  /** arcade.server.ts: Meteor snakeRev 18 (the bright tail and its loops), before snakeRev 19's rush (31 Dec 2026). snakePreLoops wins over it. */
+  snakePreRush: { texts: false },
+  /** divide.server.ts: The Divide divideRev 2 (deep loops and chains), before divideRev 3's sparks, fire and cages (1 Jan 2027). */
+  dividePreCage: { texts: false },
+  /** circuit.server.ts: Circuit Duel circuitRev 2, before the gold terminals, the dead squares and the split (circuitRev 3, 1 Jan 2027). */
+  circuitPreSplit: { texts: false },
+  /** arcade.server.ts: Rainbow Bridge inkRev 21 (flexible ink), before inkRev 22 (firm ink and the pluck, 1 Jan 2027). Checks written for it pin it. */
+  inkPrePluck: { texts: true },
+  /** Return to Sender on senderRev 2 and its own deal, before one at a time (senderRev 3, 1 Jan 2027). */
+  senderPreVolley: { texts: true },
+  /** flail.server.ts: Flail flailRev 2 (the ball swung on its chain), before flailRev 3's throw and call (1 Jan 2027). Checks written for that stamp pin it. */
+  flailPreThrow: { texts: false },
+  /**
+   * dealtNow.ts: the games new rounds were dealt from before Return to Sender, Flail, Past Lives and Hit Me left
+   * Practice only (2 Jan 2027). A room saved before then deals under it (roomSettings.ts `GAMES_TOKEN`).
+   */
+  roomPreJan2Games: { texts: false },
+  /**
+   * roomFormats/deal.ts: rooms before bans and picks (2 Jan 2027). A draft room deals the 1v1 draft's pool of six, and only a room of
+   * two drafts. A room with no draft deals the same on either side of it.
+   */
+  roomPreDraft: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;
@@ -570,6 +619,16 @@ export function setDealPin(pin: DealPin, on: boolean): boolean {
   if (pin === "racingPreCircuits") setCheckOverride("__DUELZ_RACING_PRE_CIRCUITS__", on ? true : undefined);
   if (prev !== on && DEAL_PINS[pin].texts) rebuildLiveRecords();
   return prev;
+}
+
+/** Runs `fn` (never async) as before one era, whatever else is pinned, then puts it back, even on a throw. */
+export function beforeEra<T>(pin: DealPin, fn: () => T): T {
+  const prev = setDealPin(pin, true);
+  try {
+    return fn();
+  } finally {
+    setDealPin(pin, prev);
+  }
 }
 
 /** The puzzleScoreRev a check pinned new puzzles to (puzzleScoreRev.ts), or null for the live one. */

@@ -11,7 +11,7 @@
  *  - the demo version rules (`getIntroDemoFn`, src/lib/duel/introDemo.functions.ts) accept each demo's stamp, so a demo
  *    recorded on an older stamp, or at another level, stays stopped.
  */
-import { INK_REV_AIM } from "../src/lib/arcade/inkBridge";
+import { INK_REV_PLUCK } from "../src/lib/arcade/inkBridge";
 import { readFileSync } from "node:fs";
 
 import { gradeAnswer } from "../src/lib/duel/generate.server";
@@ -88,8 +88,8 @@ for (const demo of demos) {
 // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build: Tilt's demo re-recorded on the dealt tiltRev 14).
 ok(/data\.type === "tilt" && demo\?\.puzzle\.type === "tilt" && demo\.puzzle\.tiltRev !== TILT_REV_PLATES/.test(rules), "Tilt: only a tiltRev 15 demo plays"); // Changed 22 Dec 2026 (routine consequence of tiltRev 15)
 ok(/data\.type === "matchup" && demo\?\.puzzle\.type === "matchup" && demo\.puzzle\.matchupRev !== MATCHUP_REV_REFILL/.test(rules), "Gemstone: only a matchupRev 16 demo plays"); // Changed 22 Dec 2026 (routine consequence of matchupRev 16); // Changed with Joe's approval, 27 Nov 2026
-ok(/data\.type === "bubble" && demo\?\.puzzle\.type === "bubble" && demo\.puzzle\.bubbleRev !== BUB_REV_ROOTS/.test(rules), "Coral Pop: only a bubbleRev 16 demo plays"); // Changed 22 Dec 2026 (routine consequence of bubbleRev 16)
-ok(/data\.type === "inkbridge" && demo\?\.puzzle\.type === "inkbridge" && demo\.puzzle\.inkRev !== INK_REV_AIM/.test(rules), "Rainbow Bridge: only an inkRev 21 demo plays"); // Changed 26 Dec 2026 (routine consequence of inkRev 20). Changed 22 Dec 2026 (routine consequence of inkRev 19)
+ok(/data\.type === "bubble" && demo\?\.puzzle\.type === "bubble" && demo\.puzzle\.bubbleRev !== BUB_REV_SHOTS/.test(rules), "Coral Pop: only a bubbleRev 17 demo plays"); // Changed 2 Jan 2027 (routine consequence of bubbleRev 17); Changed 22 Dec 2026 (routine consequence of bubbleRev 16)
+ok(/data\.type === "inkbridge" && demo\?\.puzzle\.type === "inkbridge" && demo\.puzzle\.inkRev !== INK_REV_PLUCK/.test(rules), "Rainbow Bridge: only an inkRev 22 demo plays"); // Changed 1 Jan 2027 (routine consequence of inkRev 22). Changed 26 Dec 2026 (routine consequence of inkRev 20). Changed 22 Dec 2026 (routine consequence of inkRev 19)
 ok(/data\.type === "balltrack" && demo\?\.puzzle\.type === "balltrack" && !btIsV7Play\(demo\.puzzle\.btRev\)/.test(rules), "Ball Tracker: only a btRev 7+ demo plays");
 ok(/STRATEGY_DEMO_GAMES\.has\(data\.type\) && demo && puzzleLevel\(demo\.puzzle\) !== NORMAL\) return null/.test(rules), "a Strategy demo dealt at another level than Normal never plays");
 

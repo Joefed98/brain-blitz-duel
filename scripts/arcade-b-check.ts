@@ -80,10 +80,13 @@ for (const type of games) {
   const band = (LIVE_BANDS as any)[type];
   ok(band?.field === p.field && (p.laterPin ? band.rev > p.rev : band.rev === p.rev && band.std === p.spec), "the live band reads the new stamp and spec");
   ok(p.laterPin ? (ARCADE_STANDARD as any)[type]?.spec.rev > p.rev : (ARCADE_STANDARD as any)[type]?.spec === p.spec, "the arcade standard's registry holds the new spec");
+  // A game with a newer stamp keeps this one's words under its pin.
+  if (p.laterPin) setDealPin(p.laterPin, true);
   const help = (PUZZLE_INSTRUCTIONS as any)[type];
+  if (p.laterPin) setDealPin(p.laterPin, false);
   ok(/Total 200\.$/.test(help.score) && p.spec.parts.every((x) => help.score.includes(x.label)), `the help names every part and the total: ${help.score}`);
   ok(!/overcharge/i.test(JSON.stringify(help)), "the help says nothing of Overcharge");
-  if (p.levels) {
+  if (p.levels && !p.laterLevels) {
     const mirror = (GAME_LEVELS as any)[type]?.levels ?? {};
     for (const level of ["easy", "hard", "expert"] as const) ok(JSON.stringify(mirror[level]?.settings) === JSON.stringify(p.levels[level]), `gameLevels mirrors the sim's ${level} settings`);
   }

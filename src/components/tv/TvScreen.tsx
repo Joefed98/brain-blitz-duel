@@ -46,6 +46,7 @@ import {
   type TvBoardKind,
 } from "@/lib/tv/tvLayout";
 
+import { TvDraft, tvDraftHead } from "./TvDraft";
 import { TvIntroStill } from "./TvIntroStill";
 import { TvJoinQr } from "./TvJoinQr";
 import { useTvSound } from "./useTvSound";
@@ -53,6 +54,7 @@ import { useTvLive } from "./useTvLive";
 import { RoundHighlightView } from "@/components/replay/RoundHighlight";
 import { ReplayBoundary } from "@/components/replay/ReplayBoundary";
 import type { ReplayRound } from "@/lib/replay/replay.server";
+import type { WatchTicket } from "./versus/TvVersus";
 import "./tv.css";
 
 /**
@@ -79,6 +81,7 @@ export function TvScreen({
   onSoundOn,
   clock,
   loadReplay,
+  watchMatch,
   lost = false,
 }: {
   view: TvView;
@@ -92,6 +95,8 @@ export function TvScreen({
   clock?: () => number;
   /** The round winner's replay for the results moment (tvReplayFn); absent: no replay (a check's still). */
   loadReplay?: (round: number) => Promise<ReplayRound | null>;
+  /** The ticket to watch the round's live match (tvWatchFn); absent: the usual screen (a check's still). */
+  watchMatch?: (round: number) => Promise<WatchTicket>;
   /** The last few polls got no answer: what's shown may be old, and the header says so (24 Dec 2026). */
   lost?: boolean;
 }) {
@@ -133,9 +138,9 @@ export function TvScreen({
       <div className="tv-stage" style={{ width: TV_STAGE_W, height: TV_STAGE_H, transform: `translate(-50%, -50%) scale(${scale})` }}>
         {layers.map((l) => {
           const m = tvMomentOf(l.view);
-          return (
-            <Layer key={l.key} leaving={l.leaving} className="tv-layer-stage">
-              {m === "prepare" ? (
+          const usual = (
+            <>
+              {m === "prepare" || (l.view.draft && "duel" in l.view.draft) ? (
                 onSoundOn && !soundOn ? <div className="tv-sound-float">{sound}</div> : null
               ) : (
                 <Header view={l.view} moment={m} nowMs={nowMs} lost={lost} extra={onSoundOn && !soundOn ? sound : null} />
@@ -143,6 +148,26 @@ export function TvScreen({
               <main className="tv-body" data-tv-body={m}>
                 <Moment {...draw(l.view, m)} landAt={winnerLanding(l.view)} />
               </main>
+            </>
+          );
+          const versus = l.view.versus ? { view: l.view, player, looks, extra: onSoundOn && !soundOn ? sound : null } : null;
+          return (
+            <Layer key={l.key} leaving={l.leaving} className="tv-layer-stage">
+              {versus && m === "live" && watchMatch ? (
+                <ReplayBoundary fallback={usual}>
+                  <Suspense fallback={usual}>
+                    <TvVersus {...versus} watch={watchMatch}>{usual}</TvVersus>
+                  </Suspense>
+                </ReplayBoundary>
+              ) : versus && m === "round" && loadReplay ? (
+                <ReplayBoundary fallback={usual}>
+                  <Suspense fallback={null}>
+                    <TvVersusResult {...versus} loadReplay={loadReplay}>{usual}</TvVersusResult>
+                  </Suspense>
+                </ReplayBoundary>
+              ) : (
+                usual
+              )}
             </Layer>
           );
         })}
@@ -224,7 +249,8 @@ function Header({ view, moment, nowMs, lost, extra }: { view: TvView; moment: Tv
       : view.status === "finished"
         ? "All rounds played"
         : "Lobby";
-  const left =
+  const draft = tvDraftHead(view, nowMs);
+  const left = draft ? draft.leftMs :
     moment === "live" && view.timeLimitMs !== null && view.phaseStartedAtMs !== null
       ? Math.max(0, view.timeLimitMs - (nowMs - view.phaseStartedAtMs))
       : moment === "intro" && view.phaseStartedAtMs !== null
@@ -244,7 +270,7 @@ function Header({ view, moment, nowMs, lost, extra }: { view: TvView; moment: Tv
             </span>
           ) : (
             <span data-tv-context className="tv-context">
-              {context}
+              {draft ? draft.context : context}
             </span>
           )}
           {!lost && playing && (view.phase === "puzzle" || view.phase === "reveal") ? (
@@ -254,7 +280,7 @@ function Header({ view, moment, nowMs, lost, extra }: { view: TvView; moment: Tv
         <h1 className="tv-title">{titleOf(view, moment)}</h1>
       </div>
       {left !== null ? (
-        <p data-tv-clock={moment} className="tv-clock" data-soft={moment === "intro" ? "" : undefined} aria-label={moment === "intro" ? "Starts in" : "Time left"}>
+        <p data-tv-clock={moment} className="tv-clock" data-soft={moment === "intro" || moment === "draft" ? "" : undefined} aria-label={moment === "intro" ? "Starts in" : "Time left"}>
           {Math.floor(Math.ceil(left / 1000) / 60)}:{String(Math.ceil(left / 1000) % 60).padStart(2, "0")}
         </p>
       ) : null}
@@ -274,6 +300,7 @@ function Header({ view, moment, nowMs, lost, extra }: { view: TvView; moment: Tv
 function titleOf(view: TvView, moment: TvMoment): string {
   if (moment === "lobby") return "Waiting for the host to start";
   if (moment === "prepare") return "Prepare to Duel";
+  if (moment === "draft") return tvDraftHead(view, 0)?.title ?? "The draft";
   // The round title says its round large in the middle, and "Round 1 of 5" is the line above (rooms audit F20).
   if (moment === "title") return "Get ready";
   if (moment === "intro") return view.game ? view.game.name : "Get ready";
@@ -309,7 +336,7 @@ function Backdrop({ view, moment, looks }: { view: TvView; moment: TvMoment; loo
         ? 0.8
         : moment === "lobby"
           ? 0.2
-          : moment === "title"
+          : moment === "title" || moment === "draft"
             ? 0.5
             : moment === "intro"
               ? 0.35
@@ -361,7 +388,7 @@ function FullScreen({ view, moment, player, looks }: DrawProps) {
 
 /* ------------------------------------------------------------------ the stage's moments */
 
-function Moment({ view, moment, nowMs, now, player, landAt, loadReplay, liveScores, liveRisks }: DrawProps & { landAt: Record<1 | 2 | 3, number> }) {
+function Moment({ view, moment, nowMs, now, player, looks, landAt, loadReplay, liveScores, liveRisks }: DrawProps & { landAt: Record<1 | 2 | 3, number> }) {
   if (moment === "lobby")
     return (
       <section data-tv-moment="lobby" className="tv-moment tv-lobby">
@@ -377,6 +404,7 @@ function Moment({ view, moment, nowMs, now, player, landAt, loadReplay, liveScor
         <TvJoinQr roomCode={view.roomCode} size={TV_QR_PX} />
       </section>
     );
+  if (moment === "draft") return <TvDraft view={view} nowMs={nowMs} player={player} looks={looks} />;
   if (moment === "prepare") return <section data-tv-moment="prepare" className="tv-moment" aria-label="Prepare to Duel" />;
   if (moment === "title") return <RoundTitleMoment view={view} />;
   if (moment === "intro") return <IntroMoment view={view} />;
@@ -430,6 +458,10 @@ function RoundTitleMoment({ view }: { view: TvView }) {
     </section>
   );
 }
+
+/** A live match of two, and how it ended (versus/): only a round played live needs them. */
+const TvVersus = lazy(() => import("./versus/TvVersus"));
+const TvVersusResult = lazy(() => import("./versus/TvVersusResult"));
 
 /** Its own chunk: the demo brings the game's code, which only an intro needs. */
 const TvIntroPicture = lazy(() => import("./TvIntroPicture"));

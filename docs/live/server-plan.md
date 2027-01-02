@@ -770,7 +770,8 @@ says how a match ended, and the app asks again before it stores it.
 **A game becomes dealt when** its change adds it to both `LIVE_STAGES` and `LIVE_SCREENS` (`match/screens.ts`), with its result and its replay, behind a
 switch of its own. While `LIVE_STAGES` is empty nothing in the list above runs, whatever the other switches say.
 
-`LIVE_DEALS` has Rally, Cue Ball and Curl Champ for two and Hundred Metres for 3 to 16. A Hundred Metres is never drawn in an ordinary room, so that
+`LIVE_DEALS` has Rally, Cue Ball and Curl Champ for two and Hundred Metres for 3 to 16. Cue Ball and Curl Champ wait only for their
+screens: `scripts/live-next-room-check.ts` plays each through a whole room. A Hundred Metres is never drawn in an ordinary room, so that
 one waits for party rooms.
 
 **The show channel** (section 13) needs no more code: the TV and the phones use it as soon as `SHOW_CHANNEL_ENABLED` and the server's `LIVE_SHOW` are on, and
@@ -779,7 +780,7 @@ the TV asks every 2 seconds as before when it isn't there. `scripts/live-show-ro
 ## 19. Rally live's screens
 
 30 December 2026, from the mockups Joe passed as a first test (`docs/design/mockups-dec-2026/live-match`, second pass). `LIVE_RALLY_ENABLED`
-(`src/config/liveRallyConfig.ts`) is off on `main` and on at the test address. Friendly rooms of two only.
+(`src/config/liveRallyConfig.ts`) is off in the repo and on in a build made for hosts' rooms (section 20). Friendly rooms of two only.
 
 | Part | File, in `src/lib/live/games/rally/` |
 |---|---|
@@ -825,7 +826,55 @@ drawn. What differs:
 | The intro | Not drawn | Rally's own screen with the live rules, a still of the live court and no level mark |
 | A computer | Not drawn | One phone-wide column |
 
-**Not built:** the TV's view of the match. A TV in the room shows what it shows today for a round being played.
+**The TV's view of the match** is section 21.
 
 Checks: `live-rally-feel-check` (what is seen and heard, on simulated lines), `live-rally-screen-check` (the room's own screens in Chromium, at both
 sizes), `live-rally-room-check` (a whole room, from the lobby to the final results, on a local database and the live Worker). None is a phone.
+
+## 20. The door: live rounds on joulz.uk, for some hosts' rooms only
+
+1 January 2027. Joe dropped the test address: he plays live games on joulz.uk, in rooms he hosts, and nobody else sees a change. Three things must all
+say yes before a room is dealt a live round.
+
+| | What it is | In the repo, and on joulz.uk today |
+|---|---|---|
+| The build | `JOULZ_LIVE_HOSTS=1` in front of the deploy turns on `LIVE_FIELD_ENABLED` and `LIVE_RALLY_ENABLED` as the app is built (`scripts/live-hosts/plugin.ts`) | Off. The files always say off |
+| The live server | `LIVE_FIELD` on `joulz-live` | Off, and never put up |
+| The door | One row, `public.live_door`: `open`, and the accounts in `hosts` (`match/door.server.ts`) | Shut, with nobody in it |
+
+- **The host is what counts.** The room's host must be signed in and on the list. Whoever joins may be anybody.
+- **Other rooms do nothing new.** A phone's heartbeat is answered with `live: true` only in such a room, and only then does it ask the live server anything.
+  In every other room the deal, the screens and what is stored are what they were.
+- **Any doubt is shut:** no row, no table, an error, or no answer.
+- **The off switch is `open`.** It is asked at each deal, heartbeat and ticket, so it needs no deploy. A match being played keeps its line and is stored. A
+  live round dealt but not begun gets no ticket, so it ends by itself and nobody scores it.
+- **Written** only by `scripts/live-server.sh joulz.uk host | open | stop`, or by hand in Supabase. Phones can't read it.
+
+`scripts/live-door-check.ts` proves it on a local database: the host's rooms, everybody else's, the switch in the middle of a room, and a build without it.
+
+## 21. A live match on the room's TV
+
+1 January 2027, from the recommended mockup, 9A, and the results 9-5 and 9-7 (`docs/design/mockups-dec-2026/live-match`). Any live game of two can have
+one: it needs a line in `TV_GAMES` (`match/tvGames.ts`) with how its table is drawn for a TV. Rally has it.
+
+1. **The TV is told** (`versus` in `src/lib/tv/tv.ts`) which live game the round is, while it is played and at its results.
+2. **It asks for a ticket** (`tvWatchFn`) with the room's TV code. The ticket has no seat: the live server sends it the match and takes nothing from it.
+3. **It draws only what is settled** (`field/watch.ts`): a moment both players' moves are known for, so nothing is guessed or taken back. That is a little
+   behind the phones.
+4. **If the line doesn't open,** the TV shows its usual screen for the round.
+
+**Never shown:** a rated or tournament room's match, or a last round that is kept dark. The app gives no ticket for one and the live server refuses it too.
+
+**Against the mockups** (`rally-live/tv-compare.webp`: mockup on the left, built on the right). What differs:
+
+| Where | Mockup | Built, and why |
+|---|---|---|
+| Before the first serve | Not drawn | The court with "Starting in 3" on the captain's line |
+| After a silence | Not drawn | "Carrying on in 2", the same way |
+| The reveal, between the match and its results | Not drawn | The TV's own "round over" screen, as in every round |
+| Long names | Not drawn | Smaller, on two lines. Nothing is under 28 px on a 1920 × 1080 TV |
+| A room scored by places | Not drawn | No points are added to the stacks during play: they aren't known until the end |
+| The very high totals of a long room | Not drawn | The slice a round adds is thin |
+
+Checks: `live-tv-match-check` (the screens in Chromium at 1920 × 1080, from a simulated match) and the TV's part of `live-rally-room-check` (the app's
+own answers and ticket, and the live Worker). Neither is a TV.

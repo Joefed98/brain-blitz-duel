@@ -1,0 +1,6 @@
+// node tune.mjs [rounds] [set]: how the made-up players do on the harder tower.
+import { deal, play } from "./sim.js"; const N = +(process.argv[2] ?? 40), A = process.argv[3] ?? "main", avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+const SETS = { main: [["master", "master"], ["good", "good"], ["beginner", "beginner"]], a: [["master, never leans", "master", { lean: 0 }], ["master, no wind sense", "master", { wind: 0 }]], b: [["master, no sway sense", "master", { sway: 0 }], ["master, always waits", "master", { pass: 1 }]] };
+for (const [l, n, t] of SETS[A]) { const R = []; for (let k = 0; k < N; k++) R.push(play(deal(200 + k), n, 3 + k, t)); const u = R.map((s) => s.ups).sort((a, b) => a - b), f = (g, d = 1) => avg(R.map(g)).toFixed(d);
+  const upTo = (a, b) => { const x = R.flatMap((s) => { const L = s.log.filter((e) => e.what === "land").map((e) => e.t); return L.slice(a, b).map((t, i) => t - (L[a + i - 1] ?? 0)); }); return x.length ? avg(x).toFixed(2) : "-"; };
+  console.log(l.padEnd(24), "floors", u[0], u[N >> 1], u.at(-1), "| lamps out", R.filter((s) => s.lamps <= 0).length, "missed", f((s) => s.lost), "pairs", f((s) => s.pairs), "snaps", f((s) => s.snaps), "roof at end", f((s) => (s.roof[1] - s.roof[0]) / 25), "wide | s a floor 1-10", upTo(0, 10), "11-20", upTo(10, 20), "21-30", upTo(20, 30), "31+", upTo(30, 99)); }

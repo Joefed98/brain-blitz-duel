@@ -36,7 +36,8 @@ export const FLAIL_REV = 1;
  *     on its way out does not), and the cover after a hit is longer.
  */
 export const FLAIL_REV_FAIR = 2;
-export const FLAIL_REV_DEALT = FLAIL_REV_FAIR;
+/** What rooms and Practice deal: flailRev 3, the thrown ball (1 Jan 2027), whose rules are flailThrow.ts. This file is the older two. */
+export const FLAIL_REV_DEALT = 3;
 
 /* ================================ World ================================ */
 

@@ -9,8 +9,10 @@ import type { RunSummaryProps } from "@/components/duel/runSummary";
 import { canvasRatio } from "@/lib/battery";
 import { drawVertigoSummary, vgSummaryHeight } from "@/lib/arcade/vertigoSummary.renderer";
 import { onVertigoArt, preloadVertigoArt, vertigoArtVersion } from "@/lib/arcade/vertigoArt.renderer";
+import { VERTIGO_REV_ROLL } from "@/lib/arcade/vertigo";
+import { drawVertigoRollSummary, vrSummaryCollector, vrSummaryHeight, vrSummaryWords } from "@/lib/arcade/vertigoRollSummary.renderer";
 import { vgSummaryCollector, vgSummaryWords } from "@/lib/arcade/vertigoSummary";
-import { replayVertigoRun } from "@/lib/duel/vertigo";
+import { replayVertigoRollRun, replayVertigoRun } from "@/lib/duel/vertigo";
 
 const noArt = () => 0;
 
@@ -20,6 +22,10 @@ export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
     if (!data || !myAnswer) return null;
     try {
       // The server's own replay of the stored log, watched (display only): the summary is the run that was scored.
+      if ((data.vertigoRev ?? 1) >= VERTIGO_REV_ROLL) {
+        const c = vrSummaryCollector();
+        return c.finish(replayVertigoRollRun(data.seed, myAnswer, data.level, c.observe).state);
+      }
       const c = vgSummaryCollector();
       const r = replayVertigoRun(data.seed, myAnswer, data.vertigoRev, data.level, c.observe);
       return c.finish(r.state);
@@ -27,6 +33,7 @@ export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
       return null;
     }
   }, [data, myAnswer]);
+  const rolls = sum && "roll" in sum;
   const race = Boolean(sum?.falls);
   useEffect(() => (race ? preloadVertigoArt() : undefined), [race]);
   const art = useSyncExternalStore(onVertigoArt, vertigoArtVersion, noArt);
@@ -42,7 +49,7 @@ export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const h = w > 0 ? vgSummaryHeight(w) : 0;
+  const h = w > 0 ? (rolls ? vrSummaryHeight(w) : vgSummaryHeight(w)) : 0;
   useEffect(() => {
     const c = canvas.current;
     if (!c || !sum || w <= 0) return;
@@ -52,14 +59,16 @@ export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
     const ctx = c.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    drawVertigoSummary(ctx, w, h, sum);
+    if ("roll" in sum) drawVertigoRollSummary(ctx, w, h, sum);
+    else drawVertigoSummary(ctx, w, h, sum);
   }, [sum, w, h, art]);
   if (!sum) return null;
-  const words = vgSummaryWords(sum);
-  const total = sum.got.length;
+  const words = "roll" in sum ? vrSummaryWords(sum) : vgSummaryWords(sum);
+  const gems = "roll" in sum ? 0 : sum.gems;
+  const total = "roll" in sum ? 0 : sum.got.length;
   // vertigoRev 2 is a race: the finish time in the gems' place.
-  const time = sum.falls ? (sum.ended === 1 ? `${(Math.floor((sum.state.endTick * 100) / 60) / 100).toFixed(2)} s` : "No finish") : null;
-  const label = `The course unrolled: ${words.title.toLowerCase()}, ${time ? time.toLowerCase() : `${sum.gems} of ${total} gems`}, ${words.sub.toLowerCase()}`;
+  const time = sum.falls ? (sum.state.ended === 1 ? `${(Math.floor((sum.state.endTick * 100) / 60) / 100).toFixed(2)} s` : "No finish") : null;
+  const label = `The course unrolled: ${words.title.toLowerCase()}, ${time ? time.toLowerCase() : `${gems} of ${total} gems`}, ${words.sub.toLowerCase()}`;
   return (
     <div data-vertigo-summary="" className="flex w-full flex-col gap-2">
       <div className="flex w-full flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg bg-black/30 px-3 py-2">
@@ -67,7 +76,7 @@ export default function VertigoSummary({ puzzle, myAnswer }: RunSummaryProps) {
           {`${words.title}, ${words.sub.charAt(0).toLowerCase()}${words.sub.slice(1)}`}
         </span>
         <span data-run-stat={time ? "time" : "gems"} className="text-sm font-bold" style={{ color: "var(--jz-gold-ink)" }}>
-          {time ?? `${sum.gems}/${total} gems`}
+          {time ?? `${gems}/${total} gems`}
         </span>
       </div>
       <div ref={box} className="w-full overflow-hidden rounded-xl">

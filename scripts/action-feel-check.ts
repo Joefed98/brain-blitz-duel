@@ -8,10 +8,12 @@
  *
  *   bun scripts/action-feel-check.ts [--part=k/n]   # shared out by game, in the order above
  */
+import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
 import { ARCADE_INPUT_DRAG, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { BASTION_REV_PARTS, bastionValleyGameFor, VALLEY, valleyOpen, type ValleyState } from "../src/lib/arcade/bastionValley";
 import { BANK_REV_BEAT, cb2Init, cb2Step, CB2_PRESS_MISS, CB2_PRESS_ON, type Cb2State } from "../src/lib/arcade/chargebank2";
 import { CB3_LEVELS } from "../src/lib/arcade/chargebankLevels";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { flipGameFor } from "../src/lib/arcade/flip";
 import { CAVE_TO, CV_STEADY, type CaveState } from "../src/lib/arcade/flipCave";
 import { inkAimOf, inkAnchorGame, INK_ANCHOR_DEALS } from "../src/lib/arcade/inkAnchors";
@@ -21,6 +23,7 @@ import { moonRaceGameFor, MR_FLIP } from "../src/lib/arcade/moonRace";
 import { obBotX, obHall, oneboltGameFor, OB_INPUT, OB_LIFT, OB_MAGNET, OB_STEP, type ObState } from "../src/lib/arcade/onebolt";
 import { swallowGameFor, swallowSpeed, SWALLOW_FEEL, type SwallowState } from "../src/lib/arcade/swallow";
 import { raceCatch, raceLetGo, raceMove, SWING_FLOW, swingRaceInit, SWING_REV_FLOW, SWING_REV_HERO, type RaceBody } from "../src/lib/arcade/swingRace";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { BASTION9_DEALS } from "../src/lib/duel/bastionDeal9.server";
 import { CHARGEBANK3_DEALS } from "../src/lib/duel/chargebank3Deal.server";
@@ -268,16 +271,18 @@ function inkbridge(): void {
 
 const inkRows = (level: ActionLevel): Rows => Array.from({ length: INK_ANCHOR_DEALS }, (_, d) => ({ seed: seedOf(d), events: anchorWitnessEvents(level, d) }));
 const inkSeeds = Array.from({ length: INK_ANCHOR_DEALS }, (_, d) => seedOf(d));
-const GAMES: { type: string; rev: number; deals: Readonly<Record<ActionLevel, readonly number[]>>; rows: (level: ActionLevel) => Rows; rules: () => void }[] = [
+const GAMES: { type: string; rev: number; deals: Readonly<Record<ActionLevel, readonly number[]>>; rows: (level: ActionLevel) => Rows; rules: () => void; pin?: DealPin }[] = [
   { type: "swallow", rev: 2, deals: SWALLOW2_DEALS, rows: (level) => readWitness("scripts/fixtures/swallow2-deal-witness.json.gz")[level].map((w) => ({ seed: w.seed, events: unpackLog(w.log, ARCADE_INPUT_DRAG) })), rules: swallow },
   { type: "onebolt", rev: 2, deals: ONEBOLT2_DEALS, rows: witness("onebolt2"), rules: onebolt },
   { type: "chargebank", rev: 3, deals: CHARGEBANK3_DEALS, rows: witness("chargebank3"), rules: chargebank },
   { type: "ricochet", rev: 11, deals: MOON11_DEALS, rows: witness("moon11"), rules: ricochet },
   { type: "bastion", rev: 9, deals: BASTION9_DEALS, rows: witness("bastion9"), rules: bastion },
-  { type: "swing", rev: 23, deals: SWING23_DEALS, rows: witness("swing23"), rules: swing },
+  { type: "swing", rev: 23, deals: SWING23_DEALS, rows: witness("swing23"), rules: swing, pin: "swingPreForest" }, // swingRev 24 (2 Jan 2027) is dealt now: 23 behind its pin.
   { type: "flip", rev: 18, deals: FLIP18_DEALS, rows: witness("flip18"), rules: flip },
   { type: "inkbridge", rev: 21, deals: { easy: inkSeeds, normal: inkSeeds, hard: inkSeeds, expert: inkSeeds }, rows: inkRows, rules: inkbridge },
 ];
+// Since 1 Jan 2027 rooms deal Roofbound's lava sprint (flipRev 19, flip-race-check): flipRev 18 is read on the deal before it.
+setDealPin("flipPreRace", true);
 const PART = /^--part=(\d+)\/(\d+)$/.exec(process.argv[2] ?? "");
 for (const [i, g] of GAMES.entries()) {
   if (PART && i % Number(PART[2]) !== Number(PART[1]) - 1) continue;
@@ -285,7 +290,9 @@ for (const [i, g] of GAMES.entries()) {
   let full = 0;
   for (const level of LEVELS) {
     for (let n = 0; n < 12; n++) {
-      const deal = () => generatePuzzle(g.type as never, (level === "normal" ? undefined : { level }) as never) as unknown as Record<string, number>;
+      // (Rooms deal Charge & Bank's bankRev 4 since 1 Jan 2027: bankRev 3 is asked for by its era.)
+      // Changed 1 Jan 2027 (routine consequence of inkRev 22): Rainbow Bridge's inkRev 21 is dealt under its era's pin.
+      const deal = () => withDealOptions({ pins: g.type === "inkbridge" ? ["inkPrePluck"] : g.pin ? [g.pin] : [] }, () => generatePuzzle(g.type as never, (level === "normal" ? undefined : { level }) as never, g.type === "chargebank" ? { pins: ["chargebankPreCatch"] } : undefined)) as unknown as Record<string, number>;
       const [a, b] = [withSeededRandom(7300 + n, deal), withSeededRandom(7300 + n, deal)];
       ok(a[field] === g.rev && g.deals[level].includes(a["seed"]!), `${g.type} ${level} ${n}: rooms deal ${field} ${g.rev} from the proved list`);
       ok(JSON.stringify(a) === JSON.stringify(b), `${g.type} ${level} ${n}: the room's seed alone decides the deal`);

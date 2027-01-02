@@ -31,6 +31,7 @@ import { BAND_STRICT_MARK, bandStrictGame, bandStrict, bandRetarget, bandTargetG
 import { isin, TRIG_ONE } from "./trig";
 import { INK_V19_STD, inkFlexGame, type InkFlexState } from "./inkFlex";
 import { INK_V20_STD, INK_V21_STD, inkAnchorGame, inkAnchorLiveFrom } from "./inkAnchors";
+import { INK_V22_STD, inkPluckGame, inkPluckValues, type InkPluckState } from "./inkPluck";
 import { stdBandParts, stdCore, stdLine, stdPartLine, stdSpecPart, stdSpeed, stdTotal, type StdBreakdown, type StdSpec, type StdSpecPart } from "./arcadeStandard";
 
 /* ============================== Constants ============================== */
@@ -169,8 +170,10 @@ export const INK_REV_FLEX = 19;
 export const INK_REV_ANCHORS = 20;
 /** inkRev 21 (30 Dec 2026; inkAnchors.ts): inkRev 20's courses, ink, coin and pots; a coin on the rim tips in, and its way is shown as the line is drawn. */
 export const INK_REV_AIM = 21;
-/** The six anchor puzzles: inkRev 20 and 21. */
-export const inkSixRev = (rev?: number | null) => rev === INK_REV_ANCHORS || rev === INK_REV_AIM;
+/** inkRev 22 (the pluck, 1 Jan 2027; inkPluck.ts): firm ink, and the coin is thrown by pulling a bridge and letting go as it lands. */
+export const INK_REV_PLUCK = 22;
+/** Six drops in 75 s: the anchor puzzles (inkRev 20 and 21) and the pluck. */
+export const inkSixRev = (rev?: number | null) => rev === INK_REV_ANCHORS || rev === INK_REV_AIM || rev === INK_REV_PLUCK;
 /** The stamps on the flexible ink, in its December 2026 look. */
 export const inkFlexRev = (rev?: number | null) => rev === INK_REV_FLEX || inkSixRev(rev);
 export const inkSkyWorld = (rev?:number|null) => rev === INK_REV_SKY || rev === INK_REV_RIBBON || inkFlexRev(rev);
@@ -377,6 +380,7 @@ export function inkIsLive(level: number, rev?: number | null): boolean {
 
 /** Is the run's current level live (its own level's rules: what the stage, art, sounds and bots ask). */
 export function inkLiveNow(state: Pick<InkState, "level" | "rev" | "diff">): boolean {
+  if (state.rev === INK_REV_PLUCK) return false;
   if (inkSixRev(state.rev)) return state.level >= inkAnchorLiveFrom(state.diff ?? "normal");
   return withLevelDiff(state.diff, () => inkIsLive(state.level, state.rev));
 }
@@ -479,6 +483,11 @@ export interface InkLevel {
   ballR?: number;
   cloverR?: number;
   spoutX: number;
+  /** inkRev 22 only: where the coin waits in the spout, px down (absent = INK_RIBBON_SPOUT_Y); what the drop asks; and the pull
+   * (/1024, straight) that pots off the last line of `ref` (absent: the coin rolls in off it). */
+  spoutY?: number;
+  ask?: string;
+  refPull?: number;
   bucketX: number;
   /** Bucket rim, px. */
   bucketY: number;
@@ -3305,6 +3314,8 @@ export function inkReferenceCheck(seed: number, rev?: number): {
 /* ================================ State ================================ */
 
 export interface InkState extends BandFields, Partial<InkFlexState> {
+  /** inkRev 22 only: the bridges, the coin and the pull (inkPluck.ts). */
+  pluck?: InkPluckState;
   /** inkRev 16 (D6): 1 on a run scored on its level's D6 figures (INK_D6_FIGURES; outside the checksum, its world is inkRev 15's). */
   d6?: number;
   tick: number;
@@ -3785,6 +3796,8 @@ export function inkCheckpoint(state: InkState): InkCheckpoint {
   if (inkFlexRev(state.rev)) values.push(state.bend?.t ?? -1, state.bend?.dip ?? 0, state.bend?.out ?? 0);
   // inkRev 21 on counts the misses on the level.
   if (state.rev === INK_REV_AIM) values.push(state.tries ?? 0);
+  // inkRev 22 on folds in its bridges, its coin and its plucks.
+  if (state.pluck) values.push(state.tries ?? 0, ...inkPluckValues(state.pluck));
   // inkRev 6 (Tuning C) adds its marker before the segments only when present, so older sums are unchanged.
   if (state.tunec) values.push(state.tunec);
   for (const seg of state.segs) values.push(seg.x0, seg.y0, seg.x1, seg.y1);
@@ -3968,6 +3981,7 @@ export const inkBridgeBirdsGame: ArcadeGame<InkState, ArcadeInputEvent | null> =
 export const inkBridgeInkRev3Game: ArcadeGame<InkState, ArcadeInputEvent | null> = { ...inkBridgeGame, init: (seed) => initWith(seed, INK_REV3) };
 export const inkBridgeInkRev4Game: ArcadeGame<InkState, ArcadeInputEvent | null> = { ...inkBridgeGame, init: (seed) => initWith(seed, INK_REV4) };
 export function inkBridgeGameFor(rev?: number | null, level?: unknown): ArcadeGame<InkState, ArcadeInputEvent | null> {
+  if (rev === INK_REV_PLUCK) return inkPluckGame(level);
   if (inkSixRev(rev)) return inkAnchorGame(level, rev!);
   if (rev === INK_REV_FLEX) return inkFlexGame(level);
   // D6: inkRev 16 plays inkRev 15's world at every level, scored on the level's D6 figures.
@@ -4236,6 +4250,8 @@ export const INK_V13_STD: StdSpec = {
 export const INK_V13_BAND_CURVE = bandCurve([0, INK_LEVELS], [0, INK_V13_CORE_MAX]);
 /** inkRev 20's core (inkAnchors.ts): 20 for each of six coins. */
 export const INK_V20_BAND_CURVE = bandCurve([0, 6], [0, 120]);
+/** inkRev 22's core (inkPluck.ts): 10 for each of six coins. */
+export const INK_V22_BAND_CURVE = bandCurve([0, 6], [0, 60]);
 
 /** The ticks left at which the speed part is full: a level's own (stage 3), else INK_V13_SPEED_FULL. */
 export function inkSpeedFullTicks(diff?: InkDiff | null): number {
@@ -4303,7 +4319,7 @@ export const INK_V14_STD: StdSpec = { ...INK_V13_STD, rev: INK_REV_BIG };
 export const INK_V15_STD: StdSpec = { ...INK_V13_STD, rev: INK_REV_HILLS };
 /** The standard spec a clover revision (13 or 14) scores on. */
 export function inkStdSpecFor(rev?: number | null): StdSpec {
-  return rev === INK_REV_AIM ? INK_V21_STD : rev === INK_REV_ANCHORS ? INK_V20_STD : rev === INK_REV_FLEX ? INK_V19_STD : rev === INK_REV_RIBBON ? INK_V18_STD : inkSkyWorld(rev) ? INK_V17_STD : rev === INK_REV_D6 ? INK_V16_STD : rev === INK_REV_HILLS ? INK_V15_STD : rev === INK_REV_BIG ? INK_V14_STD : INK_V13_STD;
+  return rev === INK_REV_PLUCK ? INK_V22_STD : rev === INK_REV_AIM ? INK_V21_STD : rev === INK_REV_ANCHORS ? INK_V20_STD : rev === INK_REV_FLEX ? INK_V19_STD : rev === INK_REV_RIBBON ? INK_V18_STD : inkSkyWorld(rev) ? INK_V17_STD : rev === INK_REV_D6 ? INK_V16_STD : rev === INK_REV_HILLS ? INK_V15_STD : rev === INK_REV_BIG ? INK_V14_STD : INK_V13_STD;
 }
 
 /** inkRev 14: inkRev 13's rules and parts with the bigger coin, clovers and birds (INK_V14_*). */

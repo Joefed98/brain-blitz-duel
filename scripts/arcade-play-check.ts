@@ -220,6 +220,15 @@ const EXTRACT = String.raw`
     case "minigolf": P.push(["ball", fp(s.x), fp(s.y)]); reset = s.hole + ":" + s.waters + ":" + s.holedTick + ":" + s.phase + ":" + (s.tunnels ?? 0); break;
     case "bubble": if (s.flightColour) P.push(["shot", fp(s.x), fp(s.y)]); reset = s.shots + ":" + s.descents + ":" + s.flightColour; break;
     case "swing":
+      // swingRev 24 (the race through the forest, 2 Jan 2027): its view is 820 units across, so its moves are measured at the
+      // earlier race's 450 (the same share of the screen, the same limit). A fall, a catch by the bird and a knock are resets.
+      if (s.flings !== undefined) {
+        const k = 450 / 820;
+        P.push(["player", fp(s.x) * k, fp(s.y) * k]);
+        if (s.bird) P.push(["bird", fp(s.bx) * k, fp(s.by) * k]);
+        reset = s.falls + ":" + s.birds + ":" + s.knocks + ":" + s.mode + ":" + s.bird;
+        break;
+      }
       P.push(["player", fp(s.x), fp(s.y)]);
       // swingRev 4: the chasing dragon and falling stalactites.
       if (s.chaseX) P.push(["dragon", fp(s.chaseX), fp(s.chaseY)]);
@@ -230,7 +239,7 @@ const EXTRACT = String.raw`
     case "snip": P.push(["candy", fp(s.sx), fp(s.sy)]); reset = s.eaten + ":" + s.level; break;
     case "tilt": P.push(["ball", fp(s.x), fp(s.y)]); reset = s.level + ":" + s.mazes + ":" + s.caught; break;
     // snakeRev 9 (expansion E2): the wider grid's columns, and a wormhole trip is a jump by the rules.
-    case "snake": { const head = s.body[0] ?? 0; const cols = m.snake.snakeColsOf(s); P.push(["head", m.snake.snakeCol(head, cols) * m.snake.SNAKE_CELL, m.snake.snakeRow(head, cols) * m.snake.SNAKE_CELL]); reset = s.dead + ":" + (s.warpsUsed ?? 0) + ":" + (s.lp?.wraps ?? 0) /* Changed with Joe's approval, 22 Dec 2026 (snakeRev 18: an edge wrap is a jump, like a wormhole) */; break; }
+    case "snake": { const head = s.body[0] ?? 0; const cols = m.snake.snakeColsOf(s); P.push(["head", m.snake.snakeCol(head, cols) * m.snake.SNAKE_CELL, m.snake.snakeRow(head, cols) * m.snake.SNAKE_CELL]); reset = s.dead + ":" + (s.warpsUsed ?? 0) + ":" + (s.lp?.wraps ?? 0) /* Changed with Joe's approval, 22 Dec 2026 (snakeRev 18: an edge wrap is a jump, like a wormhole) */ + (s.ru && s.body.length > 1 && Math.abs(m.snake.snakeCol(head, cols) - m.snake.snakeCol(s.body[1], cols)) + Math.abs(m.snake.snakeRow(head, cols) - m.snake.snakeRow(s.body[1], cols)) > 1 ? ":" + head : "") /* 31 Dec 2026 (snakeRev 19 keeps no wrap count: a head that is not beside its own neck has just crossed an edge) */; break; }
     case "junction": for (const c of s.cars) P.push(["car" + c.id, fp(c.s), 0]); break;
     case "cross": {
       const C = m.cross;
@@ -250,6 +259,14 @@ const EXTRACT = String.raw`
     }
     case "flip": {
       const lift = s.rev === 2 ? 18 : 14, F = m.flip;
+      // flipRev 19 (1 Jan 2027, the lava sprint): where he stands on the screen's own six surfaces, or is between two of them; a stumble can throw him next door.
+      if (s.fr) {
+        const V = m.flipView, w = V.frWay({ width: 390, height: 792 }), at = V.frPoint(w, s.lane, 0);
+        const f = s.to >= 0 ? (s.tick - s.t0) / (s.t1 - s.t0) : 0, to = s.to >= 0 ? V.frPoint(w, s.to, 0) : at;
+        P.push(["runner", at.x + (to.x - at.x) * f, at.y + (to.y - at.y) * f]);
+        reset = String(s.hits);
+        break;
+      }
       // flipRev 8: the cave's height changes along the run, so the drawn point comes from the game's own geometry.
       if (s.exp || s.cave) { P.push(["runner", 0, F.flipRunnerPoint(s).y]); break; }
       const target = s.side === 0 ? F.FLIP_FLOOR_Y - lift : F.FLIP_CEIL_Y + lift;
@@ -1128,12 +1145,12 @@ async function playOne(browser: import("playwright").Browser, origin: string, ga
         const w = window as unknown as Record<string, unknown>;
         w.__extract = (0, eval)(src);
         const imp = (p: string) => import(/* @vite-ignore */ p);
-        const [cross, slice, flip, snake, bt, curlingRenderer] = await Promise.all([
-          imp("/src/lib/arcade/cross.ts"), imp("/src/lib/arcade/slice.ts"), imp("/src/lib/arcade/flip.ts"),
+        const [cross, slice, flip, flipView, snake, bt, curlingRenderer] = await Promise.all([
+          imp("/src/lib/arcade/cross.ts"), imp("/src/lib/arcade/slice.ts"), imp("/src/lib/arcade/flip.ts"), imp("/src/lib/arcade/flipRaceView.ts"),
           imp("/src/lib/arcade/snake.ts"), imp("/src/lib/arcade/ballTrackArt.renderer.ts"), imp("/src/lib/arcade/curling.renderer.ts"),
         ]);
         // Only turned tiles (state.turned) can swing a marble, so every cell may count as rotatable here.
-        w.__mods = { cross, slice, flip, snake, bt, curlingRenderer, btRot: { has: () => true } };
+        w.__mods = { cross, slice, flip, flipView, snake, bt, curlingRenderer, btRot: { has: () => true } };
         w.__arcadeLog = { game: g, frames: [], errors: [] };
         w.__frameGaps = [];
       }, { src: EXTRACT, g: game });

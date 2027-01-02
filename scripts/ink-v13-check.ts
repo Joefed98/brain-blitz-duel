@@ -23,7 +23,7 @@
  *   bun scripts/ink-v13-check.ts            (~1–2 min)
  *   bun scripts/ink-v13-check.ts --record   (re-records ink-v13-runs.json.gz and the pending replay-runs entry)
  */
-import { INK_REV_AIM } from "../src/lib/arcade/inkBridge";
+import { INK_REV_PLUCK } from "../src/lib/arcade/inkBridge";
 import { hasScorePart } from "../src/lib/duel/scoreList";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -59,7 +59,7 @@ import { stdSpecMax } from "../src/lib/arcade/arcadeStandard";
 import { encodeInkBridgeRun, replayInkBridgeRun } from "../src/lib/duel/inkBridge";
 import { generateInkBridge, pinInkPreBig, pinInkPreClover } from "../src/lib/duel/arcade.server";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
-import { INK_ANCHOR_LEVELS, INK_V20_STD } from "../src/lib/arcade/inkAnchors";
+import { INK_PLUCK_LEVELS, INK_V22_STD } from "../src/lib/arcade/inkPluck";
 import { bandCurve } from "../src/lib/arcade/scoreBands";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
@@ -129,15 +129,16 @@ section("Rooms deal inkRev 13; LIVE_BANDS, help and intro follow it");
   ok(generateInkBridge().inkRev === INK_REV_STD, "pinInkPreClover deals inkRev 12 for the checks written for it");
   pinInkPreClover(was);
   ok(generateInkBridge().inkRev === INK_REV_CLOVER, "unpinned, rooms deal inkRev 13 again");
-  /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): LIVE_BANDS lists inkRev 15. */ /* Changed with Joe's approval, 27 Nov 2026 (D6): LIVE_BANDS lists inkRev 16. */ ok(/* Changed 26 Dec 2026 (routine consequence of inkRev 20): inkRev 20, six coins of 20 */ live.rev === INK_REV_AIM && live.strictRev === INK_REV_STRICT && JSON.stringify(live.curve) === JSON.stringify(bandCurve([0, 6], [0, INK_V20_STD.parts[0]!.max])), "LIVE_BANDS lists inkRev 21 on its core's straight line (20 a level), still against inkRev 8");
+  /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): LIVE_BANDS lists inkRev 15. */ /* Changed with Joe's approval, 27 Nov 2026 (D6): LIVE_BANDS lists inkRev 16. */ ok(/* Changed 1 Jan 2027 (routine consequence of inkRev 22): six coins of 10 */ live.rev === INK_REV_PLUCK && live.strictRev === INK_REV_STRICT && JSON.stringify(live.curve) === JSON.stringify(bandCurve([0, 6], [0, INK_V22_STD.parts[0]!.max])), "LIVE_BANDS lists inkRev 22 on its core's straight line (10 a coin), still against inkRev 8");
   ok(roundMaxFor("inkbridge") === 200 && stdSpecMax(INK_V13_STD) === 200, "the parts total 200, the round maximum");
   const help = PUZZLE_INSTRUCTIONS.inkbridge;
   const how = help.how.map((h) => `${h.action} ${h.detail}`).join(" ");
   // Changed 22 Dec 2026 (routine consequence of inkRev 19): clovers and trick shots are gone; the help names the ink par, anchors and the bounce.
-  ok(!/star|silver|wind|three failed/i.test(how) && !/clover/i.test(how) && /ink target/i.test(how) && !/trick shot/i.test(how) && /anchor/i.test(how) && /bounces the coin/i.test(how), "the help names the ink par, the anchors and the bounce, and no clovers, trick shots, stars, silver coins, wind or a three-miss limit");
+  // Changed 1 Jan 2027 (routine consequence of inkRev 22): firm ink and the pluck for the anchors and the bounce.
+  ok(!/star|silver|wind|three failed/i.test(how) && !/clover/i.test(how) && /ink target/i.test(how) && !/trick shot/i.test(how) && /ink is firm/i.test(how) && /let go as the coin lands/i.test(how) && !/anchor|bounce/i.test(how), "the help names the ink target, the firm ink and the pluck, and no anchors, bounce, clovers, trick shots, stars, silver coins, wind or a three-miss limit");
   // Text pass (4 Nov 2026): the help is a list, one line a part, then penalties, then the total; the intro names the
   // bonuses in one plain sentence (no internal figures).
-  ok(/* Changed 26 Dec 2026 (routine consequence of inkRev 20): 20 a coin, ink 48, speed 32, full with 28 s left */ /* Changed 22 Dec 2026 (routine consequence of inkRev 19): its three parts */ ["20 for each level’s coin in the pot", "Coins potted", "Ink efficiency", "Completion speed", "ink target", /* Changed with Joe's approval, 27 Nov 2026 (D6): Normal's speed is full with 40 s left on inkRev 16 */ `${INK_ANCHOR_LEVELS.normal.speedFullLeftS} s`, "Total 200."].every((w) => help.score.includes(w)) && hasScorePart(help.score, "Coins potted", 120) && hasScorePart(help.score, "Ink efficiency", 48) && hasScorePart(help.score, "Completion speed", 32), `the help's SCORE states every part and its maximum (${help.score})`);
+  ok(/* Changed 1 Jan 2027 (routine consequence of inkRev 22): 10 a coin, ink 54, plucks 55, speed 31, full with 40 s left */ ["10 for each coin in the pot", "Coins potted", "Ink saved", "Plucks", "Speed", "ink target", /* Changed with Joe's approval, 27 Nov 2026 (D6): Normal's speed is full with 40 s left on inkRev 16 */ `${INK_PLUCK_LEVELS.normal.speedFullLeftS} s`, "Total 200."].every((w) => help.score.includes(w)) && hasScorePart(help.score, "Coins potted", 60) && hasScorePart(help.score, "Ink saved", 54) && hasScorePart(help.score, "Plucks", 55) && hasScorePart(help.score, "Speed", 31), `the help's SCORE states every part and its maximum (${help.score})`);
   const intro = INTRO_SCORE.inkbridge.replace("{max}", "200");
   ok(intro.length <= 90 && /little ink/i.test(intro) && !/clover/i.test(intro) && /finishing fast/i.test(intro) && !/star|silver/i.test(intro), `the intro line names the parts in at most 90 characters (${intro.length}: "${intro}")`);
   ok(roomIdentity.rev === INK_REV_BIG && roomIdentity.logs(SAMPLE[0]!, INK_REV_CLOVER).length === 5, "room identity is measured on the dealt stamp (inkRev 14; inkRev 13 by passing its rev, section 7)");

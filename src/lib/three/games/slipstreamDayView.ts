@@ -1,3 +1,4 @@
+import { diveRails } from "@/lib/arcade/slipstreamDive.renderer";
 /**
  * Slipstream's signed look (slipstreamRev 2; looks build, December 2026; display only, never read by the sim): the lower
  * camera behind him on the boards of the daylight velodrome (slipstreamDayWorld.ts), five numbered riders ahead, the
@@ -13,6 +14,7 @@ import { slipstreamRideE, trackE } from "@/lib/arcade/slipstreamView";
 import type { ThreeHost } from "../host";
 import type { PropSet } from "../loader";
 import { cameraMatrices, project, type CameraMatrices } from "../projection";
+import { RivalGhost3d } from "../rivalGhost3d";
 import type { ThreeView } from "../view";
 import type { V3 } from "./athleteRig";
 import { aimSun, freeTextures, lerp, smooth } from "./nightKit";
@@ -67,6 +69,8 @@ export function stand(g: Group, s: number, e: number, rock: number): void {
 export class SlipstreamDayView implements ThreeView<SlipstreamState> {
   readonly world: DayVelodrome;
   readonly you: CaptainRider | null;
+  /** The opponent in a ranked race. */
+  private readonly ghost: RivalGhost3d<CaptainRider> | null;
   readonly rivals: TrackRider[];
   readonly drafts = Array.from({ length: SS_RIVALS }, () => new Threads());
   readonly chev: Chevrons;
@@ -97,6 +101,11 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
       this.you.g.matrixAutoUpdate = false;
       s.add(this.you.g);
     }
+    this.ghost = props ? new RivalGhost3d(host, () => {
+      const model = new CaptainRider(props, captain, true);
+      model.g.matrixAutoUpdate = false;
+      return { root: model.g, model, free: () => model.dispose() };
+    }) : null;
     this.rivals = props ? Array.from({ length: SS_RIVALS }, (_, i) => new TrackRider(props, suits[i] ?? null, i, full)) : [];
     s.add(this.ring, this.wind.lines, ...this.drafts.map((d) => d.mesh), ...this.rivals.map((r) => r.g));
     for (const r of this.rivals) r.g.matrixAutoUpdate = false;
@@ -149,6 +158,12 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
     this.you?.pose(crank, s / 0.335, this.ease.sprint, sit, this.capePhase);
     if (this.you) stand(this.you.g, s, e, Math.sin(crank) * 0.07 * this.ease.sprint * (1 - sit));
 
+    this.ghost?.see((rider, g) => {
+      const at = g.gx / SS_M, on = slipstreamRideE(g.gy, g.gz ?? 0);
+      rider.pose(ss3dCrank(at), at / 0.335, 0, 0, clock * 7);
+      stand(rider.g, at, on, 0);
+      return over ? 0 : smooth(0.5, 1.8, Math.hypot(at - s, on - e));
+    });
     const pose = dayPose(s, e, W / H, over ? { ...this.ease, end: smooth(0, 1.1, t) } : this.ease), cam = cameraMatrices(pose, W, H);
     this.cam = cam;
     this.host.setCamera(cam);
@@ -216,6 +231,7 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
     g.setTransform(ratio, 0, 0, ratio, 0, 0);
     g.clearRect(0, 0, w, h);
     if (dim > 0) slipstreamShade(g, w, h, on.x, on.y, dim);
+    diveRails(g, w, h, state);
     slipstreamEnergyBar(g, w, h, state.energy / SS_E_MAX, slipstreamSprintNeed(state) / SS_E_MAX, bar);
   }
   /** The review shots' frame grab (dev builds only), as racing3d.ts's. */
@@ -242,6 +258,7 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
     Threads.free();
     this.world.dispose();
     this.you?.dispose();
+    this.ghost?.drop();
     this.over2d?.remove();
     this.host.dispose();
   }

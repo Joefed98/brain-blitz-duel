@@ -50,12 +50,12 @@ section("1. wiring");
   }
   pinFlipPreGrace(was);
   ok(new Set(Array.from({ length: 4000 }, (_, n) => flipDealSeed(n * 7919 + 3))).size === FLIP_DEAL.length, "room seeds reach every course in the deal");
-  ok(LIVE_BANDS.flip.rev === 18 && LIVE_BANDS.flip.std?.rev === 18, "LIVE_BANDS reads flipRev 18 (the cave that stands still) on its own spec");
+  ok(LIVE_BANDS.flip.rev === 19 && LIVE_BANDS.flip.std?.rev === 19, "LIVE_BANDS reads flipRev 19 (the lava sprint) on its own spec");
   ok(entry.rev === FLIP_REV_GRACE && entry.before === FLIP_REV_DEAL, "the arcade-standard entry is flipRev 13, after 12");
   ok(playRevOf("flip", FLIP_REV_DEAL) === playRevOf("flip", FLIP_REV_FLOW) && playRevOf("flip", FLIP_REV_DEAL) === 8, "playRevOf maps flipRev 12 to flipRev 11's play (flipRev 8's)");
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the intro demo is recorded on the live stamp (scripts/action-demos-check.ts).
-  ok(/demo\?\.puzzle\.type === "flip" && demo\.puzzle\.flipRev !== FLIP_REV_STEADY\) return null/.test(demo), "the intro demo plays one recorded on flipRev 18 (the stamp rooms deal)");
+  ok(/demo\?\.puzzle\.type === "flip" && demo\.puzzle\.flipRev !== FLIP_REV_RACE\) return null/.test(demo), "the intro demo plays one recorded on flipRev 19 (the stamp rooms deal)");
 }
 
 section("2. the same game as flipRev 11");

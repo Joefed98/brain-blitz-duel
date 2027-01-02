@@ -17,7 +17,32 @@ export function generatedGuestName(random: () => number = Math.random): string {
   return `Swift Volt ${10 + Math.floor(random() * 90)}`;
 }
 
-/** The stored name, or a generated one when none is stored yet. */
+const KEY = "jz-suggested-name:v1";
+let suggested = "";
+
+/**
+ * This phone's one suggestion (2 Jan 2027, the fault hunt): every page made up its own, so a guest was Lively Storm 95 in
+ * Rooms and Quick Spark 31 on the Daily.
+ */
+export function suggestedName(): string {
+  if (suggested) return suggested;
+  try {
+    suggested = window.localStorage.getItem(KEY) ?? "";
+  } catch {
+    /* storage blocked: one a visit */
+  }
+  if (!suggested.trim() || Array.from(suggested).length > GUEST_NAME_MAX) {
+    suggested = generatedGuestName();
+    try {
+      window.localStorage.setItem(KEY, suggested);
+    } catch {
+      /* as above */
+    }
+  }
+  return suggested;
+}
+
+/** The stored name, or this phone's suggestion when none is stored yet. */
 export function nameOrGenerated(stored: string): string {
-  return stored.trim() ? stored : generatedGuestName();
+  return stored.trim() ? stored : suggestedName();
 }

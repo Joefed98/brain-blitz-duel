@@ -171,8 +171,13 @@ export class FieldPhone<S extends { tick: number }> {
   }
 
   private sync(msg: { now: number; c: number; held: number }, now: number): void {
-    // 0: a host just woken hasn't heard this phone's clock yet, and nobody hears a watcher's.
-    if (!msg.c) return;
+    if (!msg.c) {
+      // Nobody hears a watcher's clock: all it has is when the server said it spoke, truest in the quickest message. With a
+      // seat, 0 is a host just woken that hasn't heard this phone's clock yet.
+      if (this.seat < 0 && this.phase === "playing") this.samples.push({ rtt: now - msg.now, offset: msg.now - now });
+      if (this.samples.length > CLOCK_SAMPLES) this.samples.shift();
+      return;
+    }
     const rtt = Math.max(0, now - msg.c - msg.held);
     this.samples.push({ rtt, offset: msg.now + rtt / 2 - now });
     if (this.samples.length > CLOCK_SAMPLES) this.samples.shift();

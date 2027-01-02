@@ -9,6 +9,8 @@
  *  3. The room goes on: reveal, result, standings, and the final results, whose totals are the sum of the stored rounds.
  *  4. Rounds stored before are never touched by it, and the replay both phones are given is the match as it was played.
  *  5. The same room with the switches off, and a match nobody comes to: an ordinary Rally, and a round nobody scores.
+ *  6. A TV in the room (server-plan.md section 21): it is told of the live match, watches it on the live server and ends on the
+ *     same points. A last round that is kept dark isn't shown to it, and it gets no ticket for one.
  *
  * About a minute. Nothing is deployed. Without PostgreSQL's programs it prints a NOTE locally and fails on CI.
  *
@@ -82,6 +84,9 @@ async function rooms(db: LocalDb, worker: LocalWorker): Promise<void> {
   const { adminDb } = await import("../src/lib/data/db.server");
   const { askForSeat } = await import("../src/lib/live/attempt/attempt.server");
   const { liveTicketFor } = await import("../src/lib/live/field/ticket.server");
+  const tv = await import("../src/lib/tv/tv.server");
+  const { FieldPhone } = await import("../src/lib/live/field/phone");
+  const { FieldWatch } = await import("../src/lib/live/field/watch");
   const client = await adminDb();
   const q = (sql: string): string => {
     const out = db.psql(sql);
@@ -133,8 +138,15 @@ async function rooms(db: LocalDb, worker: LocalWorker): Promise<void> {
     } as typeof WebSocket;
     return openBrowserMatch(kind, deps);
   };
+  /** What a TV in the room is told of its round now, and the ticket it gets. */
+  const onTv = async (room: Room, round: number) => {
+    const { code } = (await tv.tvCodeFor(client, room.id, room.users[0]!, Date.now()))!;
+    const { answer } = await tv.tvReadFor(client, code, Date.now());
+    return { versus: answer.ok ? answer.versus : undefined, ticket: await tv.tvWatchFor(client, code, round, Date.now(), SIM_SECRET) };
+  };
   const playLive = async (room: Room, round: number, puzzle: PuzzleData): Promise<{ states: MatchLineState[][]; seats: LiveSeat[] }> => {
     const states: MatchLineState[][] = [[], []];
+    const told = await onTv(room, round);
     // A page always in sight, for as long as the match is on.
     Object.assign(globalThis, { document: Object.assign(new EventTarget(), { visibilityState: "visible" }), window: new EventTarget() });
     const seats = (await Promise.all(room.users.map((user, i) =>
@@ -145,14 +157,32 @@ async function rooms(db: LocalDb, worker: LocalWorker): Promise<void> {
     ))) as LiveSeat[];
     // One plays, the other hardly moves: over in twenty seconds to a minute (five points, or ahead on time).
     const bots = seats.map((seat, i) => Object.assign(new RallyBot(5 + i, { speed: i ? 1 : 12, error: 40 }), { phone: seat.phone, camera: new RallyLiveCamera(seat.phone as never) }) as RallyBot);
+    // The TV comes once the match has begun, as its screen does.
+    const screen = new FieldPhone(rallyLiveGame);
+    const watching = new FieldWatch(screen);
+    const looks: number[] = [];
+    let line: ReturnType<typeof openBrowserMatch> | null = null;
+    await until(() => seats.every(({ phone }) => phone.phase === "playing"), 20_000);
+    if (told.ticket.ok) line = open("field", { phone: screen as never, ticket: async () => told.ticket, onState: () => {} });
     let last = Date.now();
     const frames = setInterval(() => {
       const now = Date.now();
+      const look = watching.look(now);
+      if (look) looks.push(look.tick);
       for (const bot of bots) bot.frame(now, now - last);
       last = now;
     }, 17);
     await until(() => states.every((s) => s.at(-1) === "settled" || s.at(-1) === "refused"), 90_000);
+    await until(() => round === puzzles.length || screen.phase === "done", 5_000);
     clearInterval(frames);
+    line?.stop();
+    if (round === puzzles.length) check(told.versus === undefined && !told.ticket.ok && looks.length === 0, "the TV: a last round is kept dark, so it isn't told of the match and gets no ticket");
+    else {
+      const points = (s: unknown) => (s as { points: number[] } | null)?.points.join("–") ?? "nothing";
+      check(same(told.versus, { game: "rallylive", rev: 1 }) && told.ticket.ok, "the TV: it is told of the live match and gets a ticket to watch");
+      check(looks.length > 200 && looks.every((t, i) => !i || t >= looks[i - 1]!), `the TV: it sees the match move, and never backwards (${looks.length} looks${looks.flatMap((t, i) => (i && t < looks[i - 1]! ? [`; ${looks[i - 1]!.toFixed(2)} to ${t.toFixed(2)} at ${i}`] : [])).slice(0, 4).join("")})`);
+      check(points(screen.settled) === points(seats[0]!.phone.settled), `the TV: it ends on the players' own points (${points(screen.settled)})`);
+    }
     return { states, seats };
   };
 

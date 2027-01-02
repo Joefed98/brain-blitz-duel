@@ -1,5 +1,8 @@
 # The test address: https://test.joulz.uk
 
+**Dropped by Joe on 1 January 2027: it isn't being set up, and nothing depends on it.** Live games go on joulz.uk itself (`docs/live/go-live.md`). The page and
+its scripts are kept in case a private copy is ever wanted.
+
 30 December 2026. A private second copy of Joulz. Any branch can be put on it, so you can play a batch on your phone before it goes to
 joulz.uk. It has its own Workers and its own database: nothing done there reaches joulz.uk's players, rooms, ratings or stored rounds.
 
@@ -14,7 +17,8 @@ joulz.uk. It has its own Workers and its own database: nothing done there reache
 
 The free database holds 500 MB, and may go to sleep after a quiet week (the deploy says so, and one button wakes it).
 
-**Different from joulz.uk on purpose:** Ranked is open to everybody, guests too, and the live server's switches are on. Everything else is as the
+**Different from joulz.uk on purpose:** Ranked is open to everybody, guests too, and the live server's switches are on. Meteor's
+intro has a Flat / Drum switch, to play both boards (`docs/arcade-standard/snake.md`). Everything else is as the
 branch has it. Notifications don't arrive.
 
 **Live games:** a friendly room of two plays **Rally live** here, on the real live server, when both phones and the server can; otherwise it's an

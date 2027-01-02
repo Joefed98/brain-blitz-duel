@@ -1113,6 +1113,19 @@ export function drawCrossDocks(ctx: Ctx, s: CrossState, size: { width: number; h
         c.save();
         c.globalAlpha = (blink ? 0.45 : 1) * (0.2 + 0.8 * beam);
         if (s.hop > 0) for (const dx of [-7, 7]) exhaustDown(c, spot.x + dx, spot.y + (p.short ? 30 : 34));
+        if (s.hop === 0 && beam === 1) {
+          // A fixed locator above the helmet stays clear of carried parcels.
+          c.beginPath();
+          c.moveTo(spot.x - 8, spot.y - 35);
+          c.lineTo(spot.x, spot.y - 28);
+          c.lineTo(spot.x + 8, spot.y - 35);
+          c.strokeStyle = "#151030";
+          c.lineWidth = 7;
+          c.stroke();
+          c.strokeStyle = "#FFEB77";
+          c.lineWidth = 3;
+          c.stroke();
+        }
         astronaut(b, spot.x, spot.y, p.short);
         c.restore();
         if (cargo.carrying >= 0) parcel(b, cargo.carrying, spot.x + (spot.x > W - 52 ? -33 : 33), spot.y - 6 + (still ? 0 : Math.sin(s.tick / 14) * 2));

@@ -10,6 +10,7 @@ import { ORBIT_TOTAL } from "@/lib/arcade/orbit";
 import { isMoonState, moonFullM, ninjaMetres, type NinjaState } from "@/lib/arcade/ricochetNinja";
 import { SWING_FINISH_M, swingMetres, type SwingState } from "@/lib/arcade/swing";
 import { isSwingRaceState, swingRaceShare } from "@/lib/arcade/swingRace";
+import { grPermille, isGrState } from "@/lib/arcade/grapplerRace";
 
 import type { GhostReading } from "./liveGhost";
 import { PROGRESS_MAX } from "./packet";
@@ -35,6 +36,7 @@ export const swing = {
   read: (raw) => {
     const s = raw as SwingState;
     if (!s || !num(s.x) || !num(s.y)) return null;
+    if (isGrState(raw)) return { gx: raw.x, gy: raw.y, pr: per(grPermille(raw), 1000) };
     const pr = isSwingRaceState(s) ? swingRaceShare(s, PROGRESS_MAX) : s.sections?.length ? per(s.sec ?? 0, s.sections.length) : per(swingMetres(s), SWING_FINISH_M);
     return { gx: s.x, gy: s.y, pr };
   },
@@ -74,9 +76,11 @@ export const cross = {
 export const hover = {
   ...GHOST_RULES.hover,
   read: (raw) => {
-    const s = raw as { distance?: unknown; y?: unknown };
-    if (!s || !num(s.distance) || !num(s.y)) return null;
-    return { gx: s.distance, gy: s.y };
+    // hoverRev 17 keeps its place along the course in `x`; every older round in `distance`.
+    const s = raw as { distance?: unknown; skim17?: unknown; x?: unknown; y?: unknown };
+    const gx = s?.skim17 ? s.x : s?.distance;
+    if (!s || !num(gx) || !num(s.y)) return null;
+    return { gx, gy: s.y };
   },
 } satisfies CourseGhost;
 

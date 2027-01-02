@@ -319,6 +319,8 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   // One Bolt and Hit Me (27 Dec 2026): the bolt's gold on the hall's night, the guns' gold on the felt.
   onebolt: { fill: "#FFD45E", outline: "#060A18" },
   hitme: { fill: "#FFD45E", outline: "#04140D" },
+  // All-Rounder (Sports, 2 Jan 2027): pale gold on the stadium night.
+  allrounder: { fill: "#FFE08A", outline: "#060B1E" },
 };
 
 /**

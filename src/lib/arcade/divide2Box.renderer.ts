@@ -11,7 +11,7 @@ export const DIVIDE_BOX = {
   w: 310,
   h: 324,
   main: { x: 100, y: 0, w: 170, h: 121 },
-  /** Territory, Gold beacons, Clean captures, Deep capture chains, Speed: the order the parts are stored in. */
+  /** The five parts in the order they are stored in (divideRev 3: Cuts, Cages, Gold beacons, Time, Lives left). */
   parts: [
     { x: 0, y: 39, w: 98, h: 82 },
     { x: 0, y: 122, w: 110, h: 72 },

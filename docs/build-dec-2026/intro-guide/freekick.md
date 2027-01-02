@@ -48,15 +48,15 @@ Sports · 90 s clock · Easy, Normal, Hard, Expert · written for `freekickRev` 
 
 ## 2. Intro demo
 
-Normal deal, about 23 s, then loops. The screen has only the two plates and no hints, so the demo teaches the flick. Draw a thumb mark and leave its trail on screen until the ball lands.
+Recorded again on `freekickRev` 11 (2 Jan 2027: the shot is a line drawn from the ball), so stages 1, 2, 3 and 5 have new words. The game was retired on 31 Dec 2026, so it was recorded from the batch's tree before that. Normal deal, about 19 s, then loops.
 
 | Stage | What the demo does | What the player learns (caption) | Seconds |
 |---|---|---|---|
-| 1. Flick | A thumb starts under the ball and flicks up: number 10 strikes it over the wall and in | Flick through the ball | 4 |
-| 2. Bend | The flick curves out and back: the ball swings round the wall and through a gold ring in the top corner | Curve the flick to bend it | 5 |
-| 3. Low | A quick flick from the middle of the ball: the wall jumps and the ball goes under | Middle of the ball stays low | 4 |
-| 4. Saved | Two flicks to the same side: the keeper leans that way and saves the second | Same side twice, he saves it | 5 |
-| 5. Short pass | A finger taps Short pass, the ball rolls aside, the gold ring closes and the flick meets it | Flick as the gold ring closes | 5 |
+| 1. Draw | A thumb on the ball draws a line over the wall to the top corner and lifts: number 10 strikes it there | Draw from the ball to the goal | 4 |
+| 2. Bend | The line bows out and back: the ball swings round the wall into the other top corner | Bow the line to bend it | 4 |
+| 3. Low | The line ends at the foot of the goal: the wall jumps and the ball goes under | End it low: the ball stays low | 4 |
+| 4. Saved | The same side again: the keeper leans that way and saves it | Same side twice, he saves it | 4 |
+| 5. Short pass | A finger taps Short pass, the ball rolls aside, the line is drawn and the finger lifts as the gold ring closes | Lift as the gold ring closes | 4 |
 
 Hard and Expert add: rain, stronger wind and a keeper who bluffs. They need no stage of their own.
 
