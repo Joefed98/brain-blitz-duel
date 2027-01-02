@@ -97,10 +97,10 @@ All six are played by `touch-check`, which fails on each with the code as it was
 |---|---|---|
 | Orbit | After a slip, taps do nothing for two thirds of a second, and nothing says so | `orbitRace.ts`, `s.hold` (`OR.recover`): the tap is dropped; one in its last moments could be kept, as a tap on the way out of a black hole is |
 | Spacewalk | A swipe made in the wait before a crossing is lost, so the first hop often needs two | `crossCargo.ts`, `waiting` (and `crossPaused` in `cross.tsx`, which throws them away on purpose): one made in the last moments could go as the crossing opens |
-| Flightpath | An arrow let go a moment before full draw isn't shot: it goes back to the start | `flight10.ts`, `up && s.drawV < FP_FULL` |
+| Flightpath | An arrow let go a moment before full draw isn't shot: it goes back to the start | Done inside bullRev 13: from 15 of the draw's 22 ticks a lift shoots, at the dot |
 | Apex | A push tapped while braking does nothing, though the button is lit | `racing.ts:786`, `s0.pedal >= 0` |
-| Fission | A shot fired while the last is still in the air is lost | `burstFusion.ts`, `s.shots.length === 0`. One shot at a time is the game; one asked for in its last moments could follow it |
-| Crazy Golf | A putt pulled while the ball still rolls is lost, with the pull drawn | `minigolf.ts`, `s.phase === MG_AIM` |
+| Fission | A shot fired while the last is still in the air is lost | `burstFusion.ts`, `s.shots.length === 0`. Done inside burstRev 19: one asked for in the beam's last 10 ticks follows it |
+| Crazy Golf | A putt pulled while the ball still rolls is lost, with the pull drawn | Done in the stage: the pull is drawn, and played, from the moment the ball lies still |
 | Hover (hoverRev 17, in the base since 31 December; not a touch) | Just after a crash, while the ship can't be hurt, meeting a long wall throws it up to 124 px to the wall's other side in one tick, sometimes several ticks running | `hoverSkim.ts`, `touch`: “Never through a long wall: out by its nearer side”. arcade-play-check part 5 of 5 fails on it (44 px, limit 24), and is right to |
 
 High Rise (skylineRev 16) and Grappler (swingRev 24) already keep an early tap: nothing to do there.

@@ -22,6 +22,10 @@ good player scored 168 to 176 at all four.
 | Par or better | 16 (80 in all) | 24 (120 in all) |
 | Each stroke over par | 4 | 6 on Easy, 8 on Normal, 10 on Hard, 18 on Expert |
 
+**A pull begun while the ball still rolls** (the stage only, golfRev 5 and later; the sim and the log are as they were). Nothing is drawn and
+nothing is played while the ball rolls or the view sweeps over a new hole. If the finger is still down as the ball comes to rest, its pull is
+drawn from that frame on, turned with the camera as it settles (`mg5Aim`), and the lift plays that line. A lift before then plays nothing.
+
 On each level the par points run out no later than the stroke limit does. **The proof** is golfRev 7's routes: each holes out in par or better, so
 it is 200 on both.
 
