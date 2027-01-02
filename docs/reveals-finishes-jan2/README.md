@@ -120,3 +120,12 @@ For the following sets the local harness can also resize a running board for its
 | [Heave](push/) | Give the last crate the highest hop. Let dusk fall more slowly over a single empty mark. | Show your crate count under the solution. |
 | [Light](laser/) | Expand the rings from the gems. Leave more light when a single gem is dark. | Show your gems and shots under the solution. |
 | [Untangle](untangle/) | Spread the light around the winning pins. Widen a lone knot's ring. | Keep the move label consistent alongside par. |
+
+## Cards and tiles
+
+| Game | Finish | Answer reveal |
+| --- | --- | --- |
+| [Free Cell](freecell/) | Lift the returning cards into their columns. Dim the felt more slowly with four or fewer cards left. | Put moves and par in the same order and label progress against the full deal. |
+| [Summit](tripeaks/) | Make the last peak shine brightest. Slow the shadow with two cards left. | Compare stock turns with par in the same format as Free Cell. |
+| [Five Hands](fivehands/) | Give the chips a higher arc and keep the fourth made hand brighter on a miss. | Show made and unmade hands and the column picked. Remove the extra score count from the table. |
+| [Mahjong Solitaire](mahjong/) | Spring the last pair open in the rays. Hold the light on a single pair left. | Count the remaining pairs beside the progress strip. |

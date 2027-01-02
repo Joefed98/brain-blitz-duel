@@ -196,7 +196,7 @@ function table(
   ctx.scale(k, k);
   drawBaize(ctx, SIGNED_W, h);
   // A loss dims slowly, while a shadow rolls down the table and leaves everything it has passed at its darkest.
-  const quiet = end && !end.win ? Math.max(0, Math.min(1, (end.ms - 200) / 1700)) : 0;
+  const quiet = end && !end.win ? Math.max(0, Math.min(1, (end.ms - 200) / (state.clearedCount >= TP_CARDS - 2 ? 2450 : 1700))) : 0;
   const edge = end && !end.win ? 80 + Math.max(0, end.ms - 450) * 0.36 : 0;
   const shadeAt = (y: number) =>
     quiet + (1 - quiet) * 0.5 * Math.max(0, Math.min(1, (edge - y) / 40)) * Math.min(1, quiet * 4);
@@ -586,7 +586,7 @@ function mountains(
       ctx,
       x,
       top,
-      41 + 44 * burst + (end?.win && p === last ? 40 * kept : 0),
+      41 + (end?.win && p === last ? 60 : 44) * burst + (end?.win && p === last ? 40 * kept : 0),
       Math.max(drawn && climb < 0.6 ? 0 : 0.5 * up, 0.72 * kept, burst),
     );
     signedStar(ctx, x, top, 8.5 * kept + 15 * burst, Math.max(kept, burst));

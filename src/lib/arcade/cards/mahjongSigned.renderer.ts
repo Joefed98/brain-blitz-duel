@@ -871,7 +871,7 @@ function draw(
         bar.x1,
         bar.y,
         b,
-        end && !end.win ? 1 - 0.5 * beat(end.ms, 200, 800) : 1,
+        end && !end.win ? 1 - (ys.length === 2 ? 0.25 : 0.5) * beat(end.ms, 200, 800) : 1,
         0,
       );
     });
@@ -1116,7 +1116,7 @@ function drawWin(
   const open = Math.max(0, Math.min(1, (ms - 150) / 850)) ** 1.3;
   if (open > 0) {
     const flare = 0.5 + 0.5 * (1 - beat(ms, SLAM + 250, 900));
-    const reach = Math.min(247, h * 0.32) * (0.86 + 0.14 * open);
+    const reach = Math.min(247, h * 0.32) * (0.86 + 0.14 * open + 0.2 * Math.sin(Math.PI * open));
     const g = ctx.createRadialGradient(cx, cy, 20, cx, cy, reach);
     g.addColorStop(0, `rgba(244,208,116,${0.95 * open * flare})`);
     g.addColorStop(0.55, `rgba(214,188,102,${0.52 * open * flare})`);

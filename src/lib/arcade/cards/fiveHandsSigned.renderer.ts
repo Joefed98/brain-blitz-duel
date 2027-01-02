@@ -210,7 +210,7 @@ function table(
   ctx.scale(k, k);
   drawBaize(ctx, SIGNED_W, h);
   if (end && !end.win) {
-    ctx.fillStyle = `rgba(1,20,28,${0.3 * beat(end.ms, 200, 800)})`;
+    ctx.fillStyle = `rgba(1,20,28,${(made.filter(Boolean).length === FH_ROWS - 1 ? 0.14 : 0.3) * beat(end.ms, 200, 800)})`;
     ctx.fillRect(0, 0, SIGNED_W, h);
   }
 
@@ -698,7 +698,7 @@ function chips(
       if (a <= 0) break;
       ctx.save();
       ctx.globalAlpha *= Math.min(1, a * 2);
-      chip(ctx, x, t.chips - n * step - (1 - a) * (1 - a) * 30, end.win);
+      chip(ctx, x, t.chips - n * step - (1 - a) * (1 - a) * 30 - (end.win ? 4 * Math.sin(Math.PI * a) : 0), end.win);
       ctx.restore();
     }
     const done = end.ms - from - count * 44 - 120;

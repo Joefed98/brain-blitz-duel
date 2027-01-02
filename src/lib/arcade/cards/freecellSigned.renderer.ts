@@ -268,7 +268,7 @@ function table(
   const warn = refused > 0 || (!!storage && storage.need > storage.free);
 
   /** The finish: how far each face-down turn has gone, the homes' light. */
-  const loss = end && !end.win ? end.ms : -1;
+  const loss = end && !end.win ? end.ms * (all - fcHomeCount(state) <= 4 ? 0.8 : 1) : -1;
   // The sweep climbs the table from the foot of the longest column, left to right, and takes the cells last.
   const rows = Math.max(1, ...state.cols.map((col) => col.length));
   const sweepAt = (c: number, i: number) =>
@@ -598,7 +598,7 @@ function drawCascade(
       if (alpha <= 0.01) continue;
       ctx.save();
       ctx.globalAlpha *= alpha;
-      const y = on(1) * tall + 40 * (1 - tall) + going * 0.16;
+      const y = on(1) * tall + 40 * (1 - tall) + going * 0.16 - 13 * Math.sin(Math.PI * run);
       drawSignedCard(ctx, cardOf(s, top - j), on(0), y, COL_W, COL_H, {
         index: INDEX,
         turn: on(2),
