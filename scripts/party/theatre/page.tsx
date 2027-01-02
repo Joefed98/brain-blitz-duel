@@ -13,7 +13,7 @@ import type { PartyType } from "../../../src/lib/party/catalogue";
 import { inkOf, markOf } from "../../../src/lib/party/look";
 import type { PartyPoseName } from "../../../src/lib/party/cast";
 import { GAMES } from "../games";
-import { playSim } from "../play";
+import { playSim, type PadNow } from "../play";
 
 const q = new URLSearchParams(location.search);
 const type = (q.get("game") ?? "offbalance") as PartyType;
@@ -21,13 +21,15 @@ const n = Number(q.get("n") ?? 8);
 const seed = Number(q.get("seed") ?? 7);
 const seat = Number(q.get("seat") ?? 0);
 export const NAMES = ["Ada", "Ben", "Chioma", "Dev", "Ella", "Femi", "Grace", "Hugo", "Isla", "Jay", "Kezia", "Liam", "Maya", "Noor", "Oscar", "Priya"];
+/** The longest names there can be (names/username.ts), for the checks: `?long`. */
+const LONG = NAMES.map((name) => `${name} Wimbledonworth`.slice(0, 16));
 const colourOf = (i: number): number => i;
 (window as unknown as { __DUELZ_3D_FULL__: boolean }).__DUELZ_3D_FULL__ = !q.has("lite");
 const root = createRoot(document.getElementById("root")!);
 const theatre: { ready: boolean; ticks: number; draw?: (tick: number) => void; [more: string]: unknown } = { ready: false, ticks: 0 };
 (window as unknown as { theatre: typeof theatre }).theatre = theatre;
 
-const players = Array.from({ length: n }, (_, i) => ({ seat: i, name: NAMES[i]!, ink: inkOf(colourOf(i)), mark: markOf(colourOf(i)) }));
+const players = Array.from({ length: n }, (_, i) => ({ seat: i, name: (q.has("long") ? LONG : NAMES)[i]!, ink: inkOf(colourOf(i)), mark: markOf(colourOf(i)) }));
 if (q.has("portraits")) void portraits();
 else if (q.has("poses")) void poses();
 else {
@@ -36,7 +38,7 @@ else {
   const run = playSim(game, play as never, { seats: n, seed, skills, keep: true });
   const { states } = run;
   Object.assign(theatre, { ticks: run.ticks, states, events: states.flatMap((s) => s.events.filter((e) => e[1] === s.tick)), skills });
-  if (q.get("view") === "pad") pad(states);
+  if (q.get("view") === "pad") pad(states, run.hands);
   else if (q.get("view") === "after") after(states, game);
   else tv(states);
 }
@@ -58,7 +60,63 @@ function tv(states: PartyState[]): void {
   };
 }
 
-function pad(states: PartyState[]): void {
+/** The scripted player's thumbs on the pad, by the same touches a real one makes: for a clip. */
+function thumbs(hands: PadNow[][]): (tick: number) => void {
+  const at = (sel: string): DOMRect | null => document.querySelector(sel)?.getBoundingClientRect() ?? null;
+  const dot = (): HTMLElement => {
+    const el = document.createElement("i");
+    Object.assign(el.style, { position: "fixed", width: "74px", height: "74px", margin: "-37px", borderRadius: "50%", background: "rgba(255,255,255,.28)", border: "2px solid rgba(255,255,255,.7)", pointerEvents: "none", zIndex: "99", display: "none" });
+    document.body.append(el);
+    return el;
+  };
+  const [left, right] = [dot(), dot()];
+  const show = (el: HTMLElement, p: [number, number] | null): void => void Object.assign(el.style, p ? { display: "block", left: `${p[0]}px`, top: `${p[1]}px` } : { display: "none" });
+  const down = [false, false];
+  const touch = (kind: string, id: number, x: number, y: number): void => {
+    const el = document.querySelector<HTMLElement>(".party-pad")!;
+    el.setPointerCapture = () => undefined;
+    el.dispatchEvent(new PointerEvent(kind, { pointerId: id, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+  };
+  let last = -1;
+  return (tick) => {
+    const now = hands[Math.max(0, Math.min(hands.length - 1, Math.floor(tick)))]![seat]!;
+    const wide = innerWidth;
+    const doors = at(".party-doors");
+    if (doors) {
+      const pick = hands.slice(Math.floor(tick)).find((h) => h[seat]!.pick)?.[seat]!.pick ?? 1;
+      const p: [number, number] = [((pick - 0.5) / 4) * wide, doors.bottom - 60];
+      if (pick !== last) touch("pointerdown", 1, ...p);
+      show(left, pick !== last ? p : null);
+      last = pick;
+      return show(right, null);
+    }
+    const ring = at(".party-stick") ?? at(".party-pull svg") ?? at(".party-arc");
+    const pulls = !!at(".party-pull");
+    const arc = !!at(".party-arc");
+    const moving = !!ring && (pulls ? now.held : arc || now.x !== 0 || now.y !== 0);
+    if (ring && moving) {
+      const mid: [number, number] = [ring.left + ring.width / 2, ring.top + ring.height * (pulls ? 0.4 : 0.5)];
+      const reach = pulls ? wide * 0.36 : arc ? wide * 0.3 : 52;
+      const p: [number, number] = [mid[0] + (now.x / 16) * reach, mid[1] + (arc ? 0 : (now.y / 16) * reach)];
+      if (!down[0]) touch("pointerdown", 1, ...mid);
+      touch("pointermove", 1, ...p);
+      show(left, p);
+    } else {
+      if (down[0]) touch("pointerup", 1, 0, 0);
+      show(left, null);
+    }
+    down[0] = moving;
+    const jewel = at(".party-jewel") ?? at(".party-slab");
+    const press = !!jewel && now.held && !pulls;
+    const b: [number, number] = jewel ? [jewel.left + jewel.width / 2, jewel.top + jewel.height / 2] : [0, 0];
+    if (press !== down[1]) touch(press ? "pointerdown" : "pointerup", 2, ...b);
+    show(right, press ? b : null);
+    down[1] = press;
+  };
+}
+
+function pad(states: PartyState[], hands: PadNow[][]): void {
+  const move = q.has("thumbs") ? thumbs(hands) : null;
   const phone = { phase: "playing", playing: true, seat, here: players.map((p) => p.seat), shown: [], settled: states[0], startsIn: () => 0, input: () => undefined, show: () => null, done: null };
   const line = { send: () => undefined, retry: () => undefined, again: () => undefined };
   const now = { phase: q.get("phase") };
@@ -68,6 +126,7 @@ function pad(states: PartyState[]): void {
   root.render(<PartyPad seat={{ kind: "crowd", phone, line, stop: () => undefined } as never} state={(q.get("line") ?? "live") as never} puzzle={puzzle} mySlot={seat + 1} people={people as never} final={false} onHelp={() => undefined} {...({} as object)} />);
   theatre.draw = (t) => {
     phone.settled = states[Math.max(0, Math.min(states.length - 1, Math.floor(t)))]!;
+    move?.(t);
     theatre.ready = true;
   };
 }

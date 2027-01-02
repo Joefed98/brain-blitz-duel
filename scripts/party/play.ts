@@ -27,7 +27,7 @@ export function stick(x: number, y: number, push = 1): { x: number; y: number } 
   return long < 1e-6 ? { x: 0, y: 0 } : { x: Math.round((16 * push * x) / long), y: Math.round((16 * push * y) / long) };
 }
 
-export interface Played<S> { state: S; ticks: number; states: S[]; ms: number; worst: number }
+export interface Played<S> { state: S; ticks: number; states: S[]; /** What every thumb was doing, tick by tick. */ hands: PadNow[][]; ms: number; worst: number }
 /** A whole match, in an instant. `quietFrom`: a seat whose phone says nothing between two ticks. */
 export function playSim<S extends PartyState>(game: PartySim<S>, play: Play<S>, { seats, seed, skills, setup = SETUP, keep = false, quiet }: { seats: number; seed: number; skills?: readonly number[]; setup?: CrowdSetup; keep?: boolean; quiet?: readonly [seat: number, from: number, to: number] }): Played<S> {
   let s = game.init(seed, setup);
@@ -37,6 +37,7 @@ export function playSim<S extends PartyState>(game: PartySim<S>, play: Play<S>, 
   const saidAt = pads.map(() => -999);
   const seen: S[] = [s];
   const states: S[] = keep ? [s] : [];
+  const hands: PadNow[][] = keep ? [pads] : [];
   let [ms, worst] = [0, 0];
   const each = Math.round((PAD_AGAIN_MS * 60) / 1000);
   while (!game.isOver(s)) {
@@ -64,7 +65,7 @@ export function playSim<S extends PartyState>(game: PartySim<S>, play: Play<S>, 
     worst = Math.max(worst, took);
     seen.push(s);
     if (seen.length > 40) seen.shift();
-    if (keep) states.push(s);
+    if (keep) states.push(s), hands.push([...pads]);
   }
-  return { state: s, ticks: s.tick, states, ms, worst };
+  return { state: s, ticks: s.tick, states, hands, ms, worst };
 }

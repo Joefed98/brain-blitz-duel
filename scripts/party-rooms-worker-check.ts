@@ -33,6 +33,7 @@ import { Line, LocalWorker, sleep, until } from "./live-rooms-harness";
 const check = checker("party-rooms-worker-check");
 const args = process.argv.slice(2);
 const named = args.filter((a) => !a.startsWith("--"));
+if (named.some((t) => !(PARTY_TYPES as string[]).includes(t))) throw new Error(`no such party game: ${named.join(", ")}`);
 const games = partOf(named.length ? PARTY_TYPES.filter((t) => named.includes(t)) : [...PARTY_TYPES], args);
 
 const told: { signed: boolean; body: CrowdSettleBody | null }[] = [];

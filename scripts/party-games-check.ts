@@ -31,6 +31,7 @@ import { partOf } from "./party/parts";
 const check = checker("party-games-check");
 const args = process.argv.slice(2);
 const named = args.filter((a) => !a.startsWith("--"));
+if (named.some((t) => !(PARTY_TYPES as string[]).includes(t))) throw new Error(`no such party game: ${named.join(", ")}`);
 const games = partOf(named.length ? PARTY_TYPES.filter((t) => named.includes(t)) : [...PARTY_TYPES], args);
 
 const whole = (v: unknown): boolean => (typeof v === "number" ? Number.isSafeInteger(v) : v === null || typeof v === "string" || typeof v === "boolean" ? true : Object.values(v as object).every(whole));

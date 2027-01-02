@@ -51,9 +51,15 @@ export function spread(names: readonly (NameAt & { w: number; h: number })[]): {
       at.y = over.y - over.h - 3;
     }
     if (at.y < h + 8) {
-      // No room left above: beside the ones already up there.
-      at.y = h + 8;
-      for (const q of [...put].filter((q) => q.y - q.h < at.y + 2).sort((a, b) => a.x - b.x)) if (Math.abs(q.x - at.x) < (q.w + w) / 2 + 4) at.x = q.x + (q.w + w) / 2 + 6;
+      // No room left above: the nearest clear place to where it belongs.
+      const clear = (ax: number, ay: number): boolean => put.every((q) => Math.abs(q.x - ax) >= (q.w + w) / 2 + 4 || ay <= q.y - q.h - 2 || ay - h >= q.y + 2);
+      const home = { x: at.x, y: Math.max(h + 8, Math.min(H - 30, y * H)) };
+      let least = Infinity;
+      for (let down = h + 8; down < H - 30; down += h / 2)
+        for (let side = w / 2 + 12; side <= W - w / 2 - 12; side += w / 6) {
+          const far = Math.abs(side - home.x) + Math.abs(down - home.y);
+          if (far < least && clear(side, down)) [least, at.x, at.y] = [far, side, down];
+        }
     }
     put.push(at);
     return { seat, x: at.x, y: at.y };

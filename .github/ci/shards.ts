@@ -218,7 +218,9 @@ export const SHARDS: Record<string, string[]> = {
   ],
   // strip-fit-check (1 Dec 2026, stage 3 PR 2): every arcade world with the race strip fed and unfed, normal, Overcharge and
   // final round, at 375×667 and 390×844 (~5.5 min whole here, so in quarters).
-  play27: ["strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4"],
+  play27: ["strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4",
+    // The TV party games' screens (2 Jan 2027): about a minute a part.
+    "party-screens-check.ts@1/5", "party-screens-check.ts@2/5", "party-screens-check.ts@3/5", "party-screens-check.ts@4/5", "party-screens-check.ts@5/5"],
   play28: ["battery-check.ts", "practice-switch-check.ts", "phone-gap-check.ts", "small-text-check.ts", "puzzle-frame-check.ts", "live-art-motion-check.tsx",
     // Live Rally on its own dev server (30 Dec 2026, about 105 s whole), in halves.
     "live-rally-screen-check.ts@1/2", "live-rally-screen-check.ts@2/2"],
@@ -929,6 +931,20 @@ export const SHARDS: Record<string, string[]> = {
     // Full-depth split (10 Nov 2026, second pass): freekick-check (timed out at 300 s on run 42746046136) in quarters, and
     // cards-check re-split into eighths (a quarter took 241 s there); each part well under 200 s on CI.
     "cards-check.ts@7/8",
+    // The TV party games (2 Jan 2027): every game's rules and rooms on a simulated network, then at real sockets in real time
+    // (two or three games a part, each under 3 min on a busy 4-core machine).
+    "party-games-check.ts@1/5",
+    "party-games-check.ts@2/5",
+    "party-games-check.ts@3/5",
+    "party-games-check.ts@4/5",
+    "party-games-check.ts@5/5",
+    "party-rooms-worker-check.ts@1/7",
+    "party-rooms-worker-check.ts@2/7",
+    "party-rooms-worker-check.ts@3/7",
+    "party-rooms-worker-check.ts@4/7",
+    "party-rooms-worker-check.ts@5/7",
+    "party-rooms-worker-check.ts@6/7",
+    "party-rooms-worker-check.ts@7/7",
   ],
 };
 
