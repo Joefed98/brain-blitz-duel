@@ -14,6 +14,7 @@
  * and its rows ever drift apart. Bonk, Pull!, Tenfall and Mixed Signals fire no
  * shared success events, so their rows read their own sim counters here.
  */
+import { isC3 } from "@/lib/arcade/circuit";
 import type { ArcadeFxEvent, ArcadeFxKind } from "@/lib/arcade/arcadeFx.renderer";
 import { ARCADE_FX_SPECS, ENGINE_FX_SPECS, ORBIT3_FX } from "@/lib/arcade/arcadeFxGames.renderer";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -81,6 +82,10 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("hover", 10, "pop", "flying-start", 40, "A flying start"),
   fx("hover", 11, "streak", "boost", 35, "A stored boost used"),
   fx("hover", 12, "final", "finish-line", 90, "Across the finish line", "finish"),
+  // hoverRev 17 (31 Dec 2026, the skimming race): fire on its rounds only (the flying start and the line are the race's own, above).
+  fx("hover", 13, "streak", "roll", 20, "A whole roll"),
+  fx("hover", 14, "perfect", "power-skip", 45, "A power skip"),
+  fx("hover", 15, "combo", "skip-chain", 50, "Ten skips and rolls in a row"),
   // Breaker
   fx("breaker", 0, "perfect", "power-up", 25, "Power-up caught"),
   fx("breaker", 1, "streak", "bricks", 20, "Bricks streak (every 10)"),
@@ -150,14 +155,20 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("puckrush", 1, "streak", "beat-the-read", 50, "A goal that beat the keeper's read"),
   fx("puckrush", 2, "final", "target-reached", 90, "The level's goal target reached", "finish"),
   // Vertigo (Dec 2026)
-  fx("vertigo", 0, "pop", "gem-taken", 10, "A gem"),
-  fx("vertigo", 1, "streak", "boost-fired", 40, "A boost fired"),
+  fx("vertigo", 0, "pop", "gem-taken", 10, "A gem, or a spin landed"),
+  fx("vertigo", 1, "streak", "boost-fired", 40, "A boost fired, or a kerb shot"),
   fx("vertigo", 2, "final", "through-the-gate", 90, "Through the gate", "finish"),
   // Swerve's comeback (swerveRev 2, 18 Dec 2026)
   fx("swerve", 0, "pop", "near-miss", 10, "A near miss"),
   fx("swerve", 1, "streak", "lance", 55, "The Lance fired"),
   fx("swerve", 2, "final", "full-shards", 80, "The core’s shards reached", "finish"),
   fx("swerve", 3, "perfect", "clean-run", 90, "Through the field without a scratch", "finish"),
+  // swerveRev 6 (31 Dec 2026, the space race): fire on its rounds only.
+  fx("swerve", 4, "streak", "flip-and-burn", 40, "A flip and burn"),
+  fx("swerve", 5, "pop", "roll-paid", 45, "A roll through rock"),
+  fx("swerve", 6, "pop", "flip-paid", 50, "A flip over a ridge"),
+  fx("swerve", 7, "streak", "race-boost", 35, "A boost"),
+  fx("swerve", 8, "final", "finish-ring", 90, "Through the finish ring", "finish"),
   // Touchdown (Dec 2026): TOUCHDOWN_FX in touchdown.renderer.ts.
   fx("touchdown", 0, "streak", "pad-landed", 40, "A pad landed"),
   fx("touchdown", 1, "clear", "every-pad", 80, "Every pad landed", "finish"),
@@ -166,11 +177,11 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("swallow", "world-skimmed", 50, "A bigger world skimmed and eaten"),
   own("swallow", "sun-eaten", 90, "The sun swallowed", "finish"),
   own("flail", "ship-wrecked", 10, "A ship wrecked"),
-  own("flail", "big-swing", 55, "Four wrecked in one swing"),
+  own("flail", "big-swing", 55, "A big swing, or from flailRev 3 a big cut: five wrecked in one throw"),
   own("flail", "boss-down", 90, "The last wave cleared", "finish"),
   // Outpost (Dec 2026)
   fx("outpost", 0, "pop", "wave-held", 10, "A wave held"),
-  fx("outpost", 1, "streak", "special-fired", 40, "A special that hits three or more"),
+  fx("outpost", 1, "streak", "special-fired", 40, "A special that hits three or more, or a wave sent early and held clean"),
   fx("outpost", 2, "final", "outpost-held", 90, "Outpost held", "finish"),
   // Reactor (Dec 2026): REACTOR_FX in reactor.renderer.ts.
   fx("reactor", 0, "streak", "clean-sequence", 40, "A clean sequence"),
@@ -188,19 +199,29 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("pastlives", "every-life", 90, "Every life lived", "finish"),
   own("sender", "returned", 40, "A ship sunk by its own missile"),
   own("sender", "city-saved", 90, "Every wave cleared", "finish"),
+  // senderRev 3 (1 Jan 2027): its signature move. Older runs never count one.
+  own("sender", "full-house", 65, "A whole volley sent home"),
   // Follow and the highlights for eight more (24 Dec 2026): these four declare no success events, so their own counters.
   own("chargebank", "last-light-bank", 35, "Banked on the last warning light", "near-miss"),
+  // bankRev 4 (1 Jan 2027): the catch.
+  own("chargebank", "surge-caught", 50, "A surge caught, and the dial doubled"),
   own("chargebank", "target-banked", 90, "The whole target banked", "finish"),
   own("circuit", "wire-streak", 35, "Ten more fresh tiles without a burn-out"),
   own("circuit", "no-burn-out", 85, "The buzzer without a burn-out", "finish"),
+  // circuitRev 3 (1 Jan 2027): the two halves of a split brought together.
+  own("circuit", "loop-closed", 50, "A loop closed"),
   own("onebolt", "hall-blown", 45, "A whole hall blown on one bolt"),
   own("onebolt", "dome-broken", 20, "A glass dome broken by a strike"),
   own("onebolt", "every-hall", 90, "Every hall blown", "finish"),
   own("hitme", "lane-cleared", 25, "A 21 that shot down a ship"),
   own("hitme", "two-card-21", 50, "A two-card 21: all four guns"),
   own("hitme", "sky-clear", 90, "Every ship dealt with", "finish"),
+  own("allrounder", "big-mark", 25, "An event worth 30 or more"),
+  own("allrounder", "full-marks", 60, "An event worth its whole 40"),
+  own("allrounder", "five-marks", 90, "A mark in all five events", "finish"),
   own("divide", "beacon-claimed", 40, "A gold beacon claimed"),
-  own("divide", "line-near", 20, "A spark past the open line", "near-miss"),
+  own("divide", "spark-caged", 35, "A spark caged"),
+  own("divide", "line-near", 20, "Home ahead of the fire", "near-miss"),
   own("divide", "land-target", 85, "The land target reached", "finish"),
   own("onematch", "clean-board", 45, "Every bomb on a board gone"),
   own("onematch", "all-five", 90, "Five boards, nothing left standing", "finish"),
@@ -360,6 +381,11 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("flip", 9, "pop", "saved", 35, "A crash saved by a checkpoint (flipRev 8)", "save"),
   fx("flip", 10, "streak", "speed-zone", 15, "Into a speed zone (flipRev 8)"),
   fx("flip", 11, "pop", "sweet-spot", 25, "A sweet landing on a roof’s sweet spot (flipRev 8)"),
+  // flipRev 19 (1 Jan 2027, the lava sprint): fire on its rounds only.
+  fx("flip", 12, "streak", "late-leap", 40, "A late leap"),
+  fx("flip", 13, "perfect", "rock-smashed", 60, "A dash through a wall of rock"),
+  fx("flip", 14, "pop", "bar-slid", 35, "A slide under a bar"),
+  fx("flip", 15, "final", "out-of-the-cave", 90, "Out of the cave", "finish"),
   // Grappler
   fx("swing", 0, "streak", "distance", 30, "Distance (every 100 m)"),
   fx("swing", 1, "perfect", "star", 25, "Star"),
@@ -377,6 +403,11 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("swing", 13, "perfect", "star14", 30, "Star on a tighter swing (swingRev 14)"),
   fx("swing", 14, "pop", "clear14", 10, "Section cleared (swingRev 14)"),
   fx("swing", 15, "final", "course14", 95, "Course cleared (swingRev 14)", "finish"),
+  // swingRev 24 (2 Jan 2027, the race through the forest): fire on its rounds only.
+  fx("swing", 16, "streak", "wheel-throw", 45, "Thrown on by a wheel"),
+  fx("swing", 17, "pop", "trunk-kick", 30, "A kick off a trunk"),
+  fx("swing", 18, "pop", "high-vine", 15, "A high vine"),
+  fx("swing", 19, "final", "flag", 95, "Over the line", "finish"),
   // Scrumper
   fx("snip", 0, "pop", "leaf", 15, "Leaf taken"),
   fx("snip", 1, "clear", "level", 35, "Apple fed"),
@@ -488,7 +519,8 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
     case "flail":
       return [
         { row: row("ship-wrecked"), count: (s) => s.killed, label: () => "WRECKED" },
-        { row: row("big-swing"), count: (s) => s.bigs, label: () => "BIG SWING!" },
+        // flailRev 3 throws the ball: its big cuts, out and home.
+        { row: row("big-swing"), count: (s) => s.cuts ?? s.bigs, label: (s) => (s.cuts === undefined ? "BIG SWING!" : "BIG CUT!") },
         { row: row("boss-down"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "BOSS DOWN!" },
       ];
     case "whack":
@@ -563,17 +595,21 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
     case "sender":
       return [
         { row: row("returned"), count: (s) => s.returned, label: () => "RETURNED TO SENDER!" },
+        { row: row("full-house"), count: (s) => s.full ?? 0, label: () => "FULL HOUSE!" },
         { row: row("city-saved"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "CITY SAVED!" },
       ];
     case "chargebank":
       return [
-        { row: row("last-light-bank"), count: (s) => s.clutches, label: () => "CLUTCH!" },
+        { row: row("last-light-bank"), count: (s) => s.clutches, label: (s) => (s.rev >= 4 ? "JUST IN TIME!" : "CLUTCH!") },
+        { row: row("surge-caught"), count: (s) => s.catches ?? 0, label: () => "CAUGHT!" },
         { row: row("target-banked"), count: (s) => (s.target > 0 && s.banked >= s.target ? 1 : 0), label: () => "TARGET BANKED!" },
       ];
     case "circuit":
       return [
         { row: row("wire-streak"), count: (s) => s.best, every: 10, label: (_s, n) => `${n} IN A ROW` },
         { row: row("no-burn-out"), count: (s) => (s.ended === 1 && s.acted === 1 && s.burns === 0 ? 1 : 0), label: () => "STILL LIVE!" },
+        // An older stamp's `loops` counts crossings back over used wire: not a moment.
+        { row: row("loop-closed"), count: (s) => (isC3(s) ? s.loops : 0), label: () => "LOOP CLOSED!" },
       ];
     case "onebolt":
       return [
@@ -587,10 +623,18 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
         { row: row("two-card-21"), count: (s) => s.naturals, label: () => "ALL FOUR GUNS!" },
         { row: row("sky-clear"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "TABLE CLEAR!" },
       ];
+    case "allrounder":
+      return [
+        { row: row("big-mark"), count: (s) => s.pts.filter((v: number) => v >= 30).length, label: () => "BIG MARK!" },
+        { row: row("full-marks"), count: (s) => s.pts.filter((v: number) => v >= 40).length, label: () => "ALL 40!" },
+        { row: row("five-marks"), count: (s) => (s.ended === 1 && s.best.every((v: number) => v >= 0) ? 1 : 0), label: () => "FIVE FOR FIVE!" },
+      ];
     case "divide":
       return [
         { row: row("beacon-claimed"), count: (s) => s.beacons, label: () => "BEACON!" },
-        { row: row("line-near"), count: (s) => s.nears, label: () => "CLOSE!" },
+        // divideRev 3's cages and the cuts brought home alight; the older stamps' sparks past the wire.
+        { row: row("spark-caged"), count: (s) => s.cages ?? 0, label: () => "CAGED!" },
+        { row: row("line-near"), count: (s) => s.saves ?? s.nears, label: (s) => (s.saves === undefined ? "CLOSE!" : "BEAT THE FIRE!") },
         { row: row("land-target"), count: (s) => (s.targetTick > 0 ? 1 : 0), label: () => "LAND CLAIMED!" },
       ];
     case "fragile":

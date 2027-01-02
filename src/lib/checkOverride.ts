@@ -12,6 +12,7 @@
  */
 export type CheckOverrideName =
   | "__DUELZ_ACCOUNT_FIXTURE__"
+  | "__DUELZ_STORY__"
   | "__DUELZ_ALLOW_ANALYTICS__"
   | "__DUELZ_ALLOW_CHALLENGES__"
   | "__DUELZ_ALLOW_COUNTDOWN_PREVIEW__"
@@ -19,6 +20,7 @@ export type CheckOverrideName =
   | "__DUELZ_ALLOW_PRESENCE__"
   | "__DUELZ_ALLOW_LIVE__"
   | "__DUELZ_LIVE_OPENER__"
+  | "__DUELZ_LIVE_DEAL__"
   | "__DUELZ_ALLOW_PASS__"
   | "__DUELZ_ALLOW_RATED__"
   | "__DUELZ_ALLOW_REVEAL_BEAT__"
@@ -36,10 +38,13 @@ export type CheckOverrideName =
   | "__DUELZ_DESK_FRAME__"
   | "__DUELZ_CELEBRATION_LOG__"
   | "__DUELZ_EVENT_TICKER__"
+  | "__DUELZ_TAPE__"
   | "__DUELZ_FAIL_ROOM_DEAL__"
   | "__DUELZ_CAREER__"
+  | "__DUELZ_RANKED_ROSTER__"
   | "__DUELZ_CHALLENGES__"
   | "__DUELZ_FIRST_GAME__"
+  | "__DUELZ_FIRST_PLAY__"
   | "__DUELZ_GAME_LEVELS__"
   | "__DUELZ_IDENTITY_EVENTS__"
   | "__DUELZ_MINES_PRE_LOGIC__"
@@ -48,13 +53,17 @@ export type CheckOverrideName =
   | "__DUELZ_PUBLIC_GAMES__"
   | "__DUELZ_RATED_BACKEND__"
   | "__DUELZ_RATED_EVENTS__"
+  | "__DUELZ_ROOM_DRAFT__"
   | "__DUELZ_ROOM_FORMATS__"
   | "__DUELZ_ROUND_END__"
   | "__DUELZ_PARTY_ROOMS__"
   | "__DUELZ_SHOW_CHANNEL__"
   | "__DUELZ_VETO_AT__"
   | "__DUELZ_PUSH_PUBLIC_KEY__"
-  | "__DUELZ_TURNSTILE_SITE_KEY__";
+  | "__DUELZ_TURNSTILE_SITE_KEY__"
+  | "__DUELZ_LIVE_RANKED__"
+  | "__DUELZ_ROOM_FEATURES__"
+  | "__DUELZ_PARTY_GAMES__";
 
 export function checkOverride<T = unknown>(name: CheckOverrideName): T | undefined {
   // Plain import.meta.env.PROD so Vite replaces it with true in a production build.

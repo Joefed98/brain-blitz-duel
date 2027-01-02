@@ -17,7 +17,7 @@ import { ASCEND_REV_ROWS, ASCEND_ROW_CLOCKS, ASCEND_ROW_GUARD_MS, ascendRowLevel
 import { CUPS_HEAT_CLOCK_MS, CUPS_HEAT_LEVELS, CUPS_HEAT_NEED, CUPS_HEATS, CUPS_REV_HEATS } from "../src/lib/duel/attentionPlay/cupsHeats";
 import { BALLPARK_NAME_CHOICES, BALLPARK_NAME_GAP, BALLPARK_NAMES_TOTAL, ballparkNames, nameSpot } from "../src/lib/duel/ballparkNames";
 import { cupsAnswerOf, cupsDealProblems, encodeCupsLog, heatOpenMs, type CupsPuzzleData } from "../src/lib/duel/cups";
-import { withDealOptions } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { encodeNumline, numlineShare, numlineValue, NUMLINE_SCALE } from "../src/lib/duel/numline";
 import { npPairBoard, PYRAMID_ONE_LEVELS, PYRAMID_REV_ONE, pyramidPairsSolution, replayPyramidPairs, type PyramidPairsPuzzle } from "../src/lib/duel/pyramidPairs";
@@ -36,6 +36,9 @@ import { LOOKOUT_PLAY_BANK } from "../src/lib/duel/wordPlay/lookoutBank.server";
 import { deal, eq, FULL, gradePlay, LEVELS, ok, partsAdd, tally, type Draft } from "./number-gameplay/lib";
 import { fillings, joint } from "./number-gameplay/numpyramid";
 import { digest, gradeDigest, legacyDeal, LEGACY_ERAS, PUZZLES_A, type LegacyRow } from "./puzzles-a/legacy";
+
+// The level pace (2 Jan 2027) has its own check (level-pace-check); this one keeps reading the deals it was written for.
+setDealPin("preLevelPace", true);
 
 /* ------------------------------------------------------------------------------------------------------ Ascend */
 function ascendSection(): void {

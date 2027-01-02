@@ -10,19 +10,30 @@ import { randInt } from "../random";
 import { seededRng } from "../seededRng";
 import { SUDOKU_CELLS, SUDOKU_COLS, type SudokuPuzzleData } from "../types";
 import BANK from "./boxBank.server.json";
-import { BOX_LEVELS, SUDOKU_REV_VARIED } from "./boxRules";
+import PACE_BANK from "./boxPaceBank.server.json";
+import { levelPace2Live, levelPaceLive } from "../levelPace";
+import { BOX_LEVELS, BOX_PACE2_SHOWN, BOX_PACE_LEVELS, SUDOKU_REV_VARIED } from "./boxRules";
 import type { LogicDec22Context } from "./deal.server";
 import type { LogicDec22Level } from "./live";
 
 const BOX_BANK = BANK as unknown as Record<LogicDec22Level, KillerBankEntry[]>;
+/** The level pace's own boards (scripts/logic-dec22-bank.ts boxPace); a level without any keeps the bank above. */
+const PACE: Partial<Record<LogicDec22Level, KillerBankEntry[]>> = PACE_BANK as unknown as Partial<Record<LogicDec22Level, KillerBankEntry[]>>;
+const bankOf = (level: LogicDec22Level) => (levelPaceLive() && PACE[level]?.length ? PACE[level]! : BOX_BANK[level]);
+const levels = () => (levelPaceLive() ? BOX_PACE_LEVELS : BOX_LEVELS);
 const within = (n: number, [lo, hi]: readonly [number, number]) => n >= lo && n <= hi;
 
 export function dealBox(base: Record<string, unknown>, context: LogicDec22Context): Record<string, unknown> {
   const { givens: _g, solution: _s, cages: _c, clashes: _k, hideUsed: _h, timeLimitMs: _t, killerFullByS: _f, ...stamps } = base;
-  const set = BOX_LEVELS[context.level];
-  const pool = BOX_BANK[context.level];
+  const set = levels()[context.level];
+  const pool = bankOf(context.level);
   const at = context.pick(pool.length * 4);
   const { givens, solution, cages } = unpackKiller(pool[at >> 2]!, at & 3);
+  for (let k = levelPace2Live() ? (BOX_PACE2_SHOWN[context.level] ?? 0) : 0; k > 0; k--) {
+    const blanks = givens.flatMap((d, i) => (d ? [] : [i]));
+    const square = blanks[context.pick(blanks.length)]!;
+    givens[square] = solution[square]!;
+  }
   const puzzle: SudokuPuzzleData = {
     type: "sudoku",
     sudokuRev: SUDOKU_REV_VARIED,
@@ -55,7 +66,7 @@ export const openingCages = (cages: readonly KillerCage[]): number => cages.filt
 export const boxPersonSeconds = (givens: readonly number[], person: KillerPersonResult) => givens.filter((g) => !g).length * 0.55 + (person.advanced + person.trials) * PERSON_TRIAL_S;
 
 export function boxBoardHolds(name: LogicDec22Level, board: KillerBoard): boolean {
-  const level = BOX_LEVELS[name];
+  const level = levels()[name];
   if (!board.cages.every((c) => within(c.cells.length, level.sizes))) return false;
   if (openingCages(board.cages) < level.openings || cageShapes(board.cages) < level.shapes) return false;
   const person = killerPersonSolve(board.givens, board.cages);
@@ -65,7 +76,7 @@ export function boxBoardHolds(name: LogicDec22Level, board: KillerBoard): boolea
 
 /** One try at a level's board under the caller's seeded randomness. */
 export function tryBox(name: LogicDec22Level): KillerBankEntry | null {
-  const level = BOX_LEVELS[name];
+  const level = levels()[name];
   const seed = randInt(1, 2_000_000_000);
   const rng = seededRng(seed);
   const solution = killerGrid(rng);

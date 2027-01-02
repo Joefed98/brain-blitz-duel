@@ -37,10 +37,12 @@ const AMBIENT_AREA = 500_000;
  * Presentation only: games keep mapping pointers through the arena element's own
  * box, so world coordinates, input logs and replays are unchanged.
  */
-export function ArcadeArenaSlot({ width, height, portraitFill, centre = false, playCentre = false, scene, sceneKey, ambient, sceneUnderHeader = false, children }: {
+export function ArcadeArenaSlot({ width, height, playWorld, portraitFill, centre = false, playCentre = false, scene, sceneKey, ambient, sceneUnderHeader = false, children }: {
   /** World (view) size the game draws, in world units. */
   width: number;
   height: number;
+  /** The game's own fixed world, declared in place of a view that takes the screen's shape (ArcadeCanvasStage `playWorld`). */
+  playWorld?: { w: number; h: number } | undefined;
   /** For responsive renderers which project the whole world into a portrait slot. */
   portraitFill?: boolean | undefined;
   /** Centre the world vertically in the slot (its spare height split above and below) instead of top-anchoring it. */
@@ -258,7 +260,7 @@ export function ArcadeArenaSlot({ width, height, portraitFill, centre = false, p
       data-scene={scene ? "" : undefined}
       data-arena-rotate={rotate ? "" : undefined}
       data-arena-crop={(crop || cropB) && !rotate ? "" : undefined}
-      style={{ "--arena-w": width, "--arena-h": height, ...((crop || cropB) && !rotate ? { "--arena-crop": crop, "--arena-crop-b": cropB } : null) } as CSSProperties}
+      style={{ "--arena-w": playWorld?.w ?? width, "--arena-h": playWorld?.h ?? height, ...(playWorld ? { "--arena-view-w": width, "--arena-view-h": height } : null), ...((crop || cropB) && !rotate ? { "--arena-crop": crop, "--arena-crop-b": cropB } : null) } as CSSProperties}
     >
       {rotate ? <div data-arena-rotor="">{children}</div> : children}
       {host && scene

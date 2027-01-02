@@ -61,8 +61,6 @@ export const PUCK_RUSH_LIVE_DRAWING = {
    *  it is while falling behind; at 1 it looks twice as fast while catching up. */
   slow: 0.5,
   catchUp: 1,
-  /** The camera: true shows the whole table, false is solo's lower one, which cuts off the corners nearest you. */
-  wholeTable: true,
   /** The last seconds before a held puck is given away, counted on screen. */
   holdWarnSeconds: 3,
 } as const;

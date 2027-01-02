@@ -45,12 +45,17 @@
  *
  * Integer maths only: positions in 1/256 world px, squared distances, no floats, no wall clock, the engine's PRNG for
  * the deal. `step` is pure.
+ *
+ * **divideRev 3** (1 Jan 2027) is a new set of rules on divideRev 2's field: more sparks, fire, cages and lightning. Its sim
+ * is divide3.ts; the doors here (`divideInit`, `divideStep`, `divideStdParts`, `divideCheckpoint`, `divideGameFor`) hand a
+ * divideRev 3 round to it, and nothing else in this file runs for one.
  */
 import type { Level } from "@/lib/levels/levels";
 import { inputRange, isqrt, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { stdEach, stdLine, stdPart, stdScore, stdSpeedInt, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { hashInts } from "./cards/cards";
 import { DIVIDE_DEEP, DIVIDE_LEVELS, DIVIDE_LEVELS_V2, type DivideLevel } from "./divideLevels";
+import { divide3Checksum, divide3GameFor, divide3Init, divide3Step, divide3StdParts, DIVIDE_REV_CAGE, isDivide3 } from "./divide3";
 
 export { DIVIDE_DEEP, DIVIDE_LEVELS, DIVIDE_LEVELS_V2, type DivideLevel };
 
@@ -58,8 +63,10 @@ export { DIVIDE_DEEP, DIVIDE_LEVELS, DIVIDE_LEVELS_V2, type DivideLevel };
 export const DIVIDE_REV = 1;
 /** divideRev 2 (22 Dec 2026): only deep captures join the chain. */
 export const DIVIDE_REV_DEEP = 2;
+/** divideRev 3 (1 Jan 2027): more sparks, fire, cages and lightning (divide3.ts). */
+export { DIVIDE_REV_CAGE };
 /** The stamp new rounds are dealt. */
-export const DIVIDE_REV_DEALT = DIVIDE_REV_DEEP;
+export const DIVIDE_REV_DEALT = 3;
 
 /** The levels a stamp plays by. */
 export function divideLevelsAt(rev: number): Readonly<Record<Level, DivideLevel>> {
@@ -451,6 +458,7 @@ export interface DivideState {
 
 export function divideInit(seed: number, levelName?: Level | null, rev: number = DIVIDE_REV): DivideState {
   const level = divideLevelOf(levelName);
+  if (rev === DIVIDE_REV_CAGE) return divide3Init(seed, level);
   const lv = divideLevelsAt(rev)[level];
   const plan = dividePlan(seed, level, rev);
   const g = divideGridAt(rev);
@@ -618,6 +626,7 @@ export function divideDepth(owned: readonly number[], cell: number, g: DivideGri
 }
 
 export function divideStep(state: DivideState, input: ArcadeInputEvent | null): DivideState {
+  if (isDivide3(state)) return divide3Step(state, input);
   if (state.ended) return state;
   const tick = state.tick + 1;
   const lv = state.lv;
@@ -816,6 +825,7 @@ export function dividePct(land: number, field: number = DIVIDE_FIELD): number {
 }
 
 export function divideStdParts(state: DivideState): StdPart[] | null {
+  if (state && isDivide3(state)) return divide3StdParts(state);
   const spec = state?.rev === DIVIDE_REV ? DIVIDE_STD_SPEC : state?.rev === DIVIDE_REV_DEEP ? DIVIDE_STD_SPEC_V2 : null;
   if (!spec) return null;
   const target = divideTargetCells(state.lv);
@@ -853,6 +863,7 @@ export interface DivideCheckpoint {
 }
 
 export function divideChecksum(s: DivideState): number {
+  if (isDivide3(s)) return divide3Checksum(s);
   return hashInts([s.tick, s.px, s.py, s.dir, s.want, s.lives, s.cuts, s.land, s.bmask, s.chain, s.chainAt, s.chainPts, s.targetTick, s.ended, s.acted, s.anchor, s.claimHash, ...(s.rev >= DIVIDE_REV_DEEP ? [s.reach ?? 0] : []), ...s.trail]);
 }
 
@@ -869,6 +880,8 @@ const games = new Map<string, ArcadeGame<DivideState, ArcadeInputEvent | null>>(
 /** The Divide at a level (Normal when absent): what the phone plays and the server replays. */
 export function divideGameFor(levelName?: Level | null, rev: number = DIVIDE_REV): ArcadeGame<DivideState, ArcadeInputEvent | null> {
   const level = divideLevelOf(levelName);
+  // A divideRev 3 run is its own game: its clock, its rules and its state (which only it is ever given).
+  if (rev === DIVIDE_REV_CAGE) return divide3GameFor(level) as unknown as ArcadeGame<DivideState, ArcadeInputEvent | null>;
   const key = `${rev}:${level}`;
   let g = games.get(key);
   if (!g) {

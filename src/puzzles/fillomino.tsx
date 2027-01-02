@@ -8,7 +8,7 @@ import { PlayActions, PlayButton, PlayCount } from "@/components/frame/Placement
 import { fillominoLine } from "@/components/puzzles/looksA/lines";
 import { useLookFinish } from "@/components/puzzles/looksA/play";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useShownValue, useStageState } from "@/lib/duel/stageState";
 import {
   decodeFillomino,
   encodeFillomino,
@@ -92,10 +92,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const givens = useMemo(() => data?.givens ?? new Array<number>(size * size).fill(0), [data, size]);
   const [entries, setEntries] = useStageState<number[]>(stateKey ?? "fillomino", "fillominoValues", () => new Array<number>(size * size).fill(0));
   // The picked number: the deal's smallest size to start (1 on older stamps).
-  const [tool, setTool] = useState<number>(() => fillominoPadSizes(data)[0] ?? 1);
+  const [tool, setTool] = useShownState<number>(stateKey, "tool", () => fillominoPadSizes(data)[0] ?? 1);
   const [history, setHistory] = useState<number[][]>([]);
   /** The desktop keyboard's cursor (null until an arrow key; a phone never shows it). */
-  const [cursor, setCursor] = useState<number | null>(null);
+  const [cursor, setCursor] = useShownState<number | null>(stateKey, "cursor", null);
   const submitted = useRef(false);
   /** The entries as last written (several squares can be crossed between renders). */
   const live = useRef(entries);
@@ -165,6 +165,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const apply = (cell: number, mode: "paint" | "clear", value: number) => {
     if (!active || submitted.current || givens[cell]) return;
     const cur = live.current;
+    // A fast stroke can cross more squares before the solved board is sent in: none of them undoes it.
+    if (data && fillominoSolved(data, encodeFillomino(full(cur)))) return;
     const now = cur[cell] ?? 0;
     const next = mode === "paint" ? value : value === ERASER || now === value ? 0 : now;
     if (next === now) return;
@@ -208,6 +210,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const pointer = useGridPointer({
     cols: size,
     rows: size,
+    through: true,
     onCell: active
       ? (cell) => {
           const s = stroke.current;
@@ -220,7 +223,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     onRelease: lift,
   });
 
-  const canUndo = active && history.length > 0;
+  const canUndo = useShownValue(stateKey, "undo", active && history.length > 0);
   const anyEntry = entries.some((v, c) => v && !givens[c]);
   const undo = () => {
     if (!canUndo || submitted.current) return;

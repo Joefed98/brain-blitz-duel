@@ -26,6 +26,7 @@
  *   bun scripts/practice-challenges-check.ts
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { LEVEL_PACE } from "../src/lib/duel/levelPace.data";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -37,6 +38,7 @@ import {
   extraNumber,
   type ChallengeCond,
   type PracticeChallenge,
+  challengeValueOf,
 } from "../src/lib/duel/practiceChallenges";
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
@@ -320,6 +322,7 @@ await section("speed against the grader", async () => {
   // Lightbender's and Lookout's answers carry their own times (each shot, each word found), so their speed is judged on
   // those, not on the clock the grade is given: their rule tables are proved in practice-goals-check section 3.
   const OWN_TIMES = new Set(["laser", "wordsearch"]);
+  const CLOCK_JUDGED = new Set(["target.countdown", "sudoku.speed"]);
   for (const c of PRACTICE_CHALLENGES) {
     if (c.goal.kind !== "speed" || !challengeLive(c) || OWN_TIMES.has(c.type)) continue;
     const own = SPEED_PROOF_GAMES.has(c.type);
@@ -327,7 +330,7 @@ await section("speed against the grader", async () => {
     if (!kit && !own) continue;
     let done = false;
     for (const seed of [6100, 6107, 6114, 6121]) {
-      const puzzle = withSeededRandom(seed, () => generatePuzzle(c.type, { bankSeed: seed } as any, c.type === "trail" ? { pins: [], puzzleScoreRev: null } : undefined)); // Trail as dealt today (trailRev 2)
+      const puzzle = withSeededRandom(seed, () => generatePuzzle(c.type, { bankSeed: seed } as any, c.type === "trail" || LEVEL_PACE[c.type] ? { pins: [], puzzleScoreRev: null } : undefined)); // Trail as dealt today (trailRev 2)
       const limit = puzzleTimeLimitMs(puzzle);
       const withinS = c.goal.withinS;
       const steps = own ? [] : asPhoneSends(puzzle, kit.play(puzzle, makeRng(hashText(`speed:${c.type}:${seed}`)), SKILLS.near, limit).steps);
@@ -338,7 +341,16 @@ await section("speed against the grader", async () => {
       const at = gradeAnswer(puzzle, onTime.answer, onTime.left);
       if (!at.isCorrect) continue;
       const late = gradeAnswer(puzzle, lateBy2.answer, lateBy2.left);
-      const sp = (g: any) => Math.floor((Number(g.extra?.parts?.speed ?? -1) * c.goal.max) / Number(g.extra?.speedOf ?? c.goal.max)); // on the goal's own scale, as the app reads it
+      const sp = (g: any) => challengeValueOf(c.goal, g.score, g.extra); // on the goal's own scale, by the app's own reading
+      if (CLOCK_JUDGED.has(c.id)) {
+        // These two are read off the run's own clock (classicClock, evaluateChallenge): the seconds in their words, not the speed part.
+        const run = (g: any, s: number) => ({ score: g.score, isCorrect: g.isCorrect, extra: g.extra, level: "classic", classicClock: { rev: 1, correct: true, elapsedMs: s * 1000, exactPar: (puzzle as any).exactParRev !== undefined } }) as any;
+        check(evaluateChallenge(c, run(at, withinS)).met, `${c.id}: finished with ${withinS} s used, it is met`);
+        check(!evaluateChallenge(c, run(late, withinS + 2)).met, `${c.id}: 2 s later it isn't`);
+        done = true;
+        proved++;
+        break;
+      }
       check(sp(at) >= c.goal.max, `${c.id}: finished with ${c.goal.withinS} s used, its speed part is full (${sp(at)} of ${c.goal.max})`);
       check(sp(late) < c.goal.max, `${c.id}: 2 s later it isn't (${sp(late)})`);
       done = true;

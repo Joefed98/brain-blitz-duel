@@ -5,11 +5,13 @@
  * replay any other way. The database client is passed in, so
  * scripts/replay-access-check.ts can drive this exact code with a stub.
  */
+import { isPartyType } from "@/lib/party/catalogue";
 import { dbError, isUuid, orThrow } from "@/lib/duel/dbError";
 import { mergePuzzle } from "@/lib/duel/secrets";
 import { isRemovedType } from "@/lib/duel/removedGames";
-import type { DuelPlayerRow, DuelRow, PuzzleData, RoundResultRow } from "@/lib/duel/types";
+import { TOTAL_ROUNDS, type DuelPlayerRow, type DuelRow, type PuzzleData, type RoundResultRow } from "@/lib/duel/types";
 import { replayGameClosed, replayRoundClosed, REPLAY_MAX_ANSWER_CHARS } from "./access";
+import { crowdFieldOf } from "@/lib/live/crowd/round";
 import { roundWinnerSlot, runnerUpScore } from "./pick";
 
 import type { Db } from "@/lib/data/db.server";
@@ -41,6 +43,8 @@ export interface ReplayRound {
   runnerUp: number;
   /** Players who answered the round. */
   answered: number;
+  /** A round the whole room played at once, for its TV: the match's own record (live/crowd/record.server.ts). */
+  match?: string;
 }
 
 export type ReplayResponse<T> = { ok: true; data: T } | { ok: false; message: string };
@@ -59,7 +63,7 @@ async function load(client: Db, roomId: string, userId: string) {
   return room;
 }
 
-async function buildRounds(client: Db, room: DuelRow, rounds: number[]): Promise<ReplayRound[]> {
+async function buildRounds(client: Db, room: DuelRow, rounds: number[], /** Whose run; nobody's named: the round's winner's. */ whose?: number): Promise<ReplayRound[]> {
   const players: DuelPlayerRow[] = orThrow(await readPlayers(client, room.id), "replay players") ?? [];
   const secrets = orThrow(await readPrivatePuzzles(client, room.id), "replay puzzles");
   const results: RoundResultRow[] = orThrow(await readResultsOfRounds(client, room.id, rounds), "replay results") ?? [];
@@ -69,8 +73,10 @@ async function buildRounds(client: Db, room: DuelRow, rounds: number[]): Promise
     if (!pub) continue;
     // Rounds of deleted games (removedGames.ts) keep only their name and stored score: no replay.
     if (isRemovedType((pub as { type?: unknown }).type)) continue;
+    // A party round was the whole room's, watched on the TV: there is no one player's round of it to show again.
+    if (isPartyType((pub as { type?: unknown }).type)) continue;
     const puzzle = mergePuzzle(pub, secrets[round - 1]);
-    const slot = roundWinnerSlot(players, results, round);
+    const slot = whose ?? roundWinnerSlot(players, results, round);
     const row =
       slot === null
         ? null
@@ -139,5 +145,19 @@ export async function loadGameReplays(
 export async function loadRoundReplayForTv(client: Db, room: DuelRow, roundNumber: number): Promise<ReplayResponse<ReplayRound | null>> {
   if (!replayRoundClosed(room, roundNumber)) return { ok: false, message: "That round has not closed yet." };
   const [round] = await buildRounds(client, room, [roundNumber]);
+  const match = round && crowdFieldOf(round.puzzle) ? await (await import("@/lib/live/crowd/record.server")).crowdRecordOf(client, room, roundNumber) : null;
+  if (round && match) round.match = match;
   return { ok: true, data: round ?? null };
+}
+
+/**
+ * The same for the TV game show (docs/live/tv-show.md), which needs a run a little before it shows it: the round's own winner's
+ * from the moment the answers are out on every phone (the last round's stays held), and for the interval any one player's run of
+ * a round that is over. The caller has made sure the room has the show.
+ */
+export async function loadShowRun(client: Db, room: DuelRow, roundNumber: number, slot?: number): Promise<ReplayRound | null> {
+  const answersOut = room.status === "in_progress" && room.current_round === roundNumber && room.phase === "reveal" && roundNumber < (room.round_count ?? TOTAL_ROUNDS);
+  if (!answersOut && !replayRoundClosed(room, roundNumber)) return null;
+  const [round] = await buildRounds(client, room, [roundNumber], slot);
+  return round ?? null;
 }

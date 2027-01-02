@@ -11,15 +11,23 @@
  *   bun scripts/unblock-joint-bank.ts --level=normal --from=0 --count=10 --raw=<file>   some entries, appended to <file>
  *   bun scripts/unblock-joint-bank.ts --merge=<dir>                                      write the bank from <dir>/<level>-*
  * Rebuilding with the same rules writes the same entries.
+ *
+ * The wide bank (2 Jan 2027: a daily player met the same lot within weeks): try i takes entry i of the joint bank, sets
+ * WIDE.moves of its unmarked cars down elsewhere and keeps up to WIDE.starts proved starts of the new lot.
+ *   bun scripts/unblock-joint-bank.ts --wide --level=normal --step=3 --from=0 --count=200 --raw=<file>
+ *   bun scripts/unblock-joint-bank.ts --wide --merge=<dir>
  */
 import { appendFileSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 import { UNBLOCK_JOINT_LEVELS, type UnblockJointLevel, type UnblockJointSettings } from "../src/lib/levels/pattern/unblock.levels";
 import { parseLayout } from "../src/lib/duel/unblock";
+import { UNBLOCK_JOINT_BANK } from "../src/lib/duel/unblockJointBank.server";
+import { packJoint } from "../src/lib/duel/unblockPack.server";
 import { UNBLOCK_BANK } from "../src/lib/duel/unblockBank.server";
 import { UNBLOCK_TALL_BANK } from "../src/lib/duel/unblockTallBank.server";
 import { saltSeed, seededRng, type SeededRng } from "../src/lib/duel/seededRng";
 
+export const WIDE_BANK_FILE = "src/lib/duel/unblockWideBank.server.ts";
 export const JOINT_BANK_FILE = "src/lib/duel/unblockJointBank.server.ts";
 export interface JV { id: number; row: number; col: number; len: number; axis: "h" | "v" }
 export interface JG { id: number; side: 1 | -1 }
@@ -216,6 +224,70 @@ function markings(level: UnblockJointLevel, lot: readonly JV[]): JG[][] {
 /** Boards kept from one lot, each with its own marked vehicles. */
 const PER_LOT = 3;
 
+/** The wide bank: cars moved to another lane of a proved joint lot, and the starts kept from it, `apart` vehicles or more different. */
+const WIDE = { moves: 2, starts: 2, apart: 6 } as const;
+
+/** A proved joint lot with some of its unmarked cars taken out and set down again elsewhere, or null when they don't fit. */
+function resettled(rng: SeededRng, entry: string, C: number, R: number): { lot: JV[]; marks: JG[] } | null {
+  const b = readJointEntry(entry);
+  const lot = b.lot;
+  const free = () => lot.flatMap((v, i) => (i < b.marks.length ? [] : [i]));
+  for (let k = 0; k < WIDE.moves; k++) {
+    const i = rng.pick(free());
+    const [was] = lot.splice(i, 1);
+    const taken = new Set(lot.flatMap((v) => cellsOf(v, C)));
+    const spots: JV[] = [];
+    for (const axis of ["h", "v"] as const)
+      for (let row = 0; row < R; row++)
+        for (let col = 0; col < C; col++) {
+          const v: JV = { id: was!.id, row, col, len: was!.len, axis };
+          if ((axis === "h" ? col : row) + v.len > (axis === "h" ? C : R)) continue;
+          // No other car on the gold car's row: it could never leave it.
+          if (axis === "h" && row === lot[0]!.row) continue;
+          if (cellsOf(v, C).every((c) => !taken.has(c))) spots.push(v);
+        }
+    if (!spots.length) return null;
+    lot.push(rng.pick(spots));
+  }
+  lot.forEach((v, i) => (v.id = i));
+  return { lot, marks: b.marks };
+}
+
+function readJointEntry(entry: string): { lot: JV[]; marks: JG[] } {
+  const [layout = "", gates = ""] = entry.split("|");
+  return { lot: parseLayout(layout) as JV[], marks: [...gates.matchAll(/(\d)([+-])/g)].map((m) => ({ id: Number(m[1]), side: m[2] === "+" ? 1 : -1 })) };
+}
+
+/** The wide bank's boards from try `index`: one resettled lot, its marks kept, every start proved as `buildJoint` proves them. */
+export function buildWide(level: UnblockJointLevel, index: number): string[] {
+  const s = UNBLOCK_JOINT_LEVELS[level];
+  const bank = UNBLOCK_JOINT_BANK[level];
+  const rng = seededRng(saltSeed(index * 7919 + 29, `unblock-wide:${level}`));
+  const made = resettled(rng, bank[index % bank.length]!, s.cols, s.rows);
+  if (!made) return [];
+  const { lot, marks: gates } = made;
+  const t = jointTable(lot, gates, s.cols, s.rows, s.states);
+  if (!t) return [];
+  const kept: string[] = [];
+  const starts: string[][] = [];
+  const pool: number[] = [];
+  for (let j = 0; j < t.keys.length; j++) if (t.dist[j]! >= s.minMoves[0] && t.dist[j]! <= s.minMoves[1]) pool.push(j);
+  for (let k = 0; k < 60 && pool.length && kept.length < WIDE.starts; k++) {
+    const key = t.keys[pool[rng.below(pool.length)]!]!;
+    const par = t.dist[t.indexOf(key)]!;
+    const start = layoutAt(lot, key);
+    if (!shapeOk(level, start, gates, s.cols, s.rows)) continue;
+    const at = start.map((v) => String(v.axis === "h" ? v.col : v.row));
+    if (starts.some((o) => o.filter((x, i) => x !== at[i]).length < WIDE.apart)) continue;
+    const line = solutionFrom(t, key);
+    if (level === "hard" && !line.some((m) => start[m.car]!.len === 3)) continue;
+    if (goldFirst(t, key) < par + s.poorPlan) continue;
+    starts.push(at);
+    kept.push([start.map((v) => `${v.id}${v.axis}${v.len}${v.row}${v.col}`).join(","), gates.map((g) => `${g.id}${g.side === 1 ? "+" : "-"}`).join(""), par, line.map((m) => `${m.car}:${m.to}`).join(";")].join("|"));
+  }
+  return kept;
+}
+
 export function buildJoint(level: UnblockJointLevel, index: number): string[] {
   const kept: string[] = [];
   let tried = 0;
@@ -257,7 +329,36 @@ export function buildJoint(level: UnblockJointLevel, index: number): string[] {
 if (import.meta.main) {
   const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
   const merge = arg("merge");
-  if (merge) {
+  if (process.argv.includes("--wide")) {
+    if (merge) {
+      // Easy is the gold car alone: unblock-levels-bank.ts --level=easy --count=2000 --raw=<dir>/easy builds it.
+      const easy = [...new Set(readFileSync(`${merge}/easy`, "utf8").split("\n").filter(Boolean))].map((e) => {
+        const [layout, par, line] = e.split("|");
+        return packJoint([layout, "", par, line].join("|"));
+      });
+      console.log(`easy: ${easy.length} boards`);
+      const body = [`  easy: [\n${easy.map((x) => `    "${x}",`).join("\n")}\n  ],`].concat(LEVELS.map((level) => {
+        const lots = readdirSync(merge).filter((x) => x.startsWith(`${level}-`)).flatMap((f) => readFileSync(`${merge}/${f}`, "utf8").split("\n").filter(Boolean));
+        const list = lots.map((l) => [Number(l.slice(0, l.indexOf(" "))), l.slice(l.indexOf(" ") + 1)] as const).sort((a, b) => a[0] - b[0]);
+        const seen = new Set<string>();
+        const entries = list.flatMap(([, entry]) => {
+          const board = entry.split("|")[0]!.split(",").map((v) => v.slice(-4)).join();
+          return seen.has(board) ? [] : (seen.add(board), [packJoint(entry)]);
+        });
+        console.log(`${level}: ${entries.length} boards`);
+        return `  ${level}: [\n${entries.map((x) => `    "${x}",`).join("\n")}\n  ],`;
+      }));
+      writeFileSync(WIDE_BANK_FILE, `/**\n * Gridlock's wide bank of joint boards (unblockRev 6, 2 Jan 2027), generated by scripts/unblock-joint-bank.ts --wide:\n * "vehicles|gates|one shortest sequence", packed by unblockPack.ts. Server only: it holds the solutions.\n */\nexport const UNBLOCK_WIDE_BANK: Record<"easy" | "normal" | "hard" | "expert", readonly string[]> = {\n${body.join("\n")}\n};\n`);
+      console.log(`wrote ${WIDE_BANK_FILE}`);
+    } else {
+      const level = arg("level") as UnblockJointLevel;
+      const from = Number(arg("from") ?? 0), step = Number(arg("step") ?? 1), raw = arg("raw")!;
+      for (let i = from; i < from + Number(arg("count") ?? 500) * step; i += step) {
+        const out = buildWide(level, i).map((entry, k) => `${i * 100 + k} ${entry}\n`).join("");
+        appendFileSync(raw, out);
+      }
+    }
+  } else if (merge) {
     const body = LEVELS.map((level) => {
       const rows = new Map<number, string>();
       // Parts built side by side (--step) are kept only as far as the slowest got, so the entries are the first ones.

@@ -222,7 +222,7 @@ function ok(cond: boolean, label: string): void {
   const dealt = generateAlleyRoll();
   pinAlleyRollPreComeback(false);
   ok(dealt.alleyRollRev === ALLEYROLL_REV_RINGER && ALLEYROLL_REV_DEALT === 2 && dealt.seed > 0, "rooms deal alleyRollRev 2 (Ringer) before the comeback (rev 3 since 18 Dec 2026; ringer3-check)");
-  ok(LIVE_BANDS.alleyroll.rev === 4 && LIVE_BANDS.alleyroll.std?.rev === 4, "LIVE_BANDS carries the stamp and spec rooms deal (rev 4; sports-gameplay-check)");
+  ok(LIVE_BANDS.alleyroll.rev === 5 && LIVE_BANDS.alleyroll.std?.rev === 5, "LIVE_BANDS carries the stamp and spec rooms deal (rev 5; sports-feel-check)");
   ok(gameDisplayName("alleyroll") === "Ringer", "the game is shown as Ringer (id alleyroll)");
   const help = PUZZLE_INSTRUCTIONS.alleyroll!;
   const how = JSON.stringify(help.how);

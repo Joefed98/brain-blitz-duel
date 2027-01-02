@@ -11,7 +11,7 @@ import { bombActionsOf, bombFamilyCap, bombSequences, levelClueCandidates, type 
 import { parseBombClue, type BombClue } from "../bombClues";
 import { pick, randomBelow, shuffled } from "../random";
 import type { BombPuzzleData } from "../types";
-import { BOMB_PLAY_LEVELS, BOMB_RESTORE_MS, BOMB_VERSION_PLAY, bombPanelOf, bombPlayText, bombSolutions, type BombPlayLevel } from "./bombDefusal";
+import { bombPlayLevels, BOMB_RESTORE_MS, BOMB_VERSION_PLAY, bombPanelOf, bombPlayText, bombSolutions, type BombPlayLevel } from "./bombDefusal";
 
 const pickOther = <T,>(from: readonly T[], not: T): T => pick(from.filter((x) => x !== not));
 
@@ -188,7 +188,7 @@ function tryCard(l: BombPlayLevel): BombPuzzleData | null {
 
 export function dealBombPlay(p: BombPuzzleData, level: Level): BombPuzzleData {
   for (let attempt = 0; attempt < 4_000; attempt++) {
-    const dealt = tryCard(BOMB_PLAY_LEVELS[level]);
+    const dealt = tryCard(bombPlayLevels()[level]);
     if (!dealt) continue;
     const { bombInstant: _instant, ...rest } = p;
     return { ...rest, ...dealt };

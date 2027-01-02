@@ -5,14 +5,15 @@
  */
 import type { Level } from "@/lib/levels/levels";
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
-import { pullLevelClays, type AscendLevel, type BonkLevel, type ChainLevel, type FlashLevel, type PullLevel, type TenfallLevel } from "@/lib/levels/speedLevels";
+import { BONK_PACE2_LEVELS, BONK_PACE_LEVELS, CHAIN_PACE_LEVELS, pullLevelClays, type AscendLevel, type BonkLevel, type ChainLevel, type FlashLevel, type PullLevel, type TenfallLevel } from "@/lib/levels/speedLevels";
 import { tdLevelStages } from "@/lib/arcade/tenDrop";
 import { generateClayShoot, generateTenDrop, generateWhack } from "./arcade.server";
 import { generateChain } from "./chain.server";
 import { buildReaction } from "@/puzzles/reaction";
 import { buildNumberHunt } from "@/puzzles/numberHunt";
-import type { PuzzleData, PuzzleType } from "./types";
+import type { PuzzleData, PuzzleType, WhackPuzzleData } from "./types";
 import { d3SpeedDealSeed } from "./d3SpeedDeals.server";
+import { levelPace2Live, levelPaceLive } from "./levelPace";
 import { randomBelow } from "./random";
 import { whackLawnDealSeed } from "./whackLawnDeals.server";
 import { dealPinned } from "./dealEra";
@@ -31,7 +32,13 @@ function provedSeed<T extends { seed: number }>(game: "whack" | "tendrop", level
   return seed === null ? puzzle : { ...puzzle, seed };
 }
 
+const bonkDeal = (row: BonkLevel): WhackPuzzleData => ({ ...generateWhack(), bonkLevel: { ...row, flips: [row.flips[0], row.flips[1]] } });
+
 export function dealSpeedLevel(type: PuzzleType, level: Level | undefined): PuzzleData | null {
+  // Chain's Normal is its own settings on the level pace (2 Jan 2027); before it, and in every other game, today's deal.
+  if (type === "chain" && levelPaceLive()) return generateChain(undefined, CHAIN_PACE_LEVELS[level ?? "normal"]);
+  // Bonk's Normal has a row of its own from the second lap (paceRev 2).
+  if (type === "whack" && (level ?? "normal") === "normal" && levelPace2Live()) return bonkDeal(BONK_PACE2_LEVELS.normal);
   if (!level || level === "normal") return null;
   if (type === "reaction") {
     const settings = gameLevelSettings<FlashLevel>(type, level);
@@ -46,8 +53,8 @@ export function dealSpeedLevel(type: PuzzleType, level: Level | undefined): Puzz
     return settings ? generateChain(undefined, settings) : null;
   }
   if (type === "whack") {
-    const settings = gameLevelSettings<BonkLevel>(type, level);
-    return settings ? provedSeed("whack", level, { ...generateWhack(), bonkLevel: { ...settings, flips: [settings.flips[0], settings.flips[1]] as [number, number] } }) : null;
+    const settings = levelPace2Live() ? BONK_PACE2_LEVELS[level] : levelPaceLive() ? BONK_PACE_LEVELS[level] : gameLevelSettings<BonkLevel>(type, level);
+    return settings ? provedSeed("whack", level, bonkDeal(settings)) : null;
   }
   if (type === "tendrop") {
     const settings = gameLevelSettings<TenfallLevel>(type, level);

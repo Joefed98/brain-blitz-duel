@@ -9,15 +9,14 @@ import { FinishedGameCounter } from "@/components/account/SaveProgress";
 import { ErrorState } from "@/components/app/ErrorState";
 import { useTermsFirst } from "@/components/beta/useTermsFirst";
 import { LoadFailed } from "@/components/app/LoadFailed";
-import { AsyncResults } from "@/components/async/AsyncResults";
-import { AsyncRun } from "@/components/async/AsyncRun";
+import { AsyncResults, AsyncRun, useRunWarm, warmAsyncRun } from "@/components/async/runScreens";
 import { rivalLooks, rivalRows, type AsyncRivals } from "@/components/async/rivals";
 import { ChallengeCreate } from "@/components/challenge/ChallengeCreate";
 import { ChallengeShareButton } from "@/components/challenge/ChallengeShare";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { Podium } from "@/components/duel/Podium";
 import { APP_NAME } from "@/lib/brand";
-import { STANDARD_CATEGORIES } from "@/lib/duel/categories";
+import { MIXED_CATEGORIES } from "@/lib/duel/categories";
 import { asyncAttempt } from "@/lib/duel/asyncApi";
 import type { AsyncAttemptView } from "@/lib/duel/asyncRoom";
 import {
@@ -150,11 +149,12 @@ function ChallengeScreen() {
     setSuggestions([]);
   };
   const [look, setLook] = useState<PlayerLook>({ colour: 0, icon: null });
-  const [categories, setCategories] = useState<PuzzleCategory[]>([...STANDARD_CATEGORIES]);
+  const [categories, setCategories] = useState<PuzzleCategory[]>([...MIXED_CATEGORIES]);
   const [rounds, setRounds] = useState(6);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const terms = useTermsFirst();
+  useRunWarm();
 
   useEffect(() => {
     const stored = getStoredName();
@@ -255,6 +255,7 @@ function ChallengeScreen() {
     terms.guard(() => void createNow(trimmed));
   };
   const createNow = async (trimmed: string) => {
+    warmAsyncRun();
     setBusy(true);
     setError(null);
     try {
@@ -289,6 +290,7 @@ function ChallengeScreen() {
     terms.guard(() => void playNow(info, trimmed));
   };
   const playNow = async (info: Extract<ChallengeInfo, { found: true }>, trimmed: string) => {
+    warmAsyncRun();
     setBusy(true);
     setError(null);
     try {

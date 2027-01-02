@@ -45,7 +45,9 @@ export function readScoringMode(value: unknown): ScoringMode {
 export function roomScoringMode(room: unknown, rated = false): ScoringMode {
   if (rated) return "total";
   const row = room as { scoring_mode?: unknown; format_state?: unknown } | null | undefined;
-  if ((row?.format_state as { draft?: unknown } | null | undefined)?.draft) return "placings";
+  // A bigger room's draft (groupDraft.ts) only chooses the games: it keeps the host's scoring.
+  const draft = (row?.format_state as { draft?: { group?: unknown } } | null | undefined)?.draft;
+  if (draft && draft.group !== true) return "placings";
   return readScoringMode(row?.scoring_mode);
 }
 

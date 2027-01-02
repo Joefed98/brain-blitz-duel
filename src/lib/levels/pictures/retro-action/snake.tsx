@@ -1,11 +1,11 @@
 /**
- * Meteor's lever pictures (snakeRev 18, 22 Dec 2026; the levers are the wormhole pairs and the rocks): drawn from the
- * level's own settings (SNAKE_LOOP_LEVELS in src/lib/arcade/snakeLoopsTuning.ts, the table the sim reads), never
- * hand-placed: the field's shape (19 × 34 squares, wrapping edges), the rocks already down at the start (spread over the
- * field by a fixed golden-angle walk, one dot a rock), the rocks still to come as faint rings, each wormhole pair as two
- * rings of one colour, and a comet looped round its star.
+ * Meteor's lever pictures (snakeRev 19, 31 Dec 2026; the levers are the rocks, the wormhole pairs and how fast the tail
+ * grows): drawn from the level's own settings (METEOR_RUSH_LEVELS in src/lib/arcade/meteorRushTuning.ts, the table the sim
+ * reads), never hand-placed: the field's shape (19 × 34 squares, wrapping edges), the rock groups already down at the start
+ * (spread over the field by a fixed golden-angle walk, one dot a group), the groups still to come as faint rings, each
+ * wormhole pair as two rings of one colour, a speed lane, and a comet whose tail is as long as four stars make it.
  */
-import { SNAKE_LOOP_LEVELS } from "@/lib/arcade/snakeLoopsTuning";
+import { METEOR_RUSH_LEVELS, RUSH_START_LEN } from "@/lib/arcade/meteorRushTuning";
 import type { Level } from "@/lib/levels/levels";
 
 /** The picture slot's props (P2's LeverPictureProps, declared here until that slot is on main). */
@@ -26,14 +26,14 @@ function spread(k: number, n: number, w: number, h: number): { x: number; y: num
 }
 
 export function SnakePicture({ level, size }: LeverPictureProps) {
-  const lv = SNAKE_LOOP_LEVELS[level];
+  const lv = METEOR_RUSH_LEVELS[level];
   const H = size === "l" ? 112 : 80;
   const cell = (H - 8) / ROWS;
   const W = COLS * cell;
   const x0 = 4;
   const y0 = 4;
   const R = Math.max(1.4, cell * 0.55);
-  const all = lv.rockMax + lv.shower;
+  const all = lv.rockMax;
   const rocks = [];
   for (let k = 0; k < all; k++) {
     const p = spread(k, Math.max(all, 8), W, H - 8);
@@ -48,22 +48,34 @@ export function SnakePicture({ level, size }: LeverPictureProps) {
   }
   const cx = x0 + W / 2;
   const cy = y0 + (H - 8) / 2;
+  // The tail after four stars: up from below the head, then across the field and back, eleven squares a row.
+  const tail = RUSH_START_LEN + 4 * lv.growth;
+  const turns = [[0, -4], [0, 2], [5, 2], [5, 5], [-6, 5], [-6, 8]] as const;
+  let left = tail;
+  const seen = [`${cx},${cy - 4 * cell}`];
+  for (let k = 1; k < turns.length && left > 0; k++) {
+    const [ax, ay] = turns[k - 1]!;
+    const [bx, by] = turns[k]!;
+    const go = Math.min(1, left / (Math.abs(bx - ax) + Math.abs(by - ay)));
+    seen.push(`${cx + (ax + (bx - ax) * go) * cell},${cy + (ay + (by - ay) * go) * cell}`);
+    left -= Math.abs(bx - ax) + Math.abs(by - ay);
+  }
+  const path = seen.join(" ");
   return (
     <svg viewBox={`0 0 ${W + 8} ${H}`} width="100%" height="100%" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-snake-picture={level}>
       <rect x={x0} y={y0} width={W} height={H - 8} rx={2} fill="var(--jz-well)" stroke="var(--jz-line)" strokeWidth={1} strokeDasharray="3 2" />
+      <rect x={x0} y={y0 + cell * 9} width={W} height={cell} fill="var(--jz-rarity-epic)" opacity={0.35} />
       {rocks}
       {mouths}
-      <rect x={cx - cell * 2} y={cy - cell * 2} width={cell * 4} height={cell * 4} rx={cell} fill="none" stroke="var(--jz-cyan)" strokeWidth={cell * 0.9} />
-      <circle cx={cx} cy={cy} r={cell * 0.7} fill="var(--jz-gold)" />
-      <circle cx={cx - cell * 2} cy={cy + cell * 2} r={cell * 0.8} fill="var(--jz-white)" />
+      <polyline points={path} fill="none" stroke="var(--jz-cyan)" strokeWidth={cell * 0.9} strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={cx} cy={cy - cell * 7} r={cell * 0.8} fill="var(--jz-gold)" />
+      <circle cx={cx} cy={cy - cell * 4} r={cell * 0.85} fill="var(--jz-white)" />
     </svg>
   );
 }
 
 /** The lever in a few words, from the same settings. */
 export function snakeWords(level: Level): string {
-  const { warps, rocksAtStart } = SNAKE_LOOP_LEVELS[level];
-  if (warps === 0) return "No wormholes, few rocks";
-  if (rocksAtStart === 0) return "One pair of wormholes";
-  return `${warps === 2 ? "Two" : "Three"} pairs, ${rocksAtStart} rocks down`;
+  const { growth, rocksAtStart } = METEOR_RUSH_LEVELS[level];
+  return `${rocksAtStart} rock groups, tail +${growth} a star`;
 }

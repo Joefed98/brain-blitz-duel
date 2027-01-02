@@ -3,6 +3,7 @@
  * used or both left out (Expert's one pair: exactly one), and a stroke that makes a branch, an overfilled number or a
  * loop closed too soon costs once. The grid and the answer are fences.ts's. Pure; shared by phone and server.
  */
+import { levelPaceLive } from "../levelPace";
 import { FENCES_CROSS, FENCES_EMPTY, FENCES_LINE, cellLineCount, decodeFences, dotEdges, edgeDots, fencesLines, fencesSolved } from "../fences";
 import type { PuzzleInstructions } from "../instructions";
 import { puzzleScoreList } from "../scoreList";
@@ -44,6 +45,17 @@ export const LOOPLINE_AGREED = {
     expert: { size: 8, ties: ["opposite"], minClues: 19, person: [8, 40], timeLimitMs: 120_000, fullByS: 74 },
   } satisfies Record<LooplineLevel, LooplineLevelRules> as Record<LooplineLevel, LooplineLevelRules>,
 } as const;
+
+/** The level pace's boards (paceRev 1, 2 Jan 2027): Hard and Expert a size smaller or with more shown. The clocks here are only the proof's; the round's are levelPace.data.ts's. */
+export const LOOPLINE_PACE_LEVELS: Readonly<Record<LooplineLevel, LooplineLevelRules>> = {
+  ...LOOPLINE_AGREED.levels,
+  hard: { size: 6, ties: ["any", "any", "remote"], minClues: 13, person: [6, 8], timeLimitMs: 90_000, fullByS: 48 },
+  expert: { size: 7, ties: ["opposite"], minClues: 17, person: [7, 11], timeLimitMs: 110_000, fullByS: 74 },
+};
+/** The second lap (paceRev 2): Easy deals only the boards whose loop is this short, so a newcomer finishes. */
+export const LOOPLINE_PACE2_LOOP: Partial<Record<LooplineLevel, number>> = { easy: 16 };
+/** The levels new deals are built and dealt at. */
+export const looplineLevels = (): Readonly<Record<LooplineLevel, LooplineLevelRules>> => (levelPaceLive() ? LOOPLINE_PACE_LEVELS : LOOPLINE_AGREED.levels);
 
 export function usesLooplineAgreed(p: { type?: string; fencesRev?: number } | null | undefined): boolean {
   return p?.type === "fences" && (p.fencesRev ?? 0) >= FENCES_REV_AGREED;
@@ -106,7 +118,7 @@ export function looplineNumbersMet(p: Pick<FencesPuzzleData, "size" | "clues">, 
 export const LOOPLINE_AGREED_INTRO = "Close the loop; bonuses for speed and clean strokes. Up to 200.";
 
 export function looplineAgreedInstructions(): PuzzleInstructions {
-  const { easy, normal, hard, expert } = LOOPLINE_AGREED.levels;
+  const { easy, normal, hard, expert } = looplineLevels();
   const s = (ms: number) => `${ms / 1000} seconds`;
   return {
     goal: "Draw one closed loop along the grid lines.",

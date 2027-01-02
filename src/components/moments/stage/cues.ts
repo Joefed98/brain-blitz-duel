@@ -13,6 +13,7 @@ import { stageClock } from "./MomentStage";
 import { CRACKS, CRACK_FROM, PROMOTE_SOUNDS, crackStep, promotionTimes } from "./promotion";
 import { SEAL_FIRST_MS, sealGap, sealLastMs } from "./scenes/seal";
 import { walkOns } from "./scenes/prepare";
+import { TITLE_LAND_MS } from "./scenes/title";
 import { FINAL_VOICE_MS, LEAD_SHORT_VOICE_MS, LEAD_VOICE_MS } from "./voiceTimes";
 
 export interface StageCue {
@@ -66,7 +67,14 @@ export function prepareCues(n: number, again: boolean): StageCue[] {
 }
 
 /** The announcer has a line for rounds 1 to 11. */
-export function titleCues(round: number, short: boolean): StageCue[] {
+export function titleCues(round: number, short: boolean, long = false): StageCue[] {
+  // The long title's number lands at TITLE_LAND_MS: its sound and its name land with it.
+  if (long)
+    return [
+      { at: TITLE_LAND_MS, cue: `room.round.${round}` },
+      ...(round >= 1 && round <= 11 ? [{ at: TITLE_LAND_MS, voice: `round${round}` as VoiceId, late: 800 }] : []),
+      { at: 1_180, cue: "room.round.colour" },
+    ];
   return [
     ...(round >= 1 && round <= 11 ? [{ at: short ? 0 : 200, voice: `round${round}` as VoiceId, late: 800 }] : []),
     { at: short ? 36 : 260, cue: `room.round.${round}` },

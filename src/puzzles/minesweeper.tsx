@@ -7,7 +7,9 @@ import { ArcadeControlButton } from "@/components/puzzles/ArcadeControlButton";
 import { minesweeperFill, minesweeperPlainFill } from "@/lib/arcade/arenaFills.renderer";
 import {
   minesCleared,
+  minesLockLeft,
   minesNeighbours,
+  MINES_BLAST_COST,
   MINES_OPEN,
   minesCheckpoint,
   MINES_CELL,
@@ -70,6 +72,8 @@ import { canvasRatio } from "@/lib/battery";
 
 /** A press held this long flags the square instead of revealing it (ms). */
 const LONG_PRESS_MS = 380;
+/** A press may slide this far (px) off its square and still be that square's. */
+const SLIP_PX = 12;
 
 /** Fixed intro still: a corner of the board with an opening, numbers, a flag and covered squares. */
 function IntroExample() {
@@ -122,6 +126,7 @@ export function minesSendsTap(open: readonly number[] | null, cell: number, mode
 /** The count over the board: the mines less the flags placed, and the mines hit. */
 function countLine(s: MinesState | null): string {
   if (!s) return "";
+  if (minesLockLeft(s, s.tick) > 0 && !minesCleared(s)) return `Mine hit\u2003−${MINES_BLAST_COST}, board locked`;
   const left = minesHudFigures(s).minesLeft;
   return `${left} ${Math.abs(left) === 1 ? "mine" : "mines"} left\u2003${s.hits} ${s.hits === 1 ? "hit" : "hits"}`;
 }
@@ -144,6 +149,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // Easy keeps square squares on the ground; the bigger boards fill the play area. A desktop panel lists the counts.
   const geo = useMemo(() => minesViewGeo(rev, box.w, box.h, level === "easy", arena ? 8 : MINES_PAD.top), [rev, box, level, arena]);
   view.geo = geo;
+  const field = useMemo(() => ({ w: minesGeoFor(rev).cols * MINES_CELL, h: minesGeoFor(rev).rows * MINES_CELL }), [rev]);
   const [sounds] = useState(() => () => {
     const inner = minesweeperSounds();
     let hits = -1;
@@ -194,7 +200,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const modeRef = useRef(mode);
   modeRef.current = mode;
   /** The pressed square, when the press began and whether a long press already flagged it. */
-  const press = useRef<{ cell: number; timer: ReturnType<typeof setTimeout> | null; flagged: boolean } | null>(null);
+  const press = useRef<{ cell: number; x: number; y: number; timer: ReturnType<typeof setTimeout> | null; flagged: boolean } | null>(null);
   const sendRef = useRef<((payload: PointerPayload) => void) | null>(null);
   const geoRef = useRef(geo);
   geoRef.current = geo;
@@ -241,13 +247,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     press.current = null;
   };
 
+  /** Still the pressed square's: on it, or a thumb's slip from where it landed. */
+  const onPress = (held: { cell: number; x: number; y: number }, x: number, y: number) =>
+    minesViewCellAt(x, y, geoRef.current) === held.cell || Math.hypot(x - held.x, y - held.y) * (box.w / geoRef.current.worldW) <= SLIP_PX;
+
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     const g = geoRef.current;
     if (kind === "down") {
       clearPress();
       const cell = minesViewCellAt(x, y, g);
       if (cell < 0) return null;
-      const held = { cell, timer: null as ReturnType<typeof setTimeout> | null, flagged: false };
+      const held = { cell, x, y, timer: null as ReturnType<typeof setTimeout> | null, flagged: false };
       held.timer = setTimeout(() => {
         if (press.current !== held) return;
         held.flagged = true;
@@ -262,15 +272,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     }
     if (kind === "move") {
       // Sliding off the square cancels the press.
-      if (press.current && minesViewCellAt(x, y, g) !== press.current.cell) clearPress();
+      if (press.current && !onPress(press.current, x, y)) clearPress();
       return null;
     }
     const held = press.current;
     clearPress();
-    if (!held || held.flagged || minesViewCellAt(x, y, g) !== held.cell) return null;
+    if (!held || held.flagged || !onPress(held, x, y)) return null;
     // A number tapped before its flags add up: it shakes a little, with a dull knock (the tap is still sent; the
     // sim opens nothing, as before).
     const now = stateRef.current;
+    // A blast has the board: the tap does nothing, on the phone as in the sim.
+    if (now && minesLockLeft(now, now.tick + 1) > 0) return null;
     if (now && now.open[held.cell] === MINES_OPEN && (now.nums[held.cell] ?? 0) > 0) {
       const flagged = minesNeighbours(held.cell, minesGeoFor(rev)).filter((n) => now.open[n] === MINES_FLAG).length;
       if (flagged !== now.nums[held.cell]) {
@@ -328,6 +340,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         locked={locked}
         worldW={geo.worldW}
         worldH={geo.worldH}
+        // The view fills the play area on every screen; the field itself is the same squares everywhere.
+        playWorld={field}
+        fillSlot
         game={game}
         sounds={sounds}
         checkpoint={minesCheckpoint}
@@ -336,6 +351,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         inputKind={MINES_INPUT_TAP}
         discrete
         pointer={pointer}
+        fingers="next"
+        cancelPointer={clearPress}
         endHoldMs={(s) => {
           // The finish plays on the board before the run is sent (the round's clock runs on).
           const kind = minesLiveFinishOf(s);

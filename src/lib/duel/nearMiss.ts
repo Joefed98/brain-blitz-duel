@@ -124,6 +124,9 @@ export function nearMissInfo(
       if (extra["wavRev"] !== undefined && number("wavesCleared") === 5) return extra["bossKilled"] ? null : remaining("bossHits", 36, "boss hit", "land");
       return remaining("wavesCleared", 5, "wave", "clear");
     case "flip": {
+      // flipRev 19 (the lava sprint): how much of the cave was still to run.
+      const way = number("way");
+      if (way !== null) return extra["finished"] !== true && way > 0 && way < 100 ? info(`${100 - way}% of the cave left`, 100 - way, 100, true) : null;
       const seconds = number("survivedSeconds");
       return extra["survived"] !== true && seconds !== null && seconds >= 0 && seconds < 60
         ? info(`${(60 - seconds).toFixed(1)} s short of the finish`, 60 - seconds, 60, true)

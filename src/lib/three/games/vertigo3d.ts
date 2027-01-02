@@ -34,6 +34,7 @@ import {
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { arcadeFx } from "@/lib/arcade/arcadeFx.renderer";
 import { drawingLive } from "@/lib/arcade/finishPlaque.renderer";
+import { VERTIGO_REV_ROLL, type VrState } from "@/lib/arcade/vertigoRoll";
 import { VERTIGO_REV_RACE,
   VG_BACK, VG_BOOST_TICKS, VG_DART_HW, VG_FALL, VG_FINISH, VG_GAP, VG_GEM_R, VG_GLASS, VG_LAUNCH, VG_MOVER, VG_MOVER_LEAD, VG_MOVER_PW,
   VG_START, VG_TILES, VG_TILE_COLS, VG_U, vgAfterGap, vgDealOf, vgMoverX, vgNext, type VgCourse, type VgPiece, type VgState,
@@ -580,6 +581,10 @@ export const threeView: ThreeViewModule<VgState> = {
       () => undefined,
     ),
   async create(canvas, state, onLost) {
+    if (state.rev >= VERTIGO_REV_ROLL) {
+      const host = createHost(canvas, onLost);
+      return host ? ((await import("./vertigoRoll3d")).createVertigoRollView(host, state as unknown as VrState) as Promise<ThreeView<VgState>>) : null;
+    }
     // Every race (vertigoRev 2 on) wears the signed stone look, in a chunk only its rounds load.
     if (state.rev >= VERTIGO_REV_RACE) {
       const host = createHost(canvas, onLost);

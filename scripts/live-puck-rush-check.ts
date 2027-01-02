@@ -222,5 +222,5 @@ const users = readdirSync(SRC, { recursive: true, encoding: "utf8" })
   .map((f) => f.replaceAll("\\", "/"))
   .filter((f) => /\.tsx?$/.test(f) && !f.startsWith("lib/live/games/puckrush/") && f !== "lib/live/field/games.ts" && f !== "config/livePuckRushConfig.ts")
   .filter((f) => /games\/puckrush\/|livePuckRushConfig/.test(readFileSync(join(SRC, f), "utf8")));
-check(users.length === 0, `switch: nothing in the app imports Puck Rush live (${users.join(", ")})`);
+check(same([...users].sort(), ["lib/fx/gameSounds.ts", "lib/live/match/gate.ts", "lib/live/match/screens.ts", "lib/live/match/tvGames.ts"]), `switch: only the lists that read its switch or load its screens, and its sounds, name Puck Rush live (${users.join(", ")})`);
 check.report();

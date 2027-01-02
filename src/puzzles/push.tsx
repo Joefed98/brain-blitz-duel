@@ -213,8 +213,8 @@ function IntroExample() {
 const PUSH_ROOM_HOP_MS = 360;
 /** How long the thing in a shutter's way stays ringed after a refused push. */
 const PUSH_HELD_MS = 900;
-/** The most a finger may move and still be a tap (a swipe starts at useSwipe's 24 px). */
-const TAP_SLOP_PX = 14;
+/** A finger that moves this far (px) either way swipes; anything less is a tap, so no touch falls between the two. */
+const SWIPE_PX = 24;
 /** The room's loss: the lost crates turn red and pulse, the worker sags. */
 const PUSH_ROOM_LOSS_MS = 900;
 /** The signed finishes' lengths from pushRev 5 (Dec 2026 looks build). */
@@ -318,7 +318,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
     setMoves((current) => [...current, dir]);
   };
 
-  const swipe = useSwipe(step, { disabled: locked || full || replay.solved || ending !== null });
+  const swiped = useRef(false);
+  const swipe = useSwipe((dir) => {
+    swiped.current = true;
+    step(dir);
+  }, { disabled: locked || full || replay.solved || ending !== null, threshold: SWIPE_PX });
 
   // pushRev 6: a tap on an empty square walks there the shortest way round, each step logged like a swiped one.
   const [walked, setWalked] = useState<number[]>();
@@ -335,6 +339,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
   const walkToNow = useRef(walkTo);
   walkToNow.current = walkTo;
   const onBoardDown = (event: React.PointerEvent) => {
+    swiped.current = false;
     swipe.onPointerDown(event);
     if (!tapWalks || !shutters) return;
     // A tap is a press that hardly moves; the swipe above takes anything longer.
@@ -347,7 +352,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
     const up = (e: PointerEvent) => {
       if (e.pointerId !== pointerId) return;
       stop();
-      if (goal !== null && Math.hypot(e.clientX - clientX, e.clientY - clientY) < TAP_SLOP_PX) walkToNow.current(goal);
+      if (goal !== null && !swiped.current && Math.max(Math.abs(e.clientX - clientX), Math.abs(e.clientY - clientY)) < SWIPE_PX) walkToNow.current(goal);
     };
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", stop);

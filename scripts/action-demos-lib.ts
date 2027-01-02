@@ -21,7 +21,25 @@ import { Human, type SkillLevel } from "./arcade-skill-bands/human";
 import type { SkillBot } from "./arcade-skill-bands/bot";
 import { orbitRev3Game, orbitStartForPuzzle } from "../src/lib/arcade/orbitRev3";
 import { replayOrbitRun } from "../src/lib/duel/orbit";
-import type { ArcadeGame } from "../src/lib/arcade/engine";
+import type { ArcadeGame, ArcadeInputEvent } from "../src/lib/arcade/engine";
+import { grapplerRaceGame, SWING_REV_FOREST } from "../src/lib/arcade/grapplerRace";
+import { grLevelOf } from "../src/lib/arcade/grapplerLevels";
+import { replayGrapplerRun } from "../src/lib/duel/grapplerRace";
+import { runAnswer } from "./grappler/log";
+import { play, thinker } from "./grappler/players";
+import { FLIP_REV_RACE, flipRaceGame } from "../src/lib/arcade/flipRace";
+import { frLevelOf } from "../src/lib/arcade/flipRaceLevels";
+import { replayFlipRaceRun } from "../src/lib/duel/flipRace";
+import { bestRun } from "./flip-race/best";
+import { raceAnswer } from "./flip-race/log";
+import { play as playSprint, SKILLS } from "./flip-race/pilot";
+
+/** Grappler's race through the forest (swingRev 24, 2 Jan 2027): the level and proved best run its puzzle carries. */
+const forestOf = (type: ActionDemoType, puzzle: PuzzleData): { level: ReturnType<typeof grLevelOf>; best: number } | null => {
+  const p = puzzle as { swingRev?: number; level?: string; best?: number };
+  return type === "swing" && (p.swingRev ?? 0) >= SWING_REV_FOREST ? { level: grLevelOf(p.level), best: p.best! } : null;
+};
+
 
 /** The six Action games and the field of their stored puzzle that carries the stamp. */
 export const ACTION_DEMO_GAMES = [
@@ -59,6 +77,12 @@ export function puzzleDigest(puzzle: unknown): string {
   return createHash("sha256").update(JSON.stringify(sort(puzzle))).digest("hex").slice(0, 16);
 }
 
+/** Roofbound as the lava sprint (flipRev 19, 1 Jan 2027): its own sim, replay and computer players, the best time on the puzzle. */
+function sprintOf(type: ActionDemoType, puzzle: PuzzleData): { level: ReturnType<typeof frLevelOf>; best: number } | null {
+  const p = puzzle as Extract<PuzzleData, { type: "flip" }>;
+  return type === "flip" && (p.flipRev ?? 0) >= FLIP_REV_RACE ? { level: frLevelOf(p.level), best: p.best ?? 0 } : null;
+}
+
 export function specFor(type: ActionDemoType): GameSpec {
   const spec = GAMES.find((g) => g.type === type);
   if (!spec) throw new Error(`no skill-band spec for ${type}`);
@@ -81,6 +105,10 @@ export function gameForPuzzle(type: ActionDemoType, puzzle: PuzzleData): ArcadeG
     if (!start) throw new Error(`orbit: no course on the puzzle (orbitRev ${stampOf(type, puzzle)})`);
     return { ...orbitRev3Game, init: start } as ArcadeGame<any, any>;
   }
+  const forest = forestOf(type, puzzle);
+  if (forest) return grapplerRaceGame(forest.level, forest.best) as ArcadeGame<any, any>;
+  const sprint = sprintOf(type, puzzle);
+  if (sprint) return flipRaceGame(sprint.level, sprint.best) as ArcadeGame<any, any>;
   return specFor(type).gameFor(stampOf(type, puzzle), (puzzle as { seed: number }).seed);
 }
 
@@ -92,6 +120,21 @@ export function playDemoRun(type: ActionDemoType, puzzle: PuzzleData, bot: Skill
   const rev = stampOf(type, puzzle);
   const seed = (puzzle as { seed: number }).seed;
   const game = gameForPuzzle(type, puzzle);
+  const forest = forestOf(type, puzzle);
+  if (forest) {
+    // The forest race is played by its own master (scripts/grappler/players.ts), a different go for each level and human seed.
+    const mine: ArcadeInputEvent[] = [];
+    const end = play(seed, forest.level, thinker("master", humanSeed * 10 + DEMO_LEVELS.indexOf(level)), { log: mine, best: forest.best });
+    return { raw: appendClientCounters(runAnswer(seed, forest.level, forest.best, mine), arcadeCounters(type, end, game.score(end))), score: game.score(end) };
+  }
+  const sprint = sprintOf(type, puzzle);
+  if (sprint) {
+    // The sprint's own players: the cave's proved best run (perfect), the master (elite) and the good player (near).
+    const run = level === "perfect" ? bestRun(sprint.level, seed) : playSprint(seed, sprint.level, level === "elite" ? SKILLS.master : SKILLS.good, humanSeed).events;
+    const answer = raceAnswer(seed, sprint.level, sprint.best, run);
+    const end = replayFlipRaceRun(seed, answer, sprint.level, sprint.best);
+    return { raw: appendClientCounters(answer, arcadeCounters(type, end.state, end.score)), score: end.score };
+  }
   const out = bot({ game, seed, rev, human: new Human(type, humanSeed, level), fixes: true });
   let state = game.init(seed);
   const checkpoints: unknown[] = [];
@@ -116,6 +159,10 @@ export function serverReplay(type: ActionDemoType, puzzle: PuzzleData, raw: stri
     const p = puzzle as Extract<PuzzleData, { type: "orbit" }>;
     return replayOrbitRun(seed, raw, p.orbitRev, p.planets, p.holes, p.extras) as never;
   }
+  const forest = forestOf(type, puzzle);
+  if (forest) return replayGrapplerRun(seed, raw, forest.level, forest.best) as never;
+  const sprint = sprintOf(type, puzzle);
+  if (sprint) return replayFlipRaceRun(seed, raw, sprint.level, sprint.best) as never;
   return specFor(type).replay(seed, raw, stampOf(type, puzzle));
 }
 
@@ -189,7 +236,13 @@ export function judgeWindow(type: ActionDemoType, puzzle: PuzzleData, raw: strin
   need(s.tick === DEMO_LENGTH_TICKS, `the window ends at tick ${s.tick}`);
   need(!game.isOver(s), "the run is over inside the window");
   need(end.score > 0, "nothing scored in the window");
-  if (type === "flip") {
+  if (sprintOf(type, puzzle)) {
+    Object.assign(moments, { leaps: s.leaps, lates: s.lates, slides: s.slides, smashes: s.smashes, stumbles: s.hits });
+    need(s.hits === 0, "a stumble in the window");
+    // The first eight seconds are the run up: speed building, and the first danger leapt (the staged film shows the rest).
+    need(s.leaps >= 1, "no leap");
+    need(s.v > demoFrame(type, puzzle, raw, 60).state.v, "his speed did not build");
+  } else if (type === "flip") {
     // Count the gravity flips the window shows (the runner's side changing), sampled every 10 ticks.
     let flips = 0;
     let side = demoFrame(type, puzzle, raw, 1).state.side;
@@ -201,6 +254,10 @@ export function judgeWindow(type: ActionDemoType, puzzle: PuzzleData, raw: strin
     Object.assign(moments, { flips, crashes: s.saves ?? 0, sweet: bits(s.sweetGot) });
     need((s.saves ?? 0) === 0 && (s.respawns ?? 0) === 0, "a crash in the window");
     need(flips >= 3, `only ${flips} flips`);
+  } else if (forestOf(type, puzzle)) {
+    Object.assign(moments, { falls: s.falls, birds: s.birds, knocks: s.knocks, catches: s.catches, pulls: s.pulls, high: s.high });
+    need(s.falls === 0 && s.birds === 0 && s.knocks === 0, "a slip in the window");
+    need(s.catches >= 4 && s.pulls >= 3, `only ${s.catches} vines and ${s.pulls} pulls`);
   } else if (type === "swing") {
     Object.assign(moments, { restarts: s.restarts ?? 0, caught: s.caught ?? 0, streak: s.streak ?? 0, gates: s.gatesLit ?? 0 });
     need((s.restarts ?? 0) === 0 && (s.caught ?? 0) === 0, "a miss in the window");
@@ -217,7 +274,9 @@ export function judgeWindow(type: ActionDemoType, puzzle: PuzzleData, raw: strin
     need(valley ? s.health === 100 : s.base === (s.rev >= 4 ? 4 : 3), "a base hit in the window");
     need((s.destroyedHp ?? 0) >= 4, `only ${s.destroyedHp ?? 0} armour destroyed`);
   } else if (type === "skyline") {
-    Object.assign(moments, { floors: s.placed ?? 0, perfects: s.perfects ?? 0, livesLost: s.livesLost ?? 0 });
+    Object.assign(moments, { floors: s.placed ?? 0, perfects: s.perfects ?? 0, livesLost: s.livesLost ?? 0, ...(s.thr ? { pairs: s.thr.pairs } : {}) });
+    // skylineRev 16 (1 Jan 2027, the thrown floor): the window shows a pair balanced too.
+    if (s.thr) need(s.thr.pairs >= 1, "no pair balanced in the window");
     need((s.livesLost ?? 0) === 0, "a life lost in the window");
     need((s.placed ?? 0) >= 8, `only ${s.placed ?? 0} floors`);
   } else if (type === "orbit") {

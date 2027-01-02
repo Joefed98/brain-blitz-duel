@@ -16,6 +16,11 @@
  * Deterministic: 60 ticks a second, integer 1/256 px positions and speeds, the seeded PRNG only in init (globe sizes,
  * colours, the heavy ones, the ring's phase and pace), no floats, no wall clock. The picture, sound and effects read this
  * state and never write to it.
+ *
+ * fragileRev 2 (30 Dec 2026) changes only how a touch is read, never what a globe, the ring or a score does: a finger put
+ * down on a falling globe bounces it at once and the swipe that follows sends it on; a fresh touch reaches a little further
+ * for the lowest falling globe; a touch or flick a moment too early waits for the globe, and one a moment too late still
+ * finds it balanced on the spikes. A state without `rev` is revision 1 and steps exactly as it always did.
  */
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
@@ -25,6 +30,16 @@ import { hashInts } from "./cards/cards";
 import { isin, isqrt } from "./trig";
 
 export const FRAGILE_REV = 1;
+/** The kinder touch (30 Dec 2026). */
+export const FRAGILE_REV_TOUCH = 2;
+/** The level pace (2 Jan 2027): revision 2's touch on FRAGILE_PACE_LEVELS. */
+export const FRAGILE_REV_PACE = 3;
+/** The level pace's second lap (2 Jan 2027): the same on FRAGILE_PACE2_LEVELS. What is dealt now. */
+export const FRAGILE_REV_PACE2 = 4;
+export type FragileRev = 1 | 2 | 3 | 4;
+export function fragileRevOf(rev: unknown): FragileRev {
+  return rev === FRAGILE_REV_PACE2 ? 4 : rev === FRAGILE_REV_PACE ? 3 : rev === FRAGILE_REV_TOUCH ? 2 : 1;
+}
 
 /* ================================ The hall ================================ */
 
@@ -71,6 +86,20 @@ const TAP_TICKS = 12;
 const TAP_PX = 12;
 const KEEP_POPS = 90;
 
+/* The kinder touch (rev 2). */
+/** A fresh touch that has caught nothing yet reaches this much further for the lowest falling globe (px). */
+export const FR_KIND_REACH = 9;
+/** After a touch lands on a globe a swipe has this long to send it on (ticks). */
+export const FR_KIND_FOLLOW = 9;
+/** A touch or flick that met nothing still takes a globe that falls to it this soon after (ticks). */
+export const FR_KIND_EARLY = 6;
+/** A globe balances on the spikes this long before it breaks (ticks). */
+export const FR_KIND_LATE = 4;
+/** A flick at the stand this near the end of the wait brings the next globe as soon as it is there (ticks). */
+export const FR_KIND_LOAD = 8;
+/** How high a tap sends a globe (px). */
+const TAP_HIGH = 215;
+
 /* ================================= Levels ================================= */
 
 export interface FragileLevel {
@@ -100,6 +129,28 @@ export const FRAGILE_LEVELS: Readonly<Record<Level, FragileLevel>> = {
   hard: { n: 22, g: 34, heavyG: 34, fill: 680, ring: 48, move: 105, crack: 3300, up: 5, gold: 300, heavy: 0 },
   expert: { n: 25, g: 36, heavyG: 50, fill: 690, ring: 44, move: 125, crack: 3200, up: 5, gold: 270, heavy: 5 },
 };
+
+/** Revision 3's levels: Easy gives a newcomer's two globes time and a still, wide ring; Hard and Expert sit a step nearer a master. */
+export const FRAGILE_PACE_LEVELS: Readonly<Record<Level, FragileLevel>> = {
+  easy: { n: 9, g: 22, heavyG: 22, fill: 520, ring: 66, move: 24, crack: 0, up: 3, gold: 0, heavy: 0 },
+  normal: FRAGILE_LEVELS.normal,
+  hard: { ...FRAGILE_LEVELS.hard, g: 33, heavyG: 33, ring: 50, gold: 330 },
+  expert: { ...FRAGILE_LEVELS.expert, n: 22, g: 34, heavyG: 42, ring: 50, move: 115, gold: 330, heavy: 3 },
+};
+/** Revision 4's: gentler again on Easy, Hard and Expert. */
+export const FRAGILE_PACE2_LEVELS: Readonly<Record<Level, FragileLevel>> = {
+  easy: { n: 7, g: 20, heavyG: 20, fill: 570, ring: 74, move: 12, crack: 0, up: 3, gold: 0, heavy: 0 },
+  normal: FRAGILE_LEVELS.normal,
+  hard: { ...FRAGILE_LEVELS.hard, n: 20, g: 31, heavyG: 31, ring: 54, move: 85, gold: 360 },
+  expert: { ...FRAGILE_LEVELS.expert, n: 21, g: 33, heavyG: 38, ring: 52, move: 120, gold: 360, heavy: 4 },
+};
+/** A revision's level table. */
+export const fragileLevelsOf = (rev: number | undefined): Readonly<Record<Level, FragileLevel>> =>
+  rev === FRAGILE_REV_PACE2 ? FRAGILE_PACE2_LEVELS : rev === FRAGILE_REV_PACE ? FRAGILE_PACE_LEVELS : FRAGILE_LEVELS;
+/** The settings a state is played on. */
+export function fragileLevelFor(s: Pick<FragileState, "level" | "rev">): FragileLevel {
+  return fragileLevelsOf(s.rev)[s.level];
+}
 
 export function fragileLevelOf(level?: Level | null): Level {
   return level && (LEVELS as readonly string[]).includes(level) ? level : "normal";
@@ -135,6 +186,27 @@ export interface FragileFlyer {
   /** 1 once it has been flicked up again since the rack; ticks filled as one of the group (FR_KEEP_TICKS earns the mark). */
   saved: number;
   kept: number;
+  /** Rev 2: the push sideways from where the glass was touched, the most the finger has turned it, and ticks balanced on the spikes. */
+  side?: number;
+  turn?: number;
+  edge?: number;
+}
+
+/** What the kinder touch remembers (rev 2). */
+export interface FragileKind {
+  /** Globes this touch has taken. */
+  caught: number;
+  /** A touch that met nothing: where, the finger's speed (0, 0 a tap), and the ticks it still waits. */
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  t: number;
+  /** A flick at the stand waiting for the next globe: its speed. */
+  qx: number;
+  qy: number;
+  /** 1 while the stroke that last saved a globe goes on: it brings nothing off the stand. */
+  save: number;
 }
 
 /** Something that happened, for the picture and the sound: `k` what, `t` when, `x`/`y` px, `z` a detail. */
@@ -149,6 +221,9 @@ export const FR_POP = { launch: 1, flick: 2, full: 3, bank: 4, rim: 5, clink: 6,
 
 export interface FragileState {
   level: Level;
+  /** 2 or 3 from fragileRev 2, with what its touch remembers; absent on revision 1. */
+  rev?: 2 | 3 | 4;
+  kind?: FragileKind;
   tick: number;
   /** The round's globes and the next one on the rack. */
   rack: readonly FragileGlobe[];
@@ -177,8 +252,8 @@ export interface FragileState {
 }
 
 /** A full globe: the fill counts hundredths of a rate-1 tick, so each level's full is `fill` × 100. */
-export function fragileFull(s: Pick<FragileState, "level">): number {
-  return FRAGILE_LEVELS[s.level].fill * 100;
+export function fragileFull(s: Pick<FragileState, "level" | "rev">): number {
+  return fragileLevelFor(s).fill * 100;
 }
 
 /** The rack's tip: 1.2 to 2.2 px a tick to one side. */
@@ -186,9 +261,9 @@ const TIP_MIN = 307;
 const TIP_MORE = 257;
 const SIZES = [21, 24, 24, 28] as const;
 
-export function fragileInit(seed: number, levelName?: Level | null): FragileState {
+export function fragileInit(seed: number, levelName?: Level | null, rev: FragileRev = FRAGILE_REV): FragileState {
   const level = fragileLevelOf(levelName);
-  const lv = FRAGILE_LEVELS[level];
+  const lv = fragileLevelsOf(rev)[level];
   let rng = seed | 0;
   const draw = (n: number) => {
     const d = rngBelow(rng, n);
@@ -208,12 +283,13 @@ export function fragileInit(seed: number, levelName?: Level | null): FragileStat
   return {
     level, tick: 0, rack, next: 0, load: 0, phase: draw(65536), pace: 84 + draw(42), up: [], banked: 0, smashed: 0, juggled: 0, most: 0,
     down: 0, path: [], fromX: 0, fromY: 0, fromT: 0, acted: 0, ended: 0, endTick: 0, pops: [],
+    ...(rev >= FRAGILE_REV_TOUCH ? { rev: rev as 2 | 3 | 4, kind: { caught: 0, x: 0, y: 0, vx: 0, vy: 0, t: 0, qx: 0, qy: 0, save: 0 } } : {}),
   };
 }
 
 /** The ring's middle (1/256 px) at a tick. */
 export function fragileRingX(s: Pick<FragileState, "level" | "phase" | "pace">, tick: number): number {
-  return FR_W * 128 + ((isin(s.phase + s.pace * tick) * FRAGILE_LEVELS[s.level].move) >> 6);
+  return FR_W * 128 + ((isin(s.phase + s.pace * tick) * fragileLevelFor(s).move) >> 6);
 }
 
 /** Ticks of light a globe gains each tick with `n` up, in hundredths. */
@@ -251,11 +327,26 @@ export function fragileFlickHeight(v: number): number {
 
 const VX_MAX = 6 * FR_FP;
 
+/** Where a finger going from `ax`, `ay` to `x`, `y` (px) comes nearest a globe's middle: from there to the globe across, and how far, squared (1/256 px). */
+function touching(e: Pick<FragileFlyer, "x" | "y">, ax: number, ay: number, x: number, y: number): { nx: number; d2: number } {
+  const sx = x - ax;
+  const sy = y - ay;
+  const len2 = sx * sx + sy * sy;
+  const px = e.x - ax * FR_FP;
+  // What is under the thumb is taken as if it were at its tip.
+  const low = e.y - Math.max(ay, y) * FR_FP;
+  const py = e.y - ay * FR_FP - clampInt(low, 0, UNDER * FR_FP);
+  const along = len2 > 0 ? clampInt(Math.trunc((px * sx + py * sy) / len2), 0, FR_FP) : 0;
+  const nx = px - sx * along;
+  const ny = py - sy * along;
+  return { nx, d2: nx * nx + ny * ny };
+}
+
 /* ================================== Step ================================== */
 
 export function fragileStep(prev: FragileState, input: ArcadeInputEvent | null): FragileState {
   if (prev.ended) return prev;
-  const lv = FRAGILE_LEVELS[prev.level];
+  const lv = fragileLevelFor(prev);
   const tick = prev.tick + 1;
   const s: FragileState = { ...prev, tick, up: prev.up.map((g) => ({ ...g })), pops: prev.pops };
   const pops: FragilePop[] = [];
@@ -294,17 +385,52 @@ export function fragileStep(prev: FragileState, input: ArcadeInputEvent | null):
   const tap = wasDown && !nowDown && tick - prev.fromT < TAP_TICKS && Math.abs(x - prev.fromX) < TAP_PX && Math.abs(y - prev.fromY) < TAP_PX;
 
   const flyers = s.up as FragileFlyer[];
+  /* What the kinder touch remembers (rev 2): a fresh touch starts afresh. */
+  const kind = prev.kind ? { ...prev.kind } : null;
+  if (kind) {
+    s.kind = kind;
+    if (kind.t > 0) kind.t--;
+    if (nowDown && !wasDown) Object.assign(kind, { caught: 0, t: 0, save: 0 });
+    // Coming back down for another stroke.
+    else if (vy > FR_FP) kind.save = 0;
+  }
   /* A flick up off the rack brings in the next globe. */
-  if (moved && nowDown && s.next < s.rack.length && !s.load && vy < -3 * FR_FP) {
+  const launch = (vx: number, vy: number) => {
+    const id = s.next++;
+    const g = gravity(lv, s.rack[id]!);
+    const high = clampInt(400 + Math.floor((-vy * 8) / FR_FP), 400, 530);
+    flyers.push({ id, x: FR_RACK_X * FR_FP, y: FR_RACK_Y * FR_FP, vx: clampInt(Math.trunc((vx * 90) / FR_FP) + s.rack[id]!.tip, -5 * FR_FP, 5 * FR_FP), vy: -fragileRise(g, high), f: 0, gold: 0, cd: 12, cracks: 0, hold: 0, str: 0, saved: 0, kept: 0 });
+    s.load = FR_LOAD_TICKS;
+    pop(FR_POP.launch, FR_RACK_X * FR_FP, FR_RACK_Y * FR_FP, id);
+    if (kind) Object.assign(kind, { caught: 1, t: 0, qx: 0, qy: 0 });
+  };
+  // Rev 2: the stroke that has just saved a globe is that globe's, and leaves the stand alone.
+  if (moved && nowDown && !kind?.save && s.next < s.rack.length && (!s.load || (kind && s.load <= FR_KIND_LOAD)) && vy < -3 * FR_FP) {
     const dx = ax - FR_RACK_X;
     const dy = ay - FR_RACK_Y;
     if (dx * dx + dy * dy < FR_RACK_REACH * FR_RACK_REACH) {
-      const id = s.next++;
-      const g = gravity(lv, s.rack[id]!);
-      const high = clampInt(400 + Math.floor((-vy * 8) / FR_FP), 400, 530);
-      flyers.push({ id, x: FR_RACK_X * FR_FP, y: FR_RACK_Y * FR_FP, vx: clampInt(Math.trunc((vx * 90) / FR_FP) + s.rack[id]!.tip, -5 * FR_FP, 5 * FR_FP), vy: -fragileRise(g, high), f: 0, gold: 0, cd: 12, cracks: 0, hold: 0, str: 0, saved: 0, kept: 0 });
-      s.load = FR_LOAD_TICKS;
-      pop(FR_POP.launch, FR_RACK_X * FR_FP, FR_RACK_Y * FR_FP, id);
+      if (!s.load) launch(vx, vy);
+      else if (kind) Object.assign(kind, { caught: 1, t: 0, qx: vx, qy: vy });
+    }
+  }
+  if (kind && kind.qy < 0 && !s.load) launch(kind.qx, kind.qy);
+
+  /* The globe the kinder touch is for: the lowest falling one this touch could mean, or on a fresh touch any other near it. */
+  const fresh = kind !== null && nowDown && !wasDown;
+  let meant = -1;
+  if (kind && !kind.caught && (fresh || (moved && (vy < -2 * FR_FP || tap)))) {
+    let bestY = -FR_H * FR_FP;
+    for (const e of flyers) {
+      if (e.cd > 1 || e.hold > 0) continue;
+      const c = touching(e, fresh ? x : ax, fresh ? y : ay, x, y);
+      const reach = (s.rack[e.id]!.r + FR_REACH + FR_KIND_REACH) * FR_FP;
+      if (c.d2 >= reach * reach) continue;
+      // Falling ones come first, the lowest of them before the rest.
+      const rank = e.y - (e.vy > 0 ? 0 : 2 * FR_H * FR_FP);
+      if (meant < 0 || rank > bestY) {
+        bestY = rank;
+        meant = e.id;
+      }
     }
   }
 
@@ -320,28 +446,61 @@ export function fragileStep(prev: FragileState, input: ArcadeInputEvent | null):
     const rfp = globe.r * FR_FP;
     if (e.cd > 0) e.cd--;
     /* The flick: where the finger's path this tick comes nearest the glass. */
-    if (e.hold > 0) {
+    if (kind && e.hold > 0) {
+      // Rev 2: the swipe after the touch. A stronger one sends it higher, a wider one turns it, and where it was touched still counts.
+      e.hold--;
+      if (moved && -vy > e.str && vy < -2 * FR_FP) {
+        e.str = -vy;
+        e.vy = -fragileRise(g, fragileFlickHeight(-vy));
+      }
+      if (moved && Math.abs(vx) > (e.turn ?? 0)) {
+        e.turn = Math.abs(vx);
+        e.vx = clampInt(Math.trunc((vx * 77) / FR_FP) + (e.side ?? 0), -VX_MAX, VX_MAX);
+      }
+    } else if (e.hold > 0) {
       e.hold--;
       if (moved && -vy > e.str) {
         e.str = -vy;
         e.vy = -fragileRise(g, fragileFlickHeight(-vy));
         e.vx = clampInt(Math.trunc((vx * 77) / FR_FP), -VX_MAX, VX_MAX);
       }
+    } else if (kind && e.cd <= 0) {
+      /** Sends it up from a touch `nx` to its side: a flick at the finger's speed, or a tap (`fy` 0), which never slows a globe already going up faster. */
+      const send = (nx: number, fx: number, fy: number) => {
+        const up = -fragileRise(g, fy < 0 ? fragileFlickHeight(-fy) : TAP_HIGH);
+        e.str = -fy;
+        e.vy = fy < 0 ? up : Math.min(e.vy, up);
+        e.side = Math.trunc((nx * (fy < 0 ? 9 : 15)) / FR_FP);
+        e.turn = Math.abs(fx);
+        e.vx = clampInt(Math.trunc((fx * 77) / FR_FP) + e.side, -VX_MAX, VX_MAX);
+        e.cd = COOL_TICKS;
+        e.saved = 1;
+        e.hold = fy < 0 ? FOLLOW_TICKS : FR_KIND_FOLLOW;
+        if (e.edge) e.edge = 0;
+        kind.caught++;
+        kind.save = 1;
+        kind.t = 0;
+        pop(FR_POP.flick, e.x, e.y, e.id);
+      };
+      if (fresh) {
+        if (e.id === meant) send(touching(e, x, y, x, y).nx, 0, 0);
+      } else if (moved && (vy < -2 * FR_FP || (tap && e.id === meant))) {
+        const c = touching(e, ax, ay, x, y);
+        const reach = rfp + (FR_REACH + (e.id === meant ? FR_KIND_REACH : 0)) * FR_FP;
+        if (c.d2 < reach * reach) send(c.nx, tap ? 0 : vx, tap ? 0 : vy);
+      }
+      if (e.cd <= 0 && kind.t > 0 && !kind.caught && e.vy > 0) {
+        // The touch came a moment before the globe did.
+        const c = touching(e, kind.x, kind.y, kind.x, kind.y);
+        const reach = rfp + FR_REACH * FR_FP;
+        if (c.d2 < reach * reach) send(c.nx, kind.vx, kind.vy);
+      }
     } else if (e.cd <= 0 && moved && (vy < -2 * FR_FP || tap)) {
-      const sx = x - ax;
-      const sy = y - ay;
-      const len2 = sx * sx + sy * sy;
-      const px = e.x - ax * FR_FP;
-      // What is under the thumb is taken as if it were at its tip.
-      const low = e.y - Math.max(ay, y) * FR_FP;
-      const py = e.y - ay * FR_FP - clampInt(low, 0, UNDER * FR_FP);
-      const along = len2 > 0 ? clampInt(Math.trunc((px * sx + py * sy) / len2), 0, FR_FP) : 0;
-      const nx = px - sx * along;
-      const ny = py - sy * along;
+      const { nx, d2 } = touching(e, ax, ay, x, y);
       const reach = rfp + FR_REACH * FR_FP;
-      if (nx * nx + ny * ny < reach * reach) {
+      if (d2 < reach * reach) {
         e.str = tap ? 0 : -vy;
-        e.vy = -fragileRise(g, tap ? 215 : fragileFlickHeight(-vy));
+        e.vy = -fragileRise(g, tap ? TAP_HIGH : fragileFlickHeight(-vy));
         e.vx = clampInt(Math.trunc((vx * 77) / FR_FP) + Math.trunc((nx * (tap ? 15 : 9)) / FR_FP), -VX_MAX, VX_MAX);
         e.cd = COOL_TICKS;
         e.saved = 1;
@@ -388,11 +547,23 @@ export function fragileStep(prev: FragileState, input: ArcadeInputEvent | null):
       e.f = Math.max(0, e.f - (full >> 1));
       e.gold = 0;
       pop(FR_POP.hop, e.x, e.y, e.id);
+    } else if (kind && e.vy > 0 && e.y + rfp >= FR_FLOOR_Y * FR_FP && (e.edge ?? 0) < FR_KIND_LATE) {
+      // Rev 2: it balances on the spikes for a moment, and a touch now still saves it.
+      e.edge = (e.edge ?? 0) + 1;
+      e.y = FR_FLOOR_Y * FR_FP - rfp;
+      e.vy = 1;
+      e.vx = 0;
     } else if (e.vy > 0 && e.y + rfp >= FR_FLOOR_Y * FR_FP) {
       s.smashed++;
       gone.add(e.id);
       pop(FR_POP.smash, e.x, FR_FLOOR_Y * FR_FP, e.id);
     }
+  }
+
+  /* A touch or a flick that met nothing is kept for a moment, for the globe that was nearly there (rev 2). */
+  if (kind && !kind.caught) {
+    if (moved && nowDown && vy < -2 * FR_FP) Object.assign(kind, { x, y, vx, vy, t: FR_KIND_EARLY });
+    else if (fresh) Object.assign(kind, { x, y, vx: 0, vy: 0, t: FR_KIND_EARLY });
   }
 
   /* Glass on glass. A full globe is all light: it passes through the rest. */
@@ -463,6 +634,13 @@ export const FRAGILE_STD_SPEC: StdSpec = {
   ],
 };
 
+/** The same parts under revision 2's stamp. */
+export const FRAGILE2_STD_SPEC: StdSpec = { ...FRAGILE_STD_SPEC, rev: FRAGILE_REV_TOUCH };
+/** And under revision 3's. */
+export const FRAGILE3_STD_SPEC: StdSpec = { ...FRAGILE_STD_SPEC, rev: FRAGILE_REV_PACE };
+/** And under revision 4's. */
+export const FRAGILE4_STD_SPEC: StdSpec = { ...FRAGILE_STD_SPEC, rev: FRAGILE_REV_PACE2 };
+
 export function fragileStdParts(s: FragileState): StdPart[] {
   const n = s.rack.length;
   const whole = s.ended && s.banked * 2 >= n ? Math.max(0, FR_WHOLE_MAX - FR_BREAK_COST * s.smashed) : 0;
@@ -496,6 +674,11 @@ export interface FragileCheckpoint {
 export function fragileChecksum(s: FragileState): number {
   const l: number[] = [];
   for (const e of s.up) l.push(e.id, e.x, e.y, e.vx, e.vy, e.f, e.gold, e.cd, e.cracks, e.hold, e.str, e.saved, e.kept);
+  const k = s.kind;
+  if (k) {
+    for (const e of s.up) l.push(e.side ?? 0, e.turn ?? 0, e.edge ?? 0);
+    l.push(k.caught, k.x, k.y, k.vx, k.vy, k.t, k.qx, k.qy, k.save);
+  }
   return hashInts([s.tick, s.next, s.load, s.phase, s.pace, s.banked, s.smashed, s.juggled, s.down, s.acted, s.ended, hashInts([...s.path]), hashInts(l)]);
 }
 
@@ -509,24 +692,25 @@ export function fragileCheckpoint(s: FragileState): FragileCheckpoint {
 export const FR_INPUT = ARCADE_INPUT_DRAG;
 export const FR_INPUT_RANGES: readonly InputRange[] = [inputRange(FR_INPUT, [-64, FR_W + 64], [-64, FR_H + 160], [0, 1])];
 
-const games = new Map<Level, ArcadeGame<FragileState, ArcadeInputEvent | null>>();
+const games = new Map<string, ArcadeGame<FragileState, ArcadeInputEvent | null>>();
 
-/** Fragile at a level (Normal when absent): what the phone plays and the server replays. */
-export function fragileGameFor(levelName?: Level | null): ArcadeGame<FragileState, ArcadeInputEvent | null> {
+/** Fragile at a level (Normal when absent) and a revision (1 when absent): what the phone plays and the server replays. */
+export function fragileGameFor(levelName?: Level | null, rev: FragileRev = FRAGILE_REV): ArcadeGame<FragileState, ArcadeInputEvent | null> {
   const level = fragileLevelOf(levelName);
-  let g = games.get(level);
+  const id = `${level}/${rev}`;
+  let g = games.get(id);
   if (!g) {
     g = {
       key: "fragile",
       runTicks: FR_RUN_TICKS,
-      init: (seed) => fragileInit(seed, level),
+      init: (seed) => fragileInit(seed, level, rev),
       step: fragileStep,
       isOver: (s) => s.ended !== 0,
       score: fragileScore,
       draw: () => {},
       inputRanges: FR_INPUT_RANGES,
     };
-    games.set(level, g);
+    games.set(id, g);
   }
   return g;
 }

@@ -516,7 +516,7 @@ already pins) on each run.
    any two-player room that happens to deal Blockzone.
 9. **Do stage 3's display rules carry over to anything the live server sends** (the last round dark, rivals hidden in
    rated games' final 20 %)? Recommend **yes, unchanged**.
-10. **A spending alert.** Recommend a Cloudflare budget alert at **$50 a month** while testers only use it (the dashboard steps are in `workers/live/README.md`, PR 2).
+10. **A spending alert.** Recommend a Cloudflare budget alert at **$50 a month** while testers only use it (the dashboard steps are in `docs/live/go-live.md`).
 11. **The tester reveal line and Live runs list:** testers only, or you only? Recommend **testers** (`shop.testers`).
 12. **A phone that drops out of a live round now plays on with no input** (in Blockzone: the stack tops out), where today
     its draft is sent at the time-out. Recommend **yes for live rounds**: it is the same game for both players and the

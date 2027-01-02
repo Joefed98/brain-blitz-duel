@@ -78,7 +78,7 @@ const SEATS = Array.from({ length: MAX_PLAYERS }, (_, i) => {
 });
 
 /** Sixteen seats round the room code, filled clockwise from the top in the order players joined. */
-export function SeatRing({ code, players, looks }: { code: string; players: readonly DuelPlayerRow[]; looks: PlayerLooks }) {
+export function SeatRing({ code, players, looks, plain = false }: { code: string; players: readonly DuelPlayerRow[]; looks: PlayerLooks; /** A room with a kind (rooms/KindLobby.tsx): the count alone, and a bigger ring. */ plain?: boolean }) {
   const plateOf = useRoomNameplate();
   return (
     <div className="rl-ring" data-seat-ring={players.length}>
@@ -94,7 +94,7 @@ export function SeatRing({ code, players, looks }: { code: string; players: read
             <span key={i} className="rl-seat" data-filled={player ? "" : undefined} style={{ left: at.x, top: at.y }}>
               {player ? (
                 <span key={player.id} className="rl-seat-in animate-pop-in">
-                  <PlayerDisc player={cardPlayerFromNameplate(plateOf(player.player_slot, player.display_name, looks.get(player.player_slot)))} size={38} />
+                  <PlayerDisc player={cardPlayerFromNameplate(plateOf(player.player_slot, player.display_name, looks.get(player.player_slot)))} size={plain ? 40 : 38} />
                 </span>
               ) : null}
             </span>
@@ -105,7 +105,8 @@ export function SeatRing({ code, players, looks }: { code: string; players: read
         <p className="rl-ring-label">Room code</p>
         <p className="rs-code animate-pop-in">{code}</p>
         <p className="rl-ring-count">
-          {players.length} of {MAX_PLAYERS} players
+          {players.length} of {MAX_PLAYERS}
+          {plain ? null : " players"}
         </p>
       </div>
     </div>

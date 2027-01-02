@@ -11,7 +11,8 @@
  *     taking it out for one reading.
  *  2. The words: a game that deals no window never names Overcharge to a player (the "?" help and score list, the Games
  *     pages' guide at every level, its perfect moment), nor any double-points window under Overdrive's name. The ONE
- *     exception is Circuit Duel's own Overdrive (EXCEPTION below), a faster pulse that scores nothing itself; it is proved
+ *     exception is Circuit Duel's own Overdrive (EXCEPTION below), a faster pulse the player holds whenever they like (circuitRev 3: a
+ *     fresh tile counts for more while it is held; it scores nothing itself before); it is proved
  *     to be there and to be no Overcharge window.
  *  3. The detector works: under its era pin, every game that had Overcharge still deals its last Overcharge stamp, and the
  *     window is found on it at every level. (Those stamps keep replaying; each game's own checks prove their scores.)
@@ -25,6 +26,7 @@ import { chargebankGameOf } from "../src/lib/arcade/chargebank2";
 import { circuitGameFor } from "../src/lib/arcade/circuit";
 import { divideGameFor } from "../src/lib/arcade/divide";
 import { hitmeGameFor } from "../src/lib/arcade/hitme";
+import { rounderGameFor } from "../src/lib/arcade/allrounder";
 import { oneboltGameFor } from "../src/lib/arcade/onebolt";
 import { downhillGameFor } from "../src/lib/arcade/downhill";
 import { dualGame } from "../src/lib/arcade/dual";
@@ -40,7 +42,7 @@ import { touchdownGameFor } from "../src/lib/arcade/touchdown";
 import { pastGameFor } from "../src/lib/arcade/pastlives";
 import { senderGameFor } from "../src/lib/arcade/sender";
 import { swallowGameFor } from "../src/lib/arcade/swallow";
-import { flailGameFor } from "../src/lib/arcade/flail";
+import { flailAnyGameFor } from "../src/lib/arcade/flailGame";
 import {
   isPlayable,
   isRetired,
@@ -111,7 +113,8 @@ const OWN_SIMS: Record<string, (p: PuzzleData) => Sim> = {
   divide: (p) => divideGameFor(levelOfPuzzle(p), num(p, "divideRev")),
   onebolt: (p) => oneboltGameFor(levelOfPuzzle(p), num(p, "boltRev")),
   hitme: (p) => hitmeGameFor(levelOfPuzzle(p), num(p, "hitRev")),
-  downhill: (p) => downhillGameFor(levelOfPuzzle(p), num(p, "downhillRev")),
+  allrounder: (p) => rounderGameFor(levelOfPuzzle(p)),
+  downhill: (p) => downhillGameFor(levelOfPuzzle(p), num(p, "downhillRev"), (p as unknown as { parAt?: number[] }).parAt),
   dual: () => dualGame,
   goldrush: (p) => goldrush2GameFor(levelOfPuzzle(p), num(p, "goldrushRev") as 2 | 3),
   hotfloor: () => hotFloorGame,
@@ -127,9 +130,9 @@ const OWN_SIMS: Record<string, (p: PuzzleData) => Sim> = {
   steady: () => steadyGame,
   touchdown: (p) => touchdownGameFor(levelOfPuzzle(p), num(p, "touchdownRev") as 1 | 2),
   pastlives: (p) => pastGameFor(levelOfPuzzle(p)),
-  sender: (p) => senderGameFor(levelOfPuzzle(p)),
+  sender: (p) => senderGameFor(levelOfPuzzle(p), num(p, "senderRev") as 1 | 2 | 3),
   swallow: (p) => swallowGameFor(levelOfPuzzle(p)),
-  flail: (p) => flailGameFor(levelOfPuzzle(p)),
+  flail: (p) => flailAnyGameFor(levelOfPuzzle(p), num(p, "flailRev")),
 };
 
 /** The round's start state, or null where no sim is known for it. */

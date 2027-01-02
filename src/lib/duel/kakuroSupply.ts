@@ -6,6 +6,7 @@
  */
 import type { Level } from "../levels/levels";
 import { kakuroRunBroken, kakuroRuns, decodeKakuro, type KakuroRun } from "./kakuro";
+import { levelPaceLive } from "./levelPace";
 import type { KakuroPuzzleData, KakuroSupply } from "./types";
 
 export const KAKURO_REV_SUPPLY = 4;
@@ -43,6 +44,20 @@ export const KAKURO_SUPPLY_LEVELS: Record<Level, KakuroSupplyLevel> = {
   hard: { size: 7, rows: 6, whiteMin: 20, whiteMax: 23, maxBlocks: 9, supply: [[1, 2], [1, 2]], passes: [3, 4], forcedMax: 0.15, fullByS: 60, most: 80 },
   expert: { size: 7, rows: 7, whiteMin: 26, whiteMax: 28, maxBlocks: 12, supply: [[0, 0], [1, 2], [1, 2]], passes: [4, 12], forcedMax: 0.3, plainSets: true, fullByS: 77, most: 300 },
 };
+
+/**
+ * The level pace's grids (levelPace.ts, `paceRev` 1, 2 Jan 2027): fewer squares at every level, so each finishes inside its
+ * clock. Each level is still bigger than the one below.
+ */
+export const KAKURO_PACE_LEVELS: Record<Level, KakuroSupplyLevel> = {
+  easy: { ...KAKURO_SUPPLY_LEVELS.easy, whiteMin: 7, whiteMax: 8 },
+  normal: { ...KAKURO_SUPPLY_LEVELS.normal, rows: 5, whiteMin: 12, whiteMax: 14, passes: [2, 4] },
+  hard: { ...KAKURO_SUPPLY_LEVELS.hard, size: 6, rows: 6, whiteMin: 14, whiteMax: 16 },
+  expert: { ...KAKURO_SUPPLY_LEVELS.expert, rows: 6, whiteMin: 17, whiteMax: 19, passes: [3, 12] },
+};
+
+/** The grids dealt now. */
+export const kakuroSupplyLevels = (): Record<Level, KakuroSupplyLevel> => (levelPaceLive() ? KAKURO_PACE_LEVELS : KAKURO_SUPPLY_LEVELS);
 
 type Supplied = Pick<KakuroPuzzleData, "supply" | "white">;
 

@@ -144,6 +144,8 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           INTRO_DEMO_KEY: ${{ secrets.INTRO_DEMO_KEY }}
           VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          # The one run allowed on the live database (src/lib/build/testServerGuard.ts).
+          JOULZ_LIVE_DB: "1"
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           NODE_OPTIONS: --max-old-space-size=6144
         run: |

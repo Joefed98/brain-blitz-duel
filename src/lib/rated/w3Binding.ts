@@ -24,6 +24,8 @@ import { withAvatarItems } from "@/lib/identity/cardLook";
 
 import type {
   BestOf,
+  MatchOffer,
+  SearchProgress,
   PlacementResult,
   CategoryRating,
   FrozenLine,
@@ -40,8 +42,8 @@ import type {
   RematchAnswer,
   SideRating,
 } from "./backend";
-import { REMATCH_WINDOW_MS, type RatedFormat } from "./matchmaking";
-import { searchUntilOver } from "./searchLoop";
+import { BAND_START, RECORDED_AFTER_MS, REMATCH_WINDOW_MS, type RatedFormat } from "./matchmaking";
+import { afterLastSearch, searchUntilOver, type OfferedMatch } from "./searchLoop";
 import { betterThan, tierMove, type RankView } from "./tierDisplay";
 
 /** The name accounts.forget_user leaves on a removed account's seats and runs. */
@@ -281,10 +283,16 @@ export async function bindW3(): Promise<RatedBackend> {
       headToHead: view.kind === "live" && themCard.userId ? await headToHeadWith(themCard.userId) : null,
       placement: mine?.placement && mineR ? Math.min(5, mineR.placement.played + 1) : null,
       // Phase 2 step 3 (Joe, 14 Nov 2026): the server's stakes for this match; none in placement.
-      stakes: mine?.placement ? null : await rated.ratedStakesFn({ data: { matchId: view.matchId } }).catch(() => null),
+      // (A match only on offer has none yet.)
+      stakes: mine?.placement || view.status === "offer" ? null : await rated.ratedStakesFn({ data: { matchId: view.matchId } }).catch(() => null),
       ...(view.kind === "recorded" && view.recorded ? { recordedGames: view.recorded.results } : {}),
-      opens: view.startsAtMs === null || view.startsAtMs === undefined ? null : { atMs: view.startsAtMs, rematch: view.rematchOf !== null },
+      opens: opensOf(view),
     };
+  }
+
+  /** When its room opens, for the moment before it. */
+  function opensOf(view: View): { atMs: number; rematch: boolean } | null {
+    return view.startsAtMs === null || view.startsAtMs === undefined ? null : { atMs: view.startsAtMs, rematch: view.rematchOf !== null };
   }
 
   async function headToHeadWith(opponentId: string): Promise<RatedMatch["headToHead"]> {
@@ -297,9 +305,17 @@ export async function bindW3(): Promise<RatedBackend> {
     return busy(r) ? null : r;
   }
 
+  /** What this phone can play live, once the server has said this account is let in (docs/rated/live-ranked.md). Null for everybody else: nothing is loaded, asked or said. */
+  let live: typeof import("@/lib/live/match/rankedWord") | null = null;
+  async function letIn(yes: boolean): Promise<void> {
+    live = yes ? (live ?? (await import("@/lib/live/match/rankedWord").catch(() => null))) : null;
+    live?.rankedWordDue();
+  }
+
   return {
     async status() {
       const s = await rated.ratedStatusFn();
+      await letIn(s.live === true);
       if (!s.open) return null;
       const me = await myId();
       const r = await myRatings();
@@ -323,8 +339,9 @@ export async function bindW3(): Promise<RatedBackend> {
       } satisfies RatedStatus;
     },
 
-    async search(pick, format, progress, signal) {
-      const joined = await rated.ratedQueueJoinFn({ data: { format, choice: pick } });
+    search: (pick, format, progress, signal) => afterLastSearch(async () => {
+      const word = live && (await live.rankedWordReady());
+      const joined = await rated.ratedQueueJoinFn({ data: { format, choice: pick, accepts: true, ...(word ? { live: word } : {}) } });
       if (!joined.ok) {
         if (joined.reason === "in_match") {
           const s = await rated.ratedStatusFn();
@@ -333,20 +350,60 @@ export async function bindW3(): Promise<RatedBackend> {
         }
         return { ok: false, message: joined.message };
       }
+      // A match on offer (docs/rated/accept.md): its cards are read once, and each answer only says who is in by now.
+      let last: SearchProgress = { elapsedMs: 0, range: BAND_START, recordedAfterMs: RECORDED_AFTER_MS };
+      let held: { id: string; match: RatedMatch | null; standing: Omit<MatchOffer, "match"> } | null = null;
+      const say = (p: SearchProgress) => {
+        // Searching again after an offer: the same page, which says so until the next one.
+        last = { ...p, ...(last.fellThrough ? { fellThrough: last.fellThrough } : {}) };
+        // (A connection lost while a match is on offer leaves the offer up: its ring is still running.)
+        if (held?.match) return tell();
+        progress(last);
+      };
+      const tell = () => {
+        if (held?.match && !signal.aborted) progress({ ...last, offer: { match: held.match, ...held.standing } });
+      };
+      const offer = (o: OfferedMatch<View> | null) => {
+        if (!o) {
+          last = { ...last, fellThrough: { name: held?.standing.theyAccepted ? null : (held?.match?.them.username ?? "Your opponent") } };
+          held = null;
+          return;
+        }
+        const standing = { endsAtMs: o.endsAtMs, iAccepted: o.iAccepted, theyAccepted: o.theyAccepted };
+        if (held?.id === o.match.matchId) {
+          held.standing = standing;
+          return tell();
+        }
+        const mine = (held = { id: o.match.matchId, match: null as RatedMatch | null, standing });
+        void toMatch(o.match).then((match) => {
+          mine.match = match;
+          if (held === mine) tell();
+        }, () => undefined);
+      };
       const over = await searchUntilOver(
         {
+          offer,
           poll: async () => {
-            const poll = await rated.ratedQueuePollFn();
+            const say = live?.rankedWordDue();
+            const poll = await (say ? rated.ratedQueuePollFn({ data: { live: say } }) : rated.ratedQueuePollFn());
             return busy(poll) ? "busy" : poll;
           },
           leave: () => rated.ratedQueueLeaveFn(),
           sleep: (ms) => sleep(ms, signal),
           now: () => Date.now(),
         },
-        progress,
+        say,
         signal,
       );
-      return over && "match" in over ? toMatch(over.match) : over;
+      if (!over || !("match" in over)) return over;
+      const known = (held as { id: string; match: RatedMatch | null } | null)?.match;
+      // The match they both accepted, with its room: the cards are already up.
+      return known && known.id === over.match.matchId ? { ...known, roomCode: over.match.roomCode, opens: opensOf(over.match) } : toMatch(over.match);
+    }, signal),
+
+    async answerOffer(matchId, accept) {
+      const now = await (await import("./before.functions")).ratedOfferAnswerFn({ data: { matchId, accept } });
+      return now.state === "found" || (now.state === "offer" && now.match.matchId === matchId && now.iAccepted);
     },
 
     async match(matchId) {
@@ -355,6 +412,8 @@ export async function bindW3(): Promise<RatedBackend> {
     },
 
     async result(matchId) {
+      // A rematch may come next, and its deal wants this phone's word: it is asked for now, and nothing waits for it.
+      live?.rankedWordDue();
       const settled = await rated.ratedSettleFn({ data: { matchId } });
       if (settled.state === "aborted") {
         // W3b's abort (someone left before the first game's intro): no result; the players who stayed search again.
@@ -363,6 +422,7 @@ export async function bindW3(): Promise<RatedBackend> {
         const me = await myId();
         const match = await toMatch(view);
         const aborted = abortedOf(settled.leavers.map((l) => l.playerId), match, me);
+        if (settled.unplayed) return { ...aborted, unplayed: true };
         return aborted.youLeft && settled.youDropped ? { ...aborted, youLeft: "dropped" } : aborted;
       }
       if (settled.state !== "settled") return null;
@@ -453,7 +513,8 @@ export async function bindW3(): Promise<RatedBackend> {
     },
 
     async rematch(matchId): Promise<RematchAnswer> {
-      const r = await rated.ratedRematchFn({ data: { matchId } });
+      const say = live?.rankedWordDue();
+      const r = await rated.ratedRematchFn({ data: { matchId, ...(say ? { live: say } : {}) } });
       if (r.state === "agreed") return { state: "agreed", match: await toMatch(r.match) };
       return r;
     },
@@ -493,8 +554,12 @@ export async function bindW3(): Promise<RatedBackend> {
 
     async opponentGhost(matchId) {
       const r = await rated.ratedGhostFn({ data: { matchId } }).catch(() => null);
-      if (!r || busy(r)) return null;
+      if (!r || busy(r) || !("track" in r)) return null;
       return { round: r.round, track: r.track };
+    },
+    async opponentRun(matchId) {
+      const r = await rated.ratedGhostFn({ data: { matchId, whole: true } }).catch(() => null);
+      return !r || busy(r) || !("run" in r) ? null : { round: r.round, run: r.run };
     },
 
     async progress(matchId, round, score) {

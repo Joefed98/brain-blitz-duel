@@ -1,0 +1,177 @@
+/* Cue Ball live's own look (docs/live/next-live, c-01 to c-26) over the live games' shared one (../kit/live.css): a wooden header and rail,
+   the player at the table lit. */
+.cbl-head .rll-head {
+  background: linear-gradient(180deg, var(--jz-live-wood), var(--jz-live-wood-mid) 60%, var(--jz-live-wood-lit));
+  border-bottom: 1px solid var(--jz-live-brass);
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+}
+.cbl-head .rll-head::after {
+  content: none;
+}
+.cbl-head .rll-side {
+  height: 100%;
+  gap: 5px;
+  padding: 0 0 0 5px;
+}
+.cbl-head .rll-side[data-side="them"] {
+  padding: 0 37px 0 0;
+}
+.cbl-head .rll-side::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  opacity: 0;
+}
+.cbl-head .rll-side[data-side="me"]::after {
+  background: var(--jz-live-you);
+}
+.cbl-head .rll-side[data-side="them"]::after {
+  background: var(--jz-live-them);
+}
+.cbl-head[data-turn="me"] .rll-side[data-side="me"]::after,
+.cbl-head[data-turn="them"] .rll-side[data-side="them"]::after {
+  opacity: 1;
+}
+.cbl-head[data-turn="me"] .rll-side[data-side="me"] {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--jz-live-you) 40%, transparent), transparent);
+}
+.cbl-head[data-turn="them"] .rll-side[data-side="them"] {
+  background: linear-gradient(270deg, color-mix(in srgb, var(--jz-live-them) 48%, transparent), transparent);
+}
+.cbl-head[data-turn="me"] .rll-side[data-side="them"] > *,
+.cbl-head[data-turn="them"] .rll-side[data-side="me"] > * {
+  opacity: 0.6;
+}
+.cbl-clock {
+  z-index: 2;
+  display: grid;
+  font-size: 16px;
+  font-weight: 800;
+  place-content: center;
+}
+.cbl-clock[data-last] {
+  color: var(--jz-live-last);
+}
+.cbl-row {
+  display: flex;
+  width: 100%;
+  gap: 2px;
+}
+.rll-side[data-side="them"] .cbl-row {
+  flex-direction: row-reverse;
+}
+.cbl-row > svg {
+  width: 13px;
+  height: 13px;
+  min-width: 0;
+  flex: 0 1 13px;
+}
+.cbl-row[data-black] > svg:not([data-id="8"]) {
+  opacity: 0.38;
+}
+.cbl-row[data-black] > svg[data-id="8"] {
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--jz-white);
+}
+.cbl-table {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.cbl-cloth {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+/* Before the rival is in, the table waits in the dark. */
+.cbl-dark {
+  position: absolute;
+  z-index: 8;
+  background: color-mix(in srgb, var(--jz-live-dark) 74%, transparent);
+  inset: 0;
+  pointer-events: none;
+}
+.cbl-rail {
+  position: relative;
+  z-index: 2;
+}
+.cbl-rail::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: 3px;
+  background: transparent;
+}
+.cbl-rail[data-turn="me"]::before {
+  background: var(--jz-live-you);
+}
+.cbl-rail[data-turn="them"]::before {
+  background: var(--jz-live-them);
+}
+.cbl-words {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+}
+.cbl-words > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.cbl-title {
+  width: 100%;
+  font-size: 19px;
+  font-stretch: 108%;
+  font-weight: 900;
+  line-height: 23px;
+}
+.cbl-words small {
+  color: var(--jz-live-cream);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 14px;
+  text-wrap: balance;
+}
+.cbl-words[data-tone="you"] .cbl-title {
+  color: var(--jz-live-you-ink);
+}
+.cbl-words[data-tone="them"] .cbl-title {
+  color: var(--jz-live-them-ink);
+}
+.cbl-words[data-tone="hot"] .cbl-title {
+  color: var(--jz-live-last);
+}
+.cbl-edge {
+  position: absolute;
+  z-index: 7;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cbl-edge path {
+  fill: none;
+  stroke: var(--jz-live-last);
+  stroke-width: 6px;
+}
+.cbl-edge path[data-glow] {
+  filter: blur(7px);
+  stroke-width: 14px;
+}
+/* The replay's table fills the court, under its canvas. */
+.cbl-again {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}

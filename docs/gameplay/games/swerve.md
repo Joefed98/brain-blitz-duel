@@ -10,6 +10,25 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Arcade · Action**  
 **Agreed** · 21 December 2026 · gameplay decision
 
+> **Replaced 31 December 2026 (swerveRev 6, the space race).** Joe: “Swerve does not work as designed. It becomes a race, and the gun
+> goes.” The brief is [`races-final-dec31.md`](../../build-dec-2026/races-final-dec31.md), the drawings are in
+> [`mockups-dec-2026/races/swerve/`](../../design/mockups-dec-2026/races/swerve/). **Everything below this box is the shooter of
+> swerveRev 2 to 5, kept for its stored rounds.** The race, as built:
+>
+> - A third-person race through deep space against a 90 second clock. No gun, no pickups, no shields. 150 for finishing and up to 50 for
+>   time against the course’s proved best run; short of the finish ring, the way flown, below 150.
+> - The left thumb points the nose. The right thumb is the engine: hold it to fly, lift it to drift. A flick of the right thumb sideways
+>   rolls, up flips and down boosts.
+> - Engine on, the ship comes round to its nose slowly. Engine off, it keeps its way and speed and the nose swings free. Lift, swing and
+>   press again is the flip and burn, the tightest way round a corner.
+> - A roll goes through a gap too thin for the wings and a flip goes over a ridge. Close to rock they pay speed; in the open they cost it.
+>   Close passes fill the boost.
+> - A hit takes all the speed and holds the ship for half a second, a quarter more each time, up to a second and a half.
+> - Every course is made from the room’s seed: arcs, needles, switchbacks, ridges, wells, forks and more, in a new order and shape, with
+>   more than one way through. Nothing but rock stops the ship.
+>
+> Numbers, levels and computer players: [`swerve.md`](../../arcade-standard/swerve.md) “swerveRev 6”.
+
 > **Changed 26 December 2026 (swerveRev 5, the next gameplay batch).** The gun now fires by itself from the first tick, four shots a
 > second, straight ahead, and there is no Fire button. **This replaces the “Hold Fire” agreement below** (Change: Lance change;
 > Controls: Fire; the two buttons in Controls: Lance). The second thumb has one button, the Lance: larger, where Fire was. What stays:

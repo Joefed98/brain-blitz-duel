@@ -2,22 +2,29 @@ import { retroDeal } from "./retroDeals.server";
 import { checkOverride } from "@/lib/checkOverride";
 import { dealPinned, setDealPin, type DealPin } from "./dealEra";
 import { moonDeal, moonLevelOf, MOON_GESTURE_REV, MOON_BIG_REV, MOON_MID_REV, MOON_OC_REV, MOON_REV } from "@/lib/arcade/ricochetNinja";
-import { MOON_REV_HERO, MOON_REV_RACE, moonRaceLevelOf } from "@/lib/arcade/moonRace";
+import { MOON_REV_FLIP, MOON_REV_HERO, MOON_REV_RACE, moonRaceLevelOf } from "@/lib/arcade/moonRace";
 import { moonDealSeedV9 } from "./moonDealV9.server";
 import { moonDealSeedV10 } from "./moonDealV10.server";
+import { moon11DealSeed } from "./moonDeal11.server";
 import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC, BASTION_REV_BIG } from "@/lib/arcade/bastionTank";
 import { bastionDealSeedV5 } from "./bastionDealV5.server";
 import { bastionDealSeedV8 } from "./bastionDealV8.server";
-import { BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
-import { VERTIGO_REV, VERTIGO_REV_DEALT, VERTIGO_REV_RACE, vgLevelOf } from "@/lib/arcade/vertigo";
+import { swing23DealSeed } from "./swingDeal23.server";
+import { flip18DealSeed } from "./flipDeal18.server";
+import { bastion9DealSeed } from "./bastionDeal9.server";
+import { BASTION_REV_PARTS, BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
+import { VERTIGO_REV, VERTIGO_REV_DRAG, VERTIGO_REV_RACE, VERTIGO_REV_ROLL, vgLevelOf } from "@/lib/arcade/vertigo";
 import { SHIFT_REV_DEALT } from "@/lib/arcade/nightshift";
 import { nightshiftTimeMs, type NightshiftPuzzleData } from "./nightshift";
 import { generateNightshift } from "./nightshiftDeal.server";
 import { nightshiftDealSeedV2 } from "./nightshiftDealV2.server";
 import { vertigoDealSeedV2 } from "./vertigoDealV2.server";
 import { vertigoDealSeedV3 } from "./vertigoDealV3.server";
+import { vertigoDealSeedV4 } from "./vertigoDealV4.server";
 import { OUTPOST_REV, OUTPOST_REV_CROSSING } from "@/lib/arcade/outpost";
+import { OUTPOST_REV_VALLEYS } from "@/lib/arcade/outpostValleys";
 import { OUTPOST_DEAL_CROSSING } from "./outpostDealCrossing.server";
+import { OUTPOST_DEAL_VALLEYS } from "./outpostDealValleys.server";
 import type { Level } from "@/lib/levels/levels";
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
 import { TEN_DROP_DEPTH_REV } from "@/lib/arcade/tenDrop";
@@ -38,33 +45,39 @@ import { burstDealSeedV14 } from "./burstLevelDeals.server";
 import { flipDealSeedV13 } from "./flipDealV13.server";
 import { flipDealSeedV16 } from "./flipDealV16.server";
 import { flipDealSeedV17 } from "./flipDealV17.server";
-import { caveLevelOf, FLIP_REV_CAVE, FLIP_REV_PAIRS } from "@/lib/arcade/flipCave";
+import { caveLevelOf, FLIP_REV_CAVE, FLIP_REV_PAIRS, FLIP_REV_STEADY } from "@/lib/arcade/flipCave";
 import { skylineDealSeedV15 } from "./skylineDealV15.server";
+import { skylineDealSeedV16 } from "./skylineDealV16.server";
 import { skylineDealSeedV12 } from "./skylineDealV12.server";
 import { CROSS_REV_DENSE, CROSS_REV_KEEP, CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE, CROSS_REV_FAST, CROSS_REV_RETRO } from "@/lib/arcade/cross";
 import { crossLevelDealSeed } from "./crossLevelDeals.server";
-import { INK_REV_ANCHORS, INK_REV_FLEX, INK_REV_RIBBON, INK_REV_SKY, INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, isInkDiff } from "@/lib/arcade/inkBridge";
+import { INK_REV_AIM, INK_REV_ANCHORS, INK_REV_PLUCK, INK_REV_FLEX, INK_REV_RIBBON, INK_REV_SKY, INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, isInkDiff } from "@/lib/arcade/inkBridge";
 import { inkAnchorSeed } from "@/lib/arcade/inkAnchors";
+import { inkPluckDealSeed } from "./inkPluckDeal.server";
 import { inkBigDealSeed } from "./inkBigDeal.server";
 import { inkHillsDealSeed } from "./inkHillsDeal.server";
 import { inkLevelDealSeed } from "./inkLevelDeals.server";
 import { SNAKE_REV_TARGET, SNAKE_REV_12, SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAKE_REV_OVERCHARGE } from "@/lib/arcade/snake";
 import { snakeLevelDealSeed } from "./snakeLevelDeals.server";
 import { snakeLoopsDealSeed } from "./snakeDealV18.server";
+import { snakeRushDealSeed } from "./snakeDealV19.server";
 import { SNAKE_REV_LOOPS } from "@/lib/arcade/snakeLoops";
+import { SNAKE_REV_RUSH } from "@/lib/arcade/meteorRush";
 import { strategySeed, visualDeals } from "./strategyDeals.server";
-import { BUB_REV_LAGOON, BUB_REV_ROOTS, BUB_REV_ARC, BUB_REV_FAST, BUB_REV_OC, BUB_REV_STD, bubV16LevelName } from "@/lib/arcade/bubble";
+import { BUB_REV_LAGOON, BUB_REV_ROOTS, BUB_REV_SHOTS, BUB_REV_ARC, BUB_REV_FAST, BUB_REV_OC, BUB_REV_STD, bubV16LevelName } from "@/lib/arcade/bubble";
 import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_REFILL, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
 import { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL, MINES_REV_STD, MINES_RUN_TICKS } from "@/lib/arcade/minesweeper";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
 import { MAHJONG_BRIDGE_RULES, mahjongBridgeLevel, MAHJONG_REV_BRIDGES, MAHJONG_REV_TWO, mahjongBuildClears, MAHJONG_LEVEL_RULES_V3, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS, MAHJONG_REV_OC, MAHJONG_REV_TURTLE, MAHJONG_TURTLE_DEALS } from "@/lib/arcade/mahjong";
 import { SNIP_REV_TARGET, SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { SKYLINE_REV_TARGET, SKYLINE_REV_STRICT, SKYLINE_REV_LIVES, SKYLINE_REV_COUNT, SKYLINE_REV_FLOORS, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_PAIRS } from "@/lib/arcade/skyline";
+import { SKYLINE_REV_THROW } from "@/lib/arcade/skylineThrow";
 import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_LEAN, TILT_REV_PLATES, isTiltLevel } from "@/lib/arcade/tilt";
 import { TILT_DEAL_PLATES } from "./tiltDealPlates.server";
 import { TILT_DEAL_LEAN } from "./tiltDealLean.server";
 import { MATCHUP_DEAL_V16 } from "./matchupDealV16.server";
 import { BUBBLE_DEAL_V16 } from "./bubbleDealV16.server";
+import { BUBBLE_DEAL_V17 } from "./bubbleDealV17.server";
 import { TILT_DEAL_V12 } from "./tiltDealV12.server";
 import { TILT_DEAL_V13 } from "./tiltDealV13.server";
 import { TILT_DEAL_LEVELS } from "./tiltDealLevels.server";
@@ -95,8 +108,11 @@ import { beatDealSeedV13 } from "./beatDealV13.server";
 import { orbitRaceLevelOf } from "@/lib/arcade/orbitRace";
 import { orbitRaceCourseForSeed } from "./orbitRaceBank.server";
 import { orbitCraftCourseForSeed } from "./orbitCraftBank.server";
-import { SWING_REV_HERO, SWING_REV_RACE, swingRaceLevelOf } from "@/lib/arcade/swingRace";
+import { SWING_REV_FLOW, SWING_REV_HERO, SWING_REV_RACE, swingRaceLevelOf } from "@/lib/arcade/swingRace";
 import { swingDealSeedV21 } from "./swingDealV21.server";
+import { swingDeal24 } from "./swingDeal24.server";
+import { SWING_REV_FOREST } from "@/lib/arcade/grapplerRace";
+import { grLevelOf } from "@/lib/arcade/grapplerLevels";
 import { swingDealSeedV22 } from "./swingDealV22.server";
 import { orbitFuelCourseForSeed, orbitLadderCourseForSeed, orbitXpCourseForSeed, orbitHolesForBankSeed, orbitRev3BankEntryForSeed, orbitRev3PlanetsForSeed, encodeRev3Planets } from "./orbitRev3Course.server";
 import { proveSwingSeed } from "./swingProof.server";
@@ -146,10 +162,10 @@ import { blockfall6DealSeed } from "./blockfallDealV6.server";
 import { breaker16DealSeed } from "./breakerDealV16.server";
 import { breaker17DealSeed } from "./breakerDealV17.server";
 import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
-import { INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS } from "./types";
+import { INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, VERTIGO4_TIME_MS } from "./types";
 import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, ReactorPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
 import { bullseyeWinds, BULLSEYE_REV_TARGET, BULLSEYE_REV_STRICT, BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
-import { BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, FP_RUN_TICKS } from "@/lib/arcade/flight10";
+import { BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, BULLSEYE_REV_TRUE, FP_RUN_TICKS } from "@/lib/arcade/flight10";
 
 /** Flightpath bullRev 10's round clock: its 60 s of arrows and the arcade slack. */
 const FLIGHT10_TIME_MS = (FP_RUN_TICKS / 60) * 1000 + 3000;
@@ -162,9 +178,16 @@ import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
 import { wavefrontFleetDealSeed } from "./wavefrontFleetDeals.server";
 import { flightDealSeedV10 } from "./flightDealV10.server";
 import { flightDealSeed } from "./flightDealV11.server";
+import { flight12DealSeed } from "./flightDealV12.server";
 import { swerveDealSeedV3 } from "./swerveDealV3.server";
 import { swerveDealSeedV4 } from "./swerveDealV4.server";
 import { swerveDealSeedV5 } from "./swerveDealV5.server";
+import { flipDealV19 } from "./flipDealV19.server";
+import { FLIP_REV_RACE } from "@/lib/arcade/flipRace";
+import { frLevelOf } from "@/lib/arcade/flipRaceLevels";
+import { swerveDealV6 } from "./swerveDealV6.server";
+import { swerveDealV7 } from "./swerveDealV7.server";
+import { SWERVE_REV_RACE, SWERVE_REV_SIGHT } from "@/lib/arcade/swerveRace";
 import { SWERVE_REV_AUTO, SWERVE_REV_FIELD, SWERVE_REV_LANCE } from "@/lib/arcade/swerve2";
 import type {
   BinTossPuzzleData,
@@ -205,6 +228,7 @@ import type {
   HotFloorPuzzleData,
   StroopPuzzleData,
 } from "./types";
+import { FLIP_RACE_TIME_MS, SWERVE_RACE_TIME_MS } from "./types";
 
 /** A fresh 32-bit seed from the platform CSPRNG. */
 export function arcadeSeed(): number {
@@ -393,7 +417,24 @@ export function generateSwerve(level?: unknown): SwervePuzzleData {
   if (dealPinned("swervePreAuto")) return { type: "swerve", seed: swerveDealSeedV4(at, arcadeSeed()), swerveRev: SWERVE_REV_LANCE, ...(at === "normal" ? {} : { level: at }) };
   // swerveRev 5 (26 Dec 2026, docs/arcade-standard/swerve.md "swerveRev 5"): the gun fires by itself and the Lance pays by the
   // cut, from its own proved deal (swerveDealV5.server.ts).
-  return { type: "swerve", seed: swerveDealSeedV5(at, arcadeSeed()), swerveRev: SWERVE_REV_AUTO, ...(at === "normal" ? {} : { level: at }) };
+  if (dealPinned("swervePreRace")) return { type: "swerve", seed: swerveDealSeedV5(at, arcadeSeed()), swerveRev: SWERVE_REV_AUTO, ...(at === "normal" ? {} : { level: at }) };
+  // swerveRev 6 (31 Dec 2026, docs/arcade-standard/swerve.md "swerveRev 6"): the space race. Its own proved deal
+  // (swerveDealV6.server.ts) gives the course and its proved best run, which the time points are measured against.
+  // swerveRev 7 (2 Jan 2027, docs/arcade-standard/swerve.md "swerveRev 7"): the race made readable and tuned again, from its
+  // own proved deal (swerveDealV7.server.ts).
+  const was = dealPinned("swervePreSight"),
+    course = (was ? swerveDealV6 : swerveDealV7)(at, arcadeSeed());
+  return { type: "swerve", seed: course.seed, swerveRev: was ? SWERVE_REV_RACE : SWERVE_REV_SIGHT, best: course.best, timeLimitMs: SWERVE_RACE_TIME_MS, ...(at === "normal" ? {} : { level: at }) };
+}
+
+/** Checks written for swerveRev 6: deal Swerve's race as it was first built, before swerveRev 7 (returns the previous setting). */
+export function pinSwervePreSight(on: boolean): boolean {
+  return setDealPin("swervePreSight", on);
+}
+
+/** Checks written for swerveRev 5: deal Swerve on the rock field as before the race, swerveRev 6 (returns the previous setting). */
+export function pinSwervePreRace(on: boolean): boolean {
+  return setDealPin("swervePreRace", on);
 }
 
 /** Checks written for swerveRev 4: deal Swerve with its Fire button as before swerveRev 5 (returns the previous setting). */
@@ -425,8 +466,11 @@ export function generateSkyline(level?: Level): SkylinePuzzleData {
   if (dealPinned("skylinePreLives")) return { type: "skyline", seed: arcadeSeed(), skylineRev: SKYLINE_REV_COUNT };
   if (dealPinned("skylinePreCount")) return { type: "skyline", seed: arcadeSeed(), skylineRev: SKYLINE_REV_LIVES };
   const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  // skylineRev 16 (1 Jan 2027, docs/arcade-standard/skyline.md "skylineRev 16"): the thrown floor, from its own proved deal.
+  const old = dealPinned("skylinePrePairs") || dealPinned("skylinePreOvercharge") || dealPinned("skylinePreGold");
+  if (!old && !dealPinned("skylinePreThrow")) return { type: "skyline", seed: skylineDealSeedV16(at, arcadeSeed()), skylineRev: SKYLINE_REV_THROW };
   // skylineRev 15 (22 Dec 2026, docs/gameplay/games/skyline.md): the planned pairs, from their own proved deal.
-  if (!dealPinned("skylinePrePairs") && !dealPinned("skylinePreOvercharge") && !dealPinned("skylinePreGold")) return { type: "skyline", seed: skylineDealSeedV15(at, arcadeSeed()), skylineRev: SKYLINE_REV_PAIRS };
+  if (!old) return { type: "skyline", seed: skylineDealSeedV15(at, arcadeSeed()), skylineRev: SKYLINE_REV_PAIRS };
   // skylineRev 13 (Overcharge, 29 Nov 2026; docs/arcade-standard/skyline.md "skylineRev 13"): skylineRev 12's play and
   // proved deals exactly, plus one seeded 8 s window of double floors (skylinePreOvercharge: skylineRev 12 as before).
   const seed = skylineDealSeedV12(at, arcadeSeed());
@@ -464,6 +508,8 @@ export function generateBullseye(level?: unknown): BullseyePuzzleData {
   // deals from its own proved deal (flightDealV10.server.ts); the sim deals its own winds from the seed and level, so
   // `winds` is empty; `level` is stamped off Normal.
   const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  // "Sports feel" (bullRev 12, 30 Dec 2026): the sight's dot is where the arrow strikes; its own proved deal.
+  if (!dealPinned("sportsPreGameplay") && !dealPinned("sportsPreFeel")) return { type: "bullseye", seed: flight12DealSeed(at, arcadeSeed()), winds: [], bullRev: BULLSEYE_REV_TRUE, ...(at === "normal" ? {} : { level: at }), timeLimitMs: FLIGHT10_TIME_MS };
   // The agreed gameplay (bullRev 11, 22 Dec 2026): seeds proved on it.
   if (!dealPinned("sportsPreGameplay")) return { type: "bullseye", seed: flightDealSeed(at, arcadeSeed()), winds: [], bullRev: BULLSEYE_REV_SETS, ...(at === "normal" ? {} : { level: at }), timeLimitMs: FLIGHT10_TIME_MS };
   return { type: "bullseye", seed: flightDealSeedV10(at, arcadeSeed()), winds: [], bullRev: BULLSEYE_REV_COMEBACK, ...(at === "normal" ? {} : { level: at }), timeLimitMs: FLIGHT10_TIME_MS };
@@ -524,7 +570,10 @@ export function generateSnake(level?: Level): SnakePuzzleData {
   // snakeRev 18 (22 Dec 2026; docs/gameplay/games/snake.md): the bright tail and its loops, a sim of its own with its own
   // proved seeds a level (snakeDealV18.server.ts). snakePreLoops: snakeRev 17 as rooms dealt it before.
   if (dealPinned("snakePreLoops")) return { type: "snake", seed: snakeLevelDealSeed(level, arcadeSeed()), snakeRev: SNAKE_REV_OVERCHARGE };
-  return { type: "snake", seed: snakeLoopsDealSeed(level, arcadeSeed()), snakeRev: SNAKE_REV_LOOPS };
+  // snakeRev 19 (31 Dec 2026; docs/arcade-standard/snake.md "snakeRev 19"): the rush, the original game made sharper, a sim
+  // of its own with its own proved seeds a level (snakeDealV19.server.ts). snakePreRush: snakeRev 18 as before.
+  if (dealPinned("snakePreRush")) return { type: "snake", seed: snakeLoopsDealSeed(level, arcadeSeed()), snakeRev: SNAKE_REV_LOOPS };
+  return { type: "snake", seed: snakeRushDealSeed(level, arcadeSeed()), snakeRev: SNAKE_REV_RUSH };
 }
 
 export function generateCross(level?: Level): CrossPuzzleData {
@@ -560,7 +609,9 @@ export function generateRicochet(level?: Level): RicoPuzzleData {
   if (!dealPinned("ricoPreRace") && !["ricoPreBig", "ricoPreMid", "ricoPreOvercharge", "ricoPreVines", "ricoPreGestures"].some((p) => dealPinned(p as DealPin)))
     return dealPinned("ricoPreHero")
       ? { type: "ricochet", seed: moonDealSeedV9(moonRaceLevelOf(level), arcadeSeed()), ricoRev: MOON_REV_RACE }
-      : { type: "ricochet", seed: moonDealSeedV10(moonRaceLevelOf(level), arcadeSeed()), ricoRev: MOON_REV_HERO };
+      : dealPinned("actionPreFeel")
+        ? { type: "ricochet", seed: moonDealSeedV10(moonRaceLevelOf(level), arcadeSeed()), ricoRev: MOON_REV_HERO }
+        : { type: "ricochet", seed: moon11DealSeed(arcadeSeed(), moonRaceLevelOf(level)), ricoRev: MOON_REV_FLIP }; // 30 Dec 2026: the second jump that flips
   const seed = arcadeSeed();
   const ricoRev = dealPinned("ricoPreBig") ? MOON_REV : dealPinned("ricoPreMid") ? MOON_BIG_REV : dealPinned("ricoPreOvercharge") ? MOON_MID_REV : dealPinned("ricoPreVines") ? MOON_OC_REV : dealPinned("ricoPreGestures") ? 7 : MOON_GESTURE_REV;
   // Verify the resolved difficulty before the room receives its seed. Only
@@ -770,6 +821,10 @@ export function generateBubble(level?: unknown): BubblePuzzleData {
   // bubbleRev 13 (Overcharge, stage 12 O3, 4 Dec 2026): bubbleRev 12's play at every level on the same reefs, with one seeded
   // 8 s window of double bubbles (bubblePreOvercharge: bubbleRev 12 as rooms dealt it before).
   if (!dealPinned("bubblePreOvercharge") && !dealPinned("strategyPreRedesign")) {
+    // bubbleRev 17 (the earned shots and the swinging roots, Stage 2, 2 Jan 2027; docs/gameplay/games/bubble.md): every level
+    // deals from its own proved seeds (scripts/coral-shots-deal.ts). bubblePreShots: bubbleRev 16 as rooms dealt it before.
+    if (!dealPinned("strategyPreVisual") && !dealPinned("bubblePreRoots") && !dealPinned("bubblePreShots"))
+      return { type: "bubble", seed: bankedSeed(BUBBLE_DEAL_V17[bubV16LevelName(level)], arcadeSeed()), bubbleRev: BUB_REV_SHOTS };
     // bubbleRev 16 (coral roots, Stage 1, 22 Dec 2026; docs/gameplay/games/bubble.md): every level deals from its own proved
     // seeds (scripts/coral-roots-deal.ts). bubblePreRoots: bubbleRev 15 as rooms dealt it before.
     if (!dealPinned("strategyPreVisual") && !dealPinned("bubblePreRoots"))
@@ -881,8 +936,10 @@ export function pinShiftPreHeist(on: boolean): boolean {
 }
 
 export function generateVertigo(level?: unknown): VertigoPuzzleData {
+  // vertigoRev 4 (31 Dec 2026, docs/build-dec-2026/races-final-dec31.md): the rolling race, from its own proved deal.
+  if (!dealPinned("vertigoPreRace") && !dealPinned("vertigoPreDrag") && !dealPinned("vertigoPreRoll")) return { type: "vertigo", seed: vertigoDealSeedV4(vgLevelOf(level), arcadeSeed()), vertigoRev: VERTIGO_REV_ROLL, timeLimitMs: VERTIGO4_TIME_MS };
   // vertigoRev 3 (23 Dec 2026, docs/gameplay/games/vertigo.md): drag from anywhere, on the race's courses proved for drag and tilt.
-  if (!dealPinned("vertigoPreRace") && !dealPinned("vertigoPreDrag")) return { type: "vertigo", seed: vertigoDealSeedV3(vgLevelOf(level), arcadeSeed()), vertigoRev: VERTIGO_REV_DEALT };
+  if (!dealPinned("vertigoPreRace") && !dealPinned("vertigoPreDrag")) return { type: "vertigo", seed: vertigoDealSeedV3(vgLevelOf(level), arcadeSeed()), vertigoRev: VERTIGO_REV_DRAG };
   // vertigoRev 2 (22 Dec 2026): the race, from its own proved deal (vertigoDealV2.server.ts).
   if (!dealPinned("vertigoPreRace")) return { type: "vertigo", seed: vertigoDealSeedV2(vgLevelOf(level), arcadeSeed()), vertigoRev: VERTIGO_REV_RACE };
   // Vertigo (vertigoRev 1, Dec 2026): any seed. The deal (src/lib/arcade/vertigo.ts vgDeal) draws the level's course
@@ -899,8 +956,16 @@ export function pinVertigoPreRace(on: boolean): boolean {
 export function pinVertigoPreDrag(on: boolean): boolean {
   return setDealPin("vertigoPreDrag", on);
 }
+/** Checks written for vertigoRev 3: deal Vertigo as before the rolling race (returns the previous setting). */
+export function pinVertigoPreRoll(on: boolean): boolean {
+  return setDealPin("vertigoPreRoll", on);
+}
 
 export function generateOutpost(level?: Level): OutpostPuzzleData {
+  // outpostRev 3 (2 Jan 2027): the forked valleys. Every level deals from its own 120 proved seeds
+  // (scripts/outpost-valleys-deal.ts). outpostPreValleys: outpostRev 2 as rooms dealt it before.
+  if (!dealPinned("outpostPreValleys") && !dealPinned("outpostPreCrossing"))
+    return { type: "outpost", seed: bankedSeed(OUTPOST_DEAL_VALLEYS[level ?? "normal"], arcadeSeed()), outpostRev: OUTPOST_REV_VALLEYS };
   // outpostRev 2 (22 Dec 2026): The Crossing. Normal and every level deal from their own 120 proved seeds
   // (scripts/outpost-crossing-deal.ts). outpostPreCrossing: outpostRev 1 as rooms dealt it before.
   if (!dealPinned("outpostPreCrossing"))
@@ -925,7 +990,9 @@ export function generateBastion(level?: Level): BastionPuzzleData {
   // bastionRev 8 (22 Dec 2026, Joe's agreed gameplay; docs/arcade-standard/bastion.md "bastionRev 8"): River Valley, on its
   // own proved seeds at every level. bastionPreValley (or any older pin): bastionRev 7 and before, as rooms dealt them.
   if (!dealPinned("bastionPreValley") && !dealPinned("bastionPreBig") && !dealPinned("bastionPreOvercharge"))
-    return { type: "bastion", seed: bastionDealSeedV8(bastionLadderLevelOf(level), arcadeSeed()), bastionRev: BASTION_REV_VALLEY };
+    return !dealPinned("actionPreFeel")
+      ? { type: "bastion", seed: bastion9DealSeed(arcadeSeed(), bastionLadderLevelOf(level)), bastionRev: BASTION_REV_PARTS } // 30 Dec 2026: weak spots that read
+      : { type: "bastion", seed: bastionDealSeedV8(bastionLadderLevelOf(level), arcadeSeed()), bastionRev: BASTION_REV_VALLEY };
   const rev = BASTION_REV_DEALT;
   // bastionRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): bastionRev 5's play at every level on the same proved seeds, with one
   // seeded 8 s window of double hit points (bastionPreOvercharge: bastionRev 5 as rooms dealt it before).
@@ -971,8 +1038,17 @@ export function generateFlip(level?: Level): FlipPuzzleData {
   // Checks written for flipRev 12 pin it (pinFlipPreGrace).
   // flipRev 16 (22 Dec 2026, docs/gameplay/games/flip.md): the cave of forty gates, from its own proved deal (flipDealV16.server.ts).
   // flipRev 17 (26 Dec 2026): the paired gates (a gold landing turns the next gate), from its own proved deal (flipDealV17.server.ts).
+  // flipRev 19 (1 Jan 2027, docs/arcade-standard/flip.md "flipRev 19"): the lava sprint. Its own proved deal (flipDealV19.server.ts)
+  // gives the cave and its proved best run, which the time points are measured against. Any older pin deals as it did.
+  if (!(["flipPreRace", "flipPrePairs", "flipPreCave", "flipPreCorridor", "flipPreLadder", "flipPreGrace", "actionPreFeel"] as const).some((p) => dealPinned(p))) {
+    const cave = flipDealV19(frLevelOf(level), arcadeSeed());
+    return { type: "flip", seed: cave.seed, flipRev: FLIP_REV_RACE, best: cave.best, timeLimitMs: FLIP_RACE_TIME_MS };
+  }
   if (!(["flipPreCave", "flipPreCorridor", "flipPreLadder", "flipPreGrace"] as const).some((p) => dealPinned(p)))
-    return !dealPinned("flipPrePairs")
+    // flipRev 18 (30 Dec 2026): the cave that stands still, from its own proved deal.
+    return !dealPinned("actionPreFeel") && !dealPinned("flipPrePairs")
+      ? { type: "flip", seed: flip18DealSeed(arcadeSeed(), caveLevelOf(level)), flipRev: FLIP_REV_STEADY }
+      : !dealPinned("flipPrePairs")
       ? { type: "flip", seed: flipDealSeedV17(caveLevelOf(level), arcadeSeed()), flipRev: FLIP_REV_PAIRS }
       : { type: "flip", seed: flipDealSeedV16(caveLevelOf(level), arcadeSeed()), flipRev: FLIP_REV_CAVE };
   if (dealPinned("flipPreGrace")) return { type: "flip", seed: flipDealSeed(arcadeSeed()), flipRev: FLIP_REV_DEAL };
@@ -985,6 +1061,11 @@ export function generateFlip(level?: Level): FlipPuzzleData {
   if (!dealPinned("flipPreCorridor") && !dealPinned("flipPreLadder")) return { type: "flip", seed: arcadeSeed(), flipRev: 15 };
   if (isFlipLevel(level)) return { type: "flip", seed: flipLadderDealSeed(level, arcadeSeed()), flipRev: FLIP_REV_LADDER };
   return { type: "flip", seed: flipDealSeedV13(arcadeSeed()), flipRev: FLIP_REV_GRACE };
+}
+
+/** Checks written for flipRev 18: deal the cave of gates as before the lava sprint (returns the previous setting). */
+export function pinFlipPreRace(on: boolean): boolean {
+  return setDealPin("flipPreRace", on);
 }
 
 /** Checks written for flipRev 16: deal the cave of forty gates as before the paired gates (returns the previous setting). */
@@ -1060,9 +1141,13 @@ export function generateInkBridge(level?: string): InkBridgePuzzleData {
     // inkRev 19 (flexible ink, Stage 1, 22 Dec 2026; docs/gameplay/games/inkbridge.md): every seed plays one of its level's
     // 120 proved deals (inkFlex.ts, scripts/ink-flex-courses.ts). inkPreFlex: inkRev 18 as rooms dealt it before.
     // inkRev 20 (six anchor puzzles, 26 Dec 2026; inkAnchors.ts): 80 proved deals a level, one a seed, on a 75 s run.
+    // inkRev 21 (30 Dec 2026): the same proved deals; a coin on the pot's rim tips in and its way is shown (action-feel-check).
     // arcadePreB: inkRev 19 as rooms dealt it before.
+    // inkRev 22 (the pluck, 1 Jan 2027; inkPluck.ts): firm ink, six drops, 120 proved deals a level. inkPrePluck: inkRev 21.
+    if (!(["strategyPreVisual", "inkPreFlex", "arcadePreB", "actionPreFeel", "inkPrePluck"] as const).some((pin) => dealPinned(pin)))
+      return { type: "inkbridge", seed: inkPluckDealSeed(arcadeSeed(), isInkDiff(level) ? level : "normal"), inkRev: INK_REV_PLUCK, timeLimitMs: INKBRIDGE_ANCHORS_TIME_MS };
     if (!dealPinned("strategyPreVisual") && !dealPinned("inkPreFlex") && !dealPinned("arcadePreB"))
-      return { type: "inkbridge", seed: inkAnchorSeed(arcadeSeed()), inkRev: INK_REV_ANCHORS, timeLimitMs: INKBRIDGE_ANCHORS_TIME_MS };
+      return { type: "inkbridge", seed: inkAnchorSeed(arcadeSeed()), inkRev: dealPinned("actionPreFeel") ? INK_REV_ANCHORS : INK_REV_AIM, timeLimitMs: INKBRIDGE_ANCHORS_TIME_MS };
     if (!dealPinned("strategyPreVisual") && !dealPinned("inkPreFlex")) return { type: "inkbridge", seed: arcadeSeed(), inkRev: INK_REV_FLEX };
     if (!dealPinned("strategyPreVisual"))
       return { type: "inkbridge", seed: strategySeed("inkbridge", level, arcadeSeed(), visualDeals), inkRev: INK_REV_RIBBON };
@@ -1116,6 +1201,11 @@ export function pinOrbitPreFuel(on: boolean): boolean {
 /** Checks written for bastionRev 7: deal Iron Wall as before River Valley (returns the previous setting). */
 export function pinBastionPreValley(on: boolean): boolean {
   return setDealPin("bastionPreValley", on);
+}
+
+/** Checks written for skylineRev 15: deal High Rise's planned pairs, as before the thrown floor (returns the previous setting). */
+export function pinSkylinePreThrow(on: boolean): boolean {
+  return setDealPin("skylinePreThrow", on);
 }
 
 /** Checks written for skylineRev 14: deal High Rise as before the pairs (returns the previous setting). */
@@ -1276,6 +1366,11 @@ export function pinSwingPreLadder(on: boolean): boolean {
   return setDealPin("swingPreLadder", on);
 }
 
+/** Checks written for swingRev 23: deal Grappler in the jungle as before the race through the forest, swingRev 24 (returns the previous setting). */
+export function pinSwingPreForest(on: boolean): boolean {
+  return setDealPin("swingPreForest", on);
+}
+
 /** Checks written for swingRev 21: deal Grappler as before the bigger Captain (returns the previous setting). */
 export function pinSwingPreHero(on: boolean): boolean {
   return setDealPin("swingPreHero", on);
@@ -1287,12 +1382,20 @@ export function pinSwingPreRace(on: boolean): boolean {
 }
 
 export function generateSwing(level?: Level): SwingPuzzleData {
+  // swingRev 24 (2 Jan 2027, docs/arcade-standard/swing.md "swingRev 24"): the race through the forest. Its own proved deal
+  // (swingDeal24.server.ts) gives the course and its proved best run, which the time points are measured against.
+  if (!(["swingPreForest", "swingPreHero", "actionPreFeel", "swingPreRace", "swingPreAssault", "swingPreRework", "swingPreDark", "swingPreSlide", "swingPreBig", "swingPreLadder", "swingPreLight"] as const).some((p) => dealPinned(p))) {
+    const course = swingDeal24(grLevelOf(level), arcadeSeed());
+    return { type: "swing", seed: course.seed, swingRev: SWING_REV_FOREST, best: course.best };
+  }
   // swingRev 21 (22 Dec 2026, docs/gameplay/games/swing.md): the race through the jungle, from its own proved deal (swingDealV21.server.ts).
   if (!(["swingPreRace", "swingPreAssault", "swingPreRework", "swingPreDark", "swingPreSlide", "swingPreBig", "swingPreLadder", "swingPreLight"] as const).some((p) => dealPinned(p)))
     // swingRev 22 (24 Dec 2026): the same race with a bigger body, on the same courses proved again (swingDealV22.server.ts).
     return dealPinned("swingPreHero")
       ? { type: "swing", seed: swingDealSeedV21(swingRaceLevelOf(level), arcadeSeed()), swingRev: SWING_REV_RACE }
-      : { type: "swing", seed: swingDealSeedV22(swingRaceLevelOf(level), arcadeSeed()), swingRev: SWING_REV_HERO };
+      : !dealPinned("actionPreFeel")
+        ? { type: "swing", seed: swing23DealSeed(arcadeSeed(), swingRaceLevelOf(level)), swingRev: SWING_REV_FLOW } // 30 Dec 2026: the swing that flows
+        : { type: "swing", seed: swingDealSeedV22(swingRaceLevelOf(level), arcadeSeed()), swingRev: SWING_REV_HERO };
   const roomSeed = arcadeSeed();
   // swingRev 19 (the ladder, D5 23 Nov 2026): every level, Normal included, from the level's own proved deal
   // (swingLadderDeal.server.ts: courses on which the proof player held to Joe's human limits scores exactly 200 through

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -82,6 +82,8 @@ export function RoundHighlight({
   active,
   players,
   msLeft,
+  type,
+  won = false,
 }: {
   roomId: string;
   round: number;
@@ -89,26 +91,102 @@ export function RoundHighlight({
   players: number;
   /** Milliseconds before the results screen moves on (the room's auto-advance less the time already shown; the room passes it). */
   msLeft?: number;
+  /** The round's game, and whether anyone won it: the phone knows both before the run arrives, so it can keep its place. */
+  type?: string | undefined;
+  won?: boolean;
 }) {
+  const px = useHighlightPx(players);
   const fetchRound = useServerFn(roundReplayFn);
-  const { data } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: ["round-replay", roomId, round],
     queryFn: () => fetchRound({ data: { roomId, roundNumber: round } }),
     enabled: active,
     staleTime: Infinity,
     retry: 1,
   });
+  // 2 Jan 2027 (the fault hunt): the run may be asked for only once the round is closed, so it always came a second into the
+  // results and pushed everyone's scores down by its height while they were being read. Its place is kept from the start.
+  if (active && isPending && won && type)
+    return (
+      <ReplaySlot>
+        <HighlightPlace type={type} px={px} />
+      </ReplaySlot>
+    );
   if (!active || !data || !data.ok || !data.data) return null;
   return (
-    <ReplayBoundary>
-      <RoundHighlightView
-        round={data.data}
-        players={players}
-        broadcast
-        {...(msLeft !== undefined ? { msLeft } : {})}
-      />
-    </ReplayBoundary>
+    <ReplaySlot>
+      <ReplayBoundary>
+        <RoundHighlightView
+          round={data.data}
+          players={players}
+          broadcast
+          {...(msLeft !== undefined ? { msLeft } : {})}
+        />
+      </ReplayBoundary>
+    </ReplaySlot>
   );
+}
+
+/**
+ * The replay's slot over the scores (Joe, 2 Jan 2027: the scores hold still while the replay folds to its slim bar). It is never
+ * shorter than the tallest it has been; the slim bar rests at its foot, on the scores. Empty (no replay, or a puzzle's
+ * skipped) it takes no room, and turning the phone measures it again.
+ */
+export function ReplaySlot({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [held, setHeld] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const read = () => setHeld((h) => Math.max(h, Math.ceil(el.getBoundingClientRect().height)));
+    const observer = new ResizeObserver(read);
+    observer.observe(el);
+    const again = () => setHeld(0);
+    window.addEventListener("orientationchange", again);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("orientationchange", again);
+    };
+  }, []);
+  return (
+    <div ref={ref} data-replay-slot="" className="flex w-full shrink-0 flex-col justify-end empty:hidden" style={held ? { minHeight: held } : undefined}>
+      {children}
+    </div>
+  );
+}
+
+/** The highlight's place while it is on its way: the panel at the height it will have (a full room on a short phone: the slim bar, or nothing). */
+function HighlightPlace({ type, px }: { type: string; px: number }) {
+  const arcade = canReplay(type);
+  // An arcade replay grows into the screen's empty space: its place is kept at that size, or it pushes the scores as it starts.
+  const grow = useReplayGrow(px, arcade && px > 0, "[data-replay-place]", null);
+  if (px === 0 && !arcade) return null;
+  return (
+    <ReplayFrame heading="Loading highlight…">
+      {px > 0 ? <div aria-hidden="true" style={{ height: arcade ? px + grow : px + 4 }} /> : null}
+    </ReplayFrame>
+  );
+}
+
+/**
+ * The replay's size (Joe, 3 Dec 2026): as tall as the intro's demo box where the results screen has the room, Continue
+ * in place, never smaller than today. Measured once, before the replay's first paint, from the empty space the screen
+ * leaves above Continue; the world grows into it, so nothing above the replay moves and Continue stays put.
+ */
+function useReplayGrow(px: number, on: boolean, selector: string, content: string | null): number {
+  const [grow, setGrow] = useState(0);
+  const settles = useRef(0);
+  useLayoutEffect(() => {
+    // Re-measured (before paint) whenever the panel's content changes, at most four times, until it settles.
+    if (!on || settles.current >= 4 || typeof document === "undefined") return;
+    const panel = document.querySelector(selector);
+    if (!panel) return;
+    const next = replayGrowth(px, grow, replaySpare(panel), window.innerHeight);
+    if (Math.abs(next - grow) < 2) return;
+    settles.current += 1;
+    setGrow(next);
+  }, [on, px, grow, selector, content]);
+  return grow;
 }
 
 /** The highlight for one closed round's data (also used by the replay lab). */
@@ -223,21 +301,7 @@ function ArcadeHighlight({
       if (!clip) return prev;
       return Math.abs(t - prev) >= 6 || replayPhaseAt(clip, t, false) !== replayPhaseAt(clip, prev, false) ? t : prev;
     });
-  // The replay's size (Joe, 3 Dec 2026): as tall as the intro's demo box where the results screen has the room, Continue
-  // in place, never smaller than today. Measured once, before the replay's first paint, from the empty space the screen
-  // leaves above Continue; the world grows into it, so nothing above the replay moves and Continue stays put.
-  const [grow, setGrow] = useState(0);
-  const settles = useRef(0);
-  useLayoutEffect(() => {
-    // Re-measured (before paint) whenever the panel's content changes, at most four times, until it settles.
-    if (!broadcast || !playing || settles.current >= 4 || typeof document === "undefined") return;
-    const panel = document.querySelector('[data-replay-panel="highlight"]');
-    if (!panel) return;
-    const next = replayGrowth(px, grow, replaySpare(panel), window.innerHeight);
-    if (Math.abs(next - grow) < 2) return;
-    settles.current += 1;
-    setGrow(next);
-  }, [broadcast, playing, px, grow, caption]);
+  const grow = useReplayGrow(px, broadcast && playing, '[data-replay-panel="highlight"]', caption);
   // The hold on the stored score, then the slim bar.
   useEffect(() => {
     if (stage !== "end" || tv) return;
@@ -248,6 +312,7 @@ function ArcadeHighlight({
     if (playing) soundCue(SHARED_CUES.highlightStart);
   }, [playing]);
   if (analysis.status === "none") return null;
+  if (analysis.status === "loading" && broadcast && !tv && !updating) return <HighlightPlace type={round.puzzle.type} px={px} />;
   const name = winner.name;
   const watch = analysis.status === "ready" && (
     <button
@@ -391,7 +456,9 @@ function TimelapseHighlight({
         isCorrect={winner.isCorrect}
         height={Math.max(HIGHLIGHT_MIN_PX, px - 30)}
         score={winner.score}
-        onEnd={() => (tv ? undefined : window.setTimeout(() => setDone(true), 1500))}
+        // 2 Jan 2027 (the fault hunt): the finished board stays up, as on the TV. It closed by itself 1.5 s after its last move,
+        // and everyone's scores jumped up the page two seconds before the results moved on. Skip still closes it.
+        onEnd={() => undefined}
         {...(tv ? { maxScale: TV_BOARD_MAX_SCALE } : {})}
       />
     </ReplayFrame>

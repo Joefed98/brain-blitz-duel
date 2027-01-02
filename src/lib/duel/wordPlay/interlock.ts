@@ -28,6 +28,8 @@ export const INTERLOCK_PLAY: Readonly<
   hard: { size: 8, lengths: [6, 6, 5, 5], tiles: 19, crossings: 1, letter: true, timeLimitMs: 90_000, fullByMs: 50_000 },
   expert: { size: 8, lengths: [6, 6, 5, 5, 5], tiles: 23, crossings: 3, onDone: true, timeLimitMs: 70_000, fullByMs: 50_000 },
 };
+/** Easy on the level pace (paceRev 1, 2 Jan 2027, levelPace.ts): a five-letter word and a four-letter one, so a beginner is done inside the round. */
+export const INTERLOCK_PACE_EASY = { ...INTERLOCK_PLAY.easy, lengths: [5, 4], tiles: 8 } as const;
 /** Accuracy points a failed Done costs, and how many the answer keeps (the next ones cost nothing more). */
 export const INTERLOCK_PLAY_MISS = 5;
 export const INTERLOCK_PLAY_MISSES_KEPT = 4;

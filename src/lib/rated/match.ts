@@ -29,7 +29,7 @@ import type {
 import { RATED_CATEGORIES, RATED_CHOICES, RATED_POOLS, RATED_VERSIONS, RATING_KEYS, RUN_SOURCES } from "@/lib/data/ratings";
 import { roomGroupOf } from "@/lib/duel/arcadeGroups";
 import { scoredZeroForLog } from "@/lib/duel/brokenLog";
-import { ARCADE_CATEGORY, isLiveType, isRetired, puzzleInfo } from "@/lib/duel/catalogue";
+import { ARCADE_CATEGORY, PLAY_ON_TYPES, isLiveType, isRetired, puzzleInfo } from "@/lib/duel/catalogue";
 import { ukDayKey } from "@/lib/duel/daily";
 import { placeAhead, placeFactOf, placeRound } from "@/lib/duel/placeRule";
 import { liveSide } from "@/lib/duel/roundRank";
@@ -111,7 +111,8 @@ export function checkMatch(input: unknown, nowMs: number, storedFinishMs: number
   const maxGames = f.kind === "duel" ? f.bestOf : 12;
   if (!Array.isArray(games) || games.length < 1 || games.length > maxGames) return { ok: false, reason: "bad_games" };
   for (const g of games as RatedGame[]) {
-    if (!g || typeof g.type !== "string" || isRetired(g.type as never) || !isLiveType(g.type)) return { ok: false, reason: "bad_games" };
+    // A match dealt before its game retired on 31 Dec 2026 is still rated (PLAY_ON_TYPES).
+    if (!g || typeof g.type !== "string" || (isRetired(g.type as never) && !PLAY_ON_TYPES.has(g.type as never)) || !isLiveType(g.type)) return { ok: false, reason: "bad_games" };
     if (!(RATED_POOLS as readonly string[]).includes(g.pool) || !(RATED_CATEGORIES as readonly string[]).includes(g.category))
       return { ok: false, reason: "bad_games" };
     if (!(RATED_VERSIONS as readonly string[]).includes(g.version)) return { ok: false, reason: "bad_games" };
@@ -119,6 +120,7 @@ export function checkMatch(input: unknown, nowMs: number, storedFinishMs: number
     if (!g.scores || typeof g.scores !== "object") return { ok: false, reason: "bad_games" };
     for (const id of ids) if (!finite(g.scores[id])) return { ok: false, reason: "bad_games" };
     if (Object.keys(g.scores).some((k) => !ids.has(k))) return { ok: false, reason: "bad_games" };
+    if (g.noResult !== undefined && (g.noResult !== true || Object.values(g.scores).some((v) => v !== 0))) return { ok: false, reason: "bad_games" };
     if (g.gradeExtras !== undefined && g.gradeExtras !== null) {
       if (typeof g.gradeExtras !== "object" || Object.keys(g.gradeExtras).some((k) => !ids.has(k))) return { ok: false, reason: "bad_games" };
       if (Object.values(g.gradeExtras).some((x) => x !== null && (typeof x !== "object" || Array.isArray(x)))) return { ok: false, reason: "bad_games" };
@@ -387,7 +389,7 @@ interface Side {
  * stored grades carry its fact (duel/placeRule.ts), else from the stored scores, exactly as matchmaking.ts gameWinner
  * decides it.
  */
-function gameScore(g: RatedGame, a: string, b: string): 1 | 0.5 | 0 {
+export function gameScore(g: RatedGame, a: string, b: string): 1 | 0.5 | 0 {
   const live = liveSide(g.gradeExtras?.[a], g.gradeExtras?.[b]);
   if (live) return live === "a" ? 1 : live === "b" ? 0 : 0.5;
   const row = (id: string) => ({ score: g.scores[id]!, place: placeFactOf(g.gradeExtras?.[id]) });
@@ -473,6 +475,8 @@ export function applyMatch(match: RatedMatchResult, finishedMs: number, pre: Rec
   const poolWeight = (choice: RatedChoice) => GAME_WEIGHT * (choice === "mixed" ? MIXED_POOL_FACTOR : 1);
   const games: Record<RatedPool, number> = { puzzles: 0, arcade: 0 };
   for (const g of match.games) {
+    // Nobody has a result in it: not a drawn game. (A forfeit is a full loss whatever the games say, this one too.)
+    if (g.noResult && !forfeit) continue;
     games[g.pool]++;
     for (const a of ids)
       for (const b of ids) {

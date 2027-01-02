@@ -132,7 +132,7 @@ check(onShelves.length === ON_SALE_IDS.length && new Set(onShelves).size === onS
 check([...ON_SALE_IDS].sort().join() === [...onShelves].sort().join(), "the shelves hold exactly the items on sale");
 // Changed with Joe's approval, 6 Dec 2026 (batch: #660's restore puts six redrawn shop items back on sale, one a Legendary).
 // Changed with Joe's approval, 27 Dec 2026: 50 → 53, the Joulz cast's Luna, Surge and Bank on the Characters shelf.
-check(ON_SALE_IDS.length === 53, `53 items on sale (${ON_SALE_IDS.length})`);
+check(ON_SALE_IDS.length === 51, `51 items on sale (${ON_SALE_IDS.length})`);
 const legendary = $$("[data-shop-shelf='legendary'] [data-shop-shelf-item]").map((c) => c.getAttribute("data-shop-shelf-item"));
 // 7 → 8 the same day: Bank.
 check(legendary.length === view.legendary!.length && legendary.length === 8, `the Legendary shelf shows every Legendary (${legendary.length})`);

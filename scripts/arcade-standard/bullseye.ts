@@ -24,6 +24,7 @@ import { FLIGHT_V10_DEAL } from "../../src/lib/duel/flightDealV10.server";
 import { flight10ProofRun } from "../flight10-deal";
 import { flight10OracleRun } from "../flight10-oracle";
 import { proof } from "../sports-gameplay/bullseye";
+import { proof as feel } from "../sports-feel/bullseye";
 import { gameplayEntry } from "../sports-gameplay/entry";
 
 const game = bullseyeGameFor(BULLSEYE_REV_STD);
@@ -130,4 +131,4 @@ const before: StdEntry = {
   },
 };
 
-export const entry: StdEntry = gameplayEntry(proof, before);
+export const entry: StdEntry = gameplayEntry(feel, gameplayEntry(proof, before));

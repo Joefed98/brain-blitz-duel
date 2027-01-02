@@ -750,6 +750,9 @@ before. `scripts/puzzles-b-legacy-check.ts` proves the old ones: 96 deals and 1,
 second. Each number drops to 0, climbs to 100 or halves, and its bomb blows when it gets there. Tap the one that will blow next.
 The bomb with the smallest number is often not it: 9 losing 1 a beat outlives 60 losing 20.
 
+**Who Blows First `blowRev` 2** (30 Dec 2026): a cut up to 100 ms after the beat still counts; beat rails, bigger plates, calls that can't be missed
+and a blast that says why. Rev 1 rounds grade as they did (blowfirst-polish-check).
+
 - **Calls**: seven to nine times a run two bombs are ringed and the player names the one that blows first, four or five beats ahead.
   The first tap on either is the call and is locked; it closes when the earlier has two beats left. The pairs are mixed so that no
   habit names them all: always the left, the right, the nearer number, the further or the quicker one is wrong at least once or
@@ -772,3 +775,21 @@ The bomb with the smallest number is often not it: 9 losing 1 a beat outlives 60
 - Its look is an olive ammunition crate in hazard yellow, glass bombs in its sockets and caged lamps over them (Joe, 27 Dec 2026:
   a setting of its own), away from Bomb Defusal's one wired case.
 - **Practice only** for now (`PRACTICE_ONLY_TYPES`): no room, Ranked match, Daily or tournament deals it.
+- **The level pace** (2 Jan 2027, `paceRev` 1, `docs/design/difficulty/puzzle-levels-jan-2027.md`): every live puzzle measured at every level
+  with a beginner, a good player and a master (40 deals each, `scripts/difficulty/measure.ts`, `marks.ts`), then each level given its own clock
+  and full-speed second (`levelPace.data.ts`, stamped last in the deal by `dealLevelPace`) or, for the fixed-length games, its own settings
+  (`LEVEL_PACE_SETTINGS`). Games whose levels did not step deal new boards on the same stamp (tables named `…_PACE_LEVELS`, banks named
+  `…PaceBank`, all read through `levelPaceLive()`). Wrong marks on 252 levels: 272 before, 73 after. Pin: `preLevelPace`, which deals exactly the
+  games before. The help, level lines and practice speed goals read the same table (`levelPaceText.ts`, `practiceChallenges.data.ts`).
+  Checks: `level-pace-check` (stamp, clock, 200 on every deal, the speed line as graded, the texts), `level-pace-legacy-check`
+  (recorded older rounds), `level-fit-check` (every level at 375 × 667 and 390 × 844).
+- **The level pace, second lap** (2 Jan 2027, `paceRev` 2 on the games it moved, `fragileRev` 4, `landingRev` 4). Expert clocks brought in where a
+  master used under half of them; Easy clocks and boards eased for a beginner (Loopline's short loops, Snap 36 cards, Island Link 6 or 7 islands,
+  Hanoi's 13 to 16 moves, Trio's five trios, Bomb Defusal's three steps, Box Six's two extra digits); Bonk's targets stay up longer on Normal and
+  Hard; Pull! Easy is 14 slow clays of which two can get away, costing only their quick points (`spare` in the stored level; a level without it scores as it always has); Swapword Hard starts with two swaps made. Wrong
+  marks: 73 to 17. `LEVEL_PACE_2` and the tables named `…_PACE2_…` hold what moved, read through `levelPace2Live()`. Pin: `preLevelPace2`, which
+  deals the first lap exactly (`level-pace-legacy-check`, `fixtures/level-pace-1.json.gz`).
+- **Four repairs from the ranked review** (2 Jan 2027, `docs/ranked-review-jan2/` on its own branch). Minefield `minesRev` 12–15: a mine locks the
+  board for 3 s and takes 15 points with no floor (`minefield-blast-check`). Colour Flood `floodRev` 5: par is a planner's, 35 for par and 15
+  for speed, so always taking the biggest patch no longer pays (`flood-plan-check`). Mosaic, Gridlock and Crowns deal from far wider banks
+  (`wide-boards-check` counts the different boards in a thousand deals). The fairness kits' Pipeline and Safe Cracker players know today's rules.

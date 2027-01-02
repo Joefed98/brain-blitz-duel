@@ -5,17 +5,21 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
   VERTIGO_REV_DEALT, VERTIGO_REV_DRAG, VERTIGO_REV_RACE, VG_BACK, VG_CHECKPOINT_INTERVAL, VG_INPUT, VG_STEER_MAX, VG_U, vgCheckpoint, vgCourseShare, vgLevelOf, type VgState,
 } from "@/lib/arcade/vertigo";
-import { VG_BG, drawVertigo, vertigoArtGame, vgNewView, vgSetLiveView, vgStill, type VgView } from "@/lib/arcade/vertigo.renderer";
+import { VG_BG, drawVertigo, vertigoArtGame, vgNewView, vgSetLiveView, vgRollStill, type VgView } from "@/lib/arcade/vertigo.renderer";
 import { VgThumbs } from "@/lib/arcade/vertigoDrag";
+import { VERTIGO_REV_ROLL, VR_CHECKPOINT_INTERVAL, VR_INPUT, vrCheckpoint, vrShare, type VrState } from "@/lib/arcade/vertigoRoll";
+import { vrAsked, VrThumbs, vrTake, VR_THUMB, type VrAsked } from "@/lib/arcade/vertigoRollThumbs";
+import { VR_STILL } from "@/lib/arcade/vertigoRollStill.data";
 import { useVertigoSteer, useVertigoTilt } from "@/lib/arcade/vertigoSteer";
 import { vgArenaScene } from "@/lib/arcade/vertigoScene.renderer";
 import { encodeVertigoRun, replayVertigoRun } from "@/lib/duel/vertigo";
-import { VERTIGO_TIME_MS, type VertigoPuzzleData } from "@/lib/duel/types";
+import { VERTIGO4_TIME_MS, VERTIGO_TIME_MS, type VertigoPuzzleData } from "@/lib/duel/types";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { levelNote } from "@/lib/levels/levelNotes";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { vertigo as rivalRead } from "@/lib/live/rival/readVertigo";
 import { CardStill } from "@/components/puzzles/CardStill";
-import { vertigoSounds } from "@/lib/fx/gameSounds";
+import { vertigoRollSounds, vertigoSounds } from "@/lib/fx/gameSounds";
 import { drawingLive, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { onVertigoArt, preloadVertigoArt, vertigoArtVersion } from "@/lib/arcade/vertigoArt.renderer";
 import { VERTIGO_FINISH_MS, vertigoOutcome } from "@/lib/arcade/vertigoFinish.renderer";
@@ -44,7 +48,7 @@ function useVertigoArt(): number {
 
 /** The intro still: the oracle's run a little way in, riding the course. */
 function IntroExample() {
-  const state = useMemo(() => vgStill(1, "normal", 260), []);
+  const state = useMemo(() => vgRollStill(), []);
   const tilts = useVertigoSteer() === "tilt";
   const art = useVertigoArt();
   return (
@@ -53,7 +57,7 @@ function IntroExample() {
       width={VG_WORLD_W}
       height={VG_WORLD_H}
       draw={(ctx, size) => drawVertigo(ctx, state, size, null)}
-      caption={`The ball rolls itself: ${tilts ? "tilt the phone" : "drag anywhere"} to steer, tap to hop a gap, ${tilts ? "swipe" : "flick"} up to spend a boost.`}
+      caption={`${tilts ? "Tilt the phone" : "Slide a thumb"} to steer, tap to hop a gap, swipe in the air to spin: down bites for a sharp corner.`}
     />
   );
 }
@@ -204,11 +208,94 @@ function DragTouches({ pending, over, noTilt }: { pending: React.RefObject<Pendi
   );
 }
 
+/**
+ * vertigoRev 4's thumbs (vertigoRollThumbs.ts reads them): the whole play area. With tilt the phone pushes and a touch only hops
+ * or spins. Nothing is drawn, but that this phone gives no motion for the tilt that was chosen.
+ */
+function RollTouches({ thumbs, over, tilts, noTilt }: { thumbs: VrThumbs; over: boolean; tilts: boolean; noTilt: boolean }) {
+  useEffect(() => {
+    if (over) thumbs.clear();
+  }, [over, thumbs]);
+  const end = (e: React.PointerEvent<HTMLDivElement>) => thumbs.up(e.pointerId, e.timeStamp, e.type !== "pointerup");
+  return (
+    <div
+      {...(tilts ? { "data-vertigo-tilt": "" } : { "data-vertigo-drag": "" })}
+      role="group"
+      aria-label={`${tilts ? "Tilt the phone" : "Slide a thumb"} to steer, tap to hop, swipe in the air to spin`}
+      className="absolute inset-0 select-none"
+      style={{ touchAction: "none" }}
+      onPointerDown={(e) => {
+        if (over || !thumbs.down(e.pointerId, e.clientX, e.clientY, e.timeStamp)) return;
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => thumbs.move(e.pointerId, e.clientX, e.clientY, e.timeStamp)}
+      onPointerUp={end}
+      onPointerCancel={end}
+    >
+      {noTilt ? (
+        <span className="pointer-events-none absolute inset-x-3 bottom-3 text-center text-xs font-semibold text-foreground" style={{ textShadow: "0 1px 3px rgb(0 0 0 / 0.8)" }}>
+          No motion from this phone: slide a thumb to steer
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+/** The rolling race's own keys: Left and Right push; Space or Up hops; in the air Up, Down, Left and Right spin. */
+class RollKeys {
+  left = false;
+  right = false;
+  constructor(private readonly asked: VrAsked) {}
+  key(down: boolean, k: string, air: boolean): boolean {
+    const side = k === "ArrowLeft" || k === "a" || k === "A" ? "left" : k === "ArrowRight" || k === "d" || k === "D" ? "right" : null;
+    if (side) {
+      if (down && !this[side] && air) this.spin(side === "left" ? 3 : 4);
+      this[side] = down;
+      return true;
+    }
+    const up = k === "ArrowUp" || k === "w" || k === "W", back = k === "ArrowDown" || k === "s" || k === "S";
+    if (!up && !back && k !== " ") return false;
+    if (down && back) this.spin(2);
+    else if (down && up && air) this.spin(1);
+    else if (down) this.asked.hop = true;
+    return true;
+  }
+  private spin(c: VrAsked["spin"]): void {
+    this.asked.spin = c;
+    this.asked.keep = VR_THUMB.early;
+  }
+}
+
+/** The whole of vertigoRev 4's input: the thumbs, the tilt and the keys into one push, hop and spin a tick. */
+function useRoll(tilt: { on: boolean; push: () => number }) {
+  const [all] = useState(() => {
+    const asked = vrAsked();
+    return { asked, thumbs: new VrThumbs(asked), keys: new RollKeys(asked), sent: { push: 0 }, air: false };
+  });
+  const lean = useRef(tilt);
+  lean.current = tilt;
+  const tick = (s: VrState): PointerPayload | null => {
+    const { asked, keys, thumbs, sent } = all;
+    if (s.tick === 0) sent.push = 0;
+    all.air = s.phase === 1 && s.air === 1;
+    thumbs.tick(all.air);
+    const q = lean.current;
+    if (keys.left !== keys.right) asked.push = keys.left ? -100 : 100;
+    else if (q.on) asked.push = q.push();
+    else if (!thumbs.steering) asked.push = 0;
+    const p = vrTake(asked, sent, s);
+    return p ? { k: VR_INPUT, ...p } : null;
+  };
+  return { ...all, tick, key: (kind: string, k: string) => all.keys.key(kind === "down", k, all.air) };
+}
+
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: VertigoPuzzleData | null = puzzle.type === "vertigo" ? puzzle : null;
   const level = vgLevelOf(data?.level);
   const rev = data?.vertigoRev ?? 1;
   const race = rev >= VERTIGO_REV_RACE;
+  const rolls = rev >= VERTIGO_REV_ROLL;
   const view = useMemo(() => vgNewView(), []);
   useEffect(() => (race ? preloadVertigoArt() : undefined), [race]);
   const pending = useRef<Pending>({ a: 0, hop: false, boost: false });
@@ -223,7 +310,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const momentRef = useRef(moment);
   const sounds = useMemo(
     () => () => {
-      const inner = vertigoSounds();
+      const inner = rolls ? (vertigoRollSounds() as unknown as ReturnType<typeof vertigoSounds>) : vertigoSounds();
       return {
         frame: (s: VgState, running: boolean) => {
           const m = s.ended ? "over" : s.tick < 40 ? "launch" : "run";
@@ -233,7 +320,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         stop: () => inner.stop(),
       };
     },
-    [],
+    [rolls],
   );
 
   useEffect(() => {
@@ -256,12 +343,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // Tilt on a phone (vertigoSteer.ts): the same steering change a thumb's slide makes, one a tick.
   const tilt = useVertigoTilt();
   const drags = rev >= VERTIGO_REV_DRAG;
+  const roll = useRoll(tilt);
   const keyHeld = useRef<{ left: boolean; right: boolean }>({ left: false, right: false });
 
   return (
     <ArcadeCanvasStage
       diagKey="vertigo"
-      label={`${gameDisplayName("vertigo")}: ${tilt.on ? "tilt the phone" : drags ? "drag anywhere" : "drag in the strip"} to steer, tap to hop, ${drags && !tilt.on ? "flick" : "swipe"} up to boost`}
+      rival={rivalRead}
+      label={`${gameDisplayName("vertigo")}: ${tilt.on ? "tilt the phone" : rolls ? "slide a thumb" : drags ? "drag anywhere" : "drag in the strip"} to steer, tap to hop, ${rolls ? "swipe in the air to spin" : `${drags && !tilt.on ? "flick" : "swipe"} up to boost`}`}
       background={VG_BG}
       fitWorld
       fillSlot
@@ -277,13 +366,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       view3d="vertigo"
       {...(race ? { ghost: progressReading } : {})}
       sounds={sounds}
-      checkpoint={vgCheckpoint}
-      interval={VG_CHECKPOINT_INTERVAL}
+      checkpoint={rolls ? (s) => vrCheckpoint(s as unknown as VrState) : vgCheckpoint}
+      interval={rolls ? VR_CHECKPOINT_INTERVAL : VG_CHECKPOINT_INTERVAL}
       encodeRun={encodeVertigoRun}
       discrete
-      inputKind={VG_INPUT}
+      inputKind={rolls ? VR_INPUT : VG_INPUT}
       pointer={() => null}
       discreteTick={(s) => {
+        if (rolls) return roll.tick(s as unknown as VrState);
         // Desktop: held Left / Right steer at the ball's own lateral pace.
         const k = keyHeld.current;
         if (k.left !== k.right) pending.current.a += (k.left ? -1 : 1) * Math.round(VG_U / 12);
@@ -292,6 +382,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         return take();
       }}
       keys={(kind, k) => {
+        if (rolls) return roll.key(kind, k);
         // Desktop: Left / Right steer, Space or Up hops, Shift or W spends a boost.
         const used = ["ArrowLeft", "ArrowRight", "ArrowUp", " ", "Shift", "w", "W", "a", "d", "A", "D"].includes(k);
         if (!used) return false;
@@ -303,7 +394,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         return true;
       }}
       overlay={
-        tilt.on ? (
+        rolls ? (
+          <>
+            <RollTouches thumbs={roll.thumbs} over={moment === "over"} tilts={tilt.on} noTilt={tilt.lost} />
+            <ActionEdge />
+          </>
+        ) : tilt.on ? (
           <>
             <TiltTouches pending={pending} over={moment === "over"} />
             {race ? <ActionEdge /> : null}
@@ -323,7 +419,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 }
 
 /** The race strip's reading (vertigoRev 2): the share of the course reached; no position (live ghosts come later). */
-const progressReading = (s: VgState) => ({ gx: 0, gy: 0, pr: vgCourseShare(s, 1000) });
+const progressReading = (s: VgState) => ({ gx: 0, gy: 0, pr: s.rev >= VERTIGO_REV_ROLL ? vrShare(s as unknown as VrState, 1000) : vgCourseShare(s, 1000) });
 
 /** The run in a line; `finishTick` on vertigoRev 2 only. */
 export function vertigoLine(r: { finished: boolean; coursePct: number; gems: number; gemsTotal: number; finishTick?: number | null; race?: boolean }): string {
@@ -340,7 +436,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       {result.parts.map((part) => (
         <p key={part.key} className="shrink-0 text-center font-mono text-sm text-foreground">{`${part.label}: ${part.detail}`}</p>
       ))}
-      <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">{`${(puzzle.vertigoRev ?? 1) >= 2 ? `${result.falls} ${result.falls === 1 ? "fall" : "falls"}, ` : ""}${result.hops} hops, ${result.boosts} boosts`}</p>
+      <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">{`${(puzzle.vertigoRev ?? 1) >= 2 ? `${result.falls} ${result.falls === 1 ? "fall" : "falls"}, ` : ""}${result.hops} hops, ${result.roll ? `${result.roll.spins} spins, ${result.roll.shots} kerb shots` : `${result.boosts} boosts`}`}</p>
     </div>
   );
 }
@@ -352,7 +448,7 @@ export const vertigoPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: VERTIGO_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "vertigo", seed: 1, vertigoRev: VERTIGO_REV_DEALT }) satisfies VertigoPuzzleData,
+  generate: () => ({ type: "vertigo", seed: VR_STILL.seed, vertigoRev: VERTIGO_REV_DEALT, timeLimitMs: VERTIGO4_TIME_MS }) satisfies VertigoPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

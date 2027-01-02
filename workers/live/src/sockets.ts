@@ -93,6 +93,16 @@ export class Sockets {
     for (const set of this.seats.values()) set.delete(ws);
   }
 
+  /** Its phone has closed it. The close is answered: until it is, the phone's own side stays half closed and it can't tell. */
+  closed(ws: WebSocket): void {
+    this.gone(ws);
+    try {
+      ws.close(1000, "closed");
+    } catch {
+      // Already closed.
+    }
+  }
+
   of(seat: number): WebSocket[] {
     return [...(this.seats.get(seat) ?? [])];
   }

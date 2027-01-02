@@ -26,8 +26,9 @@ import {
   queensRulesMet,
   queensUnits,
   type QueensLevel,
-  type QueensPuzzleData,
-} from "./queens";
+  type QueensPuzzleData, QUEENS_PACE_RULES, type QueensLevelRule } from "./queens";
+import { levelPaceLive } from "./levelPace";
+import { QUEENS_PACE_BANK } from "./queensPaceBank.server";
 import { QUEENS_EXPERT_BANK } from "./queensExpertBank.server";
 
 const UNK = 0;
@@ -450,8 +451,7 @@ const MAX_TRIES = 400;
  * band. Deterministic for a seed. If no board lands in the band within MAX_TRIES, the first unique person-solvable board
  * met is kept (never one that needs guessing).
  */
-export function buildQueens(seed: number, level: QueensLevel): QueensBuild {
-  const rule = QUEENS_LEVEL_RULES[level];
+export function buildQueens(seed: number, level: QueensLevel, rule: QueensLevelRule = QUEENS_LEVEL_RULES[level]): QueensBuild {
   const { size, perLine: k } = rule;
   const rng = seededRng(saltSeed(seed, `queens:${level}`));
   let fallback: QueensBuild | null = null;
@@ -486,8 +486,9 @@ export function buildQueens(seed: number, level: QueensLevel): QueensBuild {
 
 /** The deal: the room seed (or practice's seed) and the level. Normal stores no `level`. */
 export function generateQueens(seed: number, level: QueensLevel = "normal"): QueensPuzzleData {
-  const rule = QUEENS_LEVEL_RULES[level];
-  const b = level === "expert" ? fromBank(seed) : buildQueens(seed, level);
+  const pace = levelPaceLive();
+  const rule = (pace ? QUEENS_PACE_RULES : QUEENS_LEVEL_RULES)[level];
+  const b = level === "expert" ? (pace ? fromPaceBank(seed) : fromBank(seed)) : buildQueens(seed, level, rule);
   return {
     type: "queens",
     queensRev: QUEENS_REV,
@@ -515,6 +516,26 @@ function fromBank(seed: number): QueensBuild {
     grade: { eliminations: e.eliminations, trials: e.trials },
     tries: 0,
   };
+}
+
+/**
+ * Expert since 2 Jan 2027: a board of the wide bank (queensPaceBank.server.ts, "regions|the two columns of each row"), turned
+ * and mirrored by the seed, so one entry is eight boards. Its regions are named again in the order they are met.
+ */
+function fromPaceBank(seed: number): QueensBuild {
+  const at = saltSeed(seed, "queens:expert:pace");
+  const [regions = "", columns = ""] = QUEENS_PACE_BANK[Math.floor(at / 8) % QUEENS_PACE_BANK.length]!.split("|");
+  const n = QUEENS_PACE_RULES.expert.size;
+  const from = Array.from({ length: n * n }, (_, c) => {
+    let [x, y] = [c % n, Math.floor(c / n)];
+    if (at & 1) x = n - 1 - x;
+    if (at & 2) y = n - 1 - y;
+    return at & 4 ? x * n + y : y * n + x;
+  });
+  const crowns = new Set([...columns].map((col, i) => Math.floor(i / 2) * n + Number(col)));
+  const turned = normalise(from.map((c) => Number(regions[c])));
+  const human = queensSolveLikeAPerson(n, 2, turned);
+  return { regions: turned, solution: from.flatMap((c, i) => (crowns.has(c) ? [i] : [])), grade: { eliminations: human.eliminations, trials: human.trials }, tries: 0 };
 }
 
 /** The public half the phone gets (no solution). */

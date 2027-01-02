@@ -99,7 +99,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const checkpoints = useRef<ReturnType<typeof crossCheckpoint>[]>([]);
   const pending = useRef<number[]>([]);
   /** Where the finger went down, so a swipe direction can be read off. */
-  const from = useRef<{ x: number; y: number } | null>(null);
+  const from = useRef<{ x: number; y: number; id: number } | null>(null);
   const submitted = useRef(false);
   const deadAt = useRef<number | null>(null);
   const [, forceRedraw] = useState(0);
@@ -183,7 +183,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           // Anything queued while the disc waits on the kerb is thrown away and
           // never written to the run log.
           if (crossPaused(state.current)) pending.current = [];
-          const move = crossPaused(state.current) ? undefined : pending.current.shift();
+          // A swipe made in the middle of a hop waits for the landing (2 Jan 2027: it was thrown away).
+          const move = crossPaused(state.current) || state.current.hop > 0 ? undefined : pending.current.shift();
           const applied: ArcadeInputEvent | null =
             move === undefined
               ? null
@@ -259,6 +260,20 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   if (!data) return null;
 
+  /** One move a stroke, as soon as the swipe is long enough (2 Jan 2027: it waited for the lift). The newest finger swipes. */
+  const swipe = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    const start = from.current;
+    if (!start || start.id !== event.pointerId || locked || submitted.current || crossGame.isOver(state.current)) return;
+    // Nothing swiped on the kerb is kept, so it cannot spill into the crossing that follows.
+    if (crossPaused(state.current)) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) < CROSS_SWIPE_PX && Math.abs(dy) < CROSS_SWIPE_PX) return;
+    from.current = null;
+    if (Math.abs(dy) >= Math.abs(dx)) pending.current.push(dy < 0 ? 0 : 1);
+    else pending.current.push(dx < 0 ? 2 : 3);
+  };
+
   return (
     <ArcadeArenaSlot portraitFill={isCrossDockRev(data.crossRev)} width={CROSS_WORLD_W} height={crossWorldHFor(data.crossRev)} scene={isCrossCargoRev(data.crossRev) ? spacewalkSides(crossArenaScene) : crossArenaScene}>
       <div
@@ -275,27 +290,19 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           onPointerDown={(event) => {
             event.preventDefault();
             if (locked || submitted.current || crossGame.isOver(state.current)) return;
-            from.current = { x: event.clientX, y: event.clientY };
+            from.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
             event.currentTarget.setPointerCapture(event.pointerId);
           }}
+          onPointerMove={swipe}
           onPointerUp={(event) => {
-            const start = from.current;
-            from.current = null;
+            swipe(event);
+            if (from.current?.id === event.pointerId) from.current = null;
             if (event.currentTarget.hasPointerCapture(event.pointerId)) {
               event.currentTarget.releasePointerCapture(event.pointerId);
             }
-            if (!start || locked || submitted.current || crossGame.isOver(state.current)) return;
-            // Nothing swiped on the kerb is kept, so it cannot spill into the
-            // crossing that follows.
-            if (crossPaused(state.current)) return;
-            const dx = event.clientX - start.x;
-            const dy = event.clientY - start.y;
-            if (Math.abs(dx) < CROSS_SWIPE_PX && Math.abs(dy) < CROSS_SWIPE_PX) return;
-            if (Math.abs(dy) >= Math.abs(dx)) pending.current.push(dy < 0 ? 0 : 1);
-            else pending.current.push(dx < 0 ? 2 : 3);
           }}
           onPointerCancel={(event) => {
-            from.current = null;
+            if (from.current?.id === event.pointerId) from.current = null;
             if (event.currentTarget.hasPointerCapture(event.pointerId)) {
               event.currentTarget.releasePointerCapture(event.pointerId);
             }

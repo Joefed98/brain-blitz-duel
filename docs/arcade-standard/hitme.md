@@ -1,4 +1,4 @@
-# Hit Me (`hitme`, `hitRev` 1), Cards & Board
+# Hit Me (`hitme`, `hitRev` 2), Cards & Board
 
 Born on the standard, 27 Dec 2026. Blackjack against an air raid: four guns, one deck, every 21 fires. Pitch and mockup: PR 986
 (`docs/design/new-games-dec26/`); its
@@ -59,3 +59,27 @@ first four rows are the lazy ways to play that Codex's review found (PR 1015); h
 | Great | 195 | 200 | 190 | 190 |
 
 Checks: hitme-check (this page), arcade-standard-check, arcade-self-replay-check (four entries at the end of its list).
+
+## Rev 2 (30 Dec 2026)
+
+What the hand meant always happens. The deal, the ships, the pace, what each total fires and the score are rev 1's.
+
+- **Flicks and taps wait their turn.** On rev 1 a card took 7 ticks to land and only one flick could wait: a second one replaced it, and
+  a tap made in between fired the old hand or was refused. Now two cards wait, in order (the one in hand and the next, which every
+  level shows); a third flick takes the second one's place. A tap waits only for a card on its way to its own gun, so another gun
+  fires at once.
+- **A jam about to end** (20 ticks or fewer) takes the flick when it clears. A flick at another gun meanwhile sends the card there instead.
+- **A ship at the line waits** for a card or a shot already on its way to its lane, 8 px at most.
+- **A tap within 20 ticks of a gun firing itself** is not marked as a mistake.
+- **The gun fires as the thumb lands**, not as it lifts, and a slipping thumb no longer loses the shot (`src/puzzles/hitme.tsx`).
+
+The picture, on both stamps: the cards to come are smaller, shaded and apart under "Next"; a lane burns up its edges, and its tray is ringed,
+as a ship nears its gun; a 21 hangs its ships white for four ticks, kicks the table and says how many it took; a two-card 21 says
+"Blackjack"; a bust says so with the total that did it, then counts the seconds. What the card in hand would make of a tray is
+written by its total: always on Easy, only on the tray a card is being carried over on Normal and Hard, never on Expert.
+
+Rev 1 rounds are read, replayed and scored as before: every function called without a rev is rev 1's, and sixteen runs kept from main
+(`scripts/fixtures/hitme-rev1.json`) replay to the same score, parts and state.
+
+**Proof:** the deal is unchanged. The prover (never quicker than a move every 18 ticks) takes all 480 dealt seeds to 200 on rev 2 through the
+server replay; its logs are `scripts/fixtures/hitme-rev2-witness.json.gz` (`scripts/hitme-rev2-witness.ts`). Check: hitme-polish-check.

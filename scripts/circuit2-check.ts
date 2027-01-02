@@ -25,6 +25,7 @@ import { circuitDealOf, replayCircuitRun } from "../src/lib/duel/circuit";
 import { CIRCUIT_DEALS } from "../src/lib/duel/circuitDeal.server";
 import { circuitTraceOf } from "../src/lib/duel/circuitTrace";
 import { generateCircuit } from "../src/lib/duel/circuit.server";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { LEVELS } from "../src/lib/levels/levels";
 import { circuitBotEvents } from "./circuit-bots";
 import { circuitRunThroughServer } from "./circuit-oracle";
@@ -58,7 +59,7 @@ function idle(s: CtState, n: number): CtState {
 
 /* 2. The same run on both stamps. */
 {
-  ok(CIRCUIT_REV_DEALT === CIRCUIT_REV_WIRE, "deal: new rounds are dealt on circuitRev 2");
+  ok(CIRCUIT_REV_DEALT > CIRCUIT_REV_WIRE && withDealOptions({ pins: ["circuitPreSplit"] }, () => generateCircuit(7)).circuitRev === CIRCUIT_REV_WIRE, "deal: circuitRev 2's rounds are still dealt under their own pin");
   for (const level of LEVELS) {
     // The board and pulse settings may be tuned on circuitRev 2 later; while they match circuitRev 1's, so must the runs.
     if (JSON.stringify(CIRCUIT_LEVELS[level]) !== JSON.stringify(CIRCUIT_LEVELS_V2[level])) continue;
@@ -145,7 +146,7 @@ function idle(s: CtState, n: number): CtState {
     }
     ok(CIRCUIT_DEALS[level].length === 150 && short === 0, `deal (${level}): all 150 proved at 200 through the server replay (${short} short)`);
     ok(fast === 0 && PACED.tapTicks >= 9, `deal (${level}): never two turns within 150 ms of each other`);
-    const p = generateCircuit(12_345, level);
+    const p = withDealOptions({ pins: ["circuitPreSplit"] }, () => generateCircuit(12_345, level));
     ok(p.circuitRev === 2 && JSON.stringify(circuitDealOf(p)) === JSON.stringify(p), `deal (${level}): the stored puzzle, and the stage reads it`);
   }
 }

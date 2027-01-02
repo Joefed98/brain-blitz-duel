@@ -49,7 +49,7 @@ import {
 } from "../src/lib/arcade/bullseye";
 import { encodeBullseyeRun, replayBullseyeRun } from "../src/lib/duel/bullseye";
 import { generateBullseye, pinBullseyePreComeback } from "../src/lib/duel/arcade.server";
-import { BULLSEYE_REV_SETS, FP11_STD_SPEC } from "../src/lib/arcade/flight10";
+import { BULLSEYE_REV_TRUE, FP11_STD_SPEC, FP12_STD_SPEC } from "../src/lib/arcade/flight10";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { buildArcadeReveal } from "../src/lib/arcade/reveal";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -195,7 +195,7 @@ pinBullseyePreComeback(true);
 const bullDealt = generateBullseye().bullRev;
 pinBullseyePreComeback(false);
 ok(bullDealt === BULLSEYE_REV_STD, "rooms deal bullRev 9 before the comeback");
-ok(LIVE_BANDS.bullseye.rev === BULLSEYE_REV_SETS && (LIVE_BANDS.bullseye as any).std === FP11_STD_SPEC && BULLSEYE_STD_SPEC.rev === BULLSEYE_REV_STD, "LIVE_BANDS lists the agreed gameplay's bullRev 11 and its spec; bullRev 9 keeps its own spec");
+ok(LIVE_BANDS.bullseye.rev === BULLSEYE_REV_TRUE && (LIVE_BANDS.bullseye as any).std === FP12_STD_SPEC && BULLSEYE_STD_SPEC.rev === BULLSEYE_REV_STD, "LIVE_BANDS lists the agreed gameplay's bullRev 12 and its spec; bullRev 9 keeps its own spec");
 ok(PUZZLE_INSTRUCTIONS.bullseye.score.includes(stdHelpLines(FP11_STD_SPEC)), "the help states the dealt stamp's standard parts");
 ok(!PUZZLE_INSTRUCTIONS.bullseye.how.some((h) => /dart/i.test(h.detail) || /\+7|42/.test(h.detail)), "the help no longer describes the darts' dead-centre lines");
 {

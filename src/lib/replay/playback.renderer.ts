@@ -13,6 +13,8 @@ import { ARCADE_REVEAL_RENDERERS, revealWorldH } from "@/lib/arcade/revealRender
 import { hoverArtGame } from "@/lib/arcade/hover.renderer";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { drawHoverRace } from "@/lib/arcade/hoverRace.renderer";
+import { HOVER_REV_SKIM } from "@/lib/arcade/hoverSkim";
+import { drawHoverSkim } from "@/lib/arcade/hoverSkim.renderer";
 import { skylineArtGame } from "@/lib/arcade/skyline.renderer";
 import { binTossArtGame } from "@/lib/arcade/binTossArt.renderer";
 import { drawBullseye } from "@/lib/arcade/bullseye.renderer";
@@ -50,7 +52,7 @@ import { blockfallArt } from "@/lib/arcade/blockfall.renderer";
 import { alleyRollArt } from "@/lib/arcade/alleyroll.renderer";
 import { puckRushRevealArt } from "@/lib/arcade/puckrush.renderer";
 import { vertigoRevealArt } from "@/lib/arcade/vertigo.renderer";
-import { outpostRevealArt } from "@/lib/arcade/outpost.renderer";
+import { outpostArt } from "@/lib/arcade/outpostArt";
 import { rallyArtGame } from "@/lib/arcade/rally.renderer";
 import { sliceArtGame } from "@/lib/arcade/slice.renderer";
 import { reactorArtGame } from "@/lib/arcade/reactor.renderer";
@@ -60,6 +62,8 @@ import { snakeArtGame } from "@/lib/arcade/snake.renderer";
 import { crossArtGame } from "@/lib/arcade/cross.renderer";
 import { wavefrontArtGame } from "@/lib/arcade/wavefront.renderer";
 import { flipArtGame } from "@/lib/arcade/flipArt.renderer";
+import { FLIP_REV_RACE, type FrState } from "@/lib/arcade/flipRace";
+import { drawFr, frNewView, type FrView } from "@/lib/arcade/flipRace.renderer";
 import { junctionArtGame } from "@/lib/arcade/junction.renderer";
 import { inkBridgeArtGame } from "@/lib/arcade/inkBridge.renderer";
 import { burstArtGameFor } from "@/lib/arcade/burst.renderer";
@@ -67,14 +71,19 @@ import { orbitArtGame, orbitRev3ArtGame } from "@/lib/arcade/orbit.renderer";
 import { orbitCameraObserve } from "@/lib/arcade/orbitCamera";
 import { orbitRewardObserve } from "@/lib/arcade/orbitRewards.renderer";
 import { swingArtGame } from "@/lib/arcade/swing.renderer";
+import { isGrState } from "@/lib/arcade/grapplerRace";
+import { drawGrapplerRace } from "@/lib/arcade/grapplerRaceEnd.renderer";
 import { drawSnipArt } from "@/lib/arcade/snip.renderer";
 import { snipCamera, snipWorldH, SNIP_CONFIG, type SnipState } from "@/lib/arcade/snip";
 import { drawStormWatched, STORM_WORLD_H, STORM_WORLD_W } from "@/lib/arcade/storm.renderer";
 import { TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownArtGame } from "@/lib/arcade/touchdown.renderer";
+import { pastRevOf } from "@/lib/arcade/pastlives";
 import { pastArtGame } from "@/lib/arcade/pastlives.renderer";
+import { senderRevOf } from "@/lib/arcade/sender";
 import { senderArtGame } from "@/lib/arcade/sender.renderer";
 import { touchdownRevOf } from "@/lib/arcade/touchdown";
 import { flailArtGame } from "@/lib/arcade/flail.renderer";
+import { swallowRevOf } from "@/lib/arcade/swallow";
 import { swallowArtGame } from "@/lib/arcade/swallow.renderer";
 import { downhillArtGame } from "@/lib/arcade/downhill.renderer";
 import { slipstreamArtGame } from "@/lib/arcade/slipstream.renderer";
@@ -87,6 +96,8 @@ import { circuitArtGame, CT_WORLD_H, CT_WORLD_W } from "@/lib/arcade/circuit.ren
 import { divideArtGame, divideWorldAt } from "@/lib/arcade/divide.renderer";
 import { HM_H, HM_W } from "@/lib/arcade/hitme";
 import { hitmeArtGame } from "@/lib/arcade/hitme.renderer";
+import { AR_H, AR_W } from "@/lib/arcade/allrounder";
+import { rounderArtGame } from "@/lib/arcade/allrounder.renderer";
 import { OB_H, OB_W } from "@/lib/arcade/onebolt";
 import { oneboltArtGame } from "@/lib/arcade/onebolt.renderer";
 import { drawLanding } from "@/lib/arcade/landing.renderer";
@@ -127,10 +138,12 @@ export interface PlaybackDrawer {
   accent: string;
   /** Draws `state` into a worldW × worldH context. `jumped` resets eased cameras. */
   draw: (ctx: CanvasRenderingContext2D, state: any, jumped: boolean) => void;
+  /** The same in a view of another shape, for a game whose own screen takes the phone's (src/lib/live/look/fit.ts). Only where its renderer can. */
+  drawIn?: (ctx: CanvasRenderingContext2D, state: any, size: Size) => void;
 }
 
 const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
-  hover: (p) => (rev(p, "hoverRev") === HOVER_REV_RACE ? drawHoverRace : hoverArtGame.draw) as Draw,
+  hover: (p) => (rev(p, "hoverRev") === HOVER_REV_SKIM ? drawHoverSkim : rev(p, "hoverRev") === HOVER_REV_RACE ? drawHoverRace : hoverArtGame.draw) as Draw,
   skyline: () => skylineArtGame.draw as Draw,
   bintoss: () => binTossArtGame.draw as Draw,
   // bullRev 10 on is another game (flight10.ts): its own live picture, on a view of its own (24 Dec 2026: it drew nothing here).
@@ -163,18 +176,18 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   puckrush: () => puckRushRevealArt.draw as Draw,
   vertigo: () => vertigoRevealArt.draw as Draw,
   bringdown: () => bringdownRevealArt.draw as Draw,
-  outpost: () => outpostRevealArt.draw as Draw,
+  outpost: () => outpostArt.draw as Draw,
   pool: (_p, look) => ((ctx, s) => drawPool(ctx, s, null, false, look)) as Draw,
   minigolf: (_p, look) => ((ctx, s) => drawMinigolf(ctx, s, null, look)) as Draw,
   rally: () => rallyArtGame.draw as Draw,
   slice: () => sliceArtGame.draw as Draw,
   reactor: () => reactorArtGame.draw as Draw,
   touchdown: (p) => touchdownArtGame(levelOfPuzzle(p), touchdownRevOf(rev(p, "touchdownRev"))).draw as Draw,
-  pastlives: (p) => pastArtGame(levelOfPuzzle(p)).draw as Draw,
-  sender: (p) => senderArtGame(levelOfPuzzle(p)).draw as Draw,
-  swallow: (p) => swallowArtGame(levelOfPuzzle(p)).draw as Draw,
-  flail: (p) => flailArtGame(levelOfPuzzle(p)).draw as Draw,
-  downhill: (p) => downhillArtGame(levelOfPuzzle(p), rev(p, "downhillRev")).draw as Draw,
+  pastlives: (p) => pastArtGame(levelOfPuzzle(p), pastRevOf(rev(p, "pastRev")) ?? undefined).draw as Draw,
+  sender: (p) => senderArtGame(levelOfPuzzle(p), senderRevOf(rev(p, "senderRev")) ?? undefined).draw as Draw,
+  swallow: (p) => swallowArtGame(levelOfPuzzle(p), swallowRevOf(rev(p, "swallowRev"))).draw as Draw,
+  flail: (p) => flailArtGame(levelOfPuzzle(p), p.type === "flail" ? p.flailRev : undefined).draw as Draw,
+  downhill: (p) => downhillArtGame(levelOfPuzzle(p), rev(p, "downhillRev"), (p as { parAt?: number[] }).parAt).draw as Draw,
   slipstream: (p) => slipstreamArtGame(levelOfPuzzle(p), rev(p, "slipstreamRev")).draw as Draw,
   stampede: (p) => stampedeArtGame(levelOfPuzzle(p), rev(p, "stampedeRev"), {}).draw as Draw,
   goldrush: (p) => {
@@ -190,7 +203,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   junction: () => junctionArtGame.draw as Draw,
   inkbridge: () => inkBridgeArtGame.draw as Draw,
   burst: (p) => burstArtGameFor(rev(p, "burstRev")).draw as Draw,
-  swing: () => swingArtGame.draw as Draw,
+  swing: () => ((ctx, state, size) => (isGrState(state) ? drawGrapplerRace(ctx, state, size, false) : swingArtGame.draw(ctx, state as never, size))) as Draw,
   tilt: () => tiltArtGame.draw as Draw,
   whack: (p) => (rev(p, "whackRev") === WHACK_REV_AGREED ? whackFairArtGame : whackArtGame).draw as Draw,
   clayshoot: (p) => clayArtGameFor(rev(p, "clayRev"), p.type === "clayshoot" ? p.pullLevel : undefined).draw as Draw,
@@ -220,6 +233,7 @@ function ownWorldDrawer(puzzle: PuzzleData): PlaybackDrawer | null {
   if (puzzle.type === "circuit") return at(CT_WORLD_W, CT_WORLD_H, gold, circuitArtGame(undefined, levelOfPuzzle(puzzle), puzzle.circuitRev).draw as Draw);
   if (puzzle.type === "onebolt") return at(OB_W, OB_H, gold, oneboltArtGame(levelOfPuzzle(puzzle), puzzle.boltRev).draw as Draw);
   if (puzzle.type === "hitme") return at(HM_W, HM_H, gold, hitmeArtGame(levelOfPuzzle(puzzle), puzzle.hitRev).draw as Draw);
+  if (puzzle.type === "allrounder") return at(AR_W, AR_H, gold, rounderArtGame(levelOfPuzzle(puzzle)).draw as Draw);
   if (puzzle.type === "divide") {
     const world = divideWorldAt(puzzle.divideRev);
     return at(world.w, world.h, gold, divideArtGame(levelOfPuzzle(puzzle), puzzle.divideRev).draw as Draw);
@@ -240,7 +254,8 @@ export function makePlaybackDrawer(puzzle: PuzzleData, look: GameLook = NO_LOOK)
   const who = characterIn(puzzle.type, characterOf(look.character));
   if (!drawer || !who) return drawer;
   loadSuits(puzzle.type, who);
-  return { ...drawer, draw: (...frame) => withCharacter(who, () => drawer.draw(...frame)) };
+  const { drawIn } = drawer;
+  return { ...drawer, draw: (...frame) => withCharacter(who, () => drawer.draw(...frame)), ...(drawIn ? { drawIn: (...frame) => withCharacter(who, () => drawIn(...frame)) } : {}) };
 }
 
 function playbackDrawer(puzzle: PuzzleData, look: GameLook): PlaybackDrawer | null {
@@ -279,17 +294,26 @@ function playbackDrawer(puzzle: PuzzleData, look: GameLook): PlaybackDrawer | nu
       },
     };
   }
-  if (puzzle.type === "orbit") {
+  // flipRev 19 (1 Jan 2027, the lava sprint): as he ran it while it plays, and a picture that stands still when paused or scrubbed.
+  if (puzzle.type === "flip" && (puzzle.flipRev ?? 0) >= FLIP_REV_RACE) {
+    let view: FrView | null = null;
     return {
       ...base,
-      draw: (ctx, state) => {
-        if ((state as { rev?: number }).rev === 3) {
-          orbitCameraObserve(state);
-          orbitRewardObserve(state);
-          orbitRev3ArtGame.draw(ctx, state, size);
-        } else orbitArtGame.draw(ctx, state, size);
+      draw: (ctx, state: FrState, jumped) => {
+        view = jumped ? null : (view ?? frNewView());
+        drawFr(ctx, state, size, view ?? frNewView(true));
       },
     };
+  }
+  if (puzzle.type === "orbit") {
+    const drawIn = (ctx: CanvasRenderingContext2D, state: any, view: Size) => {
+      if ((state as { rev?: number }).rev === 3) {
+        orbitCameraObserve(state);
+        orbitRewardObserve(state);
+        orbitRev3ArtGame.draw(ctx, state, view);
+      } else orbitArtGame.draw(ctx, state, view);
+    };
+    return { ...base, draw: (ctx, state) => drawIn(ctx, state, size), drawIn };
   }
   if (puzzle.type === "balltrack") {
     const course = (puzzle as unknown as { course: Parameters<typeof btArtDraw>[1] }).course;
@@ -297,5 +321,5 @@ function playbackDrawer(puzzle: PuzzleData, look: GameLook): PlaybackDrawer | nu
   }
   const draw = SIMPLE[puzzle.type]?.(puzzle, look);
   if (!draw) return null;
-  return { ...base, draw: (ctx, state) => draw(ctx, state, size) };
+  return { ...base, draw: (ctx, state) => draw(ctx, state, size), drawIn: draw };
 }

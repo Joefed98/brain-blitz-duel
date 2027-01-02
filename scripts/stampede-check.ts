@@ -211,7 +211,7 @@ for (const level of LEVELS) {
 ok([ST_SAW, ST_MOB, ST_MAN].every((k) => LEVELS.every((l) => STAMPEDE_DEAL[l].slice(0, 12).some((s) => stRoad(s, l).rows.some((r) => r.t === k)))), "every level has saws, mobs and waiting men");
 
 // Practice only (Joe, 27 Dec 2026); roster-moves-check deals every kind of match and looks for it.
-ok(isPlayable("stampede") && !isDealt("stampede") && !isRanked("stampede"), "Stampede is in Practice, and never dealt in rooms, the Daily, tournaments or Ranked");
+ok(!isPlayable("stampede") && !isDealt("stampede") && !isRanked("stampede"), "Stampede is retired: out of Practice, and never dealt in rooms, the Daily, tournaments or Ranked");
 
 console.log(failures ? `${failures} of ${assertions} assertions FAILED` : `stampede-check: all ${assertions} assertions passed`);
 process.exit(failures ? 1 : 0);

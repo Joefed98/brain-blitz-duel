@@ -1,3 +1,4 @@
+import { LoadingMark } from "@/design/components/LoadingMark";
 import { inLongRound } from "@/lib/duel/longRound";
 import { FitText } from "@/components/app/FitText";
 import { useGameKeys } from "@/lib/desktop";
@@ -10,6 +11,7 @@ import { extendWordHuntPath, wordHuntInnerCell } from "./wordInput";
 import {
   gridGeometry,
 } from "@/components/puzzles/GridDrag";
+import { pointsBetween, TAP_SLIP_PX } from "./touch";
 import {
   wordHuntCols,
   wordHuntRows,
@@ -24,7 +26,7 @@ import { effectCue, flyFrom, stepCue, wordFx } from "./wordFx";
 
 /** Stage 2 effects: one soft note a letter while tracing, rising up the scale. */
 const TRACE_CUES = ["wordhunt.trace1", "wordhunt.trace2", "wordhunt.trace3", "wordhunt.trace4", "wordhunt.trace5", "wordhunt.trace6", "wordhunt.trace7", "wordhunt.trace8", "wordhunt.trace9"] as const;
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import { scoreWordHunt, WORDHUNT_MAX_MISSES, WORDHUNT_MISS_MARK, WORDHUNT_REV_MISSES } from "@/lib/duel/scoring";
 import { rightMoveFlash } from "@/lib/fx/gameToolkit";
 import "@/polish-word/word-look.css";
@@ -242,7 +244,7 @@ export function WordHuntPuzzle({
   const play = usesWordPlay(puzzle, "wordhunt");
   const worthOf = useCallback((cells: readonly number[]) => (play ? forageWorth(grid, cells, golden) : forageWordValue(grid, cells, golden)), [play, grid, golden]);
   const [reachedMs, setReachedMs] = useStageState<number | null>(stateKey, "wordHuntReached", () => null);
-  const [path, setPath] = useState<number[]>([]);
+  const [path, setPath] = useShownState<number[]>(stateKey, "path", []);
   // Stage 2: a soft note for each letter the trace takes, rising; crossing the golden tile sparkles.
   const tracedLength = useRef(0);
   useEffect(() => {
@@ -257,15 +259,16 @@ export function WordHuntPuzzle({
   // wordHuntRev 2: traces of 4+ letters the check rejected; the server judges which are misses.
   const [misses, setMisses] = useStageState<number[][]>(stateKey, "wordHuntMisses", () => []);
   const sendsMisses = !play && (puzzle.wordHuntRev ?? 0) >= WORDHUNT_REV_MISSES;
-  const [flash, setFlash] = useState<"good" | "bad" | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [acceptedWord, setAcceptedWord] = useState<string | null>(null);
-  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
+  const [flash, setFlash] = useShownState<"good" | "bad" | null>(stateKey, "flash", null);
+  const [message, setMessage] = useShownState<string | null>(stateKey, "message", null);
+  const [acceptedWord, setAcceptedWord] = useShownState<string | null>(stateKey, "acceptedWord", null);
+  const [pointer, setPointer] = useShownState<{ x: number; y: number } | null>(stateKey, "pointer", null);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const tracing = useRef(false);
   const activePointer = useRef<number | null>(null);
   const dragging = useRef(false);
-  const pointerStart = useRef<{ cell: number; x: number; y: number } | null>(null);
+  /** The press in play: where it landed and was last read, the word tapped before it, and whether it has reached another letter (a trace). */
+  const pointerStart = useRef<{ cell: number; x: number; y: number; at: { x: number; y: number }; before: number[]; reached: boolean } | null>(null);
   const livePath = useRef<number[]>([]);
   const foundRef = useRef<Found[]>([]);
   const missesRef = useRef<number[][]>([]);
@@ -355,6 +358,7 @@ export function WordHuntPuzzle({
   );
 
   const pending = useRef(new Set<string>());
+  const [checking, setChecking] = useShownState<string | null>(stateKey, "checking", null);
   const finish = useCallback(async () => {
     if (closed.current) return;
     const cells = livePath.current;
@@ -377,11 +381,15 @@ export function WordHuntPuzzle({
       return;
     }
     pending.current.add(word);
+    setChecking(word);
     const verdict = await checkWord(
       word,
       foundRef.current.map((entry) => entry.word),
       cells,
-    ).catch(() => null).finally(() => pending.current.delete(word));
+    ).catch(() => null).finally(() => {
+      pending.current.delete(word);
+      setChecking((latest) => latest === word ? null : latest);
+    });
     if (closed.current) return;
     if (!verdict) {
       setMessage("Try again");
@@ -470,12 +478,11 @@ export function WordHuntPuzzle({
     return () => clearTimeout(id);
   }, [flash]);
 
-  const cellAt = (x: number, y: number): number | null => wordHuntInnerCell(gridGeometry(gridRef.current, x, y, N, rows), N, rows);
-
   const startTrace = (cell: number, event: React.PointerEvent) => {
-    if (closed.current || tracing.current) return;
-    const hit = cellAt(event.clientX, event.clientY);
-    if (hit === null || hit !== cell) return;
+    if (closed.current) return;
+    // Two quick thumbs: the first one's tap counts as the second lands. A word being traced keeps the board.
+    if (tracing.current && pointerStart.current?.reached) return;
+    settleTap();
     event.preventDefault();
     try {
       (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
@@ -485,7 +492,7 @@ export function WordHuntPuzzle({
     tracing.current = true;
     activePointer.current = event.pointerId;
     dragging.current = false;
-    pointerStart.current = { cell, x: event.clientX, y: event.clientY };
+    pointerStart.current = { cell, x: event.clientX, y: event.clientY, at: { x: event.clientX, y: event.clientY }, before: livePath.current, reached: false };
     setPointer(centre(cell));
     setMessage(null);
   };
@@ -499,19 +506,41 @@ export function WordHuntPuzzle({
     setPointer(centre(cell));
   }, [N, centre]);
 
+  /** Ends a press without sending a word: the word tapped before it stands, with its own letter tapped (`counts`) or not. */
+  const endPress = useCallback((counts: boolean) => {
+    const press = pointerStart.current;
+    if (dragging.current && press) {
+      livePath.current = press.before;
+      setPath(press.before);
+    }
+    tracing.current = false;
+    dragging.current = false;
+    activePointer.current = null;
+    pointerStart.current = null;
+    if (counts && press) tapCell(press.cell);
+    else setPointer(null);
+  }, [tapCell]);
+  /** A finger still down on its letter has tapped it: another finger's tap, or Submit, comes after that letter. */
+  const settleTap = () => {
+    if (tracing.current && !pointerStart.current?.reached) endPress(true);
+  };
+  const submitWord = () => {
+    settleTap();
+    void finish();
+  };
+
   useEffect(() => {
     const move = (event: PointerEvent) => {
       if (closed.current || !tracing.current || activePointer.current !== event.pointerId) return;
       const origin = pointerStart.current;
       if (!dragging.current) {
-        if (!origin || Math.hypot(event.clientX - origin.x, event.clientY - origin.y) < 8) return;
+        if (!origin || Math.hypot(event.clientX - origin.x, event.clientY - origin.y) <= TAP_SLIP_PX) return;
         dragging.current = true;
         livePath.current = [origin.cell];
         setPath([origin.cell]);
       }
       const current = livePath.current;
-      const last = current[current.length - 1];
-      if (last === undefined) return;
+      if (!origin || current.length === 0) return;
       const geometry = gridGeometry(gridRef.current, event.clientX, event.clientY, N, rows);
       if (geometry) {
         setPointer({
@@ -519,32 +548,35 @@ export function WordHuntPuzzle({
           y: (geometry.y / geometry.height) * 100,
         });
       }
-      const cell = wordHuntInnerCell(geometry, N, rows);
-      if (cell === null) return;
-      const next = extendWordHuntPath(current, cell, N);
-      if (next.length === current.length) return;
+      // Every tile on the way: a quick swipe's readings jump whole tiles.
+      const step = (gridRef.current?.getBoundingClientRect().width ?? 0) / N / 4;
+      let next = current;
+      for (const point of pointsBetween(origin.at, { x: event.clientX, y: event.clientY }, step)) {
+        const cell = wordHuntInnerCell(gridGeometry(gridRef.current, point.x, point.y, N, rows), N, rows);
+        if (cell === null) continue;
+        if (cell !== origin.cell) origin.reached = true;
+        next = extendWordHuntPath(next, cell, N);
+      }
+      origin.at = { x: event.clientX, y: event.clientY };
+      if (next.join() === current.join()) return;
       livePath.current = next;
       setPath(next);
     };
     const up = (event: PointerEvent) => {
       if (closed.current || !tracing.current || activePointer.current !== event.pointerId) return;
       const origin = pointerStart.current;
+      if (event.type === "pointercancel") return endPress(false);
+      if (!dragging.current || !origin?.reached) {
+        // No other letter reached: a tap, however far the thumb slid on its own tile.
+        const g = origin && gridGeometry(gridRef.current, origin.at.x, origin.at.y, N, rows);
+        const home = !!g && Math.floor(g.y / (g.cellH + g.gapY)) * N + Math.floor(g.x / (g.cellW + g.gapX)) === origin?.cell;
+        return endPress(!dragging.current || home);
+      }
       tracing.current = false;
+      dragging.current = false;
       activePointer.current = null;
       pointerStart.current = null;
-      if (event.type === "pointercancel") {
-        dragging.current = false;
-        livePath.current = [];
-        setPath([]);
-        setPointer(null);
-        return;
-      }
-      if (dragging.current) {
-        dragging.current = false;
-        void finish();
-      } else if (origin) {
-        tapCell(origin.cell);
-      }
+      void finish();
     };
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("pointerup", up);
@@ -554,7 +586,7 @@ export function WordHuntPuzzle({
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
     };
-  }, [finish, tapCell, N, rows]);
+  }, [finish, endPress, N, rows]);
 
   // The redesign (14 Dec 2026): the frame's one big figure, tiles lit of the board on wordHuntRev 6 (words found before).
   // The figure row (Joe's Word gallery, round 3): tiles lit of the board at the left; Words and Points as pills on the
@@ -650,7 +682,7 @@ export function WordHuntPuzzle({
                 words={found.map((entry) => entry.path)}
                 disabled={locked || runEnded || (path.length === 0 && !canEnd)}
                 {...(canEnd && !traced ? { "aria-label": "Done", "data-fg-done": "" } : null)}
-                onClick={() => (canEnd && !traced ? lockIn() : void finish())}
+                onClick={() => (canEnd && !traced ? lockIn() : submitWord())}
               >
                 {canEnd && !traced && !message ? (
                   <span className="min-w-0" data-fg-word-text="">Done</span>
@@ -658,6 +690,11 @@ export function WordHuntPuzzle({
                   <>
                     <FitText as="span" className="min-w-0" data-fg-word-text="">{traced}</FitText>
                     {traced.length >= wordHuntMinLength(puzzle) ? <span data-fg-word-value="" data-tone={banked ? "banked" : undefined}>{banked ? "Banked" : `+${worthOf(path).value}`}</span> : null}
+                  </>
+                ) : checking ? (
+                  <>
+                    <FitText as="span" className="min-w-0">{checking}</FitText>
+                    <LoadingMark size={20} label="Checking word" />
                   </>
                 ) : message ? (
                   <FitText as="span" className="min-w-0" data-tone="wrong">{message}</FitText>
@@ -668,7 +705,7 @@ export function WordHuntPuzzle({
                   </>
                 ) : null}
               </ForagePlaque>
-              <span className="sr-only" role="status" data-live-summary="wordhunt">{traced || message || acceptedWord || ""}</span>
+              <span className="sr-only" role="status" data-live-summary="wordhunt">{traced || (checking ? "Checking " + checking : message || acceptedWord || "")}</span>
             </>
           );
         }}
@@ -735,7 +772,7 @@ export function WordHuntPuzzle({
           </div>
           <button
             type="button"
-            onClick={() => void finish()}
+            onClick={submitWord}
             disabled={locked || runEnded || path.length === 0}
             data-wa-btn="gold" data-fg-submit="" className="press tap-target shrink-0 rounded-2xl px-5 font-display font-bold disabled:opacity-60"
           >

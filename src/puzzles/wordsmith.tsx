@@ -105,7 +105,8 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   const missed = (puzzle.words ?? [])
     .filter((entry) => !mine.includes(entry.word))
     .sort((a, b) => b.word.length - a.word.length || b.points - a.points)
-    .slice(0, 8);
+    // Four, so the orbit keeps its size (30 Dec 2026; eight squeezed it to a third of the stage).
+    .slice(0, run ? 4 : 8);
   // G2 (21 Nov 2026): the tile from the stage's width (was a fixed 330 px budget).
   const size = stageCell(Math.max(1, pangram.length), (Math.max(1, pangram.length) - 1) * 4, 44);
   return (
@@ -124,10 +125,10 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
         ]}
       />
       <div data-wr-board="wordsmith" className="flex flex-col items-center gap-1">
-        <RevealLabel>The board</RevealLabel>
+        {run ? null : <RevealLabel>The board</RevealLabel>}
         {run ? (
           // The orbit as the round left it: what each letter still held.
-          <div className="nu-plate w-[196px] shrink-0" data-look-sky="nucleus">
+          <div className="nu-plate shrink-0" style={{ width: 240 }} data-look-sky="nucleus">
             <div><NucleusOrbit letters={puzzle.letters} charges={run.state.charges} /></div>
           </div>
         ) : (

@@ -107,6 +107,9 @@ function mahjongSounds(onState: (s: MahjongState) => void) {
   };
 }
 
+/** How far (world px) a thumb may slide on a partner and still be taking the pair. */
+const MAHJONG_SLIP = 20;
+
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: MahjongPuzzleData | null = puzzle.type === "mahjong" ? puzzle : null;
   // The live stage's view (stage 2's effects); one game object per revision and view, so the run never restarts.
@@ -127,6 +130,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   /** Reset's confirmation (the Cards & Board overhaul): the footer asks before the board goes back to the deal. */
   const [confirming, setConfirming] = useState(false);
 
+  const press = useRef({ x: 0, y: 0 });
   const pointer = (kind: "down" | "move" | "up", x: number, worldY: number): PointerPayload | null => {
     const state = shown.current;
     if (!state) return null;
@@ -142,13 +146,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // A press on a matching partner takes the pair when it lifts in time; held longer, or off the tile, it only previews.
       const on = tileAt() === hold.b;
       if (kind === "move") {
-        if (!on) view.hold = null;
+        // A thumb that slides a little on a small tile hasn't left it.
+        if (!on && Math.hypot(x - press.current.x, y - press.current.y) > MAHJONG_SLIP) view.hold = null;
         return null;
       }
       view.hold = null;
-      return on && state.sel === hold.a && performance.now() - hold.at < MAHJONG_HOLD_MS ? { k: MAHJONG_INPUT_TAP, a: hold.b, b: 0, c: 0 } : null;
+      return (on || Math.hypot(x - press.current.x, y - press.current.y) <= MAHJONG_SLIP) && state.sel === hold.a && performance.now() - hold.at < MAHJONG_HOLD_MS ? { k: MAHJONG_INPUT_TAP, a: hold.b, b: 0, c: 0 } : null;
     }
     const slot = tileAt();
+    press.current = { x, y };
     if (mahjongPartner(state, slot)) {
       view.hold = { a: state.sel, b: slot, at: performance.now() };
       return null;
@@ -159,6 +165,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   return (
     <div data-stage-column="2" className="flex min-h-0 w-full flex-1 flex-col gap-2">
       <ArcadeCanvasStage
+        fingers="taps"
         diagKey="mahjong"
         scene={bridges ? signedFill : mahjongFill}
         label={`${gameDisplayName("mahjong")}: tap two matching free tiles`}

@@ -8,6 +8,7 @@
  *    goal, and a clean-table part less TRIO_CLEAN_PER_WRONG a wrong claim).
  *  - Otherwise up to TRIO_UNFINISHED_MAX by trios found less half a trio for each wrong claim.
  */
+import { paceFullByS } from "../levelPace";
 import { latestTapMs, type Graded } from "../grade";
 import { decodeTrioClaims, isTrioPuzzle, replayTrio, trioShortRules, trioTimeLimitMs, type TrioPuzzleData } from "../trio";
 import { cleanPoints, speedPoints, standardFinish, standardUnfinished, type StandardScore } from "./shape";
@@ -19,7 +20,7 @@ import {
   TRIO_SPEED_MAX,
   trioFoundCredit,
   trioFull,
-  trioRule,
+  trioRuleOf,
   trioUnfinishedCredit,
 } from "./trioRules";
 
@@ -49,7 +50,7 @@ export interface TrioGrade {
 /** Grades a claim-log answer; `latestMs` is the last round-clock ms a claim may carry (the round's end, or a receipt). */
 export function gradeTrioLog(puzzle: TrioPuzzleData, answer: string, latestMs = trioTimeLimitMs(puzzle)): TrioGrade {
   const limit = trioTimeLimitMs(puzzle);
-  const rule = trioRule(puzzle.level);
+  const rule = trioRuleOf(puzzle);
   const { claims, diag } = decodeTrioClaims(answer, latestMs);
   const replay = replayTrio(puzzle, claims);
   const found = replay.found.length;
@@ -63,7 +64,7 @@ export function gradeTrioLog(puzzle: TrioPuzzleData, answer: string, latestMs = 
   if (finished) {
     extrasPoints = ((short ? TRIO_EXTRAS_ONLY_MAX : TRIO_EXTRAS_MAX) * Math.min(rule.extrasFullAt, found - puzzle.goal)) / rule.extrasFullAt;
     clean = short ? 0 : cleanPoints(TRIO_CLEAN_MAX, TRIO_CLEAN_PER_WRONG, wrong);
-    const speed = speedPoints(TRIO_SPEED_MAX, limit - goalAt!, limit, rule.speedFullByMs);
+    const speed = speedPoints(TRIO_SPEED_MAX, limit - goalAt!, limit, (paceFullByS(puzzle) ?? rule.speedFullByMs / 1000) * 1000);
     s = standardFinish({ speed, bonus: extrasPoints + clean, measure: "extra trios" });
   } else {
     s = standardUnfinished(short ? trioFoundCredit(found, puzzle.goal) : trioUnfinishedCredit(found, wrong, puzzle.goal));
@@ -83,7 +84,7 @@ export function gradeTrioLog(puzzle: TrioPuzzleData, answer: string, latestMs = 
     cleanPoints: Math.round(clean),
     claims: { received: diag.received, clamped: diag.clamped, dropped: diag.dropped, first: diag.first },
     failed: short ? replay.failed : null,
-    fullAt: short && trioFull(puzzle.level, replay.found.map((f) => f.t)) ? replay.found[puzzle.goal + rule.extrasFullAt - 1]!.t : null,
+    fullAt: short && trioFull(puzzle, replay.found.map((f) => f.t)) ? replay.found[puzzle.goal + rule.extrasFullAt - 1]!.t : null,
   };
 }
 

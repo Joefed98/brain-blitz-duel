@@ -13,6 +13,13 @@ import { RatedHomeView } from "@/components/rated/RatedHome";
 import { DropoutBanner } from "@/components/duel/DropoutBanner";
 import { MatchResult, PlacementReveal, SearchFailed, Searching, VsScreen } from "@/components/rated/RatedMatchScreens";
 import { RatedFrameScore } from "@/components/rated/RatedFrameScore";
+import { MatchFound } from "@/components/rated/MatchFound";
+import { TaleOfTheTape } from "@/components/rated/TaleOfTheTape";
+import type { Tape } from "@/lib/rated/tape";
+import { TimerLookContext } from "@/lib/gameFrame/headerStyle";
+import { TimerBar } from "@/components/duel/TimerBar";
+import { GameMenu } from "@/components/duel/GameMenu";
+import { DuelBarView, type DuelBarViewProps } from "@/components/rated/DuelScoreBar";
 import { TierLadder } from "@/components/rated/TierLadder";
 import { ProfileRating } from "@/components/rated/ProfileRating";
 import type { RatedMatch, RatedPlayer, RatedResult, RatedStatus } from "@/lib/rated/backend";
@@ -68,7 +75,33 @@ export type RatedScreenKey =
   | "radar"
   | "radar-failed"
   // A search that found nobody (27 Dec 2026).
-  | "radar-nobody";
+  | "radar-nobody"
+  // Match found with Accept and Decline (2 Jan 2027; docs/rated/accept.md).
+  | "offer"
+  | "offer-theirs-in"
+  | "offer-mine-in"
+  | "offer-both-in"
+  | "offer-recorded"
+  | "offer-first-meeting"
+  | "offer-long-names"
+  // The tale of the tape (2 Jan 2027; docs/rated/tape.md).
+  | "tape"
+  | "tape-first-meeting"
+  | "tape-recorded"
+  | "tape-placement"
+  | "tape-long-names"
+  | "tape-waiting"
+  // The duel score bar (2 Jan 2027; docs/rated/score-bar.md).
+  | "bar-lead"
+  | "bar-combo"
+  | "bar-overcharge"
+  | "bar-overcharge-opens"
+  | "bar-theirs"
+  | "bar-quiet"
+  | "bar-hidden"
+  | "bar-race"
+  | "bar-long-names"
+  | "searching-fell-through";
 
 const rankAt = (r: number): RankView => ({ ...tierFor(r, null), rating: r });
 const LOOK = { cardArt: "card-art.joulz-navy", frame: "frame.plain", nameColour: null, avatar: { id: "captain-joulz", colour: 4, gem: null } };
@@ -201,6 +234,53 @@ const SHEET_THEM: RatedPlayer = {
   look: { cardArt: "card-art.galaxy", frame: "frame.diamond", nameColour: null, avatar: { id: "flightpath", colour: 16, gem: null } },
   rank: rankAt(1559),
 };
+/** The signed match found sheets' two players (wave-1-galleries round 3). */
+const OFFER_ME: RatedPlayer = {
+  ...ME,
+  username: "NovaByte",
+  title: "Logician",
+  look: { cardArt: "card-art.galaxy", frame: "frame.gold", nameColour: null, avatar: { id: "captain-joulz", colour: 4, gem: null } },
+  rank: rankAt(1342),
+};
+const OFFER_THEM: RatedPlayer = {
+  ...SAM,
+  username: "Marlowe",
+  title: "Speed demon",
+  look: { cardArt: "card-art.lava", frame: "frame.silver", nameColour: null, avatar: { id: "flightpath", colour: 16, gem: null } },
+  rank: rankAt(1377),
+};
+/** A match on offer, its ring held at `left` ms. */
+const offered = (left: number, iAccepted: boolean, theyAccepted: boolean, m: Partial<RatedMatch> = {}) => (
+  <MatchFound
+    offer={{ match: { ...MATCH, roomCode: null, me: OFFER_ME, them: OFFER_THEM, headToHead: { won: 4, lost: 3, drawn: 0 }, ...m }, endsAtMs: Date.now() + 3_600_000, iAccepted, theyAccepted }}
+    onAnswer={async () => true}
+    heldMs={left}
+  />
+);
+const TAPE: Tape = {
+  season: "Season 1",
+  me: { record: { wins: 31, losses: 22, draws: 0 }, best: { type: "strikeout", score: 196 }, last: ["win", "win", "loss", "win", "win"] },
+  them: { record: { wins: 38, losses: 30, draws: 0 }, best: { type: "racing", score: 199 }, last: ["loss", "win", "win", "loss", "win"] },
+  met: { wins: 4, losses: 3, latest: ["win", "loss", "win", "win", "loss", "loss", "win"] },
+};
+/** The tape with its count held at 3. */
+const taped = (tape: Tape | null, m: Partial<RatedMatch> = {}) => (
+  <TaleOfTheTape match={{ ...MATCH, me: OFFER_ME, them: OFFER_THEM, ...m }} tape={tape} startedAt={Date.now()} games={3} type={"strikeout"} held={3} />
+);
+/** The bar over an empty arena. */
+const barred = (v: Partial<DuelBarViewProps>) => (
+  <div className="game-screen" style={{ position: "fixed", inset: 0, background: "var(--jz-stage-bottom)" }}>
+    <style>{".dsb-event { animation: none !important; }"}</style>
+    <div className="duel-bar">
+      <DuelBarView
+        me={OFFER_ME} them={OFFER_THEM} mine={0} theirs={0} hidden={false} game={3} games={3} outcomes={["win", "loss"]} event={null} overcharge={null} gap={null}
+        timer={<TimerLookContext.Provider value={{ kind: "bar", place: "header" }}><TimerBar msRemaining={25_000} totalMs={60_000} active={false} /></TimerLookContext.Provider>}
+        menu={<GameMenu />}
+        {...v}
+      />
+    </div>
+  </div>
+);
 export interface HarnessRadar {
   /** Where the search starts from (ms). */
   from?: number;
@@ -259,6 +339,29 @@ const SCREENS: Record<RatedScreenKey, () => JSX.Element> = {
   "home-placement": () => <RatedHomeView status={PLACING} />,
   searching: () => <Searching me={ME} pickText="Mixed, best of 3" progress={{ elapsedMs: 4000, range: 60, recordedAfterMs: 8000 }} onCancel={noop} />,
   "searching-no-recorded": () => <Searching me={ME} pickText="Mixed, best of 3" progress={{ elapsedMs: 12_000, range: 80, recordedAfterMs: 8000, noRecorded: true }} onCancel={noop} />,
+  offer: () => offered(9_000, false, false),
+  "offer-theirs-in": () => offered(7_000, false, true),
+  "offer-mine-in": () => offered(6_000, true, false),
+  "offer-both-in": () => offered(6_000, true, true),
+  "offer-recorded": () => offered(8_000, false, true, { source: { kind: "recorded", label: "Recorded run · 2 h ago" }, headToHead: null }),
+  "offer-first-meeting": () => offered(8_000, false, false, { headToHead: { won: 0, lost: 0, drawn: 0 }, placement: 2, me: { ...OFFER_ME, rank: null } }),
+  "offer-long-names": () => offered(4_000, true, false, { me: { ...ME, username: "WarMachineMMXXVI" }, them: { ...SAM, username: "WWWWWWWWMMMMMMMM" } }),
+  tape: () => taped(TAPE),
+  "tape-first-meeting": () => taped({ ...TAPE, met: { wins: 0, losses: 0, latest: [] } }),
+  "tape-recorded": () => taped({ ...TAPE, met: null }, { source: { kind: "recorded", label: "Recorded run · 2 h ago" } }),
+  "tape-placement": () => taped({ season: "Season 1", me: { record: { wins: 1, losses: 0, draws: 0 }, best: { type: "codebreaker", score: 142 }, last: ["win"] }, them: { record: { wins: 0, losses: 0, draws: 0 }, best: null, last: [] }, met: { wins: 0, losses: 0, latest: [] } }, { placement: 2, me: { ...OFFER_ME, rank: null }, them: { ...OFFER_THEM, rank: null } }),
+  "tape-long-names": () => taped({ ...TAPE, me: { ...TAPE.me, best: { type: "balance", score: 200 } }, them: { ...TAPE.them, best: { type: "commonground", score: 200 } }, met: { wins: 104, losses: 103, latest: TAPE.met!.latest } }, { me: { ...ME, username: "WarMachineMMXXVI" }, them: { ...SAM, username: "WWWWWWWWMMMMMMMM" } }),
+  "tape-waiting": () => taped(null),
+  "bar-lead": () => barred({ mine: 112, theirs: 104, event: { id: 1, who: "me", icon: "lead", word: "Lead change", detail: "You’re ahead by 8" } }),
+  "bar-combo": () => barred({ mine: 98, theirs: 96, event: { id: 1, who: "me", icon: "×3", word: "CHARGED", detail: "Combo ×3" } }),
+  "bar-overcharge-opens": () => barred({ mine: 128, theirs: 109, overcharge: 10, event: { id: 1, who: "me", icon: "×2", word: "Overcharge", detail: "Double points" } }),
+  "bar-overcharge": () => barred({ mine: 128, theirs: 109, overcharge: 8 }),
+  "bar-theirs": () => barred({ mine: 86, theirs: 92, event: { id: 1, who: "them", icon: "lead", word: "Marlowe takes the lead", detail: "by 6" } }),
+  "bar-quiet": () => barred({ mine: 131, theirs: 113 }),
+  "bar-hidden": () => barred({ mine: 131, theirs: 113, hidden: true }),
+  "bar-race": () => barred({ mine: 96, theirs: 118, gap: { seconds: 2.1, side: "them" } }),
+  "bar-long-names": () => barred({ mine: 200, theirs: 200, me: { ...ME, username: "WarMachineMMXXVI" }, them: { ...SAM, username: "WWWWWWWWMMMMMMMM" }, event: { id: 1, who: "them", icon: "lead", word: "WWWWWWWWMMMMMMMM takes the lead", detail: "by 120" } }),
+  "searching-fell-through": () => <Searching me={ME} pickText="Mixed, best of 3" progress={{ elapsedMs: 12_000, range: 80, recordedAfterMs: 8000, fellThrough: { name: "Sam_Speedrunner1" } }} onCancel={noop} />,
   radar: () => <RadarFixture />,
   "radar-failed": () => <SearchFailed me={SHEET_ME} message="Couldn’t find a match. Try again." onRetry={noop} onHome={noop} />,
   "radar-nobody": () => <SearchFailed me={SHEET_ME} message="Nobody your level is searching at the moment." onRetry={noop} onHome={noop} nobody={{ onDaily: noop, onPractice: noop }} />,

@@ -25,6 +25,7 @@ export const proof: GameplayProof = {
   seeds: (level) => dealt.ALLEYROLL_DEAL[level],
   dealFile: "src/lib/duel/alleyrollDealV4.server.ts",
   dealName: "alleyroll",
+  laterPin: "sportsPreFeel",
   candidates: 200,
   levels: AR4_LEVELS,
   rules(ok) {

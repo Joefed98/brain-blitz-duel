@@ -47,21 +47,17 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   push: { mode: "hide", pad: "arrows", when: "desktop", how: "← → ↑ ↓ / WASD step; or drag-flick on the board", hints: [{ match: /^undo\b/i, key: "Z" }, { match: /^reset\b/i, key: "R" }] },
   // Choice pads: kept, with key hints.
   curling: { mode: "keep", hints: [{ match: /\bIn$/, key: "I" }, { match: /\bOut$/, key: "O" }, ENTER(/^throw$/i)] },
-  homerun: { mode: "keep", hints: [], note: "no buttons since homerunRev 9 (23 Dec 2026): the swipe is the swing" },
-  inkbridge: { mode: "keep", hints: [{ match: /^undo$/i, key: "Z" }, R, ENTER(/^release$/i), { match: /^drop again$/i, key: "D" }] },
+  // retired 31 Dec 2026, kept for its return: homerun: { mode: "keep", hints: [], note: "no buttons since homerunRev 9 (23 Dec 2026): the swipe is the swing" },
+  inkbridge: { mode: "keep", hints: [{ match: /^undo$/i, key: "Z" }, R, { match: /^clear$/i, key: "R" }, ENTER(/^(release|drop)$/i)] },
   mahjong: { mode: "keep", hints: [{ match: /undo( · free)?$/i, key: "Z" }, { match: /reset( · free)?$/i, key: "R" }] },
   minigolf: { mode: "keep", hints: [{ match: /^(putt|chip)$/i, key: "C" }], note: "C switches between putt and chip" },
   orbit: { mode: "keep", hints: [] },
   pool: { mode: "keep", hints: [{ match: /^spin/i, key: "WASD" }, { match: /^where the tip strikes/i, key: "WASD" }, { match: /^(up to|down behind)/i, key: "V" }] },
   outpost: {
     mode: "keep",
+    // outpostRev 3: the shop is the round's own, so each card and the big button name their own key (data-own-key).
     hints: [
-      { match: /^Bolt(?! II)/, key: "1", row: "build" },
-      { match: /^Frost(?! II)/, key: "2", row: "build" },
-      { match: /^Mortar(?! II)/, key: "3", row: "build" },
-      { match: /II: (Arc|Glacier|Cluster)/, key: "1", row: "build" },
-      { match: /II: (Lance|Shatter|Skyburst)/, key: "2", row: "build" },
-      { match: /^Send early/, key: "Space", row: "build" },
+      { match: /^(Go|Go early|Raise the bridge|Drop the bridge)\b/, key: "Space", row: "build" },
     ],
   },
   bomb: { mode: "keep", hints: [ENTER(/^defuse$/i), R], note: "the wires (1–9) and buttons (A / B) are on the board, not a pad: no hint" },
@@ -100,7 +96,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   wordthief: { mode: "keep", hints: [{ match: /^clear$/i, key: "Esc" }], note: "Enter is the label on its button: no hint" },
   codebreaker: { mode: "keep", hints: [BACK(/^lift$/i), ENTER(/^check$/i)], note: "1–8 pick a colour on the tray, which is not a pad: no hint" },
   // The December games (24 Dec 2026).
-  bintoss: { mode: "keep", hints: [], note: "its one button is the cancel spot shown while a flick is held: no key" },
+  // retired 31 Dec 2026, kept for its return: bintoss: { mode: "keep", hints: [], note: "its one button is the cancel spot shown while a flick is held: no key" },
   circuit: { mode: "keep", hints: [{ match: /overdrive/i, key: "O", row: "overdrive" }] },
   divide: { mode: "keep", hints: [], note: "the strip is a thumb's own; the keys are in the Controls list (← → ↑ ↓, Space)" },
   flow: { mode: "keep", hints: [{ match: /^undo\b/i, key: "Z" }, { match: /^reset\b/i, key: "R" }] },
@@ -110,7 +106,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   trio: { mode: "keep", hints: [], note: "Undo and Reset have no key" },
   blueprint: { mode: "keep", hints: [Z, BACK(/^remove$/i), ENTER(/^(check|done)$/i)] },
   sprint: { mode: "keep", hints: [], note: "the two thumb halves draw nothing: the keys are in the Controls list (F / J or ← →, Space, S)" },
-  vertigo: { mode: "keep", hints: [], note: "the strip is a thumb's own; the keys are in the Controls list (← → / A D, Space, Shift)" },
+  vertigo: { mode: "keep", hints: [], note: "the thumbs are a phone's own; the keys are in the Controls list (← → / A D, Space, the arrows in the air)" },
 };
 
 export function desktopButtonsOf(type: string | undefined): DesktopButtons | null {

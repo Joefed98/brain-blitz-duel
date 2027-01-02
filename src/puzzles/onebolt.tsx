@@ -1,11 +1,15 @@
 /**
- * One Bolt's stage, reveal and intro still (boltRev 1, Action, 27 Dec 2026; docs/arcade-standard/onebolt.md), built to the
+ * One Bolt's stage, reveal and intro still (boltRev 1, Action, 27 Dec 2026, and 2, 30 Dec 2026; docs/arcade-standard/onebolt.md), built to the
  * mockup Joe picked (draft PR 1005).
  *
  * The control: one thumb, anywhere. Touch launches the bolt; a drag points it (a stick that floats to where the thumb
  * landed, so it never covers the bolt); lifting strikes, dead straight and half as fast again. After a bounce the stick
  * starts again under the thumb, so the bolt keeps the line it came off with until the thumb moves. A new bolt wants a new
  * touch. Keys: the arrows steer, letting go strikes.
+ *
+ * boltRev 2 (30 Dec 2026): the finger draws on the hall itself. Every touch and move is a place (world px); the bolt runs along the
+ * line and waits at the fingertip, and lifting lets it finish the line and strike on. A finger put down early, while the last
+ * hall is still blowing, launches the next bolt as it lands. Keys lay the line ahead of the bolt.
  */
 import { useMemo, useRef } from "react";
 
@@ -13,7 +17,7 @@ import { ActionStill } from "@/components/puzzles/ActionStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { RunEndPicture } from "@/components/puzzles/RunEndPicture";
 import { iatan2 } from "@/lib/arcade/trig";
-import { OB_CHECKPOINT_INTERVAL, OB_H, OB_INPUT, OB_W, oneboltCheckpoint, oneboltInit, oneboltStep, type ObState } from "@/lib/arcade/onebolt";
+import { OB_CHECKPOINT_INTERVAL, OB_H, OB_INPUT, OB_LIFT, OB_W, BOLT_REV_DRAW, oneboltCheckpoint, oneboltInit, oneboltStep, type ObState } from "@/lib/arcade/onebolt";
 import { drawOnebolt, ONEBOLT_BG, ONEBOLT_LOSS_MS, ONEBOLT_WIN_MS, oneboltArtGame, oneboltEndHoldMs, oneboltScene, oneboltSceneKey } from "@/lib/arcade/onebolt.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { encodeOneboltRun, oneboltDealOf, replayOneboltRun, type OneboltResult } from "@/lib/duel/onebolt";
@@ -37,7 +41,7 @@ let still: ObState | null = null;
 /** The intro still: a fixed hall, the bolt swinging through its first robots (flown for the picture only). */
 function introState(): ObState {
   if (still) return still;
-  let s = oneboltInit(11, "normal");
+  let s = oneboltInit(11, "normal", BOLT_REV_DRAW);
   for (let t = 1; t <= 230 && s.wired.length < 3 && !s.blast && !s.wait; t++) {
     const bots = s.halls[s.hall]!.bots;
     let to = -1;
@@ -50,7 +54,7 @@ function introState(): ObState {
       }
     });
     const b = bots[to]!;
-    s = oneboltStep(s, { t, k: OB_INPUT, a: heading(b.x - s.x / 256, b.y - s.y / 256), b: 1, c: 0, d: 0 });
+    s = oneboltStep(s, t % 3 ? null : { t, k: OB_INPUT, a: b.x, b: b.y, c: 0, d: 0 });
   }
   still = s;
   return s;
@@ -63,7 +67,7 @@ function IntroExample() {
       width={OB_W}
       height={OB_H}
       shownW={190}
-      caption="Hold and drag to bend the bolt. Let go to strike straight. Wire up every robot with one bolt and the whole hall blows."
+      caption="Draw a line through the robots and the bolt runs along it. Let go to strike straight on. Wire up every robot and the hall blows."
       draw={(ctx, size) => drawOnebolt(ctx, introState(), size)}
     />
   );
@@ -77,16 +81,58 @@ const KEY_Y: Record<string, number> = { ArrowUp: -1, ArrowDown: 1, w: -1, s: 1, 
 function OneboltStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = oneboltDealOf(puzzle);
   const level = data?.level ?? null;
-  const game = useMemo(() => oneboltArtGame(level), [level]);
+  const rev = data?.boltRev ?? BOLT_REV_DRAW;
+  const draws = rev >= BOLT_REV_DRAW;
+  const game = useMemo(() => oneboltArtGame(level, rev), [level, rev]);
   const stick = useRef<{ from: { x: number; y: number }; at: { x: number; y: number } } | null>(null);
   /** What the sim was at last tick, to see a bounce or a new bolt. */
   const seen = useRef({ bounces: 0, bolt: "0:0" });
   /** A touch must be told from the one before it, or the recorder keeps only the first. */
   const touches = useRef(0);
   const keys = useRef(new Set<string>());
+  /** boltRev 2: the bolt can take a line (not while a hall blows or a bolt is spent). */
+  const ready = useRef(true);
 
   const down = (): PointerPayload => ({ k: OB_INPUT, a: (touches.current = (touches.current + 1) & 1023), b: 2, c: 0 });
   const up = (): PointerPayload => ({ k: OB_INPUT, a: (touches.current = (touches.current + 1) & 1023), b: 0, c: 0 });
+
+  /** boltRev 2: a place on the hall, for the line. */
+  const mark = (k: number, x: number, y: number): PointerPayload => ({ k, a: Math.max(0, Math.min(OB_W, Math.round(x))), b: Math.max(0, Math.min(OB_H, Math.round(y))), c: 0 });
+  const drawing = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
+    if (kind === "down") stick.current = { from: { x, y }, at: { x, y } };
+    const s = stick.current;
+    if (!s) return null;
+    s.at = { x, y };
+    if (kind === "up") stick.current = null;
+    // Down while a hall blows or a bolt is spent: kept, and laid the moment the next one is ready (watchLine).
+    if (!ready.current) return null;
+    return mark(kind === "up" ? OB_LIFT : OB_INPUT, x, y);
+  };
+  const watchLine = (s: ObState): PointerPayload | null => {
+    const was = ready.current;
+    const now = !s.blast && !s.wait && !s.ended;
+    ready.current = now;
+    // A finished hall or a spent bolt lets go of the finger that was drawing; one put down since then waits.
+    if (was && !now) {
+      stick.current = null;
+      keys.current.clear();
+    }
+    if (now && !was && stick.current) return mark(OB_INPUT, stick.current.at.x, stick.current.at.y);
+    if (now && keys.current.size && s.tick % 3 === 0) {
+      const [kx, ky] = lean();
+      if (kx || ky) return mark(OB_INPUT, s.x / 256 + kx * 44, s.y / 256 + ky * 44);
+    }
+    return null;
+  };
+  const lean = (): [number, number] => {
+    let x = 0;
+    let y = 0;
+    for (const k of keys.current) {
+      x += KEY_X[k] ?? 0;
+      y += KEY_Y[k] ?? 0;
+    }
+    return [Math.sign(x), Math.sign(y)];
+  };
 
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     if (kind === "down") {
@@ -122,9 +168,11 @@ function OneboltStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
 
   return (
     <ArcadeCanvasStage
+      fingers="next"
+      followsAll
       diagKey="onebolt"
       sounds={oneboltSounds}
-      label={`${gameDisplayName("onebolt")}: hold and drag to bend the bolt, let go to strike straight; wire up every robot with one bolt`}
+      label={`${gameDisplayName("onebolt")}: draw a line through the robots, let go to strike straight on; wire up every robot with one bolt`}
       background={ONEBOLT_BG}
       fitWorld
       renderAtCanvasSize
@@ -141,17 +189,24 @@ function OneboltStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
       interval={OB_CHECKPOINT_INTERVAL}
       encodeRun={encodeOneboltRun}
       inputKind={OB_INPUT}
-      pointer={pointer}
+      pointer={draws ? drawing : pointer}
       cancelPointer={() => {
         stick.current = null;
       }}
-      tickInput={watch}
-      keys={(kind, key, send) => {
+      tickInput={draws ? watchLine : watch}
+      keys={(kind, key, send, state) => {
         if (!(key in KEY_X) && !(key in KEY_Y) && key !== " ") return false;
         if (kind === "down") {
           if (keys.current.has(key)) return true;
           keys.current.add(key);
         } else if (!keys.current.delete(key)) return true;
+        if (draws) {
+          if (!keys.current.size && ready.current && state.go) {
+            const a = ((state.aim ?? state.a) * Math.PI) / 32768;
+            send(mark(OB_LIFT, state.x / 256 + Math.cos(a) * 30, state.y / 256 + Math.sin(a) * 30));
+          }
+          return true;
+        }
         let x = 0;
         let y = 0;
         for (const k of keys.current) {
@@ -176,7 +231,7 @@ export function oneboltLine(r: Pick<OneboltResult, "cleared" | "robots" | "total
 
 function useRun(puzzle: PuzzleRevealProps["puzzle"], answer: string | null | undefined): OneboltResult | null {
   const data = oneboltDealOf(puzzle);
-  return useMemo(() => (data ? replayOneboltRun(data.seed, answer ?? "", data.level ?? null) : null), [data?.seed, data?.level, answer]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => (data ? replayOneboltRun(data.seed, answer ?? "", data.level ?? null, undefined, data.boltRev) : null), [data?.seed, data?.level, data?.boltRev, answer]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** The hall the run ended in, as it was left. */
@@ -238,7 +293,7 @@ export const oneboltPuzzle: PuzzleDefinition = {
   Stage: OneboltStage,
   Reveal: OneboltReveal,
   RunPicture: OneboltRunPicture,
-  generate: () => ({ type: "onebolt", seed: 1, boltRev: 1 }) satisfies OneboltPuzzleData,
+  generate: () => ({ type: "onebolt", seed: 1, boltRev: BOLT_REV_DRAW }) satisfies OneboltPuzzleData,
 };
 
 export { OneboltStage, OneboltReveal, IntroExample as OneboltIntroExample };

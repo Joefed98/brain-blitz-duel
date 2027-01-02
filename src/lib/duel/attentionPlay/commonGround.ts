@@ -13,6 +13,7 @@ import {
   type CommonGroundPuzzleData,
   type CommonGroundReplay,
 } from "../commonGround";
+import { levelPace2Live, levelPaceLive } from "../levelPace";
 import { saltSeed, seededRng } from "../seededRng";
 import { puzzleScoreList } from "../scoreList";
 import { cleanPoints, speedPoints, standardFinish, standardUnfinished } from "../standard/shape";
@@ -42,6 +43,23 @@ export const COMMON_GROUND_PLAY_LEVELS: Readonly<Record<Level, CommonGroundPlayL
   hard: { order: 8, goal: 20, fullByS: 38, sizes: [0.15, 0.25], lookalikes: 0 },
   expert: { order: 9, goal: 18, fullByS: 40, sizes: [0.15, 0.2], lookalikes: 4 },
 };
+
+/** The level pace's goals (levelPace.ts, `paceRev` 1, 2 Jan 2027): fewer pairs on Easy, more above, so each level asks more than the one below. */
+export const COMMON_GROUND_PACE_LEVELS: Readonly<Record<Level, CommonGroundPlayLevel>> = {
+  easy: { ...COMMON_GROUND_PLAY_LEVELS.easy, goal: 18, fullByS: 26 },
+  normal: { ...COMMON_GROUND_PLAY_LEVELS.normal, goal: 24, fullByS: 39 },
+  hard: { ...COMMON_GROUND_PLAY_LEVELS.hard, goal: 26, fullByS: 45, lookalikes: 2 },
+  expert: { ...COMMON_GROUND_PLAY_LEVELS.expert, goal: 23, fullByS: 46 },
+};
+
+/** The second lap (paceRev 2): Easy's full speed is a master's, so a good player's finish no longer earns all of it. */
+export const COMMON_GROUND_PACE2_LEVELS: Readonly<Record<Level, CommonGroundPlayLevel>> = {
+  ...COMMON_GROUND_PACE_LEVELS,
+  easy: { ...COMMON_GROUND_PACE_LEVELS.easy, fullByS: 20 },
+};
+
+/** The goals dealt now. */
+export const commonGroundPlayLevels = (): Readonly<Record<Level, CommonGroundPlayLevel>> => (levelPace2Live() ? COMMON_GROUND_PACE2_LEVELS : levelPaceLive() ? COMMON_GROUND_PACE_LEVELS : COMMON_GROUND_PLAY_LEVELS);
 
 export const COMMON_GROUND_PLAY_STD = {
   speed: 30,
@@ -123,11 +141,11 @@ export function commonGroundSlowest(r: Pick<CommonGroundReplay, "clearedAt">): {
   return out;
 }
 
-const lv = (l: Level) => `${COMMON_GROUND_PLAY_LEVELS[l].order + 1} pictures, ${COMMON_GROUND_PLAY_LEVELS[l].goal} pairs`;
+const lv = (l: Level) => `${COMMON_GROUND_PACE_LEVELS[l].order + 1} pictures, ${COMMON_GROUND_PACE_LEVELS[l].goal} pairs`;
 
 /** The help at a level; `total` is the caller's (the shared texts fill their own mark in). */
 export function commonGroundPlayHelp(level: Level, total: number, levelsLine: boolean) {
-  const row = COMMON_GROUND_PLAY_LEVELS[level];
+  const row = COMMON_GROUND_PACE_LEVELS[level];
   const std = COMMON_GROUND_PLAY_STD;
   return {
     goal: `Find the one picture both cards share, ${row.goal} times.`,

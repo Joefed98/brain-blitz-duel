@@ -29,6 +29,21 @@ export const FLIP_REV_CAVE = 16;
  * 3 a clean gate (120) and 4 a gold landing, for twenty of the twenty-four (80).
  */
 export const FLIP_REV_PAIRS = 17;
+/**
+ * flipRev 18 (30 Dec 2026; docs/arcade-standard/flip.md "flipRev 18"): the cave that stands still. The picture no longer
+ * rolls with him: he is seen to run up the walls and along the roof, and a swipe goes to the wall it points at. The
+ * simple gates come first at every level; Easy and Normal keep to spikes, lava and gold. A press a moment after his boots
+ * touch the spikes still saves him, and an early one is kept longer. Gates, pairs and points as on flipRev 17.
+ */
+export const FLIP_REV_STEADY = 18;
+export const CV_STEADY = {
+  /** An input this close to the landing is kept. */
+  buffer: 14,
+  /** Ticks on spikes or lava a press can still save him from. */
+  late: 4,
+} as const;
+/** An input naming the wall itself: this plus the wall (0 floor, 1 right, 2 roof, 3 left). */
+export const CAVE_TO = 2;
 /** Points on flipRev 17: a clean gate, a gold landing, and the most gold landings that pay. */
 export const CVP = { clean: 3, hard: 4, hardCap: 20, golds: 24 } as const;
 export type CaveLevel = "easy" | "normal" | "hard" | "expert";
@@ -94,6 +109,14 @@ export const CAVE_LEVELS: Readonly<Record<CaveLevel, CaveCfg>> = {
   hard: { row: 13, wide: 0, step: 16, lava: 34, bed: 20, pads: 1, gold: 30, goldFast: 21, mix: [3, 3, 7, 7, 4, 4], pairMix: [1, 2, 4, 4, 3, 2], turnRows: 2, fast: 6, mixed: 50, code: 3 },
   expert: { row: 14, wide: 0, step: 13, lava: 36, bed: 22, pads: 1, gold: 27, goldFast: 19, mix: [0, 2, 6, 12, 4, 4], pairMix: [0, 1, 3, 6, 3, 3], turnRows: 3, fast: 7, mixed: 60, code: 4 },
 };
+/** flipRev 18's: more rows with two ways through, and beds, crumbling and mixed rock only from Hard up. */
+export const CAVE_STEADY_LEVELS: Readonly<Record<CaveLevel, CaveCfg>> = {
+  easy: { ...CAVE_LEVELS.easy, fast: 0 },
+  normal: { ...CAVE_LEVELS.normal, wide: 60, pairMix: [7, 4, 5, 0, 0, 0], fast: 2, mixed: 0 },
+  hard: { ...CAVE_LEVELS.hard, wide: 25, pairMix: [3, 3, 5, 2, 2, 1], fast: 5, mixed: 25 },
+  expert: { ...CAVE_LEVELS.expert, mixed: 45 },
+};
+export const caveCfgOf = (level: CaveLevel, rev: number): CaveCfg => (rev >= FLIP_REV_STEADY ? CAVE_STEADY_LEVELS : CAVE_LEVELS)[level];
 export function caveLevelOf(level: unknown): CaveLevel {
   return level === "easy" || level === "hard" || level === "expert" ? level : "normal";
 }
@@ -167,6 +190,9 @@ export interface CaveFields {
   stood?: CaveGate | null;
   runs?: number;
   turnAt?: number;
+  /** flipRev 18: 1; and the ticks his boots have been on spikes or lava (-1: pressed in time, on his way off). */
+  steady?: 1;
+  hurt?: number;
 }
 export type CaveState = FlipState & { cave: CaveFields };
 export const isCave = (s: unknown): s is CaveState => !!(s as Partial<CaveState> | null)?.cave;
@@ -175,7 +201,7 @@ export const isCave = (s: unknown): s is CaveState => !!(s as Partial<CaveState>
 
 /** The whole cave: gates and surfaces, from the seed and the level. */
 export function caveCourse(seed: number, level: CaveLevel, rev = FLIP_REV_CAVE): { gates: CaveGate[]; patches: CaveSpan[]; rng: number } {
-  const cfg = CAVE_LEVELS[level];
+  const cfg = caveCfgOf(level, rev);
   const pairs = rev >= FLIP_REV_PAIRS;
   let rng = (seed ^ (0x6b17 * cfg.code)) | 0;
   const roll = (n: number): number => {
@@ -192,6 +218,8 @@ export function caveCourse(seed: number, level: CaveLevel, rev = FLIP_REV_CAVE):
   };
   // The order: three choices in every ten gates (never the first gate), the plain kinds dealt between them.
   const plain = shuffle((pairs ? cfg.pairMix : cfg.mix).flatMap((n, k) => Array.from({ length: n }, () => k)));
+  // (flipRev 18: the simple kinds first, so the cave teaches itself; `plain` is taken from its end.)
+  if (rev >= FLIP_REV_STEADY) plain.sort((a, b) => b - a);
   const choice = shuffle(Array.from({ length: CV.choices }, (_, i) => (i < cfg.fast ? GATE_CHOICE_FAST : GATE_CHOICE)));
   const kinds: number[] = [];
   for (let ten = 0; ten < CV.gates / 10; ten++) {
@@ -341,6 +369,7 @@ export function caveInit(seed: number, level: CaveLevel, rev = FLIP_REV_CAVE): C
       gates, patches, target: 0, dur: 0, touch: 0, kept: null, rec: 0, crumb: 0, lost: 0, gold: 0, clean: 0, golds: 0, crashAt: 0, landAt: 0, goldAt: 0,
       code: CAVE_LEVELS[level].code,
       ...(rev >= FLIP_REV_PAIRS ? { pairs: 1, stood: null, runs: 0, turnAt: 0 } : {}),
+      ...(rev >= FLIP_REV_STEADY ? { steady: 1, hurt: 0 } : {}),
     },
   } as unknown as CaveState;
 }
@@ -356,7 +385,8 @@ export function caveStep(state: CaveState, input: ArcadeInputEvent | null): Cave
   const s: CaveState = { ...state, tick: state.tick + 1, x: (state.tick + 1) * 256, cave: c };
   const t = s.tick;
   const gate = c.gates[s.cursor]!;
-  const press = input ? Math.max(-1, Math.min(1, input.a)) : null;
+  const press = input ? (c.steady ? Math.max(-1, Math.min(CAVE_TO + 3, input.a)) : Math.max(-1, Math.min(1, input.a))) : null;
+  const early = c.steady ? CV_STEADY.buffer : CV.buffer;
   if (press !== null) s.acted = 1;
 
   let touching = -1;
@@ -364,22 +394,26 @@ export function caveStep(state: CaveState, input: ArcadeInputEvent | null): Cave
     // Carried to a safe face: nothing touches him, and a late press is kept for the landing.
     c.rec -= 1;
     s.flipT = c.rec;
-    if (press !== null && c.rec <= CV.buffer) c.kept = press;
+    if (press !== null && c.rec <= early) c.kept = press;
     if (c.rec === 0) {
       s.side = c.target;
       c.landAt = t;
       touching = s.side;
     }
   } else {
-    const go = s.flipT === 0 ? (press ?? c.kept) : null;
-    if (s.flipT > 0 && press !== null && s.flipT <= CV.buffer) c.kept = press;
+    let go: number | null = s.flipT === 0 ? (press ?? c.kept) : null;
+    if (s.flipT > 0 && press !== null && s.flipT <= early) c.kept = press;
+    // A swipe at the wall he is on: nothing to do.
+    if (go !== null && go === CAVE_TO + s.side) go = c.kept = null;
     if (go !== null) {
       const k = caveSurface(c.patches, s.side, t);
-      c.target = (s.side + (go || 2) + 4) % 4;
+      c.target = go >= CAVE_TO ? go - CAVE_TO : (s.side + (go || 2) + 4) % 4;
       c.dur = CV.flight[k]!;
       c.touch = CV.touch[k]!;
       c.kept = null;
       s.flipT = c.dur;
+      // Off the spikes in time: they no longer touch him on this wall.
+      if (c.hurt) c.hurt = -1;
     }
     if (s.flipT > 0) {
       s.flipT -= 1;
@@ -397,9 +431,14 @@ export function caveStep(state: CaveState, input: ArcadeInputEvent | null): Cave
     c.crumb += 1;
     if (c.crumb > CV.crumble) crash = true;
   } else c.crumb = 0;
+  if (c.steady && !(s.flipT > 0 && touching === s.side) && c.hurt! < 0) c.hurt = 0;
+  const sharp = !c.lost && touching >= 0 && t >= gate.at && gate.haz.some((h) => h.w === touching && t >= h.a && t < h.b);
+  if (c.steady && !sharp && c.hurt! > 0) c.hurt = 0;
   if (!c.lost && touching >= 0 && t >= gate.at) {
-    if (gate.haz.some((h) => h.w === touching && t >= h.a && t < h.b)) crash = true;
-    else if (gate.gold && !c.gold && touching === gate.gold.w && t >= gate.gold.a && t < gate.gold.b) {
+    if (sharp) {
+      if (!c.steady) crash = true;
+      else if (c.hurt! >= 0 && ++c.hurt! > CV_STEADY.late) crash = true;
+    } else if (gate.gold && !c.gold && touching === gate.gold.w && t >= gate.gold.a && t < gate.gold.b) {
       c.gold = 1;
       c.goldAt = t;
       const next = c.pairs ? c.gates[s.cursor + 1] : undefined;
@@ -419,6 +458,7 @@ export function caveStep(state: CaveState, input: ArcadeInputEvent | null): Cave
       c.stood = null;
     }
     c.lost = 1;
+    if (c.steady) c.hurt = 0;
     c.crumb = 0;
     c.kept = null;
     c.crashAt = t;
@@ -466,6 +506,8 @@ export const PAIRS_STD_SPEC: StdSpec = {
     { key: "gold", label: "Gold landings", max: CVP.hardCap * CVP.hard, of: CVP.hardCap, how: `${CVP.hard} more for landing on the gold in a clean gate, ${CVP.hardCap} of the ${CVP.golds} for all of it` },
   ],
 };
+/** flipRev 18: the same parts under its own stamp. */
+export const STEADY_STD_SPEC: StdSpec = { ...PAIRS_STD_SPEC, rev: FLIP_REV_STEADY };
 export const FLIP_V17_BAND_CURVE = bandCurve([0, CV.gates], [0, CV.gates * CVP.clean]);
 /** The core's line on clean gates. */
 export const FLIP_V16_BAND_CURVE = bandCurve([0, CV.gates], [0, CV.gates * CV.clean]);
@@ -496,7 +538,7 @@ const make = (level: CaveLevel, rev = FLIP_REV_CAVE): ArcadeGame<FlipState, Arca
   isOver: (s) => s.ended !== 0,
   score: (s) => caveScore(s as CaveState),
   draw: () => {},
-  inputRanges: [inputRange(0, [-1, 1])],
+  inputRanges: [inputRange(0, rev >= FLIP_REV_STEADY ? [-1, CAVE_TO + 3] : [-1, 1])],
 });
 /** flipRev 16 at each level (one object each: a game's identity must not change between renders). */
 export const caveGames: Readonly<Record<CaveLevel, ArcadeGame<FlipState, ArcadeInputEvent | null>>> = { easy: make("easy"), normal: make("normal"), hard: make("hard"), expert: make("expert") };
@@ -504,4 +546,8 @@ export const caveGames: Readonly<Record<CaveLevel, ArcadeGame<FlipState, ArcadeI
 export const pairGames: Readonly<Record<CaveLevel, ArcadeGame<FlipState, ArcadeInputEvent | null>>> = {
   easy: make("easy", FLIP_REV_PAIRS), normal: make("normal", FLIP_REV_PAIRS), hard: make("hard", FLIP_REV_PAIRS), expert: make("expert", FLIP_REV_PAIRS),
 };
-export const caveGameFor = (level: unknown, rev = FLIP_REV_CAVE) => (rev >= FLIP_REV_PAIRS ? pairGames : caveGames)[caveLevelOf(level)];
+/** flipRev 18 at each level. */
+export const steadyGames: typeof pairGames = {
+  easy: make("easy", FLIP_REV_STEADY), normal: make("normal", FLIP_REV_STEADY), hard: make("hard", FLIP_REV_STEADY), expert: make("expert", FLIP_REV_STEADY),
+};
+export const caveGameFor = (level: unknown, rev = FLIP_REV_CAVE) => (rev >= FLIP_REV_STEADY ? steadyGames : rev >= FLIP_REV_PAIRS ? pairGames : caveGames)[caveLevelOf(level)];

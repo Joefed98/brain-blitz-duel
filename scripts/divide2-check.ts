@@ -19,14 +19,15 @@
  *   bun scripts/divide2-check.ts [--full] [--part=1/4]
  */
 import {
-  DIVIDE_BOUNCE, DIVIDE_COLS, DIVIDE_DEEP, DIVIDE_FIELD, DIVIDE_GRID_V2 as G, DIVIDE_LEVELS_V2, DIVIDE_PATROL, DIVIDE_REV_DEALT, DIVIDE_REV_DEEP, DIVIDE_RUN_TICKS, divideCell, divideCellAt, divideCellOn, divideCellX, divideCellY, divideDepth, divideHazardAt,
+  DIVIDE_BOUNCE, DIVIDE_COLS, DIVIDE_DEEP, DIVIDE_FIELD, DIVIDE_GRID_V2 as G, DIVIDE_LEVELS_V2, DIVIDE_PATROL, DIVIDE_REV_DEEP, DIVIDE_RUN_TICKS, divideCell, divideCellAt, divideCellOn, divideCellX, divideCellY, divideDepth, divideHazardAt,
   divideHazardLive, divideInit, divideIsBorderOn, divideRouteCells, divideScore, divideSparkCell, divideStdParts, divideStep, divideTargetCells, type DivideHazard, type DivideState,
 } from "../src/lib/arcade/divide";
 import { divideDealOf, replayDivideRun } from "../src/lib/duel/divide";
 import { DIVIDE_DEALS } from "../src/lib/duel/divideDeal.server";
 import { generateDivide } from "../src/lib/duel/divide.server";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { LEVELS } from "../src/lib/levels/levels";
-import { entryV1 } from "./arcade-standard/divide";
+import { entryV1, entryV2 } from "./arcade-standard/divide";
 import { DIVIDE_BOTS } from "./divide-bots";
 import { divideAnswerFor, dividePlay, runPlan } from "./divide-oracle";
 import { deepRun, divideRun2, SWIPE_GAP, swipeGap } from "./divide2-lib";
@@ -75,9 +76,24 @@ const DEEP = go([UP, 3], [RIGHT, 10], [DOWN, 2], [RIGHT, 1], [DOWN, 1]);
   await e.extra!(ok);
 }
 
+/* 1b. divideRev 2's own arcade-standard entry, as it was when it was dealt (1 Jan 2027: divideRev 3 is). */
+{
+  const e = entryV2;
+  ok(e.parts.reduce((a, p) => a + p.max, 0) === 200 && e.parts[0]!.key === "core" && e.rev === 2, "divideRev 2's entry: parts sum to 200, the core first");
+  for (const r of await e.perfect()) ok(r.score === 200 && e.parts.every((p) => r.parts![p.key] === p.max), `divideRev 2's entry: ${r.label} scores 200, every part full`);
+  for (const r of await e.played!()) ok(r.score === r.want, `divideRev 2's entry: ${r.label} scores ${r.want}`);
+  for (const r of await e.idle!()) ok(r.score === 0, `divideRev 2's entry: ${r.label} scores 0`);
+  const { fullAt, at, parts } = e.core!;
+  let line = true;
+  for (let v = 0; v < fullAt; v++) if (parts(at(v))![0]!.points !== Math.floor((100 * v) / fullAt)) line = false;
+  ok(line && parts(at(fullAt))![0]!.points === 100, "divideRev 2's entry: Territory is a straight line to its target");
+  ok(e.older!(), "divideRev 2's entry: an unstamped state has no parts");
+  await e.extra!(ok);
+}
+
 /* 2. The field, and the capture on it. */
 {
-  ok(DIVIDE_REV_DEALT === DIVIDE_REV_DEEP, "deal: new rounds are dealt on divideRev 2");
+  ok(withDealOptions({ pins: ["dividePreCage"] }, () => generateDivide(7)).divideRev === DIVIDE_REV_DEEP, "deal: rounds before divideRev 3 are dealt on divideRev 2");
   ok(G.field === 680 && G.field >= DIVIDE_FIELD * 1.2 && LEVELS.every((l) => DIVIDE_LEVELS_V2[l].field === G.field), "field: 680 open cells, at least a fifth more than divideRev 1's 480, and every percentage is of them");
   ok(LEVELS.map((l) => divideTargetCells(DIVIDE_LEVELS_V2[l])).join() === "374,442,490,531", "field: the targets are 55, 65, 72 and 78 % of 680 cells");
   ok(DIVIDE_DEEP.cells * 20 === G.field, "field: a deep capture's floor is 5 % of it");
@@ -233,7 +249,7 @@ const DEEP = go([UP, 3], [RIGHT, 10], [DOWN, 2], [RIGHT, 1], [DOWN, 1]);
     const short = rows.filter(({ r }) => r.result.flagged || r.result.score !== 200);
     ok(short.length === 0, `deal (${level}): ${rows.length} seeds proved at 200 through the server replay (short: ${short.map((x) => x.seed).join(", ")})`);
     ok(rows.every(({ r }) => swipeGap(r.events) >= SWIPE_GAP), `deal (${level}): never two swipes within 150 ms`);
-    const p = generateDivide(12_345, level);
+    const p = withDealOptions({ pins: ["dividePreCage"] }, () => generateDivide(12_345, level));
     ok(p.divideRev === 2 && JSON.stringify(divideDealOf(p)) === JSON.stringify(p), `deal (${level}): the stored puzzle, and the stage reads it`);
   }
 }

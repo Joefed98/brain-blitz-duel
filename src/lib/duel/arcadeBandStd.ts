@@ -37,6 +37,7 @@ import {
 import { ORBIT_REV_RACE, ORBIT_REV_STD } from "@/lib/arcade/orbit";
 import { ORBIT_RACE_STD_SPEC } from "@/lib/arcade/orbitRace";
 import { isSwingRace, SWING_RACE_STD_SPEC } from "@/lib/arcade/swingRace";
+import { GR_STD_SPEC, SWING_REV_FOREST } from "@/lib/arcade/grapplerRace";
 import { ORBIT_STD } from "@/lib/arcade/orbitRev3";
 import { SLICE_REV_STANDARD, SLICE_V11_COMBO_CAP, SLICE_V11_CORE, SLICE_V11_DODGE_CAP, SLICE_V11_GOLD_CAP, SLICE_V11_TICKET_CAP } from "@/lib/arcade/slice";
 import { SNAKE_REV_LOOPS } from "@/lib/arcade/snakeLoops";
@@ -47,6 +48,7 @@ import { FLEET_STD, WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
 import { WAV_REV_RETRO, WAV_RETRO_STD, WAV_REV_STD, WAVEFRONT_STD } from "@/lib/arcade/wavefront";
 import type { StdSpec } from "@/lib/arcade/arcadeStandard";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
+import { FLIP_REV_RACE, FR_STD_SPEC } from "@/lib/arcade/flipRace";
 import { CAVE_STD_SPEC, FLIP_REV_CAVE, FLIP_REV_PAIRS, PAIRS_STD_SPEC } from "@/lib/arcade/flipCave";
 
 /** One part as the reveal names it: its label, maximum and the words that find it in the stored features line. */
@@ -103,7 +105,7 @@ const SNAKE_V11_PARTS: readonly BandStdPart[] = [
 export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   hover: {
     field: "hoverRev",
-    // hoverRev 16 stores the standard's own part lines (standard/hover.ts).
+    // hoverRev 16 and 17 store the standard's own part lines (standard/hover.ts).
     parts: (rev) => (rev >= HOVER_REV_STANDARD && rev < HOVER_REV_RACE ? HOVER_V10_PARTS : null),
   },
   snake: {
@@ -155,12 +157,12 @@ export const BAND_STD_GAMES: Readonly<Record<string, BandStdGame>> = {
   },
   flip: {
     field: "flipRev",
-    parts: (rev) => (rev >= FLIP_REV_PAIRS ? fromSpec(PAIRS_STD_SPEC) : rev >= FLIP_REV_CAVE ? fromSpec(CAVE_STD_SPEC) : rev >= FLIP_REV_GRACE ? fromSpec(FLIP_V13) : rev >= FLIP_REV_FLOW ? fromSpec(FLIP_V11) : rev >= FLIP_REV_STD ? fromSpec(FLIP_STD) : null),
+    parts: (rev) => (rev >= FLIP_REV_RACE ? fromSpec(FR_STD_SPEC) : rev >= FLIP_REV_PAIRS ? fromSpec(PAIRS_STD_SPEC) : rev >= FLIP_REV_CAVE ? fromSpec(CAVE_STD_SPEC) : rev >= FLIP_REV_GRACE ? fromSpec(FLIP_V13) : rev >= FLIP_REV_FLOW ? fromSpec(FLIP_V11) : rev >= FLIP_REV_STD ? fromSpec(FLIP_STD) : null),
   },
   swing: {
     field: "swingRev",
-    // swingRev 21 (the race): the course, then the speed.
-    parts: (rev) => (isSwingRace(rev) ? fromSpec(SWING_RACE_STD_SPEC) : at(SWING_REV_SLIDE, [
+    // swingRev 21 (the race): the course, then the speed. swingRev 24 (the forest): the course, then the time.
+    parts: (rev) => (rev >= SWING_REV_FOREST ? fromSpec(GR_STD_SPEC) : isSwingRace(rev) ? fromSpec(SWING_RACE_STD_SPEC) : at(SWING_REV_SLIDE, [
       { label: "Course", max: SWING_V17_CORE },
       { label: "Pars", max: SWING_V17_PAR_POINTS, find: /^pars?\b/i },
       { label: "Gates", max: SWING_V17_GATE_POINTS * SWING_V17_GATES, find: /^gates?\b/i },

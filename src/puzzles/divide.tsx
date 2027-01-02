@@ -1,11 +1,14 @@
 /**
- * The Divide's stage, reveal and intro example (divideRev 1 and 2, Joulz, Dec 2026; docs/arcade-standard/divide.md), built to
- * the signed round-4 mockup (gallery #752).
+ * The Divide's stage, reveal and intro example (divideRev 1 to 3, Joulz; docs/arcade-standard/divide.md), built to the
+ * signed mockups (round 4, gallery #752; the December 2026 look from divideRev 2).
  *
  * The control: a swipe anywhere. A swipe on the board or on the gold swipe strip under it sets the spark's heading (the
  * sim turns it on the next cell's centre); a turn can follow a turn in the same stroke (the stroke re-anchors after each
  * one). A tap stops the spark on your own land. On a computer the arrow keys steer and the space bar stops. Each swipe is
  * one input event (kind DIVIDE_INPUT, `a` = 1 up, 2 right, 3 down, 4 left, 5 stop); the server replays them.
+ *
+ * divideRev 3 (1 Jan 2027) reads the thumb sooner and more surely (`thumb` below): a turn after 12 px on a phone, never on a
+ * stroke too near a diagonal to be sure of, and a thumb that keeps going the same way asks once.
  */
 import { FitText } from "@/components/app/FitText";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -13,7 +16,7 @@ import { CardStill } from "@/components/puzzles/CardStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  divideCheckpoint, divideInit, divideScore, divideStep, DIVIDE_BEACONS, divideGridAt, DIVIDE_CHECKPOINT_INTERVAL, DIVIDE_DOWN, DIVIDE_INPUT, DIVIDE_LEFT, DIVIDE_REV_DEALT, DIVIDE_RIGHT,
+  divideCheckpoint, divideGameFor, divideScore, DIVIDE_BEACONS, DIVIDE_CHECKPOINT_INTERVAL, DIVIDE_DOWN, DIVIDE_INPUT, DIVIDE_LEFT, DIVIDE_REV_DEALT, DIVIDE_RIGHT,
   DIVIDE_TAP, DIVIDE_UP, type DivideState,
 } from "@/lib/arcade/divide";
 import {
@@ -27,8 +30,8 @@ import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
 import { columnOver, scrollerOf } from "@/components/duel/fitPicture";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { divideSounds } from "@/lib/fx/gameSounds";
-import { DIVIDE_REV_DEEP } from "@/lib/arcade/divide";
-import { divideDealOf, divideRunSummary, encodeDivideRun, DIVIDE_TIME_MS, type DivideRunSummary } from "@/lib/duel/divide";
+import { DIVIDE_REV_CAGE, DIVIDE_REV_DEEP } from "@/lib/arcade/divide";
+import { divideDealOf, divideFieldOf, divideRunSummary, encodeDivideRun, DIVIDE_TIME_MS, type DivideRunSummary } from "@/lib/duel/divide";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
 import type { DividePuzzleData } from "@/lib/duel/types";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -74,18 +77,69 @@ function stroke(threshold: number) {
   };
 }
 
+/** divideRev 3's stroke: how far the thumb goes for a turn (world px), how much its longer way must lead, and a tap's longest. */
+const THUMB_WORLD = 16;
+const THUMB_LEAD = 1.25;
+const THUMB_TAP_MS = 300;
+
+/**
+ * divideRev 3's tracker, with the older one's shape. A turn is read from where the thumb last went the way it is going, so a
+ * corner in a long stroke is felt THUMB_WORLD px after it; a stroke between two ways waits until one leads.
+ */
+function thumb() {
+  let at: { x: number; y: number } | null = null;
+  let since = 0;
+  let last = 0;
+  return {
+    down(x: number, y: number, ms = 0) {
+      at = { x, y };
+      since = ms;
+      last = 0;
+    },
+    move(x: number, y: number): number {
+      if (!at) return 0;
+      const dx = Math.abs(x - at.x);
+      const dy = Math.abs(y - at.y);
+      const long = Math.max(dx, dy);
+      if (long < THUMB_WORLD || long < Math.min(dx, dy) * THUMB_LEAD) return 0;
+      const dir = divideSwipeDir(x - at.x, y - at.y);
+      at = { x, y };
+      if (dir === last) return 0;
+      last = dir;
+      return dir;
+    },
+    up(x: number, y: number, ms = 0): number {
+      if (!at) return 0;
+      let dir = this.move(x, y);
+      // Let go on a slant: the longer way is the turn (2 Jan 2027: it was no turn at all).
+      if (!dir && !last && Math.max(Math.abs(x - at.x), Math.abs(y - at.y)) >= THUMB_WORLD) dir = divideSwipeDir(x - at.x, y - at.y);
+      const tapped = !dir && !last && ms - since <= THUMB_TAP_MS;
+      at = null;
+      return dir || (tapped ? DIVIDE_TAP : 0);
+    },
+  };
+}
+export const divideThumb = thumb;
+
 /* ============================ The intro still ============================ */
 
-/** The intro still: a fixed seed, the spark out on a short loop (an autopilot for the picture only). */
+/** The intro still: a fixed board, you out on a wire about to cage a spark (an autopilot for the picture only). */
+const STILL_SEED = 27;
+const STILL_TICK = 558;
+const STILL_TURNS: readonly (readonly [number, number])[] = [
+  [31, DIVIDE_UP], [80, DIVIDE_RIGHT], [208, DIVIDE_LEFT], [256, DIVIDE_UP], [347, DIVIDE_LEFT], [483, DIVIDE_DOWN], [505, DIVIDE_RIGHT],
+];
+let still: DivideState | null = null;
 function introState(): DivideState {
-  let s = divideInit(7, "normal", DIVIDE_REV_DEALT);
-  const plan: [number, number][] = [[1, DIVIDE_UP], [40, DIVIDE_LEFT], [70, DIVIDE_DOWN], [130, DIVIDE_UP], [150, DIVIDE_RIGHT]];
-  for (let t = 1; t <= 160 && !s.ended; t++) {
-    const p = plan.find(([at]) => at === t);
+  if (still) return still;
+  const game = divideGameFor("normal", DIVIDE_REV_CAGE);
+  let s = game.init(STILL_SEED);
+  for (let t = 1; t <= STILL_TICK && !s.ended; t++) {
+    const p = STILL_TURNS.find(([at]) => at === t);
     const input: ArcadeInputEvent | null = p ? { t, k: DIVIDE_INPUT, a: p[1], b: 0, c: 0, d: 0 } : null;
-    s = divideStep(s, input);
+    s = game.step(s, input);
   }
-  return s;
+  return (still = s);
 }
 
 function DivideIntroExample() {
@@ -95,7 +149,7 @@ function DivideIntroExample() {
       width={world.w}
       height={world.h}
       shownW={220}
-      caption="Swipe to steer your spark off your land and back. Close the loop to claim the land; a red spark that touches your wire cuts it. Go three cells deep to build a chain."
+      caption="Swipe to lay a wire and loop back to your land. Cut big, and shut sparks in small pockets to cage them."
       draw={(ctx, size) => drawDivide(ctx, introState(), size, { reveal: false })}
     />
   );
@@ -215,7 +269,7 @@ function DivideStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
   /** The December 2026 look: the field fills the screen and the swipe strip has gone (a swipe anywhere steers, as before). */
   const signed = rev >= DIVIDE_REV_DEEP;
   const world = divideWorldAt(rev);
-  const board = useRef(stroke(SWIPE_WORLD));
+  const board = useRef(rev >= DIVIDE_REV_CAGE ? thumb() : stroke(SWIPE_WORLD));
   const [view, setView] = useState<StripView>({ dir: 0, out: false, ended: false, acted: false });
   const viewKey = useRef("");
 
@@ -242,20 +296,21 @@ function DivideStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
     [],
   );
 
-  const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
+  const pointer = (kind: "down" | "move" | "up", x: number, y: number, at?: number): PointerPayload | null => {
     if (kind === "down") {
-      board.current.down(x, y);
+      board.current.down(x, y, at);
       return null;
     }
-    const dir = kind === "move" ? board.current.move(x, y) : board.current.up(x, y);
+    const dir = kind === "move" ? board.current.move(x, y) : board.current.up(x, y, at);
     return dir ? { k: DIVIDE_INPUT, a: dir, b: 0, c: 0 } : null;
   };
 
   return (
     <ArcadeCanvasStage
+      fingers="next"
       diagKey="divide"
       sounds={sounds}
-      label={`${DIVIDE_NAME}: swipe to steer your spark off your land and back to claim what you enclose; a red spark touching your wire cuts it`}
+      label={`${DIVIDE_NAME}: ${rev >= DIVIDE_REV_CAGE ? "swipe to lay a wire off your land and back to claim what you cut off; a spark on your wire lights it, a spark in a small pocket is caged" : "swipe to steer your spark off your land and back to claim what you enclose; a red spark touching your wire cuts it"}`}
       background={DIVIDE_BG}
       fitWorld
       fillSlot={signed}
@@ -292,7 +347,11 @@ function DivideStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
 /* ============================ The reveal ============================ */
 
 /** The reveal's headline for a replayed run. */
-export function divideLine(r: Pick<DivideRunSummary, "pct" | "won" | "cuts" | "beacons" | "loops">): string {
+export function divideLine(r: Pick<DivideRunSummary, "pct" | "won" | "cuts" | "beacons" | "loops" | "cages" | "biggest">): string {
+  if (r.cages !== undefined) {
+    const lost = r.cuts ? `${r.cuts} ${r.cuts === 1 ? "life" : "lives"} lost` : "no lives lost";
+    return `${r.pct}% claimed · biggest cut ${r.biggest}% · ${r.cages} spark${r.cages === 1 ? "" : "s"} caged · ${lost}`;
+  }
   const cuts = r.cuts ? `${r.cuts} cut${r.cuts === 1 ? "" : "s"}` : "no cuts";
   return `${r.won ? "Target reached" : "Target missed"} · ${r.pct}% claimed · ${r.loops.length} loop${r.loops.length === 1 ? "" : "s"} · ${cuts}`;
 }
@@ -379,10 +438,10 @@ export function DivideRunPicture({ puzzle, myAnswer }: RunPictureProps) {
         data-divide-board=""
         className="block shrink-0 self-center rounded-xl"
         style={box ? { width: box.w, height: box.h } : { width: 240, height: 408 }}
-        aria-label={`Your board: ${summary.pct}% claimed of a ${target}% target in ${summary.loops.length} ${summary.loops.length === 1 ? "loop" : "loops"}, ${summary.beacons} of ${DIVIDE_BEACONS} beacons, ${summary.cuts} ${summary.cuts === 1 ? "cut" : "cuts"}`}
+        aria-label={`Your board: ${summary.pct}% claimed of a ${target}% target in ${summary.loops.length} ${summary.loops.length === 1 ? "loop" : "loops"}, ${summary.beacons} of ${DIVIDE_BEACONS} beacons, ${summary.cages === undefined ? `${summary.cuts} ${summary.cuts === 1 ? "cut" : "cuts"}` : `${summary.cages} ${summary.cages === 1 ? "spark" : "sparks"} caged, ${summary.cuts} ${summary.cuts === 1 ? "life" : "lives"} lost`}`}
       />
       <div className="sr-only" data-divide-loops="">
-        {summary.loops.map((lp, i) => `Loop ${i + 1}: +${Math.max(1, Math.round((lp.n * 100) / divideGridAt(rev).field))}%`).join(", ")}
+        {summary.loops.map((lp, i) => `Loop ${i + 1}: +${Math.max(1, Math.round((lp.n * 100) / divideFieldOf(summary.state)))}%`).join(", ")}
       </div>
     </div>
   );
@@ -422,12 +481,13 @@ export const dividePuzzle: PuzzleDefinition = {
   revealHeading: "Your board",
   /** The finish is drawn by divide2.renderer.ts on the round end's moment; divideRev 1's rounds end as they did. */
   roundEnd: arcadeRoundEnd<DivideState>({
-    // No win on its page, so 150 or more is the win (Joe, 24 Dec 2026), even with the last life gone.
-    outcome: (s) => (s.rev >= DIVIDE_REV_DEEP ? scoreOutcome(divideScore(s), s.ended === 2 ? "lives" : "clock") : null),
+    // divideRev 3 ends the moment three quarters is claimed: that is the win. divideRev 2 had no win on its page, so 150 or
+    // more is its win (Joe, 24 Dec 2026), even with the last life gone.
+    outcome: (s) => (s.rev >= DIVIDE_REV_CAGE ? (s.ended === 1 ? { result: "win" } : { result: "loss", cause: s.ended === 2 ? "lives" : "clock" }) : s.rev >= DIVIDE_REV_DEEP ? scoreOutcome(divideScore(s), s.ended === 2 ? "lives" : "clock") : null),
     finishMs: { win: DIVIDE_FINISH_WIN_MS, loss: DIVIDE_FINISH_LOSS_MS },
     Box: DivideBox,
     line: divideBoxLine,
-    boxParts: ["Territory", "Gold beacons", "Clean captures", "Deep capture chains", "Speed"],
+    boxParts: ["Cuts", "Cages", "Gold beacons", "Time", "Lives left"],
   }),
   IntroExample: DivideIntroExample,
   Stage: DivideStage,

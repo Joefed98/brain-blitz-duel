@@ -54,8 +54,14 @@ export interface R3View {
   foot?: number;
   /** The level the round was dealt at (display only: the aim guide). */
   level: Ar3Level;
-  /** The round's alleyRollRev (3, or 4: the values a fifth of the size). */
+  /** The round's alleyRollRev (3; from 4 the values a fifth of the size). */
   rev: number;
+  /** alleyRollRev 5: the up speed of the swipe under the finger, or of the ball just sent (null: none). */
+  power?: number | null;
+  /** alleyRollRev 5: when Space went down to charge a roll (performance.now(); null: it isn't held). */
+  charge?: number | null;
+  /** alleyRollRev 5: whether the 3D view drew the picture last (a touch is read through the view that is showing). */
+  three?: boolean;
 }
 
 export function r3NewView(level: Ar3Level = "normal", rev: number = ALLEYROLL_REV_COMEBACK): R3View {

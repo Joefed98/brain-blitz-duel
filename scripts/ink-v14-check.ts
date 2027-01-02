@@ -27,6 +27,7 @@
  *   bun scripts/ink-v14-check.ts            (~1–2 min)
  *   bun scripts/ink-v14-check.ts --record   (re-records ink-v14-runs.json.gz)
  */
+import { INK_REV_PLUCK } from "../src/lib/arcade/inkBridge";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -64,7 +65,7 @@ import { encodeInkBridgeRun, replayInkBridgeRun } from "../src/lib/duel/inkBridg
 import { generateInkBridge, pinInkPreBig, pinInkPreClover, pinInkPreHills } from "../src/lib/duel/arcade.server";
 import { INK_BIG_DEAL } from "../src/lib/duel/inkBigDeal.server";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
-import { INK_V20_STD } from "../src/lib/arcade/inkAnchors";
+import { INK_V22_STD } from "../src/lib/arcade/inkPluck";
 import { bandCurve } from "../src/lib/arcade/scoreBands";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { roundMaxFor } from "../src/lib/duel/roundMax";
@@ -143,8 +144,8 @@ section("Rooms deal inkRev 14 from the proved deal; LIVE_BANDS, spec and help fo
   pinInkPreBig(was);
   ok(generateInkBridge().inkRev === INK_REV_BIG, "unpinned, rooms deal inkRev 14 again");
   pinInkPreHills(wasHills);
-  ok(generateInkBridge().inkRev === INK_REV_ANCHORS, "with inkRev 15's pin off, rooms deal inkRev 20"); // Changed 26 Dec 2026 (routine consequence of inkRev 20). Changed with Joe's approval, 27 Nov 2026 (D6)
-  ok(/* Changed 26 Dec 2026 (routine consequence of inkRev 20): inkRev 20, six coins of 20 */ live.rev === INK_REV_ANCHORS && live.strictRev === INK_REV_STRICT && JSON.stringify(live.curve) === JSON.stringify(bandCurve([0, 6], [0, INK_V20_STD.parts[0]!.max])), "LIVE_BANDS lists inkRev 20 on its core's straight line (20 a level), still against inkRev 8"); // Changed with Joe's approval, 27 Nov 2026 (D6)
+  ok(generateInkBridge().inkRev === INK_REV_PLUCK, "with inkRev 15's pin off, rooms deal inkRev 22"); // Changed 1 Jan 2027 (routine consequence of inkRev 22). Changed 26 Dec 2026 (routine consequence of inkRev 20). Changed with Joe's approval, 27 Nov 2026 (D6)
+  ok(/* Changed 1 Jan 2027 (routine consequence of inkRev 22): six coins of 10 */ live.rev === INK_REV_PLUCK && live.strictRev === INK_REV_STRICT && JSON.stringify(live.curve) === JSON.stringify(bandCurve([0, 6], [0, INK_V22_STD.parts[0]!.max])), "LIVE_BANDS lists inkRev 22 on its core's straight line (10 a coin), still against inkRev 8"); // Changed with Joe's approval, 27 Nov 2026 (D6)
   ok(INK_V14_STD.field === "inkRev" && INK_V14_STD.rev === INK_REV_BIG && JSON.stringify(INK_V14_STD.parts) === JSON.stringify(INK_V13_STD.parts), "inkRev 14's spec is inkRev 13's parts (levels 120, ink par 30, trick shots 20, clovers 10, speed 20)");
   ok(roundMaxFor("inkbridge") === 200 && stdSpecMax(INK_V14_STD) === 200, "the parts total 200, the round maximum");
   const help = PUZZLE_INSTRUCTIONS.inkbridge;

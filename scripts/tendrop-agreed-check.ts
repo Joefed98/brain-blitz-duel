@@ -20,9 +20,9 @@ import { withSeededRandom } from "../src/lib/duel/random";
 import { pinSpeedPreAgreed } from "../src/lib/duel/speedGameplay";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { encodeTenDropRun, tenStagesOf } from "../src/lib/duel/tenDrop";
-import { proveTenfall, TENFALL_PROVED_SEED, tenfallAgreedStages } from "../src/lib/duel/tenDropDeal.server";
+import { proveTenfall, TENFALL_PACE_PROVED_SEED, tenfallAgreedStages } from "../src/lib/duel/tenDropDeal.server";
 import { tdRoute, TD_ROUTE } from "../src/lib/duel/tenDropRoute";
-import { TENFALL_AGREED, TENFALL_ROUTE_SPARE_S } from "../src/lib/levels/speedLevels";
+import { TENFALL_PACE_FULL_BY_S, TENFALL_ROUTE_SPARE_S } from "../src/lib/levels/speedLevels";
 import {
   tdApply, tdIncoming, tdKind, tdStreamScore, tenDropCheckpoint, tenDropGame, tenDropInit,
   TD_CHECKPOINT_INTERVAL, TD_DIV2, TD_DIV3, TD_INPUT_CLEAR, TD_INPUT_TAP_TILE, TD_MUL2, TD_RUN_TICKS, TD_TILE_ID_MAX, type TenDropState,
@@ -92,10 +92,10 @@ for (const [level, seed, dealt, graded] of legacy.rows as [Lv, number, string, s
 pinSpeedPreAgreed(false);
 
 const TARGETS: Record<Lv, number> = { easy: 8, normal: 10, hard: 10, expert: 8 };
-const RANGE: Record<Lv, [number, number]> = { easy: [1, 60], normal: [19, 140], hard: [28, 250], expert: [105, 400] };
+const RANGE: Record<Lv, [number, number]> = { easy: [1, 80], normal: [19, 140], hard: [28, 145], expert: [40, 222] };
 const SEEDS = process.env["CHECKS_FULL"] === "1" ? 200 : 30;
 for (const level of ["easy", "normal", "hard", "expert"] as Lv[]) {
-  const fullBy = TENFALL_AGREED[level].fullByS * 60;
+  const fullBy = TENFALL_PACE_FULL_BY_S[level] * 60;
   let full = 0;
   const ends: number[] = [];
   const pars: number[] = [];
@@ -191,7 +191,7 @@ for (const level of ["easy", "normal", "hard", "expert"] as Lv[]) {
     });
   }
   ok(full === SEEDS, `${level}: every deal reaches 200`);
-  ok(proveTenfall(TENFALL_PROVED_SEED[level], tenfallAgreedStages(level)) !== null, `${level}: the last-resort seed is proved`);
+  ok(proveTenfall(TENFALL_PACE_PROVED_SEED[level], tenfallAgreedStages(level)) !== null, `${level}: the last-resort seed is proved`);
   const mid = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1]!;
   console.log(`  ${level}: ${full} of ${SEEDS} deals reach 200 (route ${mid(ends).toFixed(0)} s in the middle, ${Math.max(...ends).toFixed(0)} s at the longest, full speed by ${fullBy / 60} s; par ${mid(pars)} tiles)`);
 }

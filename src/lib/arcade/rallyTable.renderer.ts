@@ -73,7 +73,7 @@ export function rallyTableCam(worldW: number, worldH: number, h: number): RallyC
   return cam;
 }
 
-interface View {
+export interface View {
   cam: RallyCourtCam;
   h: number;
   /** The far edge and the paddle's line on screen. */
@@ -81,14 +81,17 @@ interface View {
   at: (x: number, y: number) => { x: number; y: number; s: number };
 }
 
+/** The two lines across the court, as shares of its length. A live match has its own halfway line instead. */
+const SERVICE_LINES: readonly (readonly [number, string])[] = [[0.362, "#E0A8FF"], [0.7, "#A8BCFF"]];
+
 /** Pixels of the court's grid, world px: 14 across. */
 const cellOf = (cam: RallyCourtCam) => (cam.W - 2 * RALLY_WALL) / 14;
 
 /* ------------------------------------------------------------------ the table (it never moves) */
 
-function table(pass: PixelPass, v: View): void {
+export function table(pass: PixelPass, v: View, lines: readonly (readonly [number, string])[] = SERVICE_LINES): void {
   const { cam, h, foot, at } = v;
-  pass.still(`table-${cam.W}-${cam.yN}-${h.toFixed(1)}`, (c) => {
+  pass.still(`table-${cam.W}-${cam.yN}-${h.toFixed(1)}${lines === SERVICE_LINES ? "" : `-${lines.length}`}`, (c) => {
     // The dark stands: long steps falling towards the court on both sides.
     c.fillStyle = wash(c, 0, 0, 0, h, [[0, "#080622"], [0.06, "#0B092C"], [0.12, "#121042"], [0.3, "#141246"], [0.75, "#12133E"], [0.95, "#0E1134"], [1, "#060818"]]);
     c.fillRect(0, 0, W, h);
@@ -162,7 +165,7 @@ function table(pass: PixelPass, v: View): void {
       c.fillStyle = across;
       c.fillRect(0, y - 1, W, 2);
     }
-    for (const [k, ink] of [[0.362, "#E0A8FF"], [0.7, "#A8BCFF"]] as const) {
+    for (const [k, ink] of lines) {
       const y = Math.round(at(0, cam.yF + (cam.yN - cam.yF) * k).y / 2) * 2;
       c.fillStyle = inkAt(ink, 0.2);
       c.fillRect(0, y - 3, W, 6);
@@ -382,7 +385,7 @@ function bumper(c: Ctx, v: View, x: number, y: number, warm: number, dim: number
   c.restore();
 }
 
-interface Paint {
+export interface Paint {
   core: string;
   light: string;
   ink: string;
@@ -391,7 +394,7 @@ interface Paint {
 const BLUE_BALL: Paint = { core: "#FFFFFF", light: "#A4E8FF", ink: "#4C9CFF", deep: "#1C3CA8" };
 const GOLD_BALL: Paint = { core: "#FFFFF0", light: "#FFF88C", ink: "#FFE024", deep: "#C87C10" };
 
-function trail(c: Ctx, v: View, path: readonly { x: number; y: number }[], paint: Paint): void {
+export function trail(c: Ctx, v: View, path: readonly { x: number; y: number }[], paint: Paint): void {
   const n = path.length;
   if (n < 3) return;
   const pts = path.map((p) => v.at(p.x, p.y));
@@ -411,7 +414,7 @@ function trail(c: Ctx, v: View, path: readonly { x: number; y: number }[], paint
   }
 }
 
-function ball(c: Ctx, v: View, x: number, y: number, paint: Paint, spin: number, turn: number, lit: boolean): void {
+export function ball(c: Ctx, v: View, x: number, y: number, paint: Paint, spin: number, turn: number, lit: boolean): void {
   const p = v.at(x, y);
   const r = RALLY_V16_BALL_R * p.s + 1.2;
   halo(c, p.x, p.y, 40, paint.ink, 0.55);
@@ -441,12 +444,21 @@ function ball(c: Ctx, v: View, x: number, y: number, paint: Paint, spin: number,
   }
 }
 
+export interface PaddleLook {
+  hue: string;
+  low: string;
+  mark: string;
+  /** Its height on screen, px. */
+  ph: number;
+}
+const MY_PADDLE: PaddleLook = { hue: "#2CECF4", low: "#0E6A66", mark: "#1CD0E0", ph: 18 };
+
 /** The paddle over the sim's box: `gold` for a win, `struck` 1 to 0 after a return. */
-function paddle(c: Ctx, v: View, x: number, w: number, y: number, struck: number, gold: number): void {
+export function paddle(c: Ctx, v: View, x: number, w: number, y: number, struck: number, gold: number, look: PaddleLook = MY_PADDLE): void {
   const a = v.at(x - w / 2, y);
   const b = v.at(x + w / 2, y);
-  const ph = 18;
-  const ink = inkMix("#2CECF4", "#FFC81E", gold);
+  const { ph } = look;
+  const ink = inkMix(look.hue, "#FFC81E", gold);
   const wide = b.x - a.x;
   const y0 = a.y - 1;
   const bar = (dx: number, dy: number, dw: number, dh: number, fill: string | CanvasGradient, r = dh / 2) => {
@@ -460,10 +472,10 @@ function paddle(c: Ctx, v: View, x: number, w: number, y: number, struck: number
   c.globalCompositeOperation = "lighter";
   for (let i = 1; i < 6; i++) bar(-i * 5, -i * 4, wide + i * 10, ph + i * 8, inkAt(ink, 0.045 + struck * 0.05));
   c.restore();
-  bar(0, 8, wide, ph, inkAt(inkMix("#0E6A66", "#6A4A08", gold), 0.85));
+  bar(0, 8, wide, ph, inkAt(inkMix(look.low, "#6A4A08", gold), 0.85));
   bar(0, 0, wide, ph, wash(c, 0, y0, 0, y0 + ph, [[0, "#FFFFFF"], [0.35, inkMix(ink, "#FFFFFF", 0.75 + struck * 0.25)], [1, inkMix(ink, "#FFFFFF", struck)]]));
   const band = Math.min(10, wide * 0.1);
-  c.fillStyle = inkMix("#1CD0E0", "#F0A010", gold);
+  c.fillStyle = inkMix(look.mark, "#F0A010", gold);
   for (const bx of [a.x + band, a.x + wide - band - 4]) c.fillRect(bx, y0, 4, ph);
 }
 
@@ -993,6 +1005,24 @@ export function drawRallyTable(ctx: Ctx, s: RallyState, size: { width: number; h
     else {
       const hit = memo.hits.filter((q) => q.kind === "paddle").at(-1);
       paddle(c, v, s.paddleX, rallyPaddleWOf(s), rallyPaddleY(s), hit && !end ? Math.max(0, 1 - (s.tick - hit.tick) / 10) : 0, end?.won ? from(end.ms, 100, 500) : 0);
+      if (!end) {
+        const p = at(s.paddleX, rallyPaddleY(s));
+        const mid = p.y + MY_PADDLE.ph / 2 - 1;
+        c.save();
+        c.strokeStyle = "#075575";
+        c.lineWidth = 2.5;
+        c.beginPath();
+        for (const side of [-1, 1]) {
+          const dx = side * rallyPaddleWOf(s) * p.s * 0.21;
+          c.moveTo(p.x + dx, mid - 4);
+          c.lineTo(p.x + dx + side * 5, mid);
+          c.lineTo(p.x + dx, mid + 4);
+        }
+        c.stroke();
+        c.fillStyle = "#075575";
+        c.fillRect(p.x - 1.5, mid - 5, 3, 10);
+        c.restore();
+      }
     }
     for (const b of drawn) {
       if (end?.cause === "clock") {

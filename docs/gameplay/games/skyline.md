@@ -6,6 +6,8 @@
 
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
+> **1 Jan 2027:** replaced by the thrown floor (`skylineRev` 16), agreed in `docs/build-dec-2026/races-final-dec31.md` and written up
+> in `docs/arcade-standard/skyline.md`. Below is the agreement of 21 December 2026, which `skylineRev` 15 was built to.
 
 **Arcade · Action**  
 **Agreed** · 21 December 2026 · gameplay decision

@@ -21,6 +21,8 @@ export const THIEF_PLAY: Readonly<
   hard: { letters: 26, firstMs: 1_500, everyMs: 2_200, timeLimitMs: 80_000, minLen: 4, rare: "JXZ", goal: 13, bonusSpan: 5, fullByMs: 55_000 },
   expert: { letters: 28, firstMs: 1_500, everyMs: 2_000, timeLimitMs: 75_000, minLen: 4, rare: "JQXZ", goal: 15, bonusSpan: 5, fullByMs: 55_000 },
 };
+/** The goals on the level pace (paceRev 1, 2 Jan 2027, levelPace.ts): Easy's a beginner reaches, Expert's a good player often misses. */
+export const THIEF_PACE_GOAL: Readonly<Record<Level, number>> = { easy: 7, normal: 12, hard: 13, expert: 17 };
 /** Trial: how long a refused word locks Enter. */
 export const THIEF_PLAY_LOCK_MS = 600;
 

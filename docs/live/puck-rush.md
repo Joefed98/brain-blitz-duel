@@ -1,8 +1,14 @@
 # Puck Rush live
 
-A live way to play Puck Rush, on the shared match server (`docs/live/server-plan.md`). Prototype, 24 December 2026.
-**Off:** its own switch is `LIVE_PUCK_RUSH_ENABLED` in `src/config/livePuckRushConfig.ts`, the live server's switches are off
-too, nothing in the app imports it, and nothing is deployed. Puck Rush itself is untouched.
+A live way to play Puck Rush, on the shared match server (`docs/live/server-plan.md`). The game 24 December 2026, its real screens 2 January 2027.
+**Off:** its own switch is `LIVE_PUCK_RUSH_ENABLED` in `src/config/livePuckRushConfig.ts`, and the live server's switches are
+off too. Nothing is deployed. A build made for the rooms Joe hosts (`scripts/live-hosts/plugin.ts`) turns it on for those rooms
+alone. Puck Rush itself plays and looks exactly as it did.
+
+## The screens
+
+Built from the sheets in `docs/live/next-live/`, on the kit in `src/lib/live/games/kit/`. What was built beside what was drawn,
+with every difference and the measured delay, is in `docs/live/next-live/built/puck-rush.md`.
 
 ## The game
 
@@ -57,7 +63,14 @@ bun scripts/live-puck-rush-play.ts --puck=0.12 --hold=5 --goals=3
 | `src/lib/live/games/puckrush/tuning.ts` | Every number that shapes the feel |
 | `…/game.ts` | The rules |
 | `…/view.ts` | What a phone draws, and when |
-| `…/picture.renderer.ts` | The picture: solo's table and pieces, read only, with a second stick and goal added |
+| `…/action.ts`, `hud.ts` | What each frame sets off (strikes, goals, sounds), and the header's and the plate's words |
+| `…/picture.renderer.ts` | The 2D table, the count on a puck kept too long, and where a touch puts the stick |
+| `…/PuckRushLive.tsx`, `Still.tsx` | The screen, and the table behind the intro |
+| `…/after.tsx`, `match.ts` | The result and the replay, from the stored record alone |
+| `…/tv.ts`, `tvView.ts`, `tableTv.renderer.ts`, `tvResult.tsx` | The TV |
+| `scripts/live-puck-rush-feel-check.ts` | What a player sees and hears, and how late the rival is drawn (about 5 s) |
+| `scripts/live-puck-rush-screen-check.ts` | Every drawn state in Chromium at both phone sizes, in four parts |
+| `scripts/live-puck-rush-harness.tsx`, `live-puck-rush-bench.ts` | The page and the room behind it |
 | `scripts/live-puck-rush-check.ts` | The check (about 7 s) |
 | `scripts/live-puck-rush-bot.ts` | The scripted player |
 | `scripts/live-puck-rush-play.ts`, `.client.ts` | The page for two phones |

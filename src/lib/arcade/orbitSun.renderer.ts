@@ -11,7 +11,7 @@ import { reducedMotion as prefersReducedMotion } from "./art.renderer";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 
 import type { ArenaSceneView } from "./arenaScene.renderer";
-import { courseGhostsNow, drawGhostFigure, ghostHeading, nearestCourseGhosts } from "./courseGhosts.renderer";
+import { courseGhostsNow, drawGhostEdge, drawGhostFigure, drawGhostPath, ghostHeading, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { beginWorlds, BITS, BOOMS, CRAFT, dimRocks, glowOf, orbitArtVersion, orbitImage, plumeOf, RIVER, riverStrip, ROCKS, SMOKE, worldSprite, type World } from "./orbitArt.renderer";
 import { ORBIT_BELT_SPAN, ORBIT_EIGHT, ORBIT_TOTAL, orbitBeltOffset, orbitBeltStart, orbitLobes, orbitPos, pathOffset, type Planet } from "./orbit";
 import { paintOrbitLoss, paintOrbitWin } from "./orbitFinish.renderer";
@@ -1090,7 +1090,11 @@ function paintPlay(v: Scene, m: Memory, sun: Sun, sunlit: boolean): void {
   if (ghosts.length)
     for (const g of nearestCourseGhosts(ghosts, s.x, s.y)) {
       const p = lens.at(g.gx / FP, g.gy / FP), px = Math.min(38, long * p.s);
-      if (p.y < v.top - 10 || p.y > v.foot + 10) continue;
+      if (g.past) drawGhostPath(ctx, g, (g.past as { x: number; y: number }[]).map((r) => lens.at(r.x / FP, r.y / FP)), 3);
+      if (p.y < v.top - 10 || p.y > v.foot + 10) {
+        if (g.run) drawGhostEdge(ctx, g, { x: p.x, y: p.y < v.top ? v.top + 2 : v.foot - 2 }, 0, p.y < v.top ? -1 : 1, 1, PICTURE.w);
+        continue;
+      }
       drawGhostFigure(ctx, g, { x: p.x - px / 2, y: p.y - px / 2, w: px, h: px }, (c) => paintCraft(c, p, ghostHeading(g) + Math.PI / 2, 0, px), PICTURE.w);
     }
   if ((s.warp ?? 0) > 2) {
@@ -1110,6 +1114,24 @@ function paintPlay(v: Scene, m: Memory, sun: Sun, sunlit: boolean): void {
     glow(ctx, "190,215,255", at.x, at.y, size * 1.5, size * 1.3, 0.5);
     ctx.globalCompositeOperation = "source-over";
     paintPlume(v, x, y, m.heading, rgb, (s.flying > 0 ? 2 + power * 2.6 + kick * 2.6 : 2.1 + power * 2.4) * flicker, 1.05 + power * 0.5 + kick * 0.4, 0.85 + power * 0.3 + kick * 0.3, size);
+  }
+  if (!holding && !s.flying) {
+    // Mark the local tangent, using the same foreshortening as the ship.
+    ctx.save();
+    ctx.translate(at.x, at.y);
+    ctx.rotate(Math.atan2(Math.sin(m.heading), Math.cos(m.heading) * 0.67));
+    const tip = size * 0.64 + 10;
+    ctx.beginPath();
+    ctx.moveTo(-6, 6 - tip);
+    ctx.lineTo(0, -tip);
+    ctx.lineTo(6, 6 - tip);
+    ctx.strokeStyle = "#10122C";
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.strokeStyle = "#FFF2BA";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
   }
   paintCraft(ctx, at, m.heading, m.bank, size);
   ctx.globalAlpha = 1;

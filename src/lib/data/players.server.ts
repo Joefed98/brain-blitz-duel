@@ -217,6 +217,12 @@ export async function markContinued(client: Db, playerId: string, mark: number, 
   return { data: null, error };
 }
 
+/** "I'm ready" in the lobby (roomFlow.ts LOBBY_READY): only from nothing, so never over a mark a game has made. */
+export async function markLobbyReady(client: Db, playerId: string, mark: number, at: string): Promise<Result<null>> {
+  const { error } = await client.from("duel_players").update({ ready_round: mark, last_seen_at: at }).eq("id", playerId).eq("status", "active").eq("ready_round", 0);
+  return { data: null, error };
+}
+
 /** The live "finished" ping's round (finishedPing.server.ts). */
 export async function setSubmittedRound(client: Db, playerId: string, round: number): Promise<Result<null>> {
   const { error } = await client.from("duel_players").update({ submitted_round: round }).eq("id", playerId);

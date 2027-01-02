@@ -15,6 +15,7 @@ import type { DuelPlayerRow, DuelRow, PuzzleData } from "@/lib/duel/types";
 import { puzzleLevel } from "@/lib/levels/levels";
 import type { CrowdManifest } from "../attempt/round";
 import { lookingOnDark } from "../lastRound";
+import { TICKET_AGAIN } from "../match/line";
 import { liveRulesOf } from "../match/rules";
 import { CROWD_SEATS } from "./game";
 import { crowdAppGameFor, type CrowdAppLookup } from "./games.server";
@@ -37,7 +38,7 @@ export function crowdManifest(room: DuelRow, players: readonly DuelPlayerRow[], 
 export async function crowdTicketFor(client: Db, who: { userId: string } | "tv", roomId: string, round: number, { secret, match, now, games = crowdAppGameFor }: { secret: string; match: boolean; now: number; games?: CrowdAppLookup }): Promise<CrowdTicketAnswer> {
   const no = (message: string): CrowdTicketAnswer => ({ ok: false, message });
   const [{ data: room, error }, { data: players }, { data: secrets }] = await Promise.all([readRoom(client, roomId), readPlayers(client, roomId), readPrivatePuzzles(client, roomId)]);
-  if (error || !room || !players || !secrets) return no("Something went wrong. Try again.");
+  if (error || !room || !players || !secrets) return no(TICKET_AGAIN);
   const me = who === "tv" ? null : players.find((p) => p.user_id === who.userId && p.status !== "left");
   if (me === undefined) return no("You are not part of this room.");
   const pub = room.puzzles_public[round - 1];
@@ -46,7 +47,7 @@ export async function crowdTicketFor(client: Db, who: { userId: string } | "tv",
   const puzzle = mergePuzzle(pub, secrets[round - 1]);
   const gi = gameIndexOf(room);
   const { data: attempt, error: unread } = await readLiveAttempt(client, { duel_id: room.id, game_index: gi, round_number: round });
-  if (unread) return no("Something went wrong. Try again.");
+  if (unread) return no(TICKET_AGAIN);
   if (attempt && attempt.state !== "open") return no("That round is over.");
   const terms = attempt ? attempt.manifest : crowdManifest(room, players, puzzle, round, start, match, games);
   if (typeof terms === "string") return no(terms);

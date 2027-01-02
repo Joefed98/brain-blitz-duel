@@ -6,6 +6,9 @@
  *
  * It runs in parts, a level at a time, so the parts can run side by side; the merge writes the file.
  *
+ * The lists were built on the first stamps. Rev 2 of both games (30 Dec 2026) deals from the same lists, proved again on rev 2; Past
+ * Lives leaves out the few a lazy play does well on there (pastlives.server.ts).
+ *
  *   bun scripts/past-sender-deal.ts pastlives --work=<dir> --level=normal   # prove one level (carries on where it stopped)
  *   bun scripts/past-sender-deal.ts pastlives --work=<dir> --merge          # write the file from the parts
  */

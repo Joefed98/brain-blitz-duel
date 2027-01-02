@@ -341,7 +341,7 @@ for (let n = 0; n < 300; n++) {
 {
   const src = readFileSync("src/lib/arcade/racing.renderer.ts", "utf8");
   // The one place the module's ghost list is walked is through nearestRacingGhosts.
-  check(/for \(const g of nearestRacingGhosts\(ghosts, state\.s, state\.x\)\)/.test(src), "the renderer's draw doesn't walk nearestRacingGhosts");
+  check(/for \(const g of nearestRacingGhosts\(racingGhostsNow\(\), state\.s, state\.x\)\)/.test(src), "the renderer's draw doesn't walk nearestRacingGhosts");
   check(!/\bof ghosts\b/.test(src), "the renderer walks every ghost");
   check(!/\bghosts\.(forEach|map)\(/.test(src), "the renderer iterates every ghost");
   const sim = readFileSync("src/lib/arcade/racing.ts", "utf8");

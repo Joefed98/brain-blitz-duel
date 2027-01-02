@@ -1,5 +1,7 @@
 import { GameReveal } from "@/components/duel/GameParts";
 import { FactTiles, RevealScreen } from "./RevealScreen";
+import { RunScene } from "./RunScene";
+import { RUN_SCENE_TYPES } from "@/lib/duel/runScene";
 import { RUN_SUMMARY_TYPES } from "@/lib/duel/runSummary";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/design/components";
@@ -32,8 +34,10 @@ const ARC_FIT_MIN = 88;
 import type { PlayerLook } from "@/lib/duel/playerLook";
 
 import { ArcadeScoreChart } from "./ArcadeScoreChart";
+import { HeadToHead } from "@/components/results/HeadToHead";
 import { RaceLanes } from "@/components/results/RaceLanes";
 import { useAutoRoomView, useRoomArrival } from "@/components/results/useAutoRoomView";
+import { useShowTv } from "@/lib/tv/show/useShowTv";
 import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { StrategyRunSummary } from "./StrategyRunSummary";
 import { BreakdownPlay, RevealBreakdownRows } from "./RevealBreakdown";
@@ -42,11 +46,11 @@ import { useRevealWide, WIDE_ARC } from "@/lib/results/revealLayout";
 import { RetroRunSummary } from "./RetroRunSummary";
 import { GameRunPicture, useHasRunPicture } from "./GameParts";
 import { moonHitsLine } from "@/lib/duel/moonRevealHits";
-import { CardsRevealPicture, CARDS_REVEAL_TYPES } from "./CardsRevealPicture";
+import { CardsRevealPicture, CARDS_REVEAL_TYPES } from "./cardPicture";
 import { hasRunSummary, RunSummary } from "./runSummary";
 import { poolFoulReasons, poolRunEvents } from "@/lib/arcade/poolRunEvents";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { COST_LINE, PENALTY_LINE, overchargeSplit, realFullClear, statRepeatsPart, summaryText, breakdownRows, foldedLine, namedFoulLine, stripLine as countAndPoints } from "@/lib/duel/revealBreakdown";
+import { COST_LINE, PENALTY_LINE, overchargeSplit, realFullClear, statRepeatsPart, summaryText, breakdownRows, foldedLine, namedFoulLine, stripCount, stripLine as countAndPoints } from "@/lib/duel/revealBreakdown";
 import { bandStdLines, standardPartLabels } from "@/lib/duel/arcadeBandStd";
 import { HeroLane } from "./HeroLane";
 
@@ -69,6 +73,8 @@ interface ArcadeRevealProps {
    * Battery saver, the room's time). Off: the screen exactly as before.
    */
   sequence?: boolean;
+  /** When a paced room turns to its own view, on the server's clock (AnswerReveal). */
+  roomViewAt?: number | undefined;
   /** The game's own visual summary of the run (PuzzleDefinition.arcadeSummary), under the breakdown. */
   summaryVisual?: ReactNode;
   /** The reveal screen's header row (AnswerReveal's `data-reveal-head`), drawn in the template's header slot (G1). */
@@ -83,6 +89,8 @@ interface ArcadeRevealProps {
   myReveal: ArcadeRevealData | null;
   players: RevealPlayer[];
   nearMissLine?: string | null;
+  /** A line at the foot of the reveal (the room's final round: "The winner is next"). */
+  footer?: ReactNode;
   /** Practice passes its own device-best verdict; rooms leave it out and use the room record. */
   personalBest?: boolean | undefined;
   /** Identifies this run for the room best record (one verdict per run). */
@@ -351,7 +359,7 @@ function useShortPhone(): boolean {
   return short;
 }
 
-export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal, players, nearMissLine, personalBest, round, costRows = [], practice = false, best = null, summaryVisual, header = null, aboveScore = null, sequence = false }: ArcadeRevealProps) {
+export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal, players, nearMissLine, personalBest, round, costRows = [], practice = false, best = null, summaryVisual, header = null, aboveScore = null, footer, sequence = false, roomViewAt }: ArcadeRevealProps) {
   // The band-lined standard games read as the standard's part lines (arcadeBandStd.ts); display only.
   const myReveal = useMemo(() => {
     if (!storedReveal) return null;
@@ -406,7 +414,11 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   // word), then ROOM_SLIDE_AFTER_LAND_MS after the landing slides by itself to "Room" (the race lanes) for the rest of
   // the reveal; a tap on the switch stops the slide, and either view is still a tap away. Practice has no Room side.
   const [view, setViewState] = useState("run");
-  const autoRoom = !practice && players.length >= 2;
+  // A room of two with the pace between rounds meets head to head; one started before it keeps the snake.
+  const faceOff = roomViewAt !== undefined && players.length === 2;
+  // While the show is on the room's TV, who's ahead is the TV's to say: the reveal stays on "Your run" (docs/live/tv-show.md).
+  const showTv = useShowTv() && !practice;
+  const autoRoom = !practice && players.length >= 2 && !showTv;
   // The lanes run in the first time "Room" shows, where they can be seen (not while hidden).
   const [roomSeen, setRoomSeen] = useState(false);
   const [roomArrived, setRoomArrived] = useState(false);
@@ -414,7 +426,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
     setRoomSeen(true);
     setViewState("room");
     setRoomArrived(true);
-  });
+  }, roomViewAt);
   useRoomArrival(roomArrived, () => frameRef.current?.querySelector("[data-reveal-view=\"room\"]"));
   const setView = (id: string) => {
     auto.stop();
@@ -434,7 +446,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   const bandArc = wide ? WIDE_ARC : fullArc;
   // Race lanes (stage 4 PR 4.8, Joe 4 Dec 2026): the dial keeps its full size at every room size; the lanes take the
   // space left and scroll inside their own box instead, so the arc never gives way for them.
-  const fitArc = !practice && view === "room" && !open && players.length < RACE_LANES_FROM;
+  const fitArc = !practice && view === "room" && !showTv && !open && players.length < RACE_LANES_FROM && !faceOff;
   const [arcSize, setArcSize] = useState(bandArc);
   const frameRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -457,7 +469,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   const chart = (
     <>
       {!practice ? (
-        <div data-chart-panel className={`flex w-full flex-1 flex-col px-2.5 py-2.5${players.length >= RACE_LANES_FROM ? " min-h-0" : ""}`}>
+        <div data-chart-panel className={`flex w-full flex-1 flex-col px-2.5 py-2.5${players.length >= RACE_LANES_FROM || faceOff ? " min-h-0" : ""}`}>
           {/* Rooms of 3 or more (stage 4 PR 4.8): race lanes; two-player rooms keep the snake exactly. */}
           {/* Joe's room flow (5 Dec 2026): the lanes run in when "Room" first shows, not while hidden behind "Your run". */}
           {players.length >= RACE_LANES_FROM ? (
@@ -466,6 +478,13 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
               type={puzzle.type}
               best={roomBest}
               fill
+              key={roomSeen ? "seen" : "waiting"}
+              animate={roomSeen}
+            />
+          ) : faceOff ? (
+            <HeadToHead
+              players={players.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))}
+              type={puzzle.type}
               key={roomSeen ? "seen" : "waiting"}
               animate={roomSeen}
             />
@@ -493,7 +512,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   // there" under 150), the run's one-line summary under it, and Breakdown opening the same sheet. The Captain's lane runs along
   // its foot. The practice best and milestone sit in the head (AnswerReveal).
   // The strip keeps to the first part, its count and its points each named ("3 of 40 cards home · 9 points"); the rest is one tap away.
-  const foldedShort = folded ? countAndPoints(sheetRows) : "";
+  const foldedShort = folded ? (myScore === 200 ? stripCount(sheetRows) : countAndPoints(sheetRows)) : "";
   const stripLine = foldedShort || nearMissLine || arcLine || null;
   const scoreCard = (
     <ScoreStrip
@@ -531,8 +550,11 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
       summary={folds ? (open ? "open" : "closed") : undefined}
     />
   );
+  // The play itself, as large as the stage holds (runScene.ts, 30 Dec 2026): the games whose stage was empty or a small panel.
+  const scene = myScore !== null && RUN_SCENE_TYPES.has(puzzle.type);
   const picture = (
-    <div data-reveal-picture="" className="flex w-full flex-col items-center justify-start gap-3">
+    <div data-reveal-picture="" className={`flex w-full flex-col items-center justify-start ${scene ? "flex-1 gap-2" : "gap-3"}`}>
+      {scene ? <RunScene puzzle={puzzle} answer={myAnswer} /> : null}
       {/* The game's own picture of the run (the Action overhaul, stage 2; stage 3, 15 Nov 2026, Joe: "the big
           numbers plus the run picture, with the stored breakdown in the shared layout below"). */}
       {myAnswer && ownPicture ? (
@@ -568,7 +590,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
     </div>
   );
   // No Room side for a run with nobody beside it (a Daily, a challenge's first player; journeys audit B25, 24 Dec 2026).
-  const views = !practice && players.length >= 2 ? [{ id: "run", label: "Your run", node: picture }, { id: "room", label: "Room", node: chart }] : undefined;
+  const views = autoRoom ? [{ id: "run", label: "Your run", node: picture }, { id: "room", label: "Room", node: chart }] : undefined;
   return (
     // The breakdown's bars fill once the score has landed (PR 4.2), or at once when no sequence plays.
     <BreakdownPlay.Provider value={!seq.plan || seq.landed}>
@@ -585,6 +607,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
         onView={setView}
         stage={views ? undefined : picture}
         score={scoreCard}
+        footer={footer}
         breakdown={
         <>
           {/* On a computer the parts open in place of the line (PR 5: no sheet at this width), then the run's facts. */}

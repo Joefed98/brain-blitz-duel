@@ -21,9 +21,10 @@ await installServerFnPlugin();
 const { practiceGradeFn, practiceGradeQueuedFn } = await import("../src/lib/duel/practice.functions");
 let cases = 0;
 for (const [type, id, deadline, max, old] of [
-  ["target", "target.countdown", 30000, 30, false],
-  ["sudoku", "sudoku.speed", 45000, 30, false],
-  ["target", "target.countdown", 30000, 35, true],
+  // The deadlines follow the goals since the level pace (2 Jan 2027): 14 s and 32 s (30 and 45 s before; 17 s in its first lap).
+  ["target", "target.countdown", 14000, 30, false],
+  ["sudoku", "sudoku.speed", 32000, 30, false],
+  ["target", "target.countdown", 14000, 35, true],
 ] as const) {
   const challenge = challengeById(id)!;
   for (const seed of [6100, 6107, 6114, 6121]) {
@@ -36,7 +37,7 @@ for (const [type, id, deadline, max, old] of [
     const historical = await seal({ ...priv, __pack: seed, __pub: await pubDigest(pub) });
     const opened = await openDeal(historical, pub);
     assert(opened && opened.classicClockRev === undefined);
-    const legacy = await callServerFn(practiceGradeQueuedFn, { puzzle: pub, sealed: historical, answer: solve, msRemaining: limit - (type === "sudoku" ? 70000 : deadline) }, null);
+    const legacy = await callServerFn(practiceGradeQueuedFn, { puzzle: pub, sealed: historical, answer: solve, msRemaining: limit - deadline }, null);
     assert.equal(legacy.status, "graded");
     assert.equal(legacy.classicClock, undefined);
     assert.equal(evaluateChallenge(challenge, { ...legacy, extra: JSON.parse(legacy.extraJson) }).met, type === "sudoku" || old);
@@ -57,7 +58,7 @@ for (const [type, id, deadline, max, old] of [
         assert.equal(result.classicClock.rev, 1);
         if (answer === solve) {
           assert.equal(result.classicClock.elapsedMs, elapsed);
-          // Exact's speed falls the moment its goal's time passes; Box Six's stays full for longer, so its goal reads the clock.
+          // Exact's speed falls the moment its goal's time passes; Box Six's rounds to full for longer, so its goal reads the clock.
           const late = type === "target" && !old && elapsed > deadline;
           assert(late ? extra.parts.speed < max : extra.parts.speed === max);
         }

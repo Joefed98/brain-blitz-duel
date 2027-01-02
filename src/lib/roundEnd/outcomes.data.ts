@@ -131,7 +131,7 @@ export const OUTCOMES = {
   inkbridge: { win: "every coin is potted", losses: ["clock"] },
   tilt: { win: "every maze is cleared", losses: ["clock"] },
   outpost: {
-    win: "the core still stands when the last enemy is dealt with or time ends",
+    win: "the base still stands when the last enemy is dealt with or time ends",
     losses: ["core"],
   },
   storm: { win: "the full 90 seconds are survived", losses: ["struck"] },
@@ -148,24 +148,20 @@ export const OUTCOMES = {
   onebolt: { win: "every hall is blown", losses: ["clock", "bolts"] },
   // The last ship is down or landed well before the buzzer, so a round never ends on the clock.
   hitme: { win: "every ship is dealt with and a life is left", losses: ["lives"] },
-  divide: {
-    win: "the run scores 150 or more",
-    losses: ["clock", "lives"],
-    readFrom: "phone score",
-  },
-  reactor: {
-    win: "the buzzer is reached without a meltdown",
-    losses: ["meltdown"],
-    unreachable:
-      "time: reaching the buzzer is the win; a meltdown on the last tick is still a meltdown",
-  },
+  divide: { win: "three quarters of the board is claimed", losses: ["clock", "lives"] },
+  // retired 31 Dec 2026, kept for its return: reactor: {
+  //   win: "the buzzer is reached without a meltdown",
+  //   losses: ["meltdown"],
+  //   unreachable:
+  //     "time: reaching the buzzer is the win; a meltdown on the last tick is still a meltdown",
+  // },
   skyline: {
     win: "the run scores 150 or more",
     losses: ["clock", "lives"],
     readFrom: "phone score",
   },
   flip: {
-    win: "the run scores 150 or more",
+    win: "the Captain is out of the cave before the clock (the sprint); before that, the run scores 150 or more",
     losses: ["clock"],
     readFrom: "phone score",
   },
@@ -180,7 +176,7 @@ export const OUTCOMES = {
     win: "the line is crossed",
     losses: ["clock", "grip"],
     setback:
-      "grip: `restarts` above 0 (a river fall, a failed ledge or the chase; each puts the hero back)",
+      "grip: in the forest race (swingRev 24) `falls` above 0 (a fall in the river); before it `restarts` above 0 (a river fall, a failed ledge or the chase; each puts the hero back)",
   },
   nightshift: {
     win: "the van is reached with all three bars",
@@ -190,20 +186,20 @@ export const OUTCOMES = {
   vertigo: {
     win: "the finish gate is crossed",
     losses: ["clock", "edge"],
-    setback: "edge: `falls` above 0 (each fall goes back to the last checkpoint)",
+    setback: "edge: `falls` above 0 (each fall sets the ball down a little back, held for a moment)",
   },
-  swerve: { win: "the buzzer is reached with a shield left", losses: ["shields"] },
+  swerve: { win: "the finish ring is flown through before the clock (the race); before that, the buzzer is reached with a shield left", losses: ["clock", "shields"] },
   goldrush: {
     win: "the run scores 150 or more",
     losses: ["clock"],
     readFrom: "phone score",
   },
-  touchdown: { win: "all five pads are landed", losses: ["clock", "fuel"] },
+  // retired 31 Dec 2026, kept for its return: touchdown: { win: "all five pads are landed", losses: ["clock", "fuel"] },
   fragile: { win: "every globe is through the ring or gone, with fewer than four broken", losses: ["clock", "broken"] },
-  bringdown: { win: "every tower of all five blocks is down", losses: ["clock", "charges"] },
+  // retired 31 Dec 2026, kept for its return: bringdown: { win: "every tower of all five blocks is down", losses: ["clock", "charges"] },
   pastlives: { win: "every life's cells are picked up", losses: ["clock", "touched"] },
   sender: { win: "all six waves are cleared", losses: ["clock", "city"] },
-  swallow: { win: "the sun is eaten", losses: ["clock", "burned", "torn", "faded"] },
+  // retired 31 Dec 2026, kept for its return: swallow: { win: "the sun is eaten", losses: ["clock", "burned", "torn", "faded"] },
   flail: { win: "all six waves are wrecked, the boss with them", losses: ["clock", "shields"] },
   blockfall: {
     win: "the run scores 150 or more",
@@ -250,43 +246,45 @@ export const OUTCOMES = {
     setback:
       "penalty: the last gate missed. slower: the last split behind par. Whichever is further down the hill, the penalty on a tie",
   },
-  stampede: { win: "the squad gets over all three walls", losses: ["clock", "crash"] },
+  // retired 31 Dec 2026, kept for its return: stampede: { win: "the squad gets over all three walls", losses: ["clock", "crash"] },
   slipstream: {
     win: "the run scores 150 or more",
     losses: ["clock", "outsprinted"],
     readFrom: "phone score",
   },
+  // All-Rounder (2 Jan 2027): a meeting won is 120 points, an average of 24 an event (ROUNDER_WIN, allrounder.renderer.ts).
+  allrounder: { win: "the five events are worth 120 or more", losses: ["short"], readFrom: "phone score" },
   puckrush: {
     win: "the goal quota is reached",
     losses: ["clock", "conceded", "save"],
     setback:
       "save: `saves` above 0 (the keeper stopped a shot). conceded: never in the parallel game, where nothing can be scored against you; keep its picture for the live match",
   },
-  alleyroll: {
-    win: "the run scores 150 or more",
-    losses: ["clock", "last-ball"],
-    readFrom: "phone score",
-  },
-  bintoss: {
-    win: "the run scores 150 or more",
-    losses: ["clock", "rim"],
-    readFrom: "phone score",
-  },
+  // retired 31 Dec 2026, kept for its return: alleyroll: {
+  //   win: "the run scores 150 or more",
+  //   losses: ["clock", "last-ball"],
+  //   readFrom: "phone score",
+  // },
+  // retired 31 Dec 2026, kept for its return: bintoss: {
+  //   win: "the run scores 150 or more",
+  //   losses: ["clock", "rim"],
+  //   readFrom: "phone score",
+  // },
   bullseye: {
     win: "the run scores 150 or more",
     losses: ["clock", "wide"],
     readFrom: "phone score",
   },
-  homerun: {
-    win: "the run scores 150 or more",
-    losses: ["clock", "catch", "strikeout"],
-    readFrom: "phone score",
-  },
-  freekick: {
-    win: "the run scores 150 or more",
-    losses: ["clock", "save", "woodwork"],
-    readFrom: "phone score",
-  },
+  // retired 31 Dec 2026, kept for its return: homerun: {
+  //   win: "the run scores 150 or more",
+  //   losses: ["clock", "catch", "strikeout"],
+  //   readFrom: "phone score",
+  // },
+  // retired 31 Dec 2026, kept for its return: freekick: {
+  //   win: "the run scores 150 or more",
+  //   losses: ["clock", "save", "woodwork"],
+  //   readFrom: "phone score",
+  // },
   fivehands: {
     win: "the run scores 150 or more",
     losses: ["clock"],
@@ -295,7 +293,7 @@ export const OUTCOMES = {
   tripeaks: { win: "every peak is cleared, the parked card too", losses: ["clock", "stuck"] },
   mahjong: { win: "every pair is cleared", losses: ["clock"] },
   freecell: { win: "every card is home", losses: ["clock"] },
-  rummy: { win: "the hand goes out", losses: ["clock"] },
+  // retired 31 Dec 2026, kept for its return: rummy: { win: "the hand goes out", losses: ["clock"] },
 } as const satisfies Record<string, OutcomeRule>;
 
 /** The games whose page leaves something for Joe to settle: none since 24 Dec 2026. */

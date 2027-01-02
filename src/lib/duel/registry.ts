@@ -79,6 +79,7 @@ import { senderPuzzle } from "@/puzzles/sender";
 import { dividePuzzle } from "@/puzzles/divide";
 import { hitmePuzzle } from "@/puzzles/hitme";
 import { oneboltPuzzle } from "@/puzzles/onebolt";
+import { allrounderPuzzle } from "@/puzzles/allrounder";
 import { reactorPuzzle } from "@/puzzles/reactor";
 import { outpostPuzzle } from "@/puzzles/outpost";
 import { removedGameDefinition } from "@/puzzles/removedGame";
@@ -345,6 +346,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   // One Bolt (Action) and Hit Me (Cards & Board), 27 Dec 2026: born on the arcade standard, one page each in docs/arcade-standard/.
   onebolt: oneboltPuzzle,
   hitme: hitmePuzzle,
+  // All-Rounder (Sports, 2 Jan 2027): born on the arcade standard (docs/arcade-standard/allrounder.md).
+  allrounder: allrounderPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

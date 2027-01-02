@@ -98,6 +98,30 @@ export const MINES_ACC_OF: Readonly<Record<number, number>> = {
   [MINES_REV_EXPERT_D4]: MINES_REV_EXPERT_ACC,
 };
 
+/**
+ * The blast (2 Jan 2027, docs/ranked-review-jan2: tapping every square, mines and all, scored 180 on every level). A mine now
+ * locks the whole board for MINES_LOCK_TICKS (every tap in that time does nothing) and takes MINES_BLAST_COST points with no
+ * floor, cleared or not: a clear pays 150 + 20 + Speed less 15 a mine. Boards, openings and proofs are the accuracy score's, but Easy has 11 mines (with 9, lucky
+ * tapping still paid now and then) and Expert 35 (40 left a good player no finish).
+ * Each level is its own revision: minesRev 12 Easy, 13 Normal, 14 Hard, 15 Expert; every older round replays as it was played.
+ */
+export const MINES_REV_EASY_BLAST = 12;
+export const MINES_REV_NORMAL_BLAST = 13;
+export const MINES_REV_HARD_BLAST = 14;
+export const MINES_REV_EXPERT_BLAST = 15;
+/** True for the revisions whose mines lock the board and cost 15. */
+export const minesBlasts = (rev: number | null | undefined): boolean => (rev ?? MINES_REV_STD) >= MINES_REV_EASY_BLAST;
+/** The blast's revision for a level dealt on the accuracy score. */
+export const MINES_BLAST_OF: Readonly<Record<number, number>> = {
+  [MINES_REV_EASY_ACC]: MINES_REV_EASY_BLAST,
+  [MINES_REV_NORMAL_ACC]: MINES_REV_NORMAL_BLAST,
+  [MINES_REV_HARD_ACC]: MINES_REV_HARD_BLAST,
+  [MINES_REV_EXPERT_ACC]: MINES_REV_EXPERT_BLAST,
+};
+export const MINES_LOCK_SECONDS = 3;
+export const MINES_LOCK_TICKS = MINES_LOCK_SECONDS * TICKS_PER_SECOND;
+export const MINES_BLAST_COST = 15;
+
 export interface MinesGeo {
   rev: number;
   cols: number;
@@ -161,6 +185,12 @@ const GEOS: Readonly<Record<number, MinesGeo>> = {
   9: geo(9, 10, 16, 16, 20, 60, 90, MINES_SPEED_FULL_S_V3),
   10: geo(10, 10, 16, 26, 12, 24, 90, MINES_SPEED_FULL_S_HARD_D4),
   11: geo(11, 10, 16, 40, 6, 12, 105, MINES_SPEED_FULL_S_EXPERT_D4),
+  // The blast's revisions: clocks and "full by" times set from a beginner's, a good player's and a master's own clears
+  // (docs/design/difficulty/puzzle-levels-jan-2027.md).
+  12: geo(12, 8, 12, 11, 25, 40, 65, 21),
+  13: geo(13, 10, 16, 16, 20, 60, 70, 29),
+  14: geo(14, 10, 16, 26, 12, 24, 95, 56),
+  15: geo(15, 10, 16, 35, 6, 12, 110, 72),
 };
 
 /** A revision's board (a stamp no server dealt reads as rev 1's). */
@@ -169,7 +199,7 @@ export function minesGeoFor(rev: number | null | undefined): MinesGeo {
 }
 
 /** Every revision whose rules this file knows (the reveal's parts and the checks walk them). */
-export const MINES_REVS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+export const MINES_REVS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 
 /* ================================ World ================================ */
 
@@ -617,13 +647,20 @@ function settle(s: MinesState, open: number[], count: number, out: { hits: numbe
   };
 }
 
+/** Ticks the blast still locks the board at `tick` (0 before minesRev 12, and when no mine was hit lately). */
+export function minesLockLeft(s: Pick<MinesState, "rev" | "hits" | "lastHitTick">, tick: number): number {
+  return minesBlasts(s.rev) && s.hits > 0 ? Math.max(0, s.lastHitTick + MINES_LOCK_TICKS - tick) : 0;
+}
+
 function step(s: MinesState, input: ArcadeInputEvent | null): MinesState {
   if (isOver(s)) return s;
   const tick = s.tick + 1;
   let next: MinesState = s;
   if (input && input.k === MINES_INPUT_TAP) {
     const cell = input.a;
-    if (cell >= 0 && cell < minesGeoFor(s.rev).cells) next = applyTap(s, cell, input.b === MINES_MODE_FLAG ? MINES_MODE_FLAG : MINES_MODE_REVEAL, tick);
+    if (minesLockLeft(s, tick) > 0) {
+      // The blast has the board: the tap does nothing.
+    } else if (cell >= 0 && cell < minesGeoFor(s.rev).cells) next = applyTap(s, cell, input.b === MINES_MODE_FLAG ? MINES_MODE_FLAG : MINES_MODE_REVEAL, tick);
     if (!next.acted) next = { ...next, acted: 1 };
   }
   return next === s ? { ...s, tick } : { ...next, tick };
@@ -701,8 +738,18 @@ export const MINES_STD_SPEC_EASY = levelSpec(MINES_REV_EASY);
 export const MINES_STD_SPEC_EXPERT = levelSpec(MINES_REV_EXPERT);
 export const MINES_STD_SPEC_HARD_D4 = levelSpec(MINES_REV_HARD_D4);
 export const MINES_STD_SPEC_EXPERT_D4 = levelSpec(MINES_REV_EXPERT_D4);
-const ACC_SPECS = new Map(Object.values(MINES_ACC_OF).map((rev) => [rev, accuracySpec(rev)]));
+const ACC_SPECS = new Map([...Object.values(MINES_ACC_OF), ...Object.values(MINES_BLAST_OF)].map((rev) => [rev, accuracySpec(rev)]));
 function accuracySpec(rev: number): StdSpec {
+  if (minesBlasts(rev))
+    return {
+      field: "minesRev",
+      rev,
+      parts: [
+        { key: "core", label: "Safe squares", max: MINES_CORE_MAX, item: "safe square", how: "reveal every safe square before time runs out" },
+        { key: "clean", label: "Accuracy", max: MINES_CLEAN_MAX, how: `${MINES_BLAST_COST} less for each mine hit on a cleared board, and past 20 it comes off the rest` },
+        { key: "speed", label: "Speed", max: MINES_SPEED_MAX, how: `clear the board within ${accuracyFullS(MINES_REV_NORMAL_BLAST)} s for all of it, falling to 0 at the buzzer (Easy ${accuracyFullS(MINES_REV_EASY_BLAST)} s, Hard ${accuracyFullS(MINES_REV_HARD_BLAST)} s, Expert ${accuracyFullS(MINES_REV_EXPERT_BLAST)} s)` },
+      ],
+    };
   return {
     field: "minesRev",
     rev,
@@ -718,6 +765,7 @@ function accuracyFullS(rev: number): number {
   return minesGeoFor(rev).speedFullTicks / TICKS_PER_SECOND;
 }
 export const MINES_STD_SPEC_ACC = ACC_SPECS.get(MINES_REV_NORMAL_ACC)!;
+export const MINES_STD_SPEC_BLAST = ACC_SPECS.get(MINES_REV_NORMAL_BLAST)!;
 
 export function minesStdSpecFor(rev: number | null | undefined): StdSpec {
   const accuracy = ACC_SPECS.get(minesGeoFor(rev).rev);
@@ -751,8 +799,16 @@ export function minesParts(s: MinesState): { core: number; clean: number; speed:
     if (!minesCleared(s)) {
       const early = Math.floor((MINES_EARLY_MAX * (s.early ?? 0)) / (of * minesGeoFor(s.rev).runTicks));
       const core = Math.min(MINES_UNCLEARED_MAX, stdLine(MINES_SHARE_MAX, got, of) + early);
-      const penalty = MINES_HIT_COST * s.hits;
+      const penalty = (minesBlasts(s.rev) ? MINES_BLAST_COST : MINES_HIT_COST) * s.hits;
       return { core, clean: 0, speed: 0, penalty, total: core - penalty };
+    }
+    if (minesBlasts(s.rev)) {
+      const speed = stdSpeed(MINES_SPEED_MAX, s.clearedTick, minesSpeedFullTicksFor(s.rev), minesGeoFor(s.rev).runTicks);
+      // 15 a mine off the Accuracy 20 first, then off the rest of the score, with no floor.
+      const cost = MINES_BLAST_COST * s.hits;
+      const clean = Math.max(0, MINES_CLEAN_MAX - cost);
+      const penalty = cost - (MINES_CLEAN_MAX - clean);
+      return { core: MINES_CORE_MAX, clean, speed, penalty, total: MINES_CORE_MAX + clean + speed - penalty };
     }
     const clean = Math.max(0, MINES_CLEAN_MAX - MINES_HIT_COST * s.hits);
     const speed = s.clearedTick > 0 ? stdSpeed(MINES_SPEED_MAX, s.clearedTick, minesSpeedFullTicksFor(s.rev), minesGeoFor(s.rev).runTicks) : 0;

@@ -67,7 +67,8 @@ import { PosterArt } from "./PosterArt";
  * - the game's levels as a compact row to tap, each with its small picture, the level mark, the best and the star;
  *   tapping one makes it the large one and remembers it for this game (the device's per-game choice, levelChoice.ts;
  *   a new player starts on Normal, or the catalogue's older stored level);
- * - one gold Play of 60 px ("Play Normal"), which starts the round straight into its intro's 3-2-1;
+ * - one gold Play of 60 px ("Play Normal"), which starts the round straight into its intro's 3-2-1 (the first time a player
+ *   plays the game, on the full intro first: lib/games/met.ts);
  * - "How to play" (the help sheet) and "Challenges n / m" (this game's challenges, opened in place) as two small buttons.
  *
  * While the page is open the game's code is fetched.
@@ -84,6 +85,7 @@ export function GamePage({
   level: chosen = NORMAL,
   onLevel,
   onPlay,
+  onIntro,
   onNoClock,
   onBack,
   hill,
@@ -104,6 +106,8 @@ export function GamePage({
   level?: Level;
   onLevel?: (level: Level) => void;
   onPlay: () => void;
+  /** Plays it from its intro again (the goal, then Ready, then the 3-2-1): in How to play, once the game has been met (lib/games/met.ts). */
+  onIntro?: (() => void) | undefined;
   /** Plays it with no clock and no score (practice/noClock): given only for a puzzle that offers it. The button pressed, for the light. */
   onNoClock?: ((button: HTMLElement) => void) | undefined;
   onBack: () => void;
@@ -309,7 +313,19 @@ export function GamePage({
       {helpOpen ? (
         <div className="gm-page-help">
           <Suspense fallback={null}>
-            <PuzzleHelp type={type} open onClose={() => setHelpOpen(false)} level={level === NORMAL ? null : level} />
+            <PuzzleHelp
+              type={type}
+              open
+              onClose={() => setHelpOpen(false)}
+              level={level === NORMAL ? null : level}
+              action={
+                onIntro ? (
+                  <Button variant="secondary" size={48} block onClick={onIntro} data-game-page-intro={type}>
+                    Play from the intro
+                  </Button>
+                ) : null
+              }
+            />
           </Suspense>
         </div>
       ) : null}

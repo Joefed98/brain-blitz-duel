@@ -47,6 +47,12 @@ import {
 export const ALLEYROLL_REV_COMEBACK = 3;
 /** Every board value a fifth, the one 200-point sum, no dead panels (22 Dec 2026). */
 export const ALLEYROLL_REV_SUM = 4;
+/**
+ * The throw you can judge (30 Dec 2026, docs/arcade-standard/alleyroll.md "alleyRollRev 5"): the same lane, board, values and
+ * levels as rev 4, with a longer hold on the catch (AR5_SHOW_TICKS: the camera stays, then comes back before the next ball is
+ * live) and a swipe made while it comes back kept for the moment the ball is ready (`next`), not thrown away.
+ */
+export const ALLEYROLL_REV_FEEL = 5;
 
 export type Ar3Level = "easy" | "normal" | "hard" | "expert";
 export const AR3_LEVEL_INDEX: Readonly<Record<Ar3Level, number>> = { easy: 0, normal: 1, hard: 2, expert: 3 };
@@ -175,6 +181,21 @@ export const AR4_STD_SPEC: StdSpec = {
   parts: [{ key: "core", label: "Ring points", max: AR4_FULL, of: AR4_FULL, item: "ring point", how: "what every ball lands in, added up" }],
 };
 
+/** alleyRollRev 5: rev 4's one part and values. */
+export const AR5_STD_SPEC: StdSpec = { ...AR4_STD_SPEC, rev: ALLEYROLL_REV_FEEL };
+/** Rev 5: ticks a ball shows where it landed: the hold, then the way back to the lane. */
+export const AR5_HOLD_TICKS = 34;
+export const AR5_BACK_TICKS = 30;
+export const AR5_SHOW_TICKS = AR5_HOLD_TICKS + AR5_BACK_TICKS;
+/**
+ * Rev 5's hardest roll: 14.25 px a tick (rev 4: 13.5, whose straight ball fell short of the wheel's far cups, so a gold cup up
+ * there could only be met off a lit speed lane). It reaches the back cushion with no lane under it.
+ */
+export const AR5_VMAX = 3648;
+export const arMaxSpeed = (rev: number): number => (rev >= ALLEYROLL_REV_FEEL ? AR5_VMAX : AR2_VMAX);
+/** Ticks a landed ball shows before the next is live, on a stamp. */
+export const arShowTicks = (rev: number): number => (rev >= ALLEYROLL_REV_FEEL ? AR5_SHOW_TICKS : AR_SHOW_TICKS);
+
 export interface Ar3Ring {
   /** Radius (board px), angle at tick 0 and speed (65536ths of a turn a tick, signed). */
   r: number;
@@ -260,11 +281,18 @@ export function ar3PanelAt(x256: number): number {
   return x256 < -AR3_PANEL_EDGE * 256 ? 0 : x256 > AR3_PANEL_EDGE * 256 ? 2 : 1;
 }
 
-export type Ar3State = ArState & { r3: Ar3Layout; spin: number; bf: number; called: number };
+export type Ar3State = ArState & {
+  r3: Ar3Layout;
+  spin: number;
+  bf: number;
+  called: number;
+  /** Rev 5: a swipe made while the camera comes back, rolled as the ball is ready. */
+  next?: { a: number; b: number; c: number; d: number } | null;
+};
 
 export function arInitV3(seed: number, level: Ar3Level = "normal", stamp: number = ALLEYROLL_REV_COMEBACK): Ar3State {
   const r3 = ar3Layout(seed, level, stamp);
-  return { ...arInit(seed), rev: stamp, r3, spin: 0, bf: 0, called: ar3CalledCup(r3, 0) };
+  return { ...arInit(seed), rev: stamp, r3, spin: 0, bf: 0, called: ar3CalledCup(r3, 0), ...(stamp >= ALLEYROLL_REV_FEEL ? { next: null } : {}) };
 }
 
 function inCircle(x: number, y: number, cx: number, cy: number, r: number): boolean {
@@ -384,8 +412,8 @@ function flyV3(s: Ar3State): Ar3State {
 }
 
 /** The release point, across and up speeds and spin the sim keeps from an input. */
-export function arLaunchV3(a: number, b: number, c: number, d: number): { x: number; vx: number; vy: number; spin: number } {
-  const vy = clampInt(c, AR2_VMIN, AR2_VMAX);
+export function arLaunchV3(a: number, b: number, c: number, d: number, rev: number = ALLEYROLL_REV_SUM): { x: number; vx: number; vy: number; spin: number } {
+  const vy = clampInt(c, AR2_VMIN, arMaxSpeed(rev));
   const most = Math.floor((vy * AR_MAX_ANGLE_NUM) / AR_MAX_ANGLE_DEN);
   return { x: clampInt(a, -AR_RELEASE_MAX, AR_RELEASE_MAX), vx: clampInt(b, -most, most), vy, spin: clampInt(d, -AR3_SPIN_MAX, AR3_SPIN_MAX) };
 }
@@ -400,21 +428,29 @@ function landRolled(s: Ar3State): Ar3State {
   return { ...x, tick: s.tick };
 }
 
+/** The waiting ball sent up the lane on this tick. */
+function launch(s: Ar3State, q: { a: number; b: number; c: number; d: number }): Ar3State {
+  const l = arLaunchV3(q.a, q.b, q.c, q.d, s.rev);
+  return { ...s, phase: AR_ROLL, x: l.x * 256, y: 0, vx: l.vx, vy: l.vy, z: 0, vz: 0, spin: l.spin, bf: 0, phaseTick: s.tick, balls: [...s.balls, { release: l.x, points: 0, x: 0, y: 0 }] };
+}
+/** Whether a run is done once its last ball has been shown. */
+const allRolled = (s: Ar3State) => s.balls.length >= AR_BALLS || (s.rev >= ALLEYROLL_REV_SUM && ar3Totals(s).rings >= AR4_FULL);
+
 export function stepV3(state: Ar3State, input: ArcadeInputEvent | null): Ar3State {
   if (state.ended) return state;
   let s: Ar3State = { ...state, tick: state.tick + 1 };
   if (input && input.k === AR_INPUT_ROLL) {
     s.acted = 1;
-    if (s.phase === AR_WAIT && s.balls.length < AR_BALLS) {
-      const l = arLaunchV3(input.a, input.b, input.c, input.d);
-      s = { ...s, phase: AR_ROLL, x: l.x * 256, y: 0, vx: l.vx, vy: l.vy, z: 0, vz: 0, spin: l.spin, bf: 0, phaseTick: s.tick, balls: [...s.balls, { release: l.x, points: 0, x: 0, y: 0 }] };
-    } else s.rejects++;
+    if (s.phase === AR_WAIT && s.balls.length < AR_BALLS) s = launch(s, input);
+    else if (s.rev >= ALLEYROLL_REV_FEEL && s.phase === AR_SHOW && s.tick - s.phaseTick >= AR5_HOLD_TICKS && !allRolled(s)) s.next = { a: input.a, b: input.b, c: input.c, d: input.d };
+    else s.rejects++;
   }
   if (s.phase === AR_ROLL) s = rollV3(s);
   else if (s.phase === AR_FLY) s = flyV3(s);
-  else if (s.phase === AR_SHOW && s.tick - s.phaseTick >= AR_SHOW_TICKS) {
-    if (s.balls.length >= AR_BALLS || (s.rev >= ALLEYROLL_REV_SUM && ar3Totals(s).rings >= AR4_FULL)) return { ...s, phase: AR_WAIT, ended: 1, endTick: s.tick };
+  else if (s.phase === AR_SHOW && s.tick - s.phaseTick >= arShowTicks(s.rev)) {
+    if (allRolled(s)) return { ...s, phase: AR_WAIT, ended: 1, endTick: s.tick };
     s = { ...s, phase: AR_WAIT, x: 0, y: 0, spin: 0, bf: 0, phaseTick: s.tick, called: ar3CalledCup(s.r3, s.balls.length) };
+    if (s.next) s = rollV3({ ...launch(s, s.next), next: null });
   }
   if (!s.ended && s.tick >= AR_RUN_TICKS) s = { ...(s.rev >= ALLEYROLL_REV_SUM ? landRolled(s) : s), ended: 2, endTick: s.tick };
   return s;
@@ -468,12 +504,13 @@ export function ar3CheckpointInts(s: ArState): number[] {
   const t = s as Ar3State;
   const out = [t.spin ?? 0, t.bf ?? 0, t.called ?? 0];
   for (const b of s.balls) out.push(b.f ?? 0);
+  if (s.rev >= ALLEYROLL_REV_FEEL) out.push(...(t.next ? [1, t.next.a, t.next.b, t.next.c, t.next.d] : [0]));
   return out;
 }
 
 const games = new Map<string, ArcadeGame<ArState, ArcadeInputEvent | null>>();
 
-/** Ringer's game at a level (the level is the deal's; rounds without one are Normal), on rev 3 or rev 4. */
+/** Ringer's game at a level (the level is the deal's; rounds without one are Normal), on rev 3, 4 or 5. */
 export function ringer3Game(level: Ar3Level = "normal", stamp: number = ALLEYROLL_REV_COMEBACK): ArcadeGame<ArState, ArcadeInputEvent | null> {
   const key = `${stamp}:${level}`;
   let g = games.get(key);
@@ -486,7 +523,7 @@ export function ringer3Game(level: Ar3Level = "normal", stamp: number = ALLEYROL
       isOver: (s) => s.ended !== 0,
       score: ar3Score,
       draw: () => {},
-      inputRanges: [inputRange(AR_INPUT_ROLL, [-AR_RELEASE_MAX, AR_RELEASE_MAX], [-AR2_VMAX, AR2_VMAX], [AR2_VMIN, AR2_VMAX], [-AR3_SPIN_MAX, AR3_SPIN_MAX])],
+      inputRanges: [inputRange(AR_INPUT_ROLL, [-AR_RELEASE_MAX, AR_RELEASE_MAX], [-arMaxSpeed(stamp), arMaxSpeed(stamp)], [AR2_VMIN, arMaxSpeed(stamp)], [-AR3_SPIN_MAX, AR3_SPIN_MAX])],
     };
     games.set(key, g);
   }

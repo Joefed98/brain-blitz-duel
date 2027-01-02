@@ -1,7 +1,9 @@
-# One Match on the arcade scoring standard (`oneMatchRev` 1)
+# One Match on the arcade scoring standard (`oneMatchRev` 1 to 3)
 
 **One Match** (`onematch`, Logic, new 27 Dec 2026) is built from the pitch and mockup Joe chose on PR 1003. Five boards of
 bombs, one burning match each: find the one bomb whose chain clears the board, drag the match to it and let go.
+
+Practice only at first; dealt in rooms, the Daily, tournaments and Ranked since 1 Jan 2027 (`docs/rated/roster-jan1.md`). No stamp changed.
 
 The name has not been searched; it is for Joe's adviser.
 
@@ -65,7 +67,24 @@ What a player earns, from onematch-check (24 deals a level):
 | Lights the most arms that nothing points at (best) | 98 (131) | 46 (72) | 46 (84) | 30 (56) |
 | Lights any bomb | 65 | 53 | 40 | 40 |
 
+## Rev 2 (30 Dec 2026): the forgiving hand
+
+The boards, the chain, the parts and their lines are rev 1's. What changed is the hand, because one hasty touch cost a whole board:
+
+- **The flame has to catch.** A bomb lights when the match is let go only if the flame has rested on it for 6 ticks; a ring closes
+  round the bomb while it does. Let go sooner and nothing is lit: the match is kept and "Hold it on the bomb" is said.
+- **Sliding off cancels**, but not a thumb that rolls as it lifts: a bomb that had caught is still lit if the match is let go within
+  6 ticks of leaving it and within 40 units (1¼ squares) of its middle.
+- **Beside a bomb means that bomb:** a place on an empty square within 24 units of a bomb's middle counts as the bomb, for the match and for the
+  tap on the loose one. A place on a bomb's own square always means that bomb.
+- **A board left with bombs standing stays up 70 ticks, not 45**, so what was left can be seen. The longest run is 115.8 s, still inside the 117 s clock.
+- On the screen (`src/puzzles/onematch.tsx`): the match is picked up after 14 px of travel (9 before) or by a press held 30 ticks.
+
+Rounds with no stamp or stamp 1 replay and score as they did (`scripts/fixtures/onematch-rev1.json`).
+
 ## Proof
+
+- `onematch-polish-check`: rev 1 against its recorded runs, each rule above, rev 2 dealt and reaching 200.
 
 - `onematch-200-check`: every room deal at every level reaches 200 through `gradeAnswer`, from the public boards alone.
 - `onematch-check`: the rules, the levels, the picture against the board within 2 px, what a guess earns.
@@ -76,4 +95,17 @@ What a player earns, from onematch-check (24 deals a level):
 `src/lib/arcade/onematch.renderer.ts` draws over pictures rendered in Blender (`scripts/onematch-art/render.py`, packed by
 `scripts/new-games-art.ts` into `public/onematch/`). Joe's setting for it (27 Dec 2026) is dark wood
 and ember orange, like a struck match: a charred bench with embers in its seams, a tray of two inlaid woods. The camera is the pictures' own (`onematchView.ts`), and the thumb is read back
-through it. The performance box is the matchbox (`src/puzzles/onematchBox.tsx`).
+through it. Since 30 Dec 2026 (every round, old or new: the picture never touches the sim) the squares are lamplit, each bomb has a warm rim and
+big brass points for its arms, and the bomb under the flame shows where its own first blasts go and no further. The chain counts
+itself up, the last bomb of a clean board lands hardest, and a chain that falls short dims the board but for the bombs left standing,
+with its last blasts drawn on to where they went. The five trays under the board say how many of each board's bombs went. The performance box is the matchbox (`src/puzzles/onematchBox.tsx`).
+
+## Rev 3 (2 Jan 2027): the level pace
+
+Rooms deal `oneMatchRev` 3: rev 2 with one number a level changed, so each level is a step a good player feels. The boards, the chain, the hand, the parts and their lines are as they were.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| A match burns for (`ONE_MATCH_PACE_BURN`; 17 s everywhere before) | 17 s | 14 s | 15 s | 14 s |
+
+Rounds on stamps 1 and 2, or none, keep 17 s and replay as they did (`onematch-polish-check`, `level-pace-legacy-check`, `replay-check`). Measured in `docs/design/difficulty/puzzle-levels-jan-2027.md`.

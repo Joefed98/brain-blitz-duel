@@ -75,7 +75,8 @@ export function useShopTabDot(current: AppTab | undefined, shop: boolean): boole
   return shop && !here && (shopDotFor(status) || level !== null);
 }
 
-export function AppTabBar({ current: own }: { current: AppTab }) {
+/** `onHome`: the page is under its tab, not the tab's own: the current tab goes there (PhoneShell's onTabHome). */
+export function AppTabBar({ current: own, onHome }: { current: AppTab; onHome?: (() => void) | undefined }) {
   const router = useRouter();
   const shop = useShopOn();
   const current = tabShown(own) ?? own;
@@ -84,6 +85,7 @@ export function AppTabBar({ current: own }: { current: AppTab }) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
     unlockAudio();
+    if (tab === current && onHome) return onHome();
     if (tab === current) {
       window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
       return;

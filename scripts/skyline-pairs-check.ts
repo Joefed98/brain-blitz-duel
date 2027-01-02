@@ -18,12 +18,13 @@ import {
 } from "../src/lib/arcade/skyline";
 import { riseView } from "../src/lib/arcade/action.renderer";
 import { drawSkylineArt } from "../src/lib/arcade/skyline.renderer";
-import { generateSkyline, pinSkylinePrePairs } from "../src/lib/duel/arcade.server";
+import { generateSkyline, pinSkylinePrePairs, pinSkylinePreThrow } from "../src/lib/duel/arcade.server";
 import { SKYLINE_V15_DEAL } from "../src/lib/duel/skylineDealV15.server";
 import { encodeSkylineRun, replaySkylineRun } from "../src/lib/duel/skyline";
 import { skylineRunSummary } from "../src/lib/duel/skylineSummary";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { gameLevelSettings } from "../src/lib/levels/gameLevels";
+import { throwLevelShown } from "../src/lib/arcade/skylineThrow";
 import { ACTION_LEVELS, graded, type ActionLevel } from "./action-gameplay-lib";
 import { pairsOracle, pairsProof, pairsPuzzle, PAIRS_SETTLE } from "./skyline-pairs-deal";
 
@@ -36,14 +37,15 @@ function ok(cond: boolean, label: string): void {
 }
 const WIN = 6_400;
 
-/* 1. Rooms and levels. */
+/* 1. Rooms and levels. Rooms deal skylineRev 16 since 1 Jan 2027 (skyline-throw-check); this file pins the era before it. */
+pinSkylinePreThrow(true);
 for (const level of ACTION_LEVELS) {
   const p = generateSkyline(level);
   const deal = SKYLINE_V15_DEAL[level];
   ok(p.skylineRev === SKYLINE_REV_PAIRS && deal.includes(p.seed), `rooms: ${level} deals skylineRev 15 from its proved deal`);
   ok(deal.length >= 200 && new Set(deal).size === deal.length, `deal: ${level} keeps at least 200 distinct seeds (${deal.length})`);
   const mirror = gameLevelSettings<Record<string, unknown>>("skyline", level);
-  ok(level === "normal" ? !mirror : Object.entries(SKYLINE_PAIR_RULES[level]).every(([k, v]) => mirror?.[k] === v), `levels: ${level}'s mirror in gameLevels.ts is the sim's`);
+  ok(level === "normal" ? !mirror : Object.entries(throwLevelShown(level)).every(([k, v]) => mirror?.[k] === v), `levels: ${level}'s mirror in gameLevels.ts is the sim's`); // Changed 1 Jan 2027 (routine consequence of skylineRev 16): the mirror is the dealt stamp's (was SKYLINE_PAIR_RULES[level])
 }
 pinSkylinePrePairs(true);
 ok(generateSkyline("hard").skylineRev === 14, "rooms: with skylinePrePairs pinned, skylineRev 14 is dealt");
@@ -246,7 +248,7 @@ ok(replaySkylineRun(1, encodeSkylineRun({ seed: 1, claimedScore: 0, inputs: [], 
 {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.skyline);
   ok(!/overcharge|gold|streak|rescue/i.test(help), "words: the help names nothing the stamp dropped");
-  ok(help.includes("steel") && help.includes(`${SKY15.floors} floors`) && help.includes("Next floors"), "words: the help explains the steel, the preview and the last floor");
+  ok(help.includes("steel") && help.includes("all of it at 39 on Easy, 33 on Normal, 32 on Hard and 32 on Expert") && help.includes("Next floors"), "words: the help explains the steel, the preview and the full height"); // Changed 1 Jan 2027 (routine consequence of skylineRev 16): the live help is the thrown floor's, which has no fortieth and last floor (was `${SKY15.floors} floors`)
 }
 
 for (const f of failures) console.log(`FAIL ${f}`);

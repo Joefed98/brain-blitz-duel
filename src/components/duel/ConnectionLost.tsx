@@ -3,9 +3,9 @@
  * the last round. Drawn only while the browser reports no connection (lib/offline/online.ts); the room's own reconnecting is
  * unchanged, and Try again asks for the same refresh the room already makes. A drop that comes back within a second shows nothing.
  */
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useState, type ReactNode, type RefObject } from "react";
 
-import { Button, Icon } from "@/design/components";
+import { Button, Icon, type IconName } from "@/design/components";
 import { useOnline } from "@/lib/offline/online";
 
 import { Dots } from "./Dots";
@@ -39,30 +39,38 @@ export function ConnectionLost({ room }: { room: RefObject<LostRoom | null> }) {
   }, [trying]);
   if (online || !shown) return null;
   return (
-    <div role="alertdialog" aria-labelledby="connection-lost" aria-describedby="connection-lost-note" data-connection-lost={shown.inRound ? "round" : "lobby"} data-skin="room" className="rl-lost">
+    <LostPanel
+      at={shown.inRound ? "round" : "lobby"}
+      note={shown.inRound ? "The round clock keeps running." : "We’ll check who’s in the room when you’re back."}
+      trying={trying}
+      onTry={() => {
+        setTrying(true);
+        void (room.current ?? shown).refresh().catch(() => {});
+      }}
+    />
+  );
+}
+
+/** The panel itself; a live match's screen (live/games/) says its own words in it. `children` take the button's place. */
+export function LostPanel({ label = "Connection lost", icon = "offline", title = "Reconnecting", note, at = "round", trying = false, onTry, children }: { label?: string; icon?: IconName; title?: string; note: string; at?: "round" | "lobby"; trying?: boolean; onTry?: () => void; children?: ReactNode }) {
+  return (
+    <div role="alertdialog" aria-labelledby="connection-lost" aria-describedby="connection-lost-note" data-connection-lost={at} data-skin="room" className="rl-lost">
       <div className="rl-lost-panel">
         <p className="rl-lost-label">
-          <Icon name="offline" size={24} />
-          Connection lost
+          <Icon name={icon} size={24} />
+          {label}
         </p>
         <h2 id="connection-lost" className="rl-lost-title">
-          Reconnecting
+          {title}
         </h2>
         <p id="connection-lost-note" className="rl-lost-note">
-          {shown.inRound ? "The round clock keeps running." : "We’ll check who’s in the room when you’re back."}
+          {note}
         </p>
-        <Button
-          variant="gold"
-          size={58}
-          block
-          disabled={trying}
-          onClick={() => {
-            setTrying(true);
-            void (room.current ?? shown).refresh().catch(() => {});
-          }}
-        >
-          {trying ? <Dots className="bg-primary-foreground" /> : "Try again"}
-        </Button>
+        {children ?? (
+          <Button variant="gold" size={58} block disabled={trying} onClick={onTry}>
+            {trying ? <Dots className="bg-primary-foreground" /> : "Try again"}
+          </Button>
+        )}
       </div>
     </div>
   );

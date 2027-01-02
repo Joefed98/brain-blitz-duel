@@ -29,6 +29,8 @@ import { SPRINT_KIT_LEVELS, sprintKitInputs } from "./sprint-kits";
 const check = checker("live-sprint-check");
 const app = crowdAppGameFor(sprintLiveGame.id, sprintLiveGame.rev)!;
 const LIMIT = 25_000;
+/** The round as it is graded when the room plays it together: on the match's own length (Expert alone is 21 s since paceRev 2, 2 Jan 2027). */
+const together = (p: SprintPuzzleData) => ownPuzzle(dealtCrowd(p as unknown as PuzzleData, sprintLiveGame as unknown as AnyCrowdGame)) as unknown as SprintPuzzleData;
 
 /** A solo log as match inputs: each on the tick its ms falls in, the next tick when that one is taken (as the server queues them). */
 function events(inputs: readonly SprintInput[]): ArcadeInputEvent[] {
@@ -69,7 +71,7 @@ function differs(puzzle: SprintPuzzleData, log: readonly ArcadeInputEvent[], r: 
   const bad: string[] = [];
   for (const level of LEVELS)
     for (let deal = 0; deal < 12; deal++) {
-      const puzzle = generateSprintLive(1000 + deal, level);
+      const puzzle = together(generateSprintLive(1000 + deal, level));
       const logs = Array.from({ length: CROWD_SEATS }, (_, i) => {
         const kit = SPRINT_KIT_LEVELS[i];
         if (kit) return events(sprintKitInputs(puzzle, kit, deal * 31 + i));
@@ -114,7 +116,7 @@ function gradesOf(name: string, puzzle: SprintPuzzleData, setup: CrowdSetup, rec
 /* 2 and 5. Rooms of every size, and what they cost */
 for (const n of [3, 8, 16])
   for (const level of n === 8 ? (["easy", "expert"] as const) : (["normal"] as const)) {
-    const puzzle = generateSprintLive(500 + n, level);
+    const puzzle = together(generateSprintLive(500 + n, level));
     const setup: CrowdSetup = { level, deal: sprintDeal(puzzle) };
     const m: SimCrowd<RaceState> = {
       game: sprintLiveGame, setup, seed: 0, bots: sprintField(n, n), tvAt: 500, tvLink: { ms: 60, jitter: 40, stallEvery: 100, stallMs: 400 },
@@ -168,7 +170,7 @@ for (const n of [3, 8, 16])
   let deals = 0;
   for (const level of LEVELS)
     for (let i = 0; i < 40; i++) {
-      const puzzle = generateSprintLive(i * 7919 + 3, level);
+      const puzzle = together(generateSprintLive(i * 7919 + 3, level));
       const setup: CrowdSetup = { level, deal: sprintDeal(puzzle) };
       const log = events(sprintKitInputs(puzzle, "perfect", i));
       const moves: CrowdMove[] = [[1, 0, 1], [1, 1, 1]];

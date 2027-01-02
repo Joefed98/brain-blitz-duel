@@ -65,7 +65,7 @@ export interface RunKey {
 /** Below this height the picture would stop reading, so the reveal scrolls instead. */
 const PICTURE_MIN_H = 150;
 
-/** The run on its own arena beside the numbers that explain the score, with a legend. It sizes from the space left, so the reveal never scrolls on a phone. */
+/** The run on its own arena, as wide as the stage, over the numbers that explain the score in one row, with a legend (30 Dec 2026). It sizes from the space left, so the reveal never scrolls on a phone. */
 export function SpaceRunPicture({ name, paint, ratio, label, stats, keys }: { name: string; paint: Paint; /** Height over width. */ ratio: number; label: string; stats: readonly RunStat[]; keys: readonly RunKey[] }) {
   const card = useRef<HTMLDivElement | null>(null);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
@@ -74,7 +74,7 @@ export function SpaceRunPicture({ name, paint, ratio, label, stats, keys }: { na
   useLayoutEffect(() => {
     const node = card.current;
     if (!node) return;
-    const w = Math.round(Math.max(200, node.clientWidth - 20) * 0.6);
+    const w = Math.max(200, node.clientWidth);
     setBox({ w, h: Math.round(w * ratio) });
   }, [fit, ratio]);
   useLayoutEffect(() => {
@@ -98,21 +98,21 @@ export function SpaceRunPicture({ name, paint, ratio, label, stats, keys }: { na
     watch.observe(scroller);
     return () => watch.disconnect();
   }, []);
-  const compact = (box?.h ?? 400) < 250;
   return (
-    <div ref={card} data-fits-itself="" data-run-picture={name} className="flex w-full shrink-0 flex-col rounded-2xl p-2.5 ring-1 ring-primary/20" style={{ background: "color-mix(in srgb, var(--jz-bg) 72%, transparent)" }}>
-      <div className="flex w-full items-stretch gap-2.5">
-        <Picture w={box?.w ?? 180} h={box?.h ?? Math.round(180 * ratio)} paint={paint} label={label} name={name} />
-        <div className="flex min-w-0 flex-1 flex-col justify-around gap-2">
-          {stats.map((s) => (
-            <div key={s.label} className="flex min-w-0 flex-col pl-2.5" style={{ borderLeft: `3px solid ${s.mark}` }}>
-              <span className="whitespace-nowrap font-black leading-none tabular-nums text-foreground" style={{ fontSize: compact ? 22 : 28 }}>{s.value}</span>
-              <span className="mt-1 whitespace-nowrap font-semibold text-muted-foreground" style={{ fontSize: compact ? 12 : 13 }}>{s.label}</span>
-            </div>
-          ))}
-        </div>
+    <div ref={card} data-fits-itself="" data-run-picture={name} className="flex w-full shrink-0 flex-col items-center gap-2">
+      <Picture w={box?.w ?? 300} h={box?.h ?? Math.round(300 * ratio)} paint={paint} label={label} name={name} />
+      <div className="flex w-full items-start justify-around gap-2">
+        {stats.map((s) => (
+          <div key={s.label} className="flex min-w-0 flex-col items-center">
+            <span className="whitespace-nowrap text-xl font-black leading-none tabular-nums text-foreground">{s.value}</span>
+            <span className="mt-1 flex items-center gap-1 whitespace-nowrap text-xs font-semibold text-muted-foreground">
+              <span aria-hidden="true" className="block h-2 w-2 rounded-full" style={{ background: s.mark }} />
+              {s.label}
+            </span>
+          </div>
+        ))}
       </div>
-      <div className="mt-1.5 flex w-full flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1">
         {keys.map((k) => (
           <span key={k.label} className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-muted-foreground">
             <span aria-hidden="true" className="inline-flex h-3 w-3 items-center justify-center">{k.mark}</span>

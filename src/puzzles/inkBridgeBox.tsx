@@ -1,6 +1,6 @@
 /**
  * Rainbow Bridge's performance box (December 2026; signed: finishes/strategy/inkbridge/performance-box, v3): a gold medal hung
- * on a rainbow strap between two anchors. Studs round its rim, one for each level (ten, or inkRev 20's six), hold a coin for each one potted; the
+ * on a rainbow strap between two anchors. Studs round its rim, one for each coin (ten, or six from inkRev 20), hold a coin for each one potted; the
  * dial shows what each part of the score came to, the middle the score, and the plaque under it the closing line. The same
  * medal for a win and a loss. Every figure comes from the shared hook.
  */
@@ -11,19 +11,30 @@ import { strategyArtUrl } from "@/lib/arcade/strategyArt";
 
 import "./inkBridgeBox.css";
 
-/** The stored parts, in the dial's order, left to right. */
-export const INKBRIDGE_BOX_PARTS = ["Coins potted", "Ink efficiency", "Completion speed"] as const;
 /** The levels in a round that stored no count of its own (inkRev 20 has six, every round before it ten). */
 const LEVELS = 10;
 
 const at = (deg: number, r: number): string => `${(Math.sin((deg * Math.PI) / 180) * r).toFixed(1)} ${(-Math.cos((deg * Math.PI) / 180) * r).toFixed(1)}`;
 const DIAL = `M${at(-99, 128)}A128 128 0 1 1 ${at(99, 128)}L${at(97, 67)}A67 67 0 0 0 ${at(-97, 67)}Z`;
-/** Each part's slice of the dial: where its name runs, and where its points sit. */
-const SLICES = [
-  { from: -94, to: -38, x: -82, y: -29 },
-  { from: -37, to: 19.5, x: -14, y: -82 },
-  { from: 19, to: 98, x: 74, y: -41 },
-] as const;
+/** Each part's slice of the dial, left to right as stored: where its name runs, where its points sit, and the lines between. */
+const THREE = {
+  lines: [-36, 18.7],
+  slices: [
+    { from: -94, to: -38, x: -82, y: -29 },
+    { from: -37, to: 19.5, x: -14, y: -82 },
+    { from: 19, to: 98, x: 74, y: -41 },
+  ],
+} as const;
+/** inkRev 22's four: coins potted, ink saved, plucks, speed. */
+const FOUR = {
+  lines: [-38, 11, 54],
+  slices: [
+    { from: -96, to: -38, x: -82, y: -29 },
+    { from: -38, to: 11, x: -21, y: -80 },
+    { from: 11, to: 54, x: 47, y: -69 },
+    { from: 54, to: 98, x: 86, y: -18 },
+  ],
+} as const;
 const NAME_R = 109.5;
 /** The strap's thin rainbow and its violet edge: how far down each runs, and how wide it is. */
 const STRAP = [["#FF7A8C", 0, 1.2], ["#FFE27A", 1.2, 1.4], ["#6FE0D8", 2.5, 1.3], ["#A56BEF", 6, 5.8]] as const;
@@ -48,6 +59,7 @@ export function InkBridgeBox() {
   // How many coins there are, and how many of them the first part (all potted at its maximum) says went in.
   const stored = box.stored["total"], levels = typeof stored === "number" && stored > 0 && stored <= LEVELS ? stored : LEVELS;
   const potted = box.parts[0], coins = Math.max(0, Math.min(levels, Math.round(((potted?.value ?? 0) * levels) / (potted?.max || 120))));
+  const { lines, slices } = box.parts.length > 3 ? FOUR : THREE;
   const figure = /^\d{1,3}$/.test(box.score.text);
   const cut = figure ? [...box.score.text].map((d, k, all) => (
     <path key={k} transform={`translate(${((k - all.length / 2) * FIGURE_STEP).toFixed(2)} 0) scale(${FIGURE_K})`} d={FIGURES[Number(d)]} vectorEffect="non-scaling-stroke" />
@@ -93,7 +105,7 @@ export function InkBridgeBox() {
             <stop offset=".86" stopColor="#0A1440" stopOpacity=".5" />
             <stop offset="1" stopColor="#0A1440" stopOpacity="0" />
           </radialGradient>
-          {SLICES.map((s, k) => (
+          {slices.map((s, k) => (
             <path key={s.from} id={`${id}-n${k}`} d={`M${at(s.from, NAME_R)}A${NAME_R} ${NAME_R} 0 0 1 ${at(s.to, NAME_R)}`} />
           ))}
         </defs>
@@ -135,7 +147,7 @@ export function InkBridgeBox() {
           <circle r="129.2" fill={`url(#${id}-face)`} stroke="#A85E10" strokeWidth="1" />
           <path d={DIAL} fill={`url(#${id}-dial)`} stroke="#F2B23C" strokeWidth="1.6" />
           <g stroke="#F2AE3A" strokeWidth="1.9">
-            {[-36, 18.7].map((deg) => <path key={deg} d={`M${at(deg, 128)}L${at(deg, 67)}`} />)}
+            {lines.map((deg) => <path key={deg} d={`M${at(deg, 128)}L${at(deg, 67)}`} />)}
           </g>
           <circle r="67" fill="#FFE98E" />
           <circle r="66" fill="none" stroke="#BC6D14" strokeWidth="1.4" />
@@ -154,11 +166,11 @@ export function InkBridgeBox() {
             );
           })}
           <g textAnchor="middle">
-            {box.parts.slice(0, SLICES.length).map((part, k) => (
+            {box.parts.slice(0, slices.length).map((part, k) => (
               <g key={part.name}>
                 <text className="bow-box__name"><textPath href={`#${id}-n${k}`} startOffset="50%">{part.name}</textPath></text>
-                <text x={SLICES[k]!.x} y={SLICES[k]!.y + 1.6} className="bow-box__part" fill="#12092A">{part.shown ?? ""}</text>
-                <text x={SLICES[k]!.x} y={SLICES[k]!.y} className="bow-box__part" fill="#FFE27A">{part.shown ?? ""}</text>
+                <text x={slices[k]!.x} y={slices[k]!.y + 1.6} className="bow-box__part" fill="#12092A">{part.shown ?? ""}</text>
+                <text x={slices[k]!.x} y={slices[k]!.y} className="bow-box__part" fill="#FFE27A">{part.shown ?? ""}</text>
               </g>
             ))}
             {figure ? (

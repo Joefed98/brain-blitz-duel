@@ -35,9 +35,9 @@ import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
 import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { MAX_ROUND_CLOCK_MS } from "../src/lib/levels/levels";
 import { pinPreBalltrackD6, pinPreD6Levels, pinPreInkD6, pinPreMatchupD6, pinPreTiltThree } from "../src/lib/duel/d6Normal";
-import { INK_ANCHOR_LEVELS } from "../src/lib/arcade/inkAnchors";
+import { INK_PLUCK_LEVELS } from "../src/lib/arcade/inkPluck";
 import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
-import { inkBridgeGameFor, INK_BUCKET_W, INK_D6_FIGURES, INK_LEVEL_SETS, INK_REV_D6, INK_REV_ANCHORS, INK_REV_HILLS, INK_RUN_TICKS } from "../src/lib/arcade/inkBridge";
+import { inkBridgeGameFor, INK_BUCKET_W, INK_D6_FIGURES, INK_LEVEL_SETS, INK_REV_D6, INK_REV_HILLS, INK_REV_PLUCK, INK_RUN_TICKS } from "../src/lib/arcade/inkBridge";
 import { inkBigVerdict, inkLevelWitnessFile, INK_HILLS_WITNESS } from "./ink-big-deal";
 import {
   matchupD6GameFor,
@@ -269,11 +269,11 @@ console.log("4. Rainbow Bridge inkRev 16: the pot's width, each part on its leve
   const inkD6Deal = (l: L | "normal", n: number) => pinned((on) => setDealPin("strategyPreRedesign", on), () => dealAt("inkbridge", l, n));
   const pots: Record<L, number> = { easy: 110, hard: 48, expert: 42 };
   for (const l of LEVELS) {
-    check(INK_LEVEL_SETS[l].potW === pots[l] && reg.inkbridge!.levels[l]!.settings["potW"] === INK_ANCHOR_LEVELS[l].potW, `inkbridge ${l}: the pot ${pots[l]} px (Normal's ${INK_BUCKET_W}), the registry inkRev 20's (${INK_ANCHOR_LEVELS[l].potW})`); // Changed 26 Dec 2026 (routine consequence of inkRev 20); Changed 22 Dec 2026 (routine consequence of inkRev 19): the registry mirrors the dealt stamp's levels
+    check(INK_LEVEL_SETS[l].potW === pots[l] && JSON.stringify(reg.inkbridge!.levels[l]!.settings["potW"]) === JSON.stringify(INK_PLUCK_LEVELS[l].potW), `inkbridge ${l}: the pot ${pots[l]} px (Normal's ${INK_BUCKET_W}), the registry inkRev 22's (${INK_PLUCK_LEVELS[l].potW})`); // Changed 1 Jan 2027 (routine consequence of inkRev 22): a pot for each drop. Changed 26 Dec 2026 (routine consequence of inkRev 20); Changed 22 Dec 2026 (routine consequence of inkRev 19): the registry mirrors the dealt stamp's levels
     for (let n = 0; n < 4; n++) {
       const p = inkD6Deal(l, n);
       const live = dealAt("inkbridge", l, n);
-      check(p.inkRev === INK_REV_D6 && p.level === l && live.inkRev === INK_REV_ANCHORS && live.level === l, `inkbridge ${l} ${n}: inkRev 16 in its era, inkRev 20 in rooms, level ${l}`);
+      check(p.inkRev === INK_REV_D6 && p.level === l && live.inkRev === INK_REV_PLUCK && live.level === l, `inkbridge ${l} ${n}: inkRev 16 in its era, inkRev 22 in rooms, level ${l}`);
     }
     // The world is inkRev 15's exactly: the same init but for the D6 mark.
     for (const seed of [3, 77]) {
@@ -302,7 +302,7 @@ console.log("4. Rainbow Bridge inkRev 16: the pot's width, each part on its leve
   for (let n = 0; n < 4; n++) {
     const p = inkD6Deal("normal", n);
     const live = dealAt("inkbridge", "normal", n);
-    check(p.inkRev === INK_REV_D6 && !("level" in p) && live.inkRev === INK_REV_ANCHORS && !("level" in live), `inkbridge normal ${n}: inkRev 16 in its era, inkRev 20 in rooms, no level`);
+    check(p.inkRev === INK_REV_D6 && !("level" in p) && live.inkRev === INK_REV_PLUCK && !("level" in live), `inkbridge normal ${n}: inkRev 16 in its era, inkRev 22 in rooms, no level`);
   }
   check(JSON.stringify(INK_D6_FIGURES.normal) === JSON.stringify({ parFull: 9000, tricksFull: 4, cloversFull: 2, speedFullLeftS: 40 }), "inkbridge normal: ink par full at nine levels' worth, every trick shot and clover, speed with 40 s left");
   check(INK_D6_FIGURES.easy.tricksFull === INK_LEVEL_SETS.easy.tricksFullAt && INK_D6_FIGURES.easy.cloversFull === INK_LEVEL_SETS.easy.cloversFullAt && INK_D6_FIGURES.easy.speedFullLeftS === INK_LEVEL_SETS.easy.speedFullLeftS && INK_D6_FIGURES.easy.parFull === 10_000, "inkbridge easy: its stage-3 figures kept");

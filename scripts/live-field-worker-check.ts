@@ -234,7 +234,7 @@ try {
   await quiet;
   // The call about that match is on its way now. A restart in the middle of it is answered by calling again at once, so let
   // it fail first: what is tested below is the half minute after a call that failed.
-  await until(() => log.includes("the main app did not take a match"), 10_000);
+  await until(() => log.includes("the main app has not taken a match"), 10_000);
   await sleep(500);
   const points = players[0].player.phone.settled!;
   await stopWorker();

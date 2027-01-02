@@ -27,7 +27,7 @@ import { engineLines, statRepeatsPart } from "@/lib/duel/revealBreakdown";
 import { engineScoreLines } from "@/lib/duel/engineBreakdown";
 import { RoomMiniCard, useRoomCardPlayer } from "@/components/duel/RoomPlayer";
 import type { ArcadeRevealData } from "@/lib/arcade/reveal";
-import { ARCADE_REVEAL_RENDERERS } from "@/lib/arcade/revealRenderers";
+import { INTRO_DEMO_TYPES } from "@/lib/duel/introDemoTypes";
 
 import { puzzleDef, puzzleName, puzzleRevealMs, puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import { GameReveal } from "@/components/duel/GameParts";
@@ -69,6 +69,7 @@ import { fx, visualFx } from "@/lib/fx";
 import { correctOr } from "@/lib/fx/moments/group4Play";
 import { APP_NAME } from "@/lib/brand";
 import { Button, Icon, LoadingLine } from "@/design/components";
+import { HeadToHead } from "@/components/results/HeadToHead";
 import { RaceLanes } from "@/components/results/RaceLanes";
 import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { MetaChips } from "@/components/app/MetaChips";
@@ -84,6 +85,7 @@ import { ScoreStrip, StripWord } from "@/components/results/ScoreStrip";
 import { useRevealSequence } from "@/components/results/useRevealSequence";
 import { revealScoreLabel } from "@/lib/duel/comebacks";
 import { useAutoRoomView, useRoomArrival } from "@/components/results/useAutoRoomView";
+import { useShowTv } from "@/lib/tv/show/useShowTv";
 import { BEAT, beatAllowed, beatAutomated } from "@/lib/results/openingBeat";
 import { sequencePlan } from "@/lib/results/timings";
 import { prefersReducedMotion } from "@/lib/motion";
@@ -94,6 +96,8 @@ interface AnswerRevealProps {
   round: number;
   /** The reveal phase's length (a room's roomRevealMs); the game's own puzzleRevealMs when not given (the Daily, challenges). */
   revealMs?: number;
+  /** When a paced room turns to its own view, on the server's clock (momentTimings.ts); a room of two then has the head to head. */
+  roomViewAt?: number | undefined;
   /** A room's final round (stage 4 PR 4.4): the footer says what comes next, since no one else is shown. */
   finalRound?: boolean;
   /** The room's own round count; practice/older rooms default to six. */
@@ -657,7 +661,10 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
         // Nucleus's ring 5 px): it stops where its smallest text is REVEAL_TEXT_MIN, as wide as the sides still allow, and
         // the reveal scrolls as it always did for a card too tall at half size.
         if (lo < 1) apply(1); // the lettering at full size, not at the search's last try
-        const readable = lo < 1 ? Math.min(1, REVEAL_TEXT_MIN / smallestText(boards)) : 0;
+        // A game whose reveal carries a list under its board marks itself `data-reveal-whole`: the board keeps its full size and
+        // the list is what scrolls (30 Dec 2026: Forage's and Lookout's words were making their boards smaller).
+        const whole = lo < 1 && card.querySelector("[data-reveal-whole]") !== null;
+        const readable = whole ? 1 : lo < 1 ? Math.min(1, REVEAL_TEXT_MIN / smallestText(boards)) : 0;
         if (lo < readable) {
           apply(readable);
           if (fits(true)) lo = readable;
@@ -758,7 +765,7 @@ export const PUZZLE_REVEAL_ENGINE_TYPES: ReadonlySet<string> = new Set(["tendrop
  * 18 Dec 2026) keep the puzzle reveal; its arcade rounds (btRev ≤ 10) keep the arcade one.
  */
 export function arcadeRevealOf(puzzle: PuzzleData): boolean {
-  if (!ARCADE_REVEAL_RENDERERS[puzzle.type] || PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type)) return false;
+  if (!INTRO_DEMO_TYPES.has(puzzle.type) || PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type)) return false;
   return !(puzzle.type === "balltrack" && btlDealOf(puzzle));
 }
 
@@ -879,6 +886,11 @@ function RevealPlayers({ players, secondsLeft }: { players: RevealPlayer[]; seco
       </FitText>
     </div>
   );
+}
+
+/** The final round's reveal shows my own score only, so its foot says what comes next (puzzles and arcade games alike). */
+function FinalRevealLine() {
+  return <p data-reveal-final="" data-one-line="" className="reveal-meta shrink-0 pb-1 text-center">The winner is next</p>;
 }
 
 /** The only score on the reveal: the server's stored number, never a local calculation. */
@@ -1080,6 +1092,7 @@ function LiveAnswerReveal({
   startedAt,
   now,
   revealMs,
+  roomViewAt,
   solutionLock = null,
   onSameDeal,
   onPlayAgain,
@@ -1099,7 +1112,9 @@ function LiveAnswerReveal({
   // Race lanes on a puzzle round (stage 4 PR 4.8): rooms of 3 or more get "Who's ahead" in the header row, beside the
   // speaker (so nothing above or below the board grows: answer-board-size-check). It shows the lanes over the board,
   // which stays laid out underneath at its full size; a second tap goes back. Never in practice or the final round.
-  const lanesOn = !practice && !finalRound && !!players && players.length >= RACE_LANES_FROM && !arcadeRevealOf(puzzle);
+  // Nor while the show is on the room's TV, which says who's ahead itself (docs/live/tv-show.md).
+  const showTv = useShowTv();
+  const lanesOn = !practice && !finalRound && !!players && players.length >= RACE_LANES_FROM - (roomViewAt !== undefined ? 1 : 0) && !arcadeRevealOf(puzzle) && !showTv;
   const [roomView, setRoomViewState] = useState(false);
   // Joe's room reveal flow (5 Dec 2026): the reveal opens on the player's own board and score, then
   // ROOM_SLIDE_AFTER_LAND_MS after the score lands (the opening beat's landing, or the reveal's start without one) the
@@ -1109,7 +1124,7 @@ function LiveAnswerReveal({
   const autoRoomView = useAutoRoomView(lanesOn, autoLand, () => {
     setRoomViewState(true);
     setRoomArrived(true);
-  });
+  }, roomViewAt);
   const setRoomView = (next: (v: boolean) => boolean) => {
     autoRoomView.stop();
     setRoomViewState(next);
@@ -1372,10 +1387,11 @@ function LiveAnswerReveal({
               className="press game-frame-icon-button flex h-11 w-11 items-center justify-center text-foreground"
               aria-label="Who’s ahead"
               aria-pressed={roomView}
-              title="Who’s ahead"
+              aria-description={roomView ? "Show the answer again" : undefined}
+              title={roomView ? "Back to the answer" : "Who’s ahead"}
               onClick={() => setRoomView((v) => !v)}
             >
-              <Icon name="leaderboard" size={20} />
+              <Icon name={roomView ? "back" : "leaderboard"} size={20} />
             </button>
           ) : null}
           <MuteToggle variant="speaker" />
@@ -1413,6 +1429,8 @@ function LiveAnswerReveal({
           costRows={storedCostRows(puzzle.type, myExtra, puzzle.type === "clayshoot" ? puzzle.clayRev : undefined)}
           personalBest={practice ? false : undefined}
           round={round}
+          roomViewAt={roomViewAt}
+          footer={finalRound && !practice && (players?.length ?? 0) <= 1 ? <FinalRevealLine /> : undefined}
           myReveal={(myExtra?.["reveal"] as ArcadeRevealData | undefined) ?? null}
           players={
             players ?? [
@@ -1482,7 +1500,11 @@ function LiveAnswerReveal({
         {/* Race lanes over the board while "Who's ahead" is on (stage 4 PR 4.8); the board below keeps its layout. */}
         {lanesOn && roomView ? (
           <div data-race-lanes-view="" className="race-lanes-over">
-            <RaceLanes players={players!.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))} type={puzzle.type} />
+            {players!.length < RACE_LANES_FROM ? (
+              <HeadToHead players={players!.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))} type={puzzle.type} />
+            ) : (
+              <RaceLanes players={players!.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))} type={puzzle.type} />
+            )}
           </div>
         ) : null}
         {/* The board fills the template's stage box; the tray behind its card hugs what the card draws (useRevealFit,
@@ -1534,7 +1556,7 @@ function LiveAnswerReveal({
           players && players.length > 1 ? (
             <RevealPlayers players={players} secondsLeft={secondsLeft} />
           ) : finalRound && !practice ? (
-            <p data-reveal-final="" className="reveal-meta shrink-0 pb-1 text-center">The winner is next</p>
+            <FinalRevealLine />
           ) : undefined
         }
       />

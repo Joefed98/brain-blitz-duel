@@ -39,7 +39,7 @@
 }
 .il-board:not([data-won]) .il-cell:has(> .il-tile)::before { border-color: #2a130c; background: #2a130c; box-shadow: none; }
 .il-cell[data-aim]::before { inset: 1.5px 1px 1px; border: 2px solid #5bd4f2; background: var(--il-ridge), #7f8a89; box-shadow: 0 0 5px rgb(91 212 242 / 0.7); }
-.il-tile { position: absolute; inset: 1.2px 1.9px 2.4px; --wt-up: 0.3px; --wt-r: 7px; --wt-lip: clamp(4px, calc(100cqh / var(--il-n) * 0.085), 8px); font-size: calc(100cqw / var(--il-n) * 0.53); }
+.il-tile { position: absolute; inset: 1.2px 1.9px 2.4px; --wt-up: 0.3px; --wt-r: var(--puzzle-cell-radius, 7px); --wt-lip: clamp(4px, calc(100cqh / var(--il-n) * 0.085), 8px); font-size: calc(100cqw / var(--il-n) * 0.53); }
 /* In a real word: the ledge the tile stands on turns mint. */
 .il-tile[data-word] { --wt-dark: #0c5d49; --wt-ledge: #4fc7a4; }
 .il-asked { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(100cqw / var(--il-n) * 0.46); font-weight: 800; color: rgb(255 231 196 / 0.75); }

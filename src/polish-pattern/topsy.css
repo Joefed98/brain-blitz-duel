@@ -593,3 +593,11 @@ button.topsy-chip { padding: 0; cursor: pointer; }
   .topsy-bar, .grav-well[data-topsy-turns] { transition: none !important; }
   .topsy-bar[data-topsy-bar="waits"] { animation: none; opacity: 0.6; }
 }
+
+/* The reveal on a short phone: the board's result and its pills share one line (the tab above already names the board) and the
+   rows stand closer, so the tray keeps the size it had before the pills were added. */
+@media (max-height: 720px) {
+  .topsy-reveal { gap: 4px; }
+  .topsy-board-sum { flex-flow: row wrap; justify-content: center; }
+  .topsy-board-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

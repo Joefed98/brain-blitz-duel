@@ -18,8 +18,9 @@ import { DailyHero, FriendsRow, HomeRow, PlayFriends, RecentlyPlayed, WeeklyCard
 import { PlayerBanner, useHero } from "@/components/home/PlayerBanner";
 import { FeedWire } from "@/components/feed/FeedWire";
 import { RivalLine } from "@/components/home/RivalLine";
+import { StoryStrip, useStoryStrip } from "@/components/home/StoryStrip";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
-import { welcomeAtDoor } from "@/lib/firstOpen";
+import { homeStarted, welcomeAtDoor } from "@/lib/firstOpen";
 import { markOnboardingSeen, onboardingSeen } from "@/lib/onboarding";
 import { isShareRef } from "@/lib/share/shareRef";
 import { isPlayable } from "@/lib/duel/catalogue";
@@ -158,6 +159,8 @@ function Home() {
     if (isShareRef(window.location.search)) markOnboardingSeen();
     else if (!onboardingSeen()) markOnboardingSeen();
   }, []);
+  // A newcomer waiting to be sent on to the first-time welcome goes now, never while this page is still starting.
+  useEffect(() => homeStarted(), []);
   // The app-wide home bed (docs/sound-cues/music.md): held here, carried on unbroken to the other tabs and the lobby.
   useHomeBed(true, screenMusic("music_home"));
 
@@ -167,6 +170,9 @@ function Home() {
   const overview = useFriendsOverview(accountId);
   // The rival line (stage 10 PR 10.7): accounts only; a guest is never asked, and the unknown account waits.
   const rival = useRivalLine(account.kind === "unknown" ? undefined : accountId);
+  // Ranked's own strip under the hero (docs/rated/story.md), where Ranked is open to this player: it stands in for the
+  // rival line, so Home never has both.
+  const strip = useStoryStrip(account.kind, hero?.state === "room");
   // The event feed (docs/event-feed.md): asked for once Home has painted and the phone is idle.
   const { settled: feedSettled, feed } = useFeed(account.kind === "unknown" ? undefined : accountId);
   const friends = useMemo(() => friendsByRecent(overview?.friends ?? []), [overview]);
@@ -222,6 +228,10 @@ function Home() {
       <div className="jz-page-stack hp-home" data-home>
         <PlayerBanner hero={hero} status={status} firstGame={account.kind === "guest" && recent.length === 1} />
 
+        <PlaySlot id="story" state={slotState(strip.settled, !!strip.strip)}>
+          <StoryStrip strip={strip.strip} pending={!strip.settled} />
+        </PlaySlot>
+
         {/* The event feed's one line: reserved when the last answer had one, so it never pops in. */}
         <PlaySlot id="feed" state={slotState(feedSettled, !!feed?.rows.length)}>
           <FeedWire feed={feed} now={now} pending={!feedSettled} />
@@ -230,7 +240,7 @@ function Home() {
         <PlayFriends onCreate={createRoom} onJoin={() => openFromHome(router, "/rooms")} busy={room.busy === "create"} error={room.error} />
 
         {/* The rival line (stage 10 PR 10.7): reserved when the last answer had one, so it never pops in. */}
-        <PlaySlot id="rival" state={!rival.settled ? "pending" : rival.line ? "show" : "hide"}>
+        <PlaySlot id="rival" state={!rival.settled ? "pending" : rival.line && !strip.strip ? "show" : "hide"}>
           <RivalLine line={rival.line} pending={!rival.settled} />
         </PlaySlot>
 

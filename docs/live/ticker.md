@@ -28,20 +28,18 @@ else. Older rounds, whose points differ, say nothing.
 | took the lead | every arcade game | the live scores, once a lead has lasted long enough for everyone to have been heard |
 | finished | every game | the stored result (`submitted_round`) |
 | is out | Breaker, Rally, Wavefront, Fission, Meteor, Spacewalk, Pinball, High Rise, Swerve, Outpost | the player's own stored result, sent as `o` in their next packet |
-| lost the base; was struck down; had a meltdown; crashed two planes | Iron Wall; The Storm; The Reactor; Landing Lights | the same |
+| lost the base; was struck down; crashed two planes | Iron Wall; The Storm; Landing Lights | the same |
 | reached the final sprint | Hover | position; rooms only |
 | started the last lap | Apex | position; rooms only |
 | is near the finish | Grappler, Vertigo | progress; rooms only |
 | is near the summit | Moon Climb | progress; rooms only |
 | reached the last checkpoint | Orbit | progress; rooms only |
 | banked a big haul | Gold Rush | one rise of the score |
-| made a double | Swish | one rise of the score |
-| hit the top corner | Top Bins | the total |
-| hit the gold cup | Ringer | one rise of the score |
 | built 30 floors | High Rise | the score |
-| needs one card | Rummy Rush | the score |
 
 A game with no room for the strip (below) shows none of these.
+
+The games retired on 31 Dec 2026 say nothing of their own; their lines are commented out in `rules.ts` for a return.
 
 Swish and Ringer are read from how far a score rose between two packets. In a big room packets are four seconds apart and most
 rises could be made more than one way, so those two lines appear mostly in rooms of up to four. A sent moment would fix that.
@@ -63,16 +61,19 @@ one flag, `o: 1`, from then on. A run that ended within three seconds of the clo
 
 ## Room
 
+Since 2 Jan 2027 a ranked 1v1 on a phone or tablet draws its own score bar, which says in its one event what the ticker would
+(`docs/rated/score-bar.md`); the strip is for ordinary rooms and for 4 and 8 players.
+
 The strip is 30 px of its own, so the game under it gets 30 px less. It shows only where nothing played or tapped gets any smaller
 for it (`src/lib/live/ticker/room.ts`). Measured 25 Dec 2026 with the game's clock stopped, the same instant with and without
 the strip, in a room of 16 with 16-character names at 375 x 667 and 390 x 844.
 
-**21 of the 108 games have the room:** Blueprint, Breaker, Checkout, Chroma Lines, Crowns, Flightpath, Free Cell, Gold Rush, Grappler, High Rise, Lamplighter, Moon Climb, Mosaic, Night Shift, Pipeline, Puck Rush, Shikaku, Swapword, Swerve, Tents and Trees, Trail.
+**19 of the 108 games measured have the room** (Grappler and Swerve left on 2 Jan 2027: on short phones the strip made their picture smaller, so they keep the "finished" ping instead): Blueprint, Breaker, Checkout, Chroma Lines, Crowns, Flightpath, Free Cell, Gold Rush, High Rise, Lamplighter, Moon Climb, Mosaic, Night Shift, Pipeline, Puck Rush, Shikaku, Swapword, Tents and Trees, Trail.
 
 In Safari with its bars showing (390 x 664) three of those would shrink, so the strip stays away there: Flightpath, Shikaku, Swapword. On any
 screen shorter for its width than that, and on tablets, no game has it.
 
-**87 games don't.** Most screens now draw their board to fill the phone, so 30 px off the top comes off the board. There the strip isn't
+**89 games don't.** Most screens now draw their board to fill the phone, so 30 px off the top comes off the board. There the strip isn't
 drawn at all and the "finished" ping stays as it was.
 
 - **12 shrink at 375 x 667 only** (about 5 %) and keep their size at 390 x 844: Coral Pop, Curl Champ, Heave, Hover, Iron Wall, Landing Lights, Orbit, Outpost, Rainbow Bridge, Swish, Tilt, Topsy-Turvy (since 26 Dec 2026, when its buttons got their signed place back).
@@ -100,6 +101,10 @@ UPDATE public.app_switches SET is_on = false, updated_at = now() WHERE name = 'e
 Phones ask as a room opens and again every two minutes or so between rounds (`useTickerOn.ts`). A round keeps the answer it
 started with, so its game never moves. Off, every screen is as it was, the ping's strip included. There is no line in
 Settings: the signed design shows none.
+
+A phone asks for the switch as its lobby opens and keeps a yes for two minutes, for the tab. Since 30 Dec 2026 an "off" is asked
+again after 15 s and a request that failed stores nothing: the server also says off for a read that failed or was limited, and
+that one answer used to take the strip off every round begun in the next two minutes.
 
 ## Checks
 

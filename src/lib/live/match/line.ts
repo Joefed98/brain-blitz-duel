@@ -15,6 +15,8 @@ import type { FieldClientMessage, LiveKept } from "../field/protocol";
 /** Close codes (workers/live/src/): this player's newer screen has the seat; the ticket was refused. */
 export const MATCH_REPLACED = 4000;
 export const MATCH_REFUSED = 4401;
+/** The app's one refusal that may pass by itself (its database didn't answer): every other means there is no match here for this player. */
+export const TICKET_AGAIN = "Something went wrong. Try again.";
 /** How long after each failure in a row it tries again. Ten seconds away loses the match, so never long. */
 export const MATCH_RETRY_MS = [200, 500, 1_000, 2_000] as const;
 /** While it plays the server speaks all the time, and it answers a hello at once: this long without a word is a dead line. Otherwise, longer. */
@@ -22,6 +24,7 @@ export const MATCH_SILENT_MS = 2_500;
 const QUIET_SILENT_MS = 8_000;
 /** How often it looks whether the phone has something to say. */
 const PUMP_MS = 25;
+const STOOD_STILL_MS = 1_000;
 
 export type MatchLineState =
   /** Not in yet. */
@@ -68,6 +71,8 @@ export interface MatchLine {
   send(msg: FieldClientMessage | null): void;
   hide(): void;
   show(): void;
+  /** The player asks to be let back in: the next try is made now. */
+  retry(): void;
   /** The player wants the seat on this screen. */
   again(): void;
   stop(): void;
@@ -87,6 +92,7 @@ export function openMatchLine({ phone, ticket, open, clock, onState }: MatchLine
   let refusals = 0;
   let refusal = "";
   let heardAt = 0;
+  let pumpedAt = 0;
   let retryTimer: unknown = null;
   let pumpTimer: unknown = null;
   /** Names the current try: a late word from an older one is nobody's. */
@@ -141,6 +147,9 @@ export function openMatchLine({ phone, ticket, open, clock, onState }: MatchLine
 
   const pump = (): void => {
     const now = clock.now();
+    // A pump this late means the page itself stood still (a 3D world being built): what came meanwhile is still to be read, so the line gets a second more.
+    if (now - pumpedAt >= STOOD_STILL_MS) heardAt = Math.max(heardAt, now - MATCH_SILENT_MS + STOOD_STILL_MS);
+    pumpedAt = now;
     if (now - heardAt >= (!answered || phone.phase === "playing" ? MATCH_SILENT_MS : QUIET_SILENT_MS)) return failed();
     put(phone.outgoing(now));
     pumpTimer = clock.setTimeout(pump, PUMP_MS);
@@ -191,6 +200,7 @@ export function openMatchLine({ phone, ticket, open, clock, onState }: MatchLine
         },
       });
       // It also catches a socket that never opens.
+      pumpedAt = clock.now();
       pumpTimer = clock.setTimeout(pump, PUMP_MS);
     } catch {
       failed();
@@ -216,6 +226,12 @@ export function openMatchLine({ phone, ticket, open, clock, onState }: MatchLine
       if (state === "elsewhere") return;
       fails = 0;
       if (state !== "pending") say(wasIn ? "lost" : "connecting");
+      void connect();
+    },
+    retry() {
+      if (final() || hidden || retryTimer === null) return;
+      clock.clearTimeout(retryTimer);
+      retryTimer = null;
       void connect();
     },
     again() {

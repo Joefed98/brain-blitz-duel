@@ -7,7 +7,8 @@ import { rngBelow, seededRng, wordGameSeed } from "../wordSeed.server";
 import type { PlayInput } from "./grade.server";
 import { playEfficiency, playFinish, playSpeed, playUnfinished } from "./score";
 import { WORD_PLAY_STAMPS } from "./stamps";
-import { replaySwaps, solvedWords, SWAPWORD_PLAY, swapShare } from "./swapword";
+import { levelPace2Live } from "../levelPace";
+import { replaySwaps, solvedWords, SWAPWORD_PACE2_MADE, SWAPWORD_PLAY, swapShare } from "./swapword";
 import { SWAPWORD_PLAY_BANK, type SwapwordBankEntry } from "./swapwordBank.server";
 
 export const swapwordPlayLattice = (level: Level): SwLattice => (level === "hard" ? SW_HARD_LATTICE : level === "expert" ? SW_EXPERT_LATTICE : SW_NORMAL_LATTICE);
@@ -32,7 +33,14 @@ export function swapwordPuzzle(level: Level, [solution, start, repair]: Swapword
 
 export function dealSwapwordPlay(level: Level, seed: number | undefined): SwapwordPuzzleData {
   const bank = SWAPWORD_PLAY_BANK[level];
-  return swapwordPuzzle(level, bank[rngBelow(seededRng(wordGameSeed(`swapword:play:${level}`, seed)), bank.length)]!);
+  const entry = bank[rngBelow(seededRng(wordGameSeed(`swapword:play:${level}`, seed)), bank.length)]!;
+  const made = levelPace2Live() ? (SWAPWORD_PACE2_MADE[level] ?? 0) : 0;
+  if (!made) return swapwordPuzzle(level, entry);
+  // The fewest swaps left once some of a fewest-swaps repair are made is the rest of it.
+  const [solution, start, repair] = entry;
+  const swaps = repair.split(",");
+  const from = replaySwaps(start, decodeSwapwordFor(swapwordPuzzle(level, entry), swaps.slice(0, made).join(",")), made, solution).board;
+  return swapwordPuzzle(level, [solution, from, swaps.slice(made).join(",")]);
 }
 
 /** Live check: the marks for the board the swaps lead to. */

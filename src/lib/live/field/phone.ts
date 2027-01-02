@@ -9,6 +9,7 @@
  */
 import { TICKS_PER_SECOND, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import { FIELD_SETUP, fieldChecksum, type FieldGame, type FieldResult, type FieldSetup } from "./game";
+import type { Opening, OwnSecret } from "../match/secrets";
 import { FIELD_MAX_EVENTS, FIELD_STILL_MS, readFieldServerMessage, type FieldClientMessage, type FieldServerMessage, type FieldWireEvent, type LiveKept } from "./protocol";
 
 const unwire = ([t, k, a, b, c, d]: readonly number[]): ArcadeInputEvent => ({ t: t!, k: k!, a: a!, b: b!, c: c!, d: d! });
@@ -36,6 +37,10 @@ export class FieldPhone<S extends { tick: number }> {
   readonly shown: (readonly number[] | undefined)[] = [];
   /** How often this phone's settled game differed from the server's (always 0, or there is a bug). */
   desyncs = 0;
+  /** This player's own secrets that haven't opened, by hand. Only ever what the server told this phone. */
+  own: readonly OwnSecret[] = [];
+  /** When the server last said anything, on the caller's clock. */
+  heardAt = 0;
 
   private past: S[] = [];
   private epoch = 0;
@@ -43,6 +48,8 @@ export class FieldPhone<S extends { tick: number }> {
   private samples: { rtt: number; offset: number }[] = [];
   /** The server's inputs past the settled tick, by seat and tick. */
   private ahead: Map<number, ArcadeInputEvent>[] = [];
+  /** What has opened past the settled tick, by tick. */
+  private opened = new Map<number, Opening>();
   /** This player's inputs the server hasn't answered for, oldest first, and how many of them are not sent yet. */
   private mine: ArcadeInputEvent[] = [];
   private unsent = 0;
@@ -131,6 +138,7 @@ export class FieldPhone<S extends { tick: number }> {
   receive(raw: unknown, now: number): FieldClientMessage | null {
     const msg = readFieldServerMessage(raw);
     if (!msg) return null;
+    this.heardAt = now;
     if ("held" in msg) this.sync(msg, now);
     switch (msg.m) {
       case "wait":
@@ -147,6 +155,7 @@ export class FieldPhone<S extends { tick: number }> {
       case "f": {
         if (this.phase !== "playing") return null;
         for (const [seat, ...e] of [...msg.ev, ...(msg.on ?? [])]) if (e[0] > this.settled!.tick) this.ahead[seat]!.set(e[0], unwire(e));
+        for (const [t, values] of msg.op ?? []) if (t > this.settled!.tick) this.opened.set(t, values);
         for (const t of msg.no ?? []) this.ahead[this.seat]?.delete(t);
         if (this.seat >= 0) this.counted += this.mine.splice(0, msg.ack - this.acked).length;
         this.acked = msg.ack;
@@ -156,6 +165,9 @@ export class FieldPhone<S extends { tick: number }> {
         this.desyncs++;
         return this.seat >= 0 ? { v: 1, m: "again", c: Math.floor(now) } : null;
       }
+      case "own":
+        this.own = msg.own;
+        return null;
       case "done":
         this.phase = "done";
         this.done = { record: msg.record, result: msg.result, kept: msg.kept };
@@ -168,8 +180,13 @@ export class FieldPhone<S extends { tick: number }> {
   }
 
   private sync(msg: { now: number; c: number; held: number }, now: number): void {
-    // 0: a host just woken hasn't heard this phone's clock yet, and nobody hears a watcher's.
-    if (!msg.c) return;
+    if (!msg.c) {
+      // Nobody hears a watcher's clock: all it has is when the server said it spoke, truest in the quickest message. With a
+      // seat, 0 is a host just woken that hasn't heard this phone's clock yet.
+      if (this.seat < 0 && this.phase === "playing") this.samples.push({ rtt: now - msg.now, offset: msg.now - now });
+      if (this.samples.length > CLOCK_SAMPLES) this.samples.shift();
+      return;
+    }
     const rtt = Math.max(0, now - msg.c - msg.held);
     this.samples.push({ rtt, offset: msg.now + rtt / 2 - now });
     if (this.samples.length > CLOCK_SAMPLES) this.samples.shift();
@@ -191,6 +208,8 @@ export class FieldPhone<S extends { tick: number }> {
     this.acked = 0;
     this.known = msg.logs.map(() => msg.thr);
     this.ahead = msg.logs.map((log) => new Map(log.map((e) => [e[0], unwire(e)])));
+    this.own = [];
+    this.opened = new Map(msg.op ?? []);
     this.settled = this.game.init(msg.seed, msg.setup);
     this.past = [this.settled];
     this.settle(msg.thr);
@@ -201,8 +220,8 @@ export class FieldPhone<S extends { tick: number }> {
     let s = this.settled!;
     while (s.tick < tick && !this.game.isOver(s)) {
       const t = s.tick + 1;
-      s = this.game.step(s, this.ahead.map((m) => m.get(t) ?? null));
-      for (const m of this.ahead) m.delete(t);
+      s = this.game.step(s, this.ahead.map((m) => m.get(t) ?? null), this.opened.get(t) ?? null);
+      for (const m of [...this.ahead, this.opened]) m.delete(t);
       this.past.push(s);
     }
     if (this.past.length > PAST) this.past.splice(0, this.past.length - PAST);
@@ -230,7 +249,9 @@ export class FieldPhone<S extends { tick: number }> {
       const mine = this.mineByTick();
       while (s.tick < target && !this.game.isOver(s)) {
         const t = s.tick + 1;
-        s = this.game.step(s, this.ahead.map((m, seat) => (seat === this.seat ? mine.get(t) : undefined) ?? m.get(t) ?? null));
+        // Something opens next and nobody has said what: it can't be guessed, so the picture waits there.
+        if (this.game.secrets?.opens(s).length && !this.opened.has(t)) break;
+        s = this.game.step(s, this.ahead.map((m, seat) => (seat === this.seat ? mine.get(t) : undefined) ?? m.get(t) ?? null), this.opened.get(t) ?? null);
         this.guess.push(s);
       }
     }

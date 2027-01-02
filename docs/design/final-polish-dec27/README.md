@@ -8,6 +8,8 @@ I compared the signed look, finish and performance box from `claude/signed-pack-
 
 I kept Logic’s game-specific completion sequences, Retro’s space scenes and the Joulz instrument layouts. They already convey the outcome or play state. I kept the performance boxes tied to the stored score parts even where a mockup used different labels. The new cues add no words or points. All work is CSS and canvas drawing or layout. No baked assets were needed. No changes to simulations, scoring, clocks, deals, stamps, assertions or bun.lock.
 
+The Number, Speed and Pattern review is in [number-speed-pattern.md](number-speed-pattern.md).
+
 [Five Joulz contacts](contacts.png) · [Retro finishes at 260, 370 and 620 ms](signs.png) · [Bounds for all 17 arcade games](README.md#solid-edges)
 
 The contact pairs sample the same Chromium canvas immediately before and after the discharge draw call, mid-frame. They isolate the light from subsequent layers. The two sign rows exercise the finish painters directly with a win and a loss.

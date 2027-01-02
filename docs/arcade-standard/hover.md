@@ -1,5 +1,76 @@
 # Hover under the arcade scoring standard: hoverRev 10
 
+## hoverRev 17 (31 Dec 2026): the agreed race
+
+The brief is `docs/build-dec-2026/races-final-dec31.md` (Hover); the drawings and the working model are in
+`docs/design/mockups-dec-2026/races/hover/`. Its own sim, `src/lib/arcade/hoverSkim.ts` (`HOVER_REV_SKIM`), with the course in
+`hoverSkimCourse.ts`, the renderer in `hoverSkim.renderer.ts` and the stage in `src/puzzles/hoverSkim.tsx`. Every trial number is an
+`HK_…` constant in one block of the sim or a field of `HOVER_SKIM_LEVELS` (`retroLevels.ts`).
+
+| Part | Max | How |
+|---|---|---|
+| Distance | 150 | the share of the course flown, 149 at most until the finish line |
+| Speed | 50 | level with the course's own proved best run or sooner pays it all, falling evenly to 0 at 90 s |
+
+- **The engines:** the left half of the screen held runs the left engine, the right half the right one. One lifts and tips the ship
+  away from itself; both bring it level and climb; neither, it falls. An engine takes 6 ticks to come on. Keys: ← or A, → or D, and Space, ↑ or W for both.
+- **The start:** three red lights, then green. Both engines on within `HK_GO_TICKS` of green is a flying start.
+- **Low is fast:** the pace is 16% up at the very bottom and 16% down at the top.
+- **The skip:** come down on a lit face with the belly to it and the ship is thrown off, whatever the thumbs do, with a clear hop
+  before the next touch. The hit tips the nose, so the ship must be brought level again in the hop: one short press a hop. That is the
+  rhythm. It works upside down on the underside of a ledge. After a dive driven upside down the touch is a power skip.
+- **The roll:** one engine held takes it right over; it hangs while it goes round and gains as it comes level. One roll in clear air
+  saves about a second.
+- **The chain:** skips and rolls within 110 ticks of each other are a chain, each worth more, up to the fifth.
+- **The scrape:** too tipped or too steep for a skip, and it keeps 45% of the momentum and goes on. Past that it is a crash.
+- **The crash:** all speed lost and the ship held 0.5, 0.75, 1, 1.25, then 1.5 s, set down level in the nearest clear air, safe for 0.9 s.
+  No contact ends a run, and there is nothing to pick up.
+- **The course:** a launch with a lit runway, then sections drawn, ordered and shaped from the seed (gates, ledges, tunnels, steps,
+  two and three ways through), a slalom and a sprint. Sizes, heights and gaps all move.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Base pace, px a second | 178 | 182 | 193 | 208 |
+| Length, px | 20,000 | 20,000 | 20,000 | 21,800 |
+| A gate's opening, px | 240 | 200 | 172 | 150 |
+| A tunnel's height, px | 176 | 148 | 128 | 112 |
+| How far openings move, px | 75 | 100 | 112 | 125 |
+
+- **The deal:** 120 courses a level, each with its own best run (`hoverDealV17.server.ts`, `bun scripts/hoverSkim-deal.ts`). The best run
+  is a player's that sees no further ahead than a phone shows. It is kept in `scripts/fixtures/hoverSkim-proof.json.gz` and
+  hoverSkim-check replays all 480 to exactly 200 through the server.
+- **The clock:** `timeLimitMs` 96 s, as hoverRev 16's.
+- **Older stamps:** hoverRev 1 to 14 (`hover.ts`) and 16 (`hoverRace.ts`) replay and score as before. Era pin `hoverPreSkim` deals 16.
+
+**The computer players** (`scripts/hoverSkim-players.ts`), one flight each on every dealt course, 120 a level (`bun scripts/hoverSkim-table.ts 120`).
+They see no further ahead than a phone shows, and differ in how late their thumbs are and how much they plan. The middle score is over 20
+of the courses. They are not people: the numbers say the clock leaves room between them, not what a player will do.
+
+| Level | Player | Middle finish | To spare | Reach the line | Course flown at 90 s | Crashes | Skips | Rolls | Middle score |
+|---|---|---|---|---|---|---|---|---|---|
+| Easy | Master | 72.3 s | 17.7 s | 119 of 120 | all of it | 3.4 | 38.7 | 16.5 | 180 |
+| Easy | Good | 86.3 s | 3.8 s | 85 of 120 | all of it | 6.7 | 39.0 | 13.6 | 156 |
+| Easy | Beginner | not in time | none | 0 of 120 | 73% | 14.7 | 4.4 | 3.2 | 108 |
+| Normal | Master | 72.1 s | 17.9 s | 119 of 120 | all of it | 3.3 | 37.5 | 16.3 | 177 |
+| Normal | Good | 84.4 s | 5.6 s | 90 of 120 | all of it | 6.4 | 38.2 | 13.3 | 159 |
+| Normal | Beginner | not in time | none | 0 of 120 | 74% | 14.9 | 5.3 | 3.0 | 109 |
+| Hard | Master | 69.8 s | 20.2 s | 120 of 120 | all of it | 3.6 | 37.6 | 15.6 | 181 |
+| Hard | Good | 82.9 s | 7.1 s | 92 of 120 | all of it | 6.6 | 38.0 | 12.4 | 165 |
+| Hard | Beginner | not in time | none | 0 of 120 | 78% | 12.8 | 6.0 | 3.1 | 114 |
+| Expert | Master | 74.7 s | 15.3 s | 118 of 120 | all of it | 4.1 | 40.0 | 16.0 | 173 |
+| Expert | Good | 85.9 s | 4.1 s | 89 of 120 | all of it | 6.9 | 39.1 | 13.2 | 154 |
+| Expert | Beginner | not in time | none | 0 of 120 | 75% | 13.7 | 6.1 | 3.0 | 114 |
+
+What each move is worth on Normal, over 20 courses (the same player told never to do it):
+
+| | As it is | Never rolls | Never skips |
+|---|---|---|---|
+| Master, middle finish | 74.4 s | 83.0 s | 89.0 s |
+| Good, middle finish | 84.4 s | 86.2 s | 106.1 s |
+
+A roll done well is worth about a second each time. The good player gains little from rolling because it crashes twice as often doing it
+(6.4 crashes a race against 2.9).
+
 ## hoverRev 16 (22 Dec 2026): the flight race
 
 The rules agreed in `docs/gameplay/games/hover.md`, at every level. Rooms deal **`hoverRev 16`** (`HOVER_REV_RACE`,

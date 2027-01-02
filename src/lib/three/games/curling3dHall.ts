@@ -72,13 +72,14 @@ import {
   HOUSE_R,
   SHEET_HALF_W,
   TEAM_MINE,
-  curlHeldAt,
   curlRedIntent,
   curlRedPath,
+  curlStonesFor,
   type CurlingState,
 } from "@/lib/arcade/curling";
 import { CURL_PRESENT } from "@/lib/arcade/curling.renderer";
-import { curlEndView, curlFinishSweep, curlHallFrame, curlNextTurn, curlSlid, curlStoneTurn } from "@/lib/arcade/curlingHall.renderer";
+import { FLECKS, GHOST_R, GUIDE, ringColour, STOP_R } from "@/lib/arcade/curlingGuide.renderer";
+import { curlEndView, curlFinishSweep, curlGuideWay, curlHallFrame, curlHeldSeen, curlNextTurn, curlSlid, curlStoneTurn } from "@/lib/arcade/curlingHall.renderer";
 import { CURL_RAIL_Z } from "@/lib/arcade/curlingView";
 import type { GameLook } from "@/lib/arcade/skins/look";
 import { roundEndNow } from "@/lib/roundEnd/moment";
@@ -118,6 +119,27 @@ const at = (x: number, z: number, h = 0) => new Vector3(-x, h, z);
 const mx = (simX: number) => simX / 100;
 const mz = (simY: number) => (HOG_NEAR - simY) / 100;
 
+
+/** curlRev 9's frost: white over the ice, flecked, with a clear edge where it starts and stops. */
+function frostTexture(own: Owned): CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 256;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "rgba(255,255,255,0.66)";
+  g.fillRect(0, 0, 512, 256);
+  g.fillStyle = "rgba(64,128,206,0.55)";
+  for (const [x, y, r] of FLECKS) g.fillRect((x + 1) * 256, y * 250, r * 6, r * 5);
+  g.fillStyle = "rgba(38,104,190,0.8)";
+  g.fillRect(0, 0, 512, 5);
+  g.fillRect(0, 251, 512, 5);
+  const t = new CanvasTexture(c);
+  t.colorSpace = "srgb";
+  t.generateMipmaps = true;
+  t.minFilter = LinearMipmapLinearFilter;
+  own.push(t);
+  return t;
+}
 
 /* ---------------------------------- what is fetched ---------------------------------- */
 
@@ -500,6 +522,7 @@ export class CurlArena implements ThreeView<CurlingState> {
   private readonly dots: InstancedMesh;
   private readonly rings: { start: Mesh; ends: [Mesh, Mesh]; target: Mesh; home: Mesh[] };
   private readonly pools: { start: Mesh; broom: Mesh; house: Mesh };
+  private readonly guide: { wish: Mesh; gold: readonly [Mesh, Mesh]; stop: readonly [Mesh, Mesh]; lit: readonly [Mesh, Mesh]; frost: Mesh[] };
   private readonly dusk: Mesh;
   private readonly floods: Vector3[] = [];
   private readonly fit = { key: "", frames: 0, w: 1, h: 1, ox: 0, oy: 0 };
@@ -715,6 +738,31 @@ export class CurlArena implements ThreeView<CurlingState> {
       target: flatMesh(new RingGeometry(0.15, 0.2, 72), basic(GOLD), 7, 0.0045),
       home,
     };
+    // curlRev 9's guide: the ghost of the next stone, the rings (each with a dark edge) and the frost.
+    const goldMat = new MeshStandardMaterial({ color: GUIDE.gold, emissive: GUIDE.gold, emissiveIntensity: 0.55, transparent: true, opacity: 0.72, roughness: 0.3 });
+    const wish = new Mesh(st.geometry, mats.map(() => goldMat));
+    wish.scale.setScalar(CURL3D_STONE_R);
+    wish.renderOrder = 8;
+    wish.visible = false;
+    own.push(goldMat);
+    scene.add(wish);
+    const edged = (r: number, wide: number, colour: string) => {
+      const ink = flatMesh(new RingGeometry(r - wide / 2 - 0.016, r + wide / 2 + 0.016, 72), basic(GUIDE.ink, 0.85), 7, 0.0046);
+      const face = flatMesh(new RingGeometry(r - wide / 2, r + wide / 2, 72), basic(colour), 8, 0.0052);
+      return [ink, face] as const;
+    };
+    const frostMap = frostTexture(own);
+    this.guide = {
+      wish,
+      gold: edged(GHOST_R / 100, 0.05, GUIDE.gold),
+      stop: edged(STOP_R / 100, 0.07, GUIDE.white),
+      lit: edged(CURL3D_STONE_R + 0.08, 0.06, GUIDE.red),
+      frost: [0, 1, 2].map(() => {
+        const m = basic("#ffffff");
+        m.map = frostMap;
+        return flatMesh(new PlaneGeometry(4.6, 1), m, 2, 0.0022);
+      }),
+    };
     this.pools = { start: pool(0.76, 0.76, "#7fd0ff"), broom: pool(1.15, 0.8, "#d6efff"), house: pool(5.2, 5.2, "#ffd48a") }; // design-lint-ignore: 3D game art (light)
     scene.add(this.flat);
 
@@ -732,7 +780,7 @@ export class CurlArena implements ThreeView<CurlingState> {
     this.dusk.renderOrder = 100;
     own.push(duskMat, quad);
     scene.add(this.dusk);
-    this.ice.mirror?.hide.push(this.ice.mesh, this.flat, this.dusk, this.hazy.mesh, floor, this.ghost);
+    this.ice.mirror?.hide.push(this.ice.mesh, this.flat, this.dusk, this.hazy.mesh, floor, this.ghost, this.guide.wish);
   }
 
   /** The canvas's own size and the world box's place in it (it fills the play area; the stage writes data-box). */
@@ -777,10 +825,10 @@ export class CurlArena implements ThreeView<CurlingState> {
     const startX = aim?.startX ?? 0;
     const last = s.theirs + s.thrown - 1;
     const running = s.phase === CURL_TRAVEL && s.active >= 0 && s.team[s.active] === TEAM_MINE && s.live[s.active] ? s.active : on === "throw" ? last : -1;
-    const held = !s.over && aim && shot === "throw" && (s.phase === CURL_AIM || s.phase === CURL_SLIDE) ? curlHeldAt(s, aim) : null;
+    const held = curlHeldSeen(s, aim, fr.v);
     const wait = on === "aim" ? { x: startX, y: HOG_NEAR - CURL_RAIL_Z * 100 } : null;
     const run = running >= 0 ? { x: s.x[running]! / CU, y: s.y[running]! / CU } : null;
-    const sweep = s.over && run ? curlFinishSweep(run, endMs) : run;
+    const sweep = s.over && run && end?.outcome.result !== "loss" ? curlFinishSweep(run, endMs) : run;
     const hero = held ?? sweep ?? wait;
     const t = running >= 0 && !s.over ? s.travelTicks : 1e6;
 
@@ -847,8 +895,8 @@ export class CurlArena implements ThreeView<CurlingState> {
     for (let i = 0; i < s.x.length; i++) if (s.live[i]) put(s.x[i]! / CU, s.y[i]! / CU, s.team[i] === TEAM_MINE, curlStoneTurn(s, i));
     const aiming = s.phase === CURL_AIM && !s.over && !!aim;
     const setting = aiming && shot === "aim";
-    if (setting) put(startX, HOG_NEAR - CURL_RAIL_Z * 100, true, curlNextTurn(s, aim, nowMs, null));
-    if (held) put(held.x, held.y, true, curlNextTurn(s, aim, nowMs, curlSlid(held.y)));
+    if (setting) put(startX, HOG_NEAR - CURL_RAIL_Z * 100, !aim!.rival, curlNextTurn(s, aim, nowMs, null));
+    if (held) put(held.x, held.y, !aim?.rival, curlNextTurn(s, aim, nowMs, curlSlid(held.y)));
     if (wait) put(wait.x, wait.y, true, curlNextTurn(s, aim, nowMs, 0));
     let m = n;
     if (soft && hero && shot === "throw") this.shades.setMatrixAt(m++, M.compose(at(mx(hero.x) - 0.25, mz(hero.y) - (held ? 0.9 : -0.5), 0.0012), Q.identity(), new Vector3(1.7, 1, 1.5)));
@@ -869,7 +917,7 @@ export class CurlArena implements ThreeView<CurlingState> {
     this.release.hide();
     this.sweep.hide();
     let brush = 0;
-    if (held) this.slide.show(mx(held.x), mz(held.y), 1);
+    if (held && !aim?.rival) this.slide.show(mx(held.x), mz(held.y), 1);
     if (run && sweep && shot === "throw") {
       if (t < 40) this.release.show(mx(run.x), mz(run.y) - (t * t * 0.11) / 100, 1 - smooth(6, 40, t));
       if (t > 10) {
@@ -878,13 +926,46 @@ export class CurlArena implements ThreeView<CurlingState> {
         this.sweep.show(mx(sweep.x) + 2.5 * come + (come > 0 ? 0 : fr.broom / 100), mz(sweep.y), smooth(10, 26, t));
       }
     }
-    if (wait) {
+    if (wait && shot === "throw") {
       brush = smooth(120, 700, endMs);
       this.sweep.show(mx(wait.x), mz(wait.y), brush);
     }
 
+    /* -- curlRev 9's guide -- */
+    const nine = s.rev >= 9;
+    const g9 = nine && !s.over && aim?.guide && aim.aids9 ? aim.guide : null;
+    const lay = (q: Mesh, x: number, y: number) => {
+      q.position.x = -mx(x);
+      q.position.z = mz(y);
+    };
+    const showRing = (pair: readonly [Mesh, Mesh], p: { x: number; y: number } | null, colour?: string, k = 1) => {
+      for (const q of pair) {
+        q.visible = !!p;
+        if (!p) continue;
+        lay(q, p.x, p.y);
+        q.scale.set(k, 1, k);
+      }
+      if (p && colour) (pair[1].material as MeshBasicMaterial).color.set(colour);
+    };
+    const mine = s.phase === CURL_AIM || s.phase === CURL_TRAVEL;
+    const G = this.guide;
+    showRing(G.gold, g9 && mine ? g9.ghost : null, aim?.rival ? GUIDE.red : GUIDE.gold);
+    showRing(G.stop, g9?.look?.live && mine && (g9.push || !aiming) ? g9.look : null, g9 ? ringColour(g9.tone) : undefined);
+    const red9 = g9 && aiming && g9.lit >= 0 && s.live[g9.lit] ? { x: s.x[g9.lit]! / CU, y: s.y[g9.lit]! / CU } : null;
+    showRing(G.lit, red9, undefined, still ? 1 : 1 + 0.07 * Math.sin(nowMs / 190));
+    G.wish.visible = !!g9 && aiming && !aim!.rival;
+    if (G.wish.visible) G.wish.position.copy(at(mx(g9!.ghost.x), mz(g9!.ghost.y)));
+    const icy = nine && !s.over && (mine || s.phase === CURL_SLIDE) ? (s.frost?.[Math.min(curlStonesFor(s.rev) - 1, s.thrown - (s.phase === CURL_TRAVEL ? 1 : 0))] ?? []) : [];
+    G.frost.forEach((q, i) => {
+      const f = icy[i];
+      q.visible = !!f;
+      if (!f) return;
+      q.position.z = (mz(f[0]) + mz(f[1])) / 2;
+      q.scale.z = (f[0] - f[1]) / 100;
+    });
+
     /* -- light on the ice -- */
-    const showsRed = s.over ? null : s.phase === CURL_AIM || s.phase === CURL_SLIDE ? curlRedIntent(s) : s.phase === CURL_TRAVEL && s.travelTicks < 40 ? curlRedIntent(s) : s.phase === CURL_OPP_SHOW ? curlRedPath(s) : null;
+    const showsRed = s.over || (nine && s.phase !== CURL_OPP_SHOW) ? null : s.phase === CURL_AIM || s.phase === CURL_SLIDE ? curlRedIntent(s) : s.phase === CURL_TRAVEL && s.travelTicks < 40 ? curlRedIntent(s) : s.phase === CURL_OPP_SHOW ? curlRedPath(s) : null;
     const redK = s.phase === CURL_TRAVEL ? 1 - s.travelTicks / 40 : 1;
     this.ghost.visible = false;
     if (showsRed && showsRed.length > 1) {
@@ -906,7 +987,7 @@ export class CurlArena implements ThreeView<CurlingState> {
     const letGo = !!held || (!!run && !s.over && s.travelTicks < 60);
     const lineZ = setting ? CURL_RAIL_Z : 0;
     const edge = CURL_START_MAX / 100;
-    if (setting || letGo) this.rail.set([[-edge, lineZ], [0, lineZ], [edge, lineZ]], setting ? 0.0225 : 0.03, new Color(BLUE), () => 1, 2.6);
+    if (setting || letGo) this.rail.set([[-edge, lineZ], [0, lineZ], [edge, lineZ]], setting ? 0.0225 : 0.03, new Color(aim?.rival ? RED : BLUE), () => 1, 2.6);
     else this.rail.off();
     const r = this.rings;
     r.ends.forEach((q, i) => {
@@ -919,21 +1000,24 @@ export class CurlArena implements ThreeView<CurlingState> {
       q.position.x = -mx(startX);
       q.position.z = lineZ;
     }
-    r.target.visible = aiming;
+    r.target.visible = aiming && !nine;
     if (aiming) {
       r.target.position.x = -mx(aim!.broomX);
       r.target.position.z = mz(aim!.broomY);
     }
     let d = 0;
-    if (setting && aim!.path) {
+    const path9 = nine && aiming && g9 ? curlGuideWay(s, aim!) : null;
+    (this.dots.material as MeshBasicMaterial).color.set(nine ? GUIDE.gold : "#ffffff");
+    const shownPath = nine ? path9 : setting ? aim!.path : null;
+    if (shownPath) {
       let gone = 0;
       let due = 0.3;
-      const path = aim!.path;
+      const path = shownPath;
       for (let i = 1; i < path.length && d < 80; i++) {
         gone += Math.hypot(path[i]!.x - path[i - 1]!.x, path[i]!.y - path[i - 1]!.y) / 100;
         if (gone < due) continue;
         due = gone + 0.34;
-        const k = 1 - (0.6 * i) / path.length;
+        const k = nine ? 2.1 : 1 - (0.6 * i) / path.length;
         this.dots.setMatrixAt(d++, M.compose(at(mx(path[i]!.x), mz(path[i]!.y), 0.0045), Q.identity(), new Vector3(k, 1, k)));
       }
     }
@@ -941,7 +1025,7 @@ export class CurlArena implements ThreeView<CurlingState> {
     this.dots.visible = d > 0;
     this.dots.instanceMatrix.needsUpdate = true;
     // The ice behind the stone, polished where it was brushed.
-    const way = run && shot === "throw" ? [...fr.way.filter((p) => p.y > run.y), { x: run.x, y: run.y, w: 0.5 }] : wait ? [{ x: wait.x, y: wait.y + 900, w: 0.5 }, { ...wait, w: 0.5 }] : [];
+    const way = run && shot === "throw" ? [...fr.way.filter((p) => p.y > run.y), { x: run.x, y: run.y, w: 0.5 }] : wait && shot === "throw" ? [{ x: wait.x, y: wait.y + 900, w: 0.5 }, { ...wait, w: 0.5 }] : [];
     if (way.length > 1) {
       const skip = Math.max(1, Math.ceil(way.length / 110));
       const some = way.filter((_, i) => i % skip === 0 || i === way.length - 1);

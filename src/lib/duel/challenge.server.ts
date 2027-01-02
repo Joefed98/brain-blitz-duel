@@ -64,6 +64,7 @@ import { randomBelow } from "./random";
 import { isPlayable, puzzleDef, puzzlePrepMs, puzzleTimeLimitMs } from "./registry";
 import { mergePuzzle } from "./secrets";
 import { newRoomSeed, pickRoundOrder } from "./selection";
+import { isLiveRound } from "@/lib/live/attempt/round";
 import { isSettingsRoom, readRoomSettings } from "./roomSettings";
 import { roomTieRounds } from "./tieBreak";
 import type { UnblockBankRow } from "./unblock.server";
@@ -386,7 +387,9 @@ export async function createChallengeFromRoom(
     !pub.length ||
     pub.length !== (room.round_count || order.length) ||
     // No challenge from a room that included a retired game (catalogue.ts isPlayable, 13 Nov 2026).
-    !pub.every((p) => isPlayable(p.type))
+    !pub.every((p) => isPlayable(p.type)) ||
+    // Nor one with a round played live: nobody can play that alone.
+    pub.some((p) => isLiveRound(p))
   )
     return { ok: false, message: "This game can’t be turned into a challenge." };
   if ((await challengesMadeLastHour(client, userId, nowMs)) >= CHALLENGE_CREATE_PER_HOUR)

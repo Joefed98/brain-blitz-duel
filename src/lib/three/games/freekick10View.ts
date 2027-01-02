@@ -6,6 +6,7 @@
  * and the sim's constants, so what is drawn is what counts. Nothing is written over it: the lamps are the count, the
  * pennants over the net are the wind, and the keeper's place is his read.
  */
+import { reducedMotion } from "@/lib/arcade/art.renderer";
 import {
   AdditiveBlending, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, Euler, Float32BufferAttribute, Fog, Group, InstancedMesh, LineBasicMaterial, LineSegments, Matrix4, Mesh,
   MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, RepeatWrapping, RingGeometry, SphereGeometry, Vector3, BoxGeometry, DirectionalLight,
@@ -15,9 +16,10 @@ import type { CanvasSize } from "@/lib/arcade/engine";
 import { FK10_HERO_SIZE, fk10Trace } from "@/lib/arcade/freekickV10.pose";
 import { fk10BallPlace, fk8End } from "@/lib/arcade/freekickV8.end";
 import {
-  FK8_AIM, FK8_FLIGHT, FK8_GOAL_H, FK8_GOAL_HALF_W, FK8_KICKS, FK8_OUT_GOAL, FK8_OUT_NONE, FK8_OUT_SAVED, FK8_OVER, FK8_SETTLE, FK8_WALL_H, fk8KickOf, fk8Settings, fk8StrikePoint, type Fk8State,
+  FK8_AIM, FK8_FLIGHT, FK8_GOAL_H, FK8_GOAL_HALF_W, FK8_KICKS, FK8_OUT_GOAL, FK8_OUT_NONE, FK8_OUT_SAVED, FK8_OVER, FK8_SETTLE, FK8_WALL_H, FREEKICK_REV_11, fk8KickOf, fk8Settings, fk8StrikePoint, type Fk8State,
 } from "@/lib/arcade/freekickV8";
 import { FK10_LAMPS, drawFreekickV8, fk10LampY, fk8Layer } from "@/lib/arcade/freekickV8.renderer";
+import { fk11Pushed, fk11Unzoom, fk11Zoom, type Fk11Zoom } from "@/lib/arcade/freekickV11.view";
 import { FK8_W, fk8Camera, fk8OnPlaneZ, fk8Px, fk8PxPerMetre, fk8RingShare, fk8View } from "@/lib/arcade/freekickV8.view";
 import type { ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
@@ -566,6 +568,9 @@ export class Freekick10View implements ThreeView<Fk8State> {
     if (software) liteMaterials(scene);
   }
 
+  /** freekickRev 11: the push the roof was last hung for. */
+  private hung: Fk11Zoom | null = null;
+
   private newKick(s: Fk8State): void {
     const p = fk8StrikePoint(s), x = p.x / 1000, z = p.z / 1000;
     const key = `${x}:${z}:${Math.round(fk8View.h)}`;
@@ -578,24 +583,33 @@ export class Freekick10View implements ThreeView<Fk8State> {
     const mid: V3 = [x / 2, 0, z / 2];
     aimSun(this.key, mid);
     aimSun(this.fill, mid);
+    this.hang(s, fk8Camera(s), null);
+  }
+
+  /** Hangs the roof and its lamps for this camera; under freekickRev 11's push, where they stay put on the screen. */
+  private hang(s: Fk8State, cam: ReturnType<typeof fk8Camera>, push: Fk11Zoom | null): void {
+    this.hung = push;
+    const spot = (x: number, y: number): { x: number; y: number } => (push ? fk11Unzoom(push, x, y) : { x, y });
+    const size = push ? 1 / push.k : 1;
     // The lamps: a row under the header, 34.5 px apart, on the roof's lip wherever the camera stands.
-    const cam = fk8Camera(s), z0 = LIP_Z * 1000;
-    const row = fk10LampY(fk8View.h), y = fk8OnPlaneZ(cam, FK8_W / 2, row, z0), ppm = fk8PxPerMetre(cam, 0, 8000, z0);
-    const k = Math.min(1.35, FK10_LAMPS.pitch / (0.88 * ppm));
+    const z0 = LIP_Z * 1000;
+    const row = fk10LampY(fk8View.h), mid0 = spot(FK8_W / 2, row), y = fk8OnPlaneZ(cam, mid0.x, mid0.y, z0), ppm = fk8PxPerMetre(cam, 0, 8000, z0);
+    const k = Math.min(1.35, FK10_LAMPS.pitch / (0.88 * ppm)) * size;
     const cx = y ? y.x / 1000 : 0;
     this.stadium.roof.position.y = y ? y.y / 1000 - 0.61 : 6.4;
     this.stadium.lamps.forEach((l, i) => {
-      const at = fk8OnPlaneZ(cam, FK8_W / 2 + (i - 4.5) * FK10_LAMPS.pitch, row, z0);
+      const p = spot(FK8_W / 2 + (i - 4.5) * FK10_LAMPS.pitch, row), at = fk8OnPlaneZ(cam, p.x, p.y, z0);
       l.g.position.x = at ? at.x / 1000 : cx + (i - 4.5) * 0.88 * k;
       l.g.scale.set(k, k, 1);
     });
     this.stadium.people.material.uniforms["eye"]!.value.set(...cam.pose.eye);
     // Nobody's arms or flag cross the lamps: the crowd is cut along the roof's edge as this camera sees it.
     const lip = (this.stadium.roof.position.y - 0.02) * 1000;
-    const a = fk8Px(cam, -4000, lip, z0), b = fk8Px(cam, 4000, lip, z0), tilt = (b.y - a.y) / (b.x - a.x);
+    const seen = push ? fk11Pushed(cam, push) : cam;
+    const a = fk8Px(seen, -4000, lip, z0), b = fk8Px(seen, 4000, lip, z0), tilt = (b.y - a.y) / (b.x - a.x);
     this.lip = { y: a.y - tilt * a.x, tilt };
     for (const f of this.stadium.flags) {
-      const at = f.m.position, q = fk8Px(cam, at.x * 1000, (at.y + 0.55) * 1000, at.z * 1000);
+      const at = f.m.position, q = fk8Px(seen, at.x * 1000, (at.y + 0.55) * 1000, at.z * 1000);
       f.m.visible = q.y > this.lip.y + tilt * q.x;
     }
   }
@@ -606,6 +620,8 @@ export class Freekick10View implements ThreeView<Fk8State> {
     fk8View.h = size.height / (size.width / FK8_W);
     const cam = fk8Camera(s), k = fk8KickOf(s), L = fk8Settings(s.level, s.freekickRev);
     this.newKick(s);
+    const push = s.freekickRev >= FREEKICK_REV_11 && !reducedMotion() ? fk11Zoom(s) : null;
+    if (push || this.hung) this.hang(s, cam, push);
     const lay0 = fk3dLayout(s, 1);
     const lay = fk3dLayout(s, fk8PxPerMetre(cam, lay0.ball.x * 1000, lay0.ball.y * 1000, lay0.ball.z * 1000));
     const end = fk8End(nowMs);
@@ -686,7 +702,7 @@ export class Freekick10View implements ThreeView<Fk8State> {
       c.rim.opacity = (hit ? 1 : 0.75 * idle) * (1 - dim * 0.7);
     });
     const g = lay.goal;
-    const swing = g ? 0.65 * Math.min(1, since / 5) * (since < 5 ? 1 : 0.42 + 0.58 * Math.exp(-(since - 5) / 16) * Math.cos((since - 5) / 5)) : 0;
+    const swing = g ? (s.freekickRev >= FREEKICK_REV_11 ? 0.95 : 0.65) * Math.min(1, since / 5) * (since < 5 ? 1 : 0.42 + 0.58 * Math.exp(-(since - 5) / 16) * Math.cos((since - 5) / 5)) : 0;
     this.goal.push(g?.x ?? 0, g?.y ?? 0, end?.still || s.phase === FK8_OVER ? (g ? 0.27 : 0) : swing, g && !end && s.phase === FK8_SETTLE ? since : 0);
 
     /* The wake, from the sim's own flight. */
@@ -794,7 +810,7 @@ export class Freekick10View implements ThreeView<Fk8State> {
     }
 
     this.host.renderer.toneMappingExposure = 1 + 0.12 * win - 0.18 * dim;
-    this.host.setCamera(cam);
+    this.host.setCamera(push ? fk11Pushed(cam, push) : cam);
     this.host.render(size.width, size.height, ratio);
   }
 
