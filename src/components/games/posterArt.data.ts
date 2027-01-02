@@ -22,7 +22,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   bubble: "b7863f11bd",
   bullseye: "a27300b46d",
   burst: "502d752499",
-  chain: "a96e7bb8e0",
+  chain: "a4f70b986d",
   chargebank: "0da1d2cf1a",
   checkout: "4b9ee3f32b",
   circuit: "65becd4511",
