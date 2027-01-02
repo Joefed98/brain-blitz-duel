@@ -20,13 +20,20 @@ const SIDES: Record<PartyMark, number> = { ring: 26, diamond: 4, triangle: 3 };
 const ease = (t: number): number => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
 
 export const scene: PartyScene<UpState> = {
+  frameCast: true,
   light: "lamp",
   air: { colour: PAINT.clayDark, near: 60, far: 140 },
   make(kit) {
     const { scene: world, lite } = kit;
-    const brass = matt(PAINT.brass, { rough: 0.24, metal: 0.85, glow: PAINT.orange, glowK: 0.05 });
+    const brass = matt(PAINT.brass, { rough: 0.24, metal: 0.85, glow: PAINT.orange, glowK: 0.19 });
     const stone = painted(512, 512, (c) => {
-      c.fillStyle = PAINT.stoneWarm;
+      const lobby = c.createLinearGradient(0, 0, 0, 512);
+      lobby.addColorStop(0, PAINT.clayLine);
+      lobby.addColorStop(0.28, PAINT.stoneWarm);
+      lobby.addColorStop(0.46, PAINT.cream);
+      lobby.addColorStop(0.8, PAINT.stoneWarm);
+      lobby.addColorStop(1, PAINT.clayLine);
+      c.fillStyle = lobby;
       c.fillRect(0, 0, 512, 512);
       for (let i = 0; i < 260; i++) {
         c.globalAlpha = 0.07;
@@ -34,6 +41,19 @@ export const scene: PartyScene<UpState> = {
         c.beginPath();
         c.ellipse((i * 97) % 512, (i * 61) % 512, 8 + (i % 40), 5 + (i % 18), i, 0, 7);
         c.fill();
+      }
+      // Brass fans set in the stone, above each landing.
+      c.strokeStyle = PAINT.brass;
+      c.lineWidth = 5;
+      c.globalAlpha = 0.65;
+      for (const x of [128, 384]) for (const y of [128, 384]) {
+        c.beginPath();
+        for (let spoke = -5; spoke <= 5; spoke++) {
+          const a = spoke * 0.21;
+          c.moveTo(x, y);
+          c.lineTo(x + Math.sin(a) * 100, y - Math.cos(a) * 100);
+        }
+        c.stroke();
       }
       c.globalAlpha = 0.4;
       c.fillStyle = PAINT.clayLine;
@@ -128,7 +148,7 @@ export const scene: PartyScene<UpState> = {
 
     return {
       on([kind, , , , , v], { n }) {
-        if (kind === UP_EVENT.shut) kit.shake(0.35);
+        if (kind === UP_EVENT.shut) kit.shake(0.55);
         if (kind !== UP_EVENT.arrive) return;
         n.climbs.forEach((climb, i) => {
           const [x, y] = [shaftX(i), BASE + climb * STEP];
@@ -172,7 +192,7 @@ export const scene: PartyScene<UpState> = {
         many(glass, panes);
 
         const winners = s.part === 4 ? winnersOf(goingUp, n) : [];
-        const size = kit.n > 10 ? 1.02 : 1.2;
+        const size = kit.n > 10 ? 1.14 : 1.35;
         const lobby = kit.players.filter(({ seat }) => n.seats[seat]?.here);
         const rows = Math.ceil(lobby.length / 8);
         lobby.forEach(({ seat }, i) => {

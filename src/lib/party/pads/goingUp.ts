@@ -6,7 +6,7 @@ export const pad: PadOf<UpState> = (s, seat) => {
   const p = s.seats[seat];
   if (!p) return WATCH;
   const status = p.floor ? `Floor ${p.floor} of ${UP.floors}` : "Ground floor";
-  const felt = { knock: p.floor };
+  const felt = { score: p.floor, knock: p.floor };
   const choose = (open: boolean, send: boolean, left: number) => ({ of: UP.lifts, now: p.lift, open, send, left });
   if (s.part === 1) return { status, head: "Pick a lift", choose: choose(true, false, 1 - s.at / chooseFor(s.go)), ...felt };
   if (s.part === 2) return { status, head: "Doors shutting", sub: "Look at the TV", choose: choose(false, true, 0), ...felt };
