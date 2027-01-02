@@ -12,7 +12,7 @@ const arcade = async (page: Page) => {
   await page.waitForTimeout(300);
 };
 const roster = (name: string, screen: string, go?: (page: Page) => Promise<void>): ThemeScreen => ({
-  name: `ranked roster: ${name}`, mode: "ranked-roster", globals: { __harnessNavAccount: ACCOUNT_FIXTURE, __harnessRankedRoster: screen }, waitMs: 900, ...(go ? { go } : {}),
+  name: `ranked roster: ${name}`, mode: "ranked-roster", plain: true, globals: { __harnessNavAccount: ACCOUNT_FIXTURE, __harnessRankedRoster: screen }, waitMs: 900, ...(go ? { go } : {}),
 });
 
 const DARK: ThemeScreen[] = [
