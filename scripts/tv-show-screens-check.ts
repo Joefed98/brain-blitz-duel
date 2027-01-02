@@ -35,6 +35,8 @@ interface Seen {
   cut: string[];
   over: string[];
   bars: string[];
+  /** The places of the winner's scene whose names are up. */
+  named: string;
   /** The live pictures that are up: who, where, whether anything lies over them, and whether the game is drawn. */
   pics: { slot: number; x: number; y: number; w: number; h: number; /** What lies over it. */ clear: string; drawn: boolean }[];
 }
@@ -43,7 +45,7 @@ const look = (page: Page): Promise<Seen> =>
   page.evaluate(() => {
     const k = innerHeight / 1080;
     const box = (e: Element | Range) => e.getBoundingClientRect();
-    const seen: Seen = { beat: document.querySelector("[data-tv-beat]")?.getAttribute("data-tv-beat") ?? null, mark: !!document.querySelector(".tvs-mark .jz-wordmark-mark") && box(document.querySelector(".tvs-mark .jz-wordmark-mark")!).height / k > 30, small: [], off: [], cut: [], over: [], bars: [], pics: [] };
+    const seen: Seen = { beat: document.querySelector("[data-tv-beat]")?.getAttribute("data-tv-beat") ?? null, mark: !!document.querySelector(".tvs-mark .jz-wordmark-mark") && box(document.querySelector(".tvs-mark .jz-wordmark-mark")!).height / k > 30, small: [], off: [], cut: [], over: [], bars: [], named: [...document.querySelectorAll(".tvs-layer:not([data-tvs-leaving]) [data-tv-winner][data-named]")].map((e) => e.getAttribute("data-tv-winner")).join(), pics: [] };
     const words: { text: string; kind: string; r: DOMRect }[] = [];
     const walk = document.createTreeWalker(document.querySelector(".tvs")!, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) {
@@ -99,7 +101,8 @@ const look = (page: Page): Promise<Seen> =>
 async function put(tv: Tv, scene: Scene, shot: Shot): Promise<void> {
   await bring(tv, scene, shot);
   await tv.page.waitForSelector(`[data-tv-beat="${scene.beat}"]`, { timeout: 5_000 }).catch(() => undefined);
-  await settled(tv.page, scene.beat === "lead" ? 800 : 1_100, scene.beat === "lead" || scene.live === "climb");
+  // The lead change, a close look and the drum roll are judged as they go: waited for, they would be over.
+  await settled(tv.page, scene.beat === "lead" || scene.id === "drum8" ? 800 : 1_100, scene.beat === "lead" || scene.live === "climb" || scene.id === "drum8");
 }
 const judge = (name: string, seen: Seen, beat: string): void => {
   check(seen.beat === beat, `${name}: it shows ${beat} (${seen.beat})`);
@@ -123,6 +126,7 @@ async function television(name: string, scenes: Scene[], opts: { width?: number;
     await put(tv, scene, with_(scene.shot));
     const seen = await look(tv.page);
     judge(`${name}, ${scene.title}`, seen, scene.beat);
+    if (scene.id === "drum8") check(seen.named === "3", `${name}, ${scene.title}: third has a name, and nobody above (${seen.named})`);
     const wants = opts.reduced ? null : scene.beat !== "live" || !shotView(scene.shot).show?.pics ? 0 : scene.live === "climb" ? 1 : scene.shot.players > 8 ? 1 : 2;
     // A close look doesn't wait for ever for its player's game (watch.ts): on a machine that is drawing four TVs at once it may
     // go without. Alone, it has it.
