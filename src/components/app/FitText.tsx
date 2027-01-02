@@ -1,5 +1,51 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
+type Line = {
+  el: HTMLElement;
+  floor: number;
+  font: CSSProperties["fontSize"];
+  last: { current: { text: string; width: number } };
+};
+
+// A pass can mount hundreds of lines in one commit. Reset them together, then
+// read a whole round of widths before writing the next sizes. This preserves
+// one-pixel steps without forcing layout once per step *per line*.
+const pending = new Map<HTMLElement, Line>();
+function fitLines() {
+  const lines = Array.from(pending.values()).filter(({ el }) => el.isConnected);
+  pending.clear();
+  for (const { el, font } of lines) {
+    el.style.removeProperty("font-size");
+    if (font !== undefined) el.style.fontSize = String(font);
+    delete el.dataset["fitWrap"];
+    delete el.dataset["fitTight"];
+  }
+  const measured = lines.map(({ el, floor }) => {
+    const natural = parseFloat(getComputedStyle(el).fontSize) || 16;
+    return { el, floor, natural, size: natural };
+  });
+  const over = ({ el }: Line | (typeof measured)[number]) => el.scrollWidth > el.clientWidth + 0.5;
+  let shrinking = measured.filter(over);
+  for (const { el } of shrinking) el.dataset["fitTight"] = "";
+  while (shrinking.length) {
+    shrinking = shrinking.filter(over);
+    for (const line of shrinking) {
+      if (line.size <= line.floor) line.el.dataset["fitWrap"] = "";
+      else {
+        line.size = Math.max(line.floor, line.size - 1);
+        line.el.style.fontSize = line.size + "px";
+      }
+    }
+    shrinking = shrinking.filter(({ el }) => el.dataset["fitWrap"] === undefined);
+  }
+  for (const { el, size, natural } of measured) {
+    if (el.getAttribute("style") === "") el.removeAttribute("style");
+    if (size < natural) el.dataset["fit"] = String(size);
+    else delete el.dataset["fit"];
+  }
+  for (const { el, last } of lines) last.current = { text: el.textContent ?? "", width: el.clientWidth };
+}
+
 /**
  * Text that is never cut with "…" (Joe's rule, 4 Dec 2026: a name, word or title shrinks to fit, to 10 px at the least,
  * then takes two lines). It draws at its own size; when that is wider than its box it steps down a pixel at a time to
@@ -29,35 +75,17 @@ export function FitText({
   const floor = Math.max(10, min);
   const fit = () => {
     const el = ref.current;
-    if (!el) return;
-    // Back to its own size (a name colour's inline size, else its class's) on one line (.jz-fit's nowrap), then fit.
-    if (typeof getComputedStyle === "undefined") return; // no layout to measure (a check's bare DOM)
-    // Inline style is written only while it is shrunk, so text that fits carries none.
-    el.style.removeProperty("font-size");
-    if (style?.fontSize !== undefined) el.style.fontSize = String(style.fontSize);
-    delete el.dataset["fitWrap"];
-    delete el.dataset["fitTight"];
-    const natural = parseFloat(getComputedStyle(el).fontSize) || 16;
-    let size = natural;
-    // Too wide at its own size: marked before it shrinks, so a class may tighten its letter-spacing while fitting
-    // (`[data-fit-tight]`, the game page's tag line) and the sizes below are measured on the tighter line.
-    if (el.scrollWidth > el.clientWidth + 0.5) el.dataset["fitTight"] = "";
-    while (el.scrollWidth > el.clientWidth + 0.5 && size > floor) {
-      size = Math.max(floor, size - 1);
-      el.style.fontSize = `${size}px`;
-    }
-    // Still too wide at the smallest size: two lines (.jz-fit[data-fit-wrap]).
-    if (el.scrollWidth > el.clientWidth + 0.5) el.dataset["fitWrap"] = "";
-    if (el.getAttribute("style") === "") el.removeAttribute("style");
-    if (size < natural) el.dataset["fit"] = String(size);
-    else delete el.dataset["fit"];
-    last.current = { text: el.textContent ?? "", width: el.clientWidth };
+    if (!el || typeof getComputedStyle === "undefined") return;
+    // Flush after layout effects, before paint. A second commit can replace
+    // this measurement, and a detached element must never be fitted.
+    if (!pending.size) queueMicrotask(fitLines);
+    pending.set(el, { el, floor, font: style?.fontSize, last });
   };
   // Every render: refit only when the text (or the box's width) changed.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (el.textContent === last.current.text && el.clientWidth === last.current.width) return;
+    if (el.textContent === last.current.text && (typeof ResizeObserver !== "undefined" || el.clientWidth === last.current.width)) return;
     fit();
   });
   useLayoutEffect(() => {
