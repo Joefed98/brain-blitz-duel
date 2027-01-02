@@ -105,3 +105,7 @@ For the following sets the local harness can also resize a running board for its
 | [Double Take](spotdiff/) | Open the sunrise rays wider as they rise. Keep the harbour brighter with one difference left. | Thicken the dashed border around missed changes and identify the hidden find. |
 | [Labyrinth](maze/) | Let the blossoms overshoot as they open. Slow dusk beside the exit flag. | Give the gold route a thicker stroke and shorter gaps. |
 | [Three Cups](cups/) | Pulse the charge as the beams meet. Leave more light on a neighbouring pick. | Show the actual pick and answer on the table before the optional replay. Distinguish no pick from a wrong pick. |
+| [Bomb](bomb/) | Put the strongest light on the last wire or button. Keep the order visible longer one step short. | Condense the best step count and failed tries. |
+| [Pairs](pairmatch/) | Lift each card on the return wave. Soften the dimming with one pair outstanding. | Show the final pair and streak figures at once. |
+| [Common Ground](commonground/) | Get the rim light to the winning pair sooner and strengthen it one pair short. | Show the unanswered pair with its shared symbol, or the slowest match after reaching the goal. |
+| [Landing Lights](landing/) | Sweep runway lights further out as the last plane lands. Let dusk fall more slowly in the last tenth of the flight. | Show actual incident counts or collision time. Remove the local calculation of a points deduction. |

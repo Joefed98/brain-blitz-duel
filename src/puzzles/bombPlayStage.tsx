@@ -329,7 +329,7 @@ function BombBoard({ bomb, clues, buttons, w, h, actions, failed, tapped, onCard
         set(go, "--safe", step(s, 0.05, 0.4));
       } else {
         drawLossFx(o, scene, next, s);
-        const dusk = step(s, 0.05, 1.1);
+        const dusk = step(s, 0.05, need?.right === actions.length - 1 ? 2.1 : 1.1);
         cards.current.forEach((el, i) => set(el, "--dusk", i === need?.card ? step(s, 0.2, 0.5) : dusk));
         slots.forEach((el, i) => set(el, "--blue", i < (need?.right ?? 0) ? step(s, 0.2 + i * 0.12, 0.4) : 0));
         set(root.current, "--dusk", dusk);
@@ -450,8 +450,8 @@ export function BombPlayReveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsR
   const firstWrong = run.shown.findIndex((a, i) => a !== order[i]);
   const elapsed = myMsRemaining === undefined ? null : Math.round((timeLimitMs - myMsRemaining) / 100) / 10;
   return (
-    <div className="attn-rv" data-attn-reveal="bomb">
-      <p className="flex items-center justify-center gap-2 font-display text-xl font-bold" data-bomb-outcome="">
+    <div className="attn-rv bomb-compare" data-attn-reveal="bomb">
+      <p className="sr-only" data-bomb-outcome="">
         <BombLamp defused={won} />
         <span className={won ? "text-ok" : "text-warn"}>{won ? "Defused" : `${run.best} of ${order.length} steps right`}</span>
       </p>
@@ -487,8 +487,8 @@ export function BombPlayReveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsR
       <RevealStats
         game="bomb"
         items={[
-          { id: "right", label: "Steps right", value: `${won ? order.length : run.best} of ${order.length}`, tone: won ? "good" : "bad" },
-          { id: "fails", label: "Failed attempts", value: run.fails, tone: run.fails === 0 ? "good" : undefined },
+          { id: "right", label: "Steps right", value: `${won ? order.length : run.best}/${order.length}`, tone: won ? "good" : "bad" },
+          { id: "fails", label: "Failed tries", value: run.fails, tone: run.fails === 0 ? "good" : undefined },
           won && elapsed !== null ? { id: "time", label: "Time", value: `${elapsed.toFixed(1)} s` } : null,
         ]}
       />

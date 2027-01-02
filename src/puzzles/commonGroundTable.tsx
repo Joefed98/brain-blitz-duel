@@ -273,7 +273,7 @@ export function GroundPair({
   const { r, centres } = box;
   const u = r / 188;
   const result = end?.outcome.result ?? null;
-  const lit = result === "win" ? step(s, 0.1, 0.8) : result === "loss" ? 0.75 * step(s, 0.4, 0.8) : 0;
+  const lit = result === "win" ? step(s, 0.1, 0.54) : result === "loss" ? (index === puzzle.fullAt - 1 ? 1 : 0.75) * step(s, 0.4, 0.8) : 0;
   return (
     <div className="ground-pair" style={{ width: w, height: h }} role="group" aria-label={label} data-pair={index}>
       {centres.map(([cx, cy], i) => (

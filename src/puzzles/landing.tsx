@@ -272,12 +272,11 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (!data) return null;
   const r = run?.result;
   const left = r ? `${r.landed} landed${r.fuelLanded ? ` · ${r.fuelLanded} on low fuel` : ""}` : "No run";
-  const cost = r ? r.close * 5 + r.diverted * 5 : 0;
   const right = r
     ? r.crashed
-      ? `Touched at ${Math.floor((r.state.crash?.tick ?? 0) / 60)} s`
+      ? `Collision at ${Math.floor((r.state.crash?.tick ?? 0) / 60)} s`
       : r.close + r.diverted > 0
-        ? `${r.close} close ${r.close === 1 ? "call" : "calls"}${r.diverted ? `, ${r.diverted} diverted` : ""} −${Math.min(30, cost)}`
+        ? `${r.close} close ${r.close === 1 ? "call" : "calls"}${r.diverted ? `, ${r.diverted} diverted` : ""}`
         : "No close calls"
     : "";
   // landingRev 2: the run's busiest moment, and how often two planes came too close.

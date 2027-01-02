@@ -510,3 +510,13 @@ html body .dt-ring-found.dt-ring-found {
 @media (prefers-reduced-motion: reduce) {
   [data-category="attention"] .game-goal-bar > span[data-done] { animation: none; }
 }
+
+/* Keep the two orders together under the case, including the last cut. */
+.bomb-compare.attn-rv { gap: 5px; }
+.bomb-compare .bomb-rv-steps { gap: 2px; }
+.bomb-compare .bomb-rv-step { min-height: 30px; padding-block: 1px; }
+.bomb-compare .bomb-rv-cap { width: 22px; height: 22px; }
+@media (max-height: 720px) {
+  .bomb-compare .bomb-rv-step { min-height: 26px; padding-block: 0; }
+  .bomb-compare .bomb-rv-num { width: 18px; height: 18px; }
+}

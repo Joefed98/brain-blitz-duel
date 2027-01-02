@@ -917,7 +917,7 @@ function drawWin(ctx: CanvasRenderingContext2D, s: LandingState, runways: readon
       if (x > head) break;
       // The lamps nearest the head swing out in a wave, then settle back.
       const wave = Math.max(0, 1 - (head - x) / 62) * live;
-      for (const sy of [-1, 1]) ls.push([...rwPt(r, x, sy * (out + wave * wave * 9)), 2.7 + wave * 1.7, "#ffdc7c", 1]);
+      for (const sy of [-1, 1]) ls.push([...rwPt(r, x, sy * (out + wave * wave * 14)), 2.7 + wave * 1.7, "#ffdc7c", 1]);
     }
     lights(ctx, ls, 0.4);
     for (const sy of [-1, 1]) star(ctx, ...rwPt(r, head, sy * (out + 10 * live)), 16, live);
@@ -1021,7 +1021,7 @@ function drawWin(ctx: CanvasRenderingContext2D, s: LandingState, runways: readon
 
 /** The loss (two planes touched): the field goes dark, cold lamps swing up from the apron to the two planes and to the runways they never reached; the apron stays lit. */
 function drawLoss(ctx: CanvasRenderingContext2D, s: LandingState, runways: readonly LandingRunway[], e: number, t: number, view: LandingView): void {
-  const dark = ease(e, 0.05, 0.7);
+  const dark = ease(e, 0.05, s.tick >= 0.9 * LL_RUN_TICKS ? 1.4 : 0.7);
   ctx.fillStyle = LOSS_DARK(dark);
   ctx.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
   const hit = s.crash ? s.planes.filter((p) => p.id === s.crash!.a || p.id === s.crash!.b) : [];

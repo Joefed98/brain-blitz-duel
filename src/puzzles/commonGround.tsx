@@ -176,8 +176,8 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "commonground") return null;
   const r = replayCommonGround(puzzle, decodeForDisplay(myAnswer), puzzle.timeLimitMs);
   const reached = r.right >= puzzle.fullAt;
-  // commonGroundRev 2 shows the pair that took longest; the older stamp the last one reached.
-  const slowest = commonGroundPlay(puzzle) ? commonGroundSlowest(r) : null;
+  // On a miss, keep the unanswered pair in view. A completed run can review its slowest match.
+  const slowest = reached && commonGroundPlay(puzzle) ? commonGroundSlowest(r) : null;
   const index = slowest ? slowest.pair : Math.min(reached ? Math.max(0, r.right - 1) : r.right, puzzle.cards.length - 2);
   const ring = reached || slowest ? ("gold" as const) : ("cyan" as const);
   return (
@@ -189,7 +189,9 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
         <p className="ground-line" data-slowest-pair={slowest.pair}>
           Slowest pair: {(slowest.ms / 1000).toFixed(1)} s, the {commonGroundGlyphName(commonSymbol(puzzle.cards[index]!, puzzle.cards[index + 1]!))}
         </p>
-      ) : null}
+      ) : (
+        <p className="ground-line">{reached ? "Last match" : "Missed match"} · {commonGroundGlyphName(commonSymbol(puzzle.cards[index]!, puzzle.cards[index + 1]!))}</p>
+      )}
       <Pair
         puzzle={puzzle}
         index={index}
