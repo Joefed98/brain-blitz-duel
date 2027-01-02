@@ -262,9 +262,8 @@ export async function tvWatchFor(client: Db, code: string, round: number, nowMs:
   if (typeof open === "string" || open.room.current_round !== round) return { ok: false, message: "That round is over." };
   const match = await isMatchRoom(client, open.room.id);
   if (tvRace(open.room, match) || tvTable(open.room, match) || tvParty(open.room, match)) {
-    const { LIVE_CROWD_ENABLED } = await import("@/config/liveRoomConfig");
     const { crowdTicketFor } = await import("@/lib/live/crowd/ticket.server");
-    return LIVE_CROWD_ENABLED ? crowdTicketFor(client, "tv", open.room.id, round, { secret, match, now: nowMs }) : { ok: false, message: "Live games are off." };
+    return crowdTicketFor(client, "tv", open.room.id, round, { secret, match, now: nowMs });
   }
   const { watchTicketFor } = await import("@/lib/live/field/ticket.server");
   return watchTicketFor(client, open.room, { secret, match });
