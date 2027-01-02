@@ -186,3 +186,6 @@ For the following sets the local harness can also resize a running board for its
 | [Crazy Golf](minigolf/) | Spread the light from the cup faster and linger if one hole remains. | Keep stroke counts visible on unfinished holes, marked ×. |
 | [Downhill](downhill/) | Shorten the winning glide and let the skis run on when close to the line. | Show missed gates and the time they cost, including a clean run. |
 | [Blockzone](blockfall/) | Turn the rows gold in a tighter wave. Stretch the last compression on a close score. | Compare cleared lines and biggest clear with cascade lines. |
+| [Flightpath](bullseye/) | Settle the target sooner and widen the flash on a nine or better. | Group the actual rings by end, with X for the centre and a dash for unshot arrows. |
+| [Flail](flail/) | Resolve the winning throw earlier and hold a last remaining target. | Put the best throw beside total throws. |
+| [Slipstream](slipstream/) | Settle the winning rider sooner and extend an outsprinted finish. | Separate rivals beaten from repeated passes. |

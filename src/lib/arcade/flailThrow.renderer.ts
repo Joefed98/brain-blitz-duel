@@ -357,7 +357,9 @@ export function drawFlailThrow(c: Ctx, s: FlailThrowState, size: CanvasSize): vo
   const still = shared?.still ?? reducedMotion();
   const ms = FLAIL_FINISH_MS[won ? "win" : "loss"];
   const age = !s.ended ? -1 : still || (shared && shared.phase !== "finish") ? ms : shared ? performance.now() - shared.startedAt : finishPlaqueAge(c, s.tick, "flail");
-  const end = s.ended ? clamp01(age / ms) : 0;
+  const phase = s.ended ? clamp01(age / ms) : 0;
+  const lead = won ? 0.065 : s.killed >= s.plan.total - 1 ? -0.1 : 0;
+  const end = phase > 0 && phase < 1 ? phase + lead * Math.sin(Math.PI * phase) : phase;
   const t = still ? 0 : s.tick / 60 + (s.ended ? Math.max(0, age) / 1000 : 0);
   const paint = (g: Ctx) => {
     const wide = size.width / FLAIL_W;

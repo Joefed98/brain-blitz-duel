@@ -218,7 +218,7 @@ export function FlailRunPicture({ puzzle, myAnswer }: RunPictureProps) {
         throws
           ? { value: `${Math.min(run.bigs, FLAIL_CUTS)}/${FLAIL_CUTS}`, label: "Big cuts", mark: FLAIL_RUN_COLOURS.big }
           : { value: `${Math.min(run.bigs, FLAIL_SWINGS)}/${FLAIL_SWINGS}`, label: "Big swings", mark: FLAIL_RUN_COLOURS.big },
-        throws ? { value: String(run.throws), label: "Throws", mark: FLAIL_RUN_COLOURS.hot } : { value: String(run.bestSwing), label: "Best swing", mark: FLAIL_RUN_COLOURS.hot },
+        throws ? { value: String(run.throws), label: `Throws · best ${run.bestSwing}`, mark: FLAIL_RUN_COLOURS.hot } : { value: String(run.bestSwing), label: "Best swing", mark: FLAIL_RUN_COLOURS.hot },
         { value: `${run.shields}/${run.maxShields}`, label: "Shields left", mark: FLAIL_RUN_COLOURS.hurt },
       ]}
       keys={[
