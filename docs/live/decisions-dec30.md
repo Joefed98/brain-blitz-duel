@@ -204,7 +204,7 @@ limit moved.
 | `live-games-room-check.ts`, the games it plays | 6 | 11: `divide`, `circuit`, `commonground`, `trio`, `wordthief` added |
 | `live-field-check.ts`, `ALLOWED`, the app's files that may touch the live code | 17 | 110: the races', tables', party games', TV's, watching's and Ranked's own files added |
 | `live-rehearse-check.ts`, the games and rooms it rehearses | 6 games, races of 3, 8 and 16 | 11 games, the same races, and Common Ground and Trio at one table of 3, 8 and 16 |
-| `live-gate-check.ts` and `live-golden.json`, how each game plays | 26 recordings, then 53 with the live versus games | 89. All 53 are as they were. A race is recorded on a course that was dealt |
+| `live-gate-check.ts` and `live-golden.json`, how each game plays | 26 recordings, then 53 with the live versus games | 90. All 53 are as they were. A race is recorded on a course that was dealt |
 | `server-input-check.ts`, what each server call accepts | | `{ file: RA, name: "ratedStayFn", good: { roomId: P1 }, fields: { roomId: "text" } }` and `{ file: RA, name: "ratedQueuePollFn", good: {}, fields: {}, allowsNothing: true }` added, and for the TV show `{ file: DU, name: "lobbyReadyFn", good: { roomId: ROOM }, fields: { roomId: "text" } }` |
 | `.github/ci/shards.ts`, how many parts the theme check is cut into (more screens; the most a part may hold stays 40) | `parts: 120` | `parts: 136` |
 | `haptics-check.tsx`, how many times each buzz is asked for (follows from adding the games) | `error: 20, impact: 73` | `error: 23, impact: 77` |
@@ -226,4 +226,4 @@ check(Object.keys(LIVE_STILLS).every((key) => key in TV_GAMES || key in TV_ROOMS
 **K. Waits for your yes, 2 January. Three recordings to take again.** The party games session gave Hot Potato, Dead Still and Deflect new rules after playing
 all thirteen again (`docs/live/party-games/review-jan2.md` on its branch). They were recorded in `scripts/fixtures/live-golden.json` this morning, on the old
 rules, so that a change by accident shows. No room has ever been dealt one, so nothing stored is played again differently. **Recommended: yes.** In the file,
-`"hotpotato@1": "4830:xd82l2…"`, `"deadstill@1": "5250:kt3oz6…"` and `"deflect@1": "3631:2qo5j9…"` are taken again, and the other 86 stay as they are.
+`"hotpotato@1": "4830:xd82l2…"`, `"deadstill@1": "5250:kt3oz6…"` and `"deflect@1": "3631:2qo5j9…"` are taken again, and the other 87 stay as they are.
