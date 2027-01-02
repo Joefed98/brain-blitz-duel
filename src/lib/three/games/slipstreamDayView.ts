@@ -1,3 +1,4 @@
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { diveRails } from "@/lib/arcade/slipstreamDive.renderer";
 /**
  * Slipstream's signed look (slipstreamRev 2; looks build, December 2026; display only, never read by the sim): the lower
@@ -40,7 +41,9 @@ class Wind {
     if (!this.lines.visible) return;
     this.lines.material.opacity = 0.75 * k;
     const P = this.lines.geometry.getAttribute("position") as Float32BufferAttribute;
-    for (let i = 0; i < Wind.N; i++) {
+    const count = arcadeReducedEffects() ? Math.ceil(Wind.N / 2) : Wind.N;
+    this.lines.geometry.setDrawRange(0, count * 2);
+    for (let i = 0; i < count; i++) {
       const a = Math.abs(Math.sin((i + 1) * 12.9898) * 43758.5453) % 1, b = Math.abs(Math.sin((i + 1) * 78.233) * 12345.678) % 1, f = (t * (2.2 + b) + a) % 1;
       const x = s + 6 - f * 9, u = e + (i % 2 ? 1 : -1) * (0.45 + a * 1.3), h = 0.3 + b * 1.5, l = 0.5 + 1.1 * k * a;
       P.setXYZ(i * 2, ...dayOn(x, Math.max(0.05, u), h));

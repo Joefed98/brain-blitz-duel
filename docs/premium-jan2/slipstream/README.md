@@ -38,3 +38,33 @@ Rivals build both poses only during a transition. A seated rider skips the unuse
 ## Frame rate follow-up
 
 Draw the wake in one pass. Reduced effects use 12 segments per ribbon instead of 24.
+
+## Before the last rendering changes
+
+Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build (22b27077ca). Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
+
+- Pooled mean — 186.3 → 185.6 → 186.1
+- Median — 166.8 → 183.2 → 166.7
+- 95th percentile — 299.1 → 283.3 → 289.2
+- Compared with the original, the combined build was slower in 7 of 12 pairs. Mean paired difference when the combined build ran first +3.0 ms, when it ran second -3.4 ms.
+- Compared with the frame-rate branch, the combined build was slower in 6 of 12 pairs. Mean paired difference when the combined build ran first +6.0 ms, when it ran second -5.4 ms.
+
+### 375 × 667
+
+- Mean — 175.8 → 179.1 → 177.7
+- Intervals — 434 → 440 → 443
+- Original run means — 157.5, 190.1, 163.6, 186.1, 190.2, 169.8
+- Frame-rate branch run means — 164.4, 195.9, 166.2, 187.6, 158.2, 204.8
+- Combined run means — 157.5, 185.9, 169.9, 159.4, 202.6, 190.6
+
+### 390 × 844
+
+- Mean — 196.9 → 192.3 → 194.8
+- Intervals — 426 → 432 → 429
+- Original run means — 183.3, 191.5, 187.6, 194.0, 192.6, 231.9
+- Frame-rate branch run means — 179.6, 193.0, 181.0, 194.7, 212.3, 194.3
+- Combined run means — 193.7, 179.4, 191.1, 218.9, 186.9, 200.2
+
+## Rendering cost
+
+Halve low-end wind segments around the bike.
