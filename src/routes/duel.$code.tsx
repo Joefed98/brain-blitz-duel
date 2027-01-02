@@ -238,6 +238,7 @@ import { ReactionFloats } from "@/components/live/ReactionFloat";
 import { LIVE_FIELD_ENABLED } from "@/config/liveFieldConfig";
 import { LIVE_CROWD_ENABLED } from "@/config/liveRoomConfig";
 import { isLiveRound, liveRoundDue } from "@/lib/live/attempt/round";
+import { crowdFieldOf } from "@/lib/live/crowd/round";
 import type { LiveReplayProps } from "@/lib/live/match/screens";
 import type { LiveEnding, LivePerson } from "@/lib/live/match/people";
 import { liveWordsOf } from "@/lib/live/match/words";
@@ -728,7 +729,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   const liveSeats = useRef<{ key: string; slots: number[] }>({ key: "", slots: [] });
   if (liveSeats.current.key !== stateKey) liveSeats.current = { key: stateKey, slots: roomPlayers.map((p) => p.player_slot) };
   const livePeople = useMemo<LivePerson[]>(
-    () => (isLiveRound(puzzle) ? players.filter((p) => liveSeats.current.slots.includes(p.player_slot)).map((p) => ({ slot: p.player_slot, name: p.display_name ?? "Player", player: showPlayer(p.player_slot, p.display_name ?? "Player", looks.get(p.player_slot)) })) : []),
+    () => (isLiveRound(puzzle) ? players.filter((p) => liveSeats.current.slots.includes(p.player_slot)).map((p) => ({ slot: p.player_slot, name: p.display_name ?? "Player", player: showPlayer(p.player_slot, p.display_name ?? "Player", looks.get(p.player_slot)), colour: looks.get(p.player_slot)?.colour })) : []),
     [puzzle, players, showPlayer, looks],
   );
   const liveMine = useMemo(() => (isLiveRound(puzzle) && myResult?.answer ? { extra: myResult.extra, answer: myResult.answer } : null), [puzzle, myResult?.answer, myResult?.extra]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -748,7 +749,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // The final round is dark (stage 3 PR 2, src/lib/live/finalRound.ts): no ghosts there, in any room.
   // Whether nobody may look on in this round: the final one, unless a party room shows it (lastRound.ts).
   const roundDark = !duel || lookingOnDark(duel, round, duel.round_count ?? TOTAL_ROUNDS, !!ratedMatchId);
-  const ghostRound = duel?.status === "in_progress" && me && puzzle?.type === "racing" && (phase === "intro" || phase === "puzzle") && !liveDark(round, duel.round_count ?? TOTAL_ROUNDS) ? round : null;
+  const ghostRound = duel?.status === "in_progress" && me && puzzle?.type === "racing" && !crowdFieldOf(puzzle) && (phase === "intro" || phase === "puzzle") && !liveDark(round, duel.round_count ?? TOTAL_ROUNDS) ? round : null;
   const ghostLook = me ? looks.get(mySlot) : undefined;
   useEffect(() => {
     if (ghostRound === null || !duel || !me) return;
@@ -779,7 +780,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // A racer's dot in its player's colour (the wheel's first swatch if a look is missing; never a literal colour here).
   const racerColour = (index: number | undefined) => (PLAYER_COLOURS[index ?? 0] ?? PLAYER_COLOURS[0]!).hex;
   const raceInput: RaceFeedInput | null =
-    duel?.status === "in_progress" && me && me.status !== "left" && phase === "puzzle" && puzzle && isArcadeScreenType(puzzle.type) && LIVE_SCORE_GAMES.has(puzzle.type) && phaseStart !== null
+    duel?.status === "in_progress" && me && me.status !== "left" && phase === "puzzle" && puzzle && isArcadeScreenType(puzzle.type) && LIVE_SCORE_GAMES.has(puzzle.type) && phaseStart !== null && !crowdFieldOf(puzzle)
       ? {
           roomId: duel.id,
           round,
@@ -804,7 +805,8 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // The ghosts' layer (stage 3 PR 4, useGhostLayer.ts): drawn only in a room's course round; a rated match against a recorded
   // run adds the run's ghost, never in the dark final round.
   useGhostLayer({
-    active: duel?.status === "in_progress" && !!me && me.status !== "left" && phase === "puzzle" && !!puzzle,
+    // A live race draws everybody itself (live/games/race/).
+    active: duel?.status === "in_progress" && !!me && me.status !== "left" && phase === "puzzle" && !!puzzle && !crowdFieldOf(puzzle),
     type: puzzle?.type ?? null,
     round,
     phaseStartMs: phaseStart,
@@ -2094,6 +2096,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
             mine={liveMine}
             ending={liveOver?.key === stateKey ? liveOver.how : null}
             people={livePeople}
+            scores={Object.fromEntries(results.filter((r) => r.round_number === round).map((r) => [r.player_slot, r.score ?? 0]))}
             mySlot={mySlot}
             label={`Round ${round} of ${duel.round_count ?? TOTAL_ROUNDS}`}
             secondsLeft={phaseStart === null ? 0 : Math.max(0, Math.ceil((phaseStart + revealPhaseMs(duel, puzzle) - now) / 1000))}

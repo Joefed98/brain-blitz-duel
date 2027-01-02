@@ -3,6 +3,7 @@
  * (with the replay) are added here, and to `LIVE_STAGES` (gate.ts), by one change; live-deal-check holds the lists together.
  */
 import type { ComponentType } from "react";
+import { LIVE_RACES_ON } from "@/config/liveRacesConfig";
 import { LIVE_RALLY_ENABLED } from "@/config/liveRallyConfig";
 import type { PuzzleData } from "@/lib/duel/types";
 import type { MatchLineState } from "./line";
@@ -32,6 +33,8 @@ export interface LiveResultProps {
   /** How this phone's own line ended, when it knows. */
   ending: LiveEnding | null;
   people: readonly LivePerson[];
+  /** Everybody's stored score for the round, by slot. */
+  scores?: Readonly<Record<number, number>>;
   mySlot: number;
   /** "Round 2 of 6". */
   label: string;
@@ -51,11 +54,28 @@ export interface LiveReplayProps {
 /** The same games as `LIVE_STAGES` (gate.ts), by the same switches. */
 export const LIVE_SCREENS: Readonly<Record<string, () => Promise<{ default: ComponentType<LiveScreenProps> }>>> = {
   ...(LIVE_RALLY_ENABLED ? { "rallylive@1": () => import("../games/rally/RallyLive") } : {}),
+  ...Object.fromEntries(LIVE_RACES_ON.map((key) => [key, () => import("../games/race/Race")])),
 };
 /** Each game's picture on the round's intro. */
 export const LIVE_STILLS: Readonly<Record<string, () => Promise<{ default: ComponentType }>>> = {
   "rallylive@1": () => import("../games/rally/Still"),
+  "hoverlive@1": async () => (await import("../games/race/stills")).raceStill("hover"),
+  "downhilllive@1": async () => (await import("../games/race/stills")).raceStill("downhill"),
+  "vertigolive@1": async () => (await import("../games/race/stills")).raceStill("vertigo"),
+  "swervelive@1": async () => (await import("../games/race/stills")).raceStill("swerve"),
+  "slipstreamlive@1": async () => (await import("../games/race/stills")).raceStill("slipstream"),
+  "apexlive@1": async () => (await import("../games/race/stills")).raceStill("racing"),
+  "moonlive@1": async () => (await import("../games/race/stills")).raceStill("ricochet"),
+  "orbitlive@1": async () => (await import("../games/race/stills")).raceStill("orbit"),
 };
 export const LIVE_RESULTS: Readonly<Record<string, () => Promise<{ Result: ComponentType<LiveResultProps>; Replay: ComponentType<LiveReplayProps> }>>> = {
   "rallylive@1": () => import("../games/rally/after"),
+  "hoverlive@1": () => import("../games/race/after"),
+  "downhilllive@1": () => import("../games/race/after"),
+  "vertigolive@1": () => import("../games/race/after"),
+  "swervelive@1": () => import("../games/race/after"),
+  "slipstreamlive@1": () => import("../games/race/after"),
+  "apexlive@1": () => import("../games/race/after"),
+  "moonlive@1": () => import("../games/race/after"),
+  "orbitlive@1": () => import("../games/race/after"),
 };

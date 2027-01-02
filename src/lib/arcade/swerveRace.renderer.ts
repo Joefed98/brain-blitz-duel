@@ -8,6 +8,7 @@
  *  - `drawSvrWorld` is the whole world in 2D, for a phone with no 3D, Battery saver or reduced motion. A rock's outline
  *    here is worked out from the very shape the sim hits.
  */
+import { drawGhostBead, liveRivalsNow } from "./courseGhosts.renderer";
 import type { CanvasSize } from "./engine";
 import { actionImage } from "./actionArt";
 import { hudInWorld, noteHud } from "./hudPlacement";
@@ -911,6 +912,10 @@ export function drawSvrWorld(ctx: CanvasRenderingContext2D, view: SvrView, size:
     ctx.restore();
   }
   if (!drawn) ship();
+  for (const g of liveRivalsNow<SvrState>()) {
+    const p = px([g.run.x / M, g.run.y / M, g.run.z / M]);
+    if (p.z > 8 && p.z < 1200) drawGhostBead(ctx, g, p.x, p.y, Math.max(3, (1.6 * foc) / p.z));
+  }
   for (let i = Math.max(0, s.part - 1); i < Math.min(C.parts.length, s.part + 2); i++)
     for (const w of C.parts[i]!.ways)
       w.posts.forEach((o, j) => {

@@ -77,6 +77,11 @@ export class CrowdPhone<S extends { tick: number }> {
     return Math.max(0, this.clock.at - now - this.offset());
   }
 
+  /** While the match gathers: how long until it starts without those who aren't here, ms. */
+  waitLeft(now: number): number {
+    return Math.max(0, this.by - now - this.offset());
+  }
+
   hello(ticket: string, now: number): FieldClientMessage {
     if (!this.done) this.phase = "joining";
     this.lost = false;

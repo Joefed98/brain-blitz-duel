@@ -4,9 +4,13 @@ import { join } from "node:path";
 import { decodeInputEvents, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { puzzleLevel } from "../src/lib/levels/levels";
-import type { CrowdSetup } from "../src/lib/live/crowd/game";
+import { replayCrowdRecord, type CrowdSetup } from "../src/lib/live/crowd/game";
 import { CrowdPhone } from "../src/lib/live/crowd/phone";
 import type { RaceField } from "../src/lib/live/games/race/field";
+import { crowdFieldOf } from "../src/lib/live/crowd/round";
+import { scoresInOrder } from "../src/lib/live/crowd/scores";
+import { RACE_APP } from "../src/lib/live/games/race/app.server";
+import { liveRulesOf } from "../src/lib/live/match/rules";
 import { RACES, raceGameOf } from "../src/lib/live/games/race/races";
 import type { RaceSolo } from "../src/lib/live/games/race/solo";
 import type { CrowdBot } from "./live-crowd-sim";
@@ -25,6 +29,22 @@ export function raceFixture(type: string): RaceFixture {
   const dealt = solo.deal(raw.puzzle);
   if (!dealt) throw new Error(`${type}: its recorded course can't be raced; run scripts/live-race-runs.ts ${type}`);
   return { solo, puzzle: raw.puzzle, seed: dealt.seed, setup: { level: puzzleLevel(raw.puzzle), deal: dealt.deal }, runs: raw.runs.map((log) => decodeInputEvents(log)) };
+}
+
+/** The rows a finished race is stored as (crowd/settle.server.ts, which live-race-check runs in full), for a page with no database. */
+export function raceRowsOf(puzzle: PuzzleData, record: string): object[] {
+  const stamp = crowdFieldOf(puzzle)!;
+  const app = RACE_APP.find((a) => a.game.id === stamp.id && a.game.rev === stamp.rev)!;
+  const dealt = app.deal(puzzle)!;
+  const replay = replayCrowdRecord(app.game, dealt.seed, { level: puzzleLevel(puzzle), deal: dealt.deal, ...liveRulesOf(stamp) }, record);
+  if (replay.flagged) throw new Error(`the record does not replay: ${replay.reason}`);
+  const { seats, places, points, endTick } = replay.result;
+  const graded = seats.map((seat) => app.grade(puzzle, replay, seat));
+  const scores = scoresInOrder(graded.map((g) => g.score), seats.map((seat) => places[seat]!));
+  return graded.map((g, i) => {
+    const seat = seats[i]!;
+    return { id: `race-${seat}`, duel_id: "duel-theme", player_slot: seat + 1, round_number: 1, answer: record, is_correct: g.isCorrect, ms_remaining: 0, reaction_avg_ms: null, correct_count: null, errors: null, score: scores[i], submitted_at: new Date().toISOString(), extra: { ...g.extra, crowd: { id: stamp.id, rev: stamp.rev, place: places[seat], own: g.score, points: points[seat], seats: seats.length, endTick } } };
+  });
 }
 
 /** Plays a recorded race on a phone: each input on the very tick it was made on, as a stage does (drive.ts). */

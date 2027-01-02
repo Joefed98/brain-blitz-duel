@@ -8,6 +8,7 @@
  * Bounds rule: every edge a car meets (kerb, wall, divider) is the sim's lateral through the same projection, and the
  * car's picture is as wide across its rear tyres as the sim's car at its own place on the road.
  */
+import { drawGhostTag, type CourseGhostView } from "./courseGhosts.renderer";
 import { flatSheet, drawCut, type FlatCut } from "./flatSheet";
 import { RACING_CAR_MARKS, RACING_FLAT, RACING_FLAT_URL } from "./racingFlat.data";
 import {
@@ -30,6 +31,8 @@ export interface FlatRival {
   size?: number;
   /** Its owner's bought paint, or none. */
   paint?: CarPaint | null;
+  /** Another player in a live race: their colour on the road under them, and their name. */
+  live?: CourseGhostView;
 }
 export interface Flat6View {
   /** The whole play area in world units: its size, and where the world's box starts in it. */
@@ -1081,8 +1084,15 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
       g.globalAlpha = rv.alpha;
       shade(p, 2.42 * k);
       const pic = ahead < 0 ? "r0" : ahead < 2 ? "r1" : ahead < 4.5 ? "r2" : ahead < 9 ? "r3" : "r4";
+      if (rv.live) {
+        g.fillStyle = rv.live.colour;
+        g.beginPath();
+        g.ellipse(p[0], p[1], 1.5 * k, 0.45 * k, 0, 0, Math.PI * 2);
+        g.fill();
+      }
       painted(g, img, place, pic, CUT[pic]!, rv.paint, p[0], p[1], k, right);
       g.globalAlpha = 1;
+      if (rv.live) drawGhostTag(g, rv.live, { x: t[0], y: t[1], w: 0, h: 0 });
     } });
   });
   {

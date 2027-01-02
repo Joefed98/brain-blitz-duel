@@ -8,17 +8,20 @@
  * at a split the others thin out and go (a fine grain of holes, no see-through sorting), and so does a wall between the eye and
  * the ball. Under a slab a second light comes up from the valley.
  */
-import { type BufferGeometry, DirectionalLight, Group, InstancedMesh, type Material, Matrix4, Mesh } from "three";
+import { type BufferGeometry, DirectionalLight, Group, InstancedMesh, type Material, Matrix4, Mesh, Vector3 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import type { VgState } from "@/lib/arcade/vertigo";
 import { vertigoArtReady, vgImage } from "@/lib/arcade/vertigoArt.renderer";
 import { vgLiveView } from "@/lib/arcade/vertigo.renderer";
 import type { StoneCast } from "@/lib/arcade/vertigoStone.renderer";
 import { drawVertigoRoll, rollIsles, vrKerbAt, VR_KERB, VR_WALL, vrWallBlocks } from "@/lib/arcade/vertigoRoll.renderer";
+import { VG_BALL } from "@/lib/arcade/vertigoBall";
 import { VR_EV, VR_GAP, VR_SLAB, VR_U, vrCourseOf, vrHalf, type VrState } from "@/lib/arcade/vertigoRoll";
-import { vrHead, vrPathOf, vrPt, vrRound, vrShown, vrWallShown, vrWorld, VR_ROUND, type VrFrame, type VrPath, type VrRace, type VrWorld } from "@/lib/arcade/vertigoRollView";
+import { vrHead, vrPathOf, vrPt, vrRound, vrShown, vrWallShown, vrWorld, vrBody, VR_R, VR_ROUND, type VrFrame, type VrPath, type VrRace, type VrWorld } from "@/lib/arcade/vertigoRollView";
 import type { ThreeHost } from "../host";
 import { loadProps, type PropSet } from "../loader";
+import type { CameraMatrices } from "../projection";
+import { ghostly, Rivals3D, RivalTrail, type RivalFigure } from "./rivals3d";
 import { clamp, Heap, layRoad, LEAF, lerp, noise, pose, ROCK, smooth, stream, VertigoStoneView } from "./vertigoStone3d";
 import { VERTIGOSTONE_3D_URL } from "./vertigoStone3d.data";
 
@@ -158,11 +161,13 @@ export class VertigoRollView extends VertigoStoneView {
   private world: VrWorld | null = null;
   private low: VrPath | null = null;
   private jobs: (() => void)[] = [];
+  private readonly rivals: Rivals3D<VrState>;
 
   constructor(host: ThreeHost, props: PropSet) {
     super(host, props);
     this.under.position.set(-6, -30, 10);
     host.scene.add(this.under, this.under.target);
+    this.rivals = new Rivals3D(host.scene, host.renderer?.domElement ?? null, () => this.rival());
   }
 
   /** Lays the whole course before it is shown, a stretch at a time. */
@@ -172,6 +177,37 @@ export class VertigoRollView extends VertigoStoneView {
       this.jobs.shift()!();
       if (performance.now() - had > 10) { await new Promise((r) => setTimeout(r, 0)); had = performance.now(); }
     }
+  }
+
+  /** Another player's ball in a live race, and the line it has rolled: theirs alone, rolled by how far down its road it is. */
+  private rival(): RivalFigure<VrState> {
+    const root = new Group(), ball = new Group(), trail = new RivalTrail(46, 0.11, 0.7), to = (v: readonly number[]): [number, number, number] => [v[0]!, v[2]!, -v[1]!];
+    ball.add(...this.ball.children.map((c) => c.clone()));
+    ball.matrixAutoUpdate = false;
+    root.add(ball, trail.mesh);
+    const paint = ghostly(ball), k = VG_BALL.r / 0.3;
+    return {
+      root,
+      paint: { dye: (colour) => (paint.dye(colour), trail.dye(colour)), fade: paint.fade },
+      stand: (s, past) => {
+        const w = this.world;
+        if (!w || s.pi >= w.c.pieces.length) return null;
+        const b = vrBody(w, s);
+        if (Math.hypot(b.p[0] - this.eye.x, b.p[1] + this.eye.z, b.p[2] - this.eye.y) > 110) return null;
+        const h = vrHead(w, s.pi, uu(s.at)), q = -uu(s.at) / VR_R, out = new Vector3(Math.cos(h), 0, Math.sin(h)), up = new Vector3(...to(b.n)), ahead = new Vector3().crossVectors(up, out).normalize();
+        out.crossVectors(ahead, up).normalize();
+        up.applyAxisAngle(out, q);
+        ahead.applyAxisAngle(out, q);
+        ball.matrix.makeBasis(out, up, ahead.negate()).scale(new Vector3(k, k, k)).setPosition(...to(b.p));
+        ball.matrixWorldNeedsUpdate = true;
+        const line = past.filter((r) => r.phase === 1 && !r.air).map((r) => vrBody(w, r)).filter((r) => r.foot);
+        trail.set(line.map((r) => to([r.foot![0] + r.n[0] * 0.02, r.foot![1] + r.n[1] * 0.02, r.foot![2] + r.n[2] * 0.02])), [this.eye.x, this.eye.y, this.eye.z]);
+        return to([b.p[0], b.p[1], b.p[2] + VR_R * 1.3]);
+      },
+    };
+  }
+  protected override after(cam: CameraMatrices): void {
+    this.rivals.names(cam, this.ratio);
   }
 
   private begin(w: VrWorld): void {
@@ -269,12 +305,14 @@ export class VertigoRollView extends VertigoStoneView {
       // Far beyond the haze's reach nothing is drawn.
       if (p.node.visible) { const b = p.meshes[0]?.m as (Mesh & { boundingSphere?: { center: { x: number; y: number; z: number }; radius: number } }) | undefined, g = b?.boundingSphere ?? b?.geometry.boundingSphere; if (g && Math.hypot(g.center.x - eye.x, g.center.y - eye.y, g.center.z - eye.z) > g.radius + 95) p.node.visible = false; }
     }
+    this.rivals.pose([eye.x, eye.y, eye.z], [f.body.p[0], f.body.p[2], -f.body.p[1]]);
     this.under.intensity = 2.6 * f.under;
     if (this.low && !this.jobs.length) { this.setLand(this.low.L, v.land); this.stand(eye); }
   }
   override dispose(): void {
     for (const p of this.parts) this.stage(p.node);
     this.parts = [];
+    this.rivals.dispose();
     super.dispose();
   }
 }

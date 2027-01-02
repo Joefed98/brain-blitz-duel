@@ -45,6 +45,7 @@ import { clearLiveHud, offerLiveHud } from "@/lib/rated/liveHud";
 import { arcadeRunTiming } from "@/lib/arcade/runTiming";
 import { ControlSchemeContext } from "@/lib/gameControls";
 import { holdRoundEnd } from "@/lib/roundEnd/run";
+import { LiveDriveContext } from "@/components/puzzles/liveDrive";
 
 /**
  * Checks only (desktop-fairness-check): when a page sets `window.__duelzWorldPoints` to an array, every
@@ -327,6 +328,8 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   // Game controls (lib/gameControls.ts): "Click and drag" turns hover aiming off; input mapping only.
   const hoverAims = useContext(ControlSchemeContext) !== "drag";
   const { game, seed, enabled } = props;
+  // A live race (docs/live/races.md): the ticks and the run come from it. Null in every other round.
+  const drive = useContext(LiveDriveContext);
   const wrap = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const hudCanvas = useRef<HTMLCanvasElement | null>(null);
@@ -335,7 +338,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   rotatedRef.current = rotated;
   const frameTiming = useArcadeFrameTiming(canvas);
   // Built once: as a plain `useRef` argument it was built again on every render and thrown away (Night Shift's floor takes 100 ms).
-  const [firstState] = useState(() => game.init(seed));
+  const [firstState] = useState(() => (drive ? (drive.state() as unknown as S) : game.init(seed)));
   const state = useRef<S>(firstState);
   const events = useRef<ArcadeInputEvent[]>([]);
   // Who the player's Captain is (display only): named for this stage's draws and nothing else.
@@ -378,7 +381,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   });
   const liveScore = useLiveScore(() => game.score(state.current), enabled && !props.locked);
   const ghostRead = props.ghost;
-  useLiveGhostPublisher(enabled && ghostRead ? () => ghostRead(state.current) : null);
+  useLiveGhostPublisher(enabled && ghostRead && !drive ? () => ghostRead(state.current) : null);
   // A rated room's header (wave 3, W3c) shows this run's own running score: published once a second, only while a rated
   // header asks for it (src/lib/rated/liveScore.ts). Display only: it reads the sim's score and never writes to it.
   useEffect(() => {
@@ -425,7 +428,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   };
 
   useEffect(() => {
-    state.current = game.init(seed);
+    state.current = drive ? (drive.state() as unknown as S) : game.init(seed);
     events.current = [];
     checkpoints.current = [];
     wanted.current = null;
@@ -435,11 +438,12 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     secondId.current = null;
     submitted.current = false;
     forceRedraw((n) => n + 1);
-  }, [game, seed]);
+  }, [game, seed, drive]);
 
   useEffect(() => {
     if (!enabled) return;
     let frame = 0;
+    let turn = -1;
     resetArcadeClock();
     let last = performance.now();
     let accumulator = 0;
@@ -474,7 +478,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     };
     document.addEventListener("visibilitychange", onVisibility);
     const sendTiming = () => {
-      if (timed || runStartedAt === null) return;
+      if (drive || timed || runStartedAt === null) return;
       timed = true;
       const now = performance.now();
       if (hiddenSince !== null) hiddenMs += now - hiddenSince;
@@ -501,6 +505,11 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     const finish = () => {
       if (submitted.current) return;
       submitted.current = true;
+      if (drive) {
+        // The race's record is the answer. The finish is drawn to its end, as ever.
+        keepDrawingMs = (propsRef.current.endHoldMs?.(state.current) ?? 0) + 250;
+        return;
+      }
       sendTiming();
       const answer = encode();
       const hold = holdRoundEnd(state.current, propsRef.current.endHoldMs?.(state.current) ?? 0);
@@ -543,13 +552,28 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         // A demo's run is never timed: the feed is already off when the intro closes, so it is settled here.
         timed = true;
       }
-      const waiting = warming || runStartedAt === null && tickOf() === 0 && (propsRef.current.startHold?.(state.current) ?? false);
+      // A race can take a finish back (the server never had this phone's last press): the run is on again.
+      if (drive && game.isOver(state.current) && !game.isOver(drive.state() as unknown as S)) {
+        state.current = drive.state() as unknown as S;
+        submitted.current = false;
+        keepDrawingMs = undefined;
+      }
+      const waiting = warming || !drive && runStartedAt === null && tickOf() === 0 && (propsRef.current.startHold?.(state.current) ?? false);
       if (!game.isOver(state.current) && !propsRef.current.locked && !waiting) {
         if (runStartedAt === null) runStartedAt = time;
         accumulator += delta;
         let ticks = Math.floor(accumulator / TICK_MS);
         if (ticks > MAX_CATCH_UP_TICKS) ticks = MAX_CATCH_UP_TICKS;
         accumulator -= ticks * TICK_MS;
+        if (drive) {
+          ticks = drive.ticks(time);
+          state.current = drive.state() as unknown as S;
+          // Taps before the start are nobody's, and what is held is said again to a race that has just begun for this player.
+          if (!ticks && tickOf() === 0) queue.current = [];
+          if (turn !== drive.turn) sent.current = "";
+          turn = drive.turn;
+          events.current = [];
+        }
         for (let i = 0; i < ticks; i++) {
           if (propsRef.current.discrete) {
             const extra = propsRef.current.discreteTick?.(state.current, time - accumulator - (ticks - 1 - i) * TICK_MS);
@@ -581,8 +605,10 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
           // The dev audit's bot log (auditInput.ts; never in a production build).
           const audit = auditEventAt(tickOf() + 1);
           if (audit) recordInput(events.current, audit, game.inputRanges);
-          state.current = game.step(state.current, inputAt(events.current, tickOf() + 1));
-          if (tickOf() % propsRef.current.interval === 0) {
+          const input = inputAt(events.current, tickOf() + 1);
+          state.current = drive ? (drive.step(input) as unknown as S) : game.step(state.current, input);
+          if (drive) events.current = [];
+          else if (tickOf() % propsRef.current.interval === 0) {
             checkpoints.current.push(propsRef.current.checkpoint(state.current));
           }
           if (game.isOver(state.current)) break;
@@ -669,7 +695,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       frameTiming.rendered();
       if (warming) return frameTiming.end();
 
-      if (!submitted.current && time - draftAt >= 500) {
+      if (!drive && !submitted.current && time - draftAt >= 500) {
         draftAt = time;
         propsRef.current.onDraftAnswer?.(encode());
       }
@@ -687,7 +713,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       sounds?.stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, game, seed]);
+  }, [enabled, game, seed, drive]);
 
   /**
    * The 3D view past the world box (Joe's review of #762, 18 Dec 2026; display only): on a phone screen narrower than
