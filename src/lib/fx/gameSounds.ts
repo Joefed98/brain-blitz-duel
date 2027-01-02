@@ -223,7 +223,7 @@ export function orbitSounds(): GameSounds<OrbitState> {
         if (state.releaseTick !== prev.releaseTick && state.flying > 0) sfx("orbit.launch", "arc_thruster");
         const race = isRaceState(state) ? state.race : null;
         // orbitRev 20: every sector's checkpoint sounds as it is reached.
-        if (race ? state.checkpoint > prev.checkpoint : prev.checkpoint < 0 && state.checkpoint >= 0) sfx("orbit.checkpoint", "arc_pickup");
+        if (race ? !race.paced && state.checkpoint > prev.checkpoint : prev.checkpoint < 0 && state.checkpoint >= 0) sfx("orbit.checkpoint", "arc_pickup");
         // The Action overhaul (15 Nov 2026): an empty tank has its own sputter (orbitRev 14+), a crash keeps the crash.
         const fuelState = state as OrbitState & { fuel?: number; dry?: number; hold?: number; finished?: number; tank?: number };
         const fuelPrev = prev as typeof fuelState;

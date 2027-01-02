@@ -122,13 +122,18 @@ export const ORBIT_REV_RACE = 20;
  * (orbitRace.ts raceGrow), so the same line is as safe as before. orbitRev 20 rounds play exactly as they did.
  */
 export const ORBIT_REV_CRAFT = 21;
+/**
+ * orbitRev 22 (2 Jan 2027, the race rule; docs/arcade-standard/orbit.md "orbitRev 22"): orbitRev 21's craft and courses on a
+ * longer race: the engine lights only once the trail reaches its mark, flights take longer, and a lost flight costs less.
+ */
+export const ORBIT_REV_PACED = 22;
 /** orbitRev 16's body size, % of orbitRev 15's (the sun's too). */
 export const ORBIT_BIG_PCT = 140;
 /** orbitRev 16: the space kept between a body and its own orbit path: the rocket's radius (10 px) and 3 px. */
 export const ORBIT_BIG_AIR = 13 * FP;
 /** The expansion's features and view: orbitRev 12, its score-only successor 13, the fuel revision 14, grace 15, the bigger planets 16 and the lost flight 17 (display, layout). */
 export function orbitXpRev(rev: number | null | undefined): boolean {
-  return rev === ORBIT_REV_XP || rev === ORBIT_REV_STD || rev === ORBIT_REV_FUEL || rev === ORBIT_REV_GRACE || rev === ORBIT_REV_BIG || rev === ORBIT_REV_LOST || rev === ORBIT_REV_OC || rev === ORBIT_REV_CHASE || rev === ORBIT_REV_RACE || rev === ORBIT_REV_CRAFT;
+  return rev === ORBIT_REV_XP || rev === ORBIT_REV_STD || rev === ORBIT_REV_FUEL || rev === ORBIT_REV_GRACE || rev === ORBIT_REV_BIG || rev === ORBIT_REV_LOST || rev === ORBIT_REV_OC || rev === ORBIT_REV_CHASE || rev === ORBIT_REV_RACE || rev === ORBIT_REV_CRAFT || rev === ORBIT_REV_PACED;
 }
 const FLIGHT_MAX = 150;
 export const ORBIT_FLIGHT_MAX = FLIGHT_MAX;

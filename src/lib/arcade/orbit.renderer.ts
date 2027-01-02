@@ -856,7 +856,7 @@ function orbitCheckpointPill(state: { checkpoint: number; respawns: number }): H
   if (state.checkpoint < 0) return [];
   return [state.respawns > 0 ? { text: `Checkpoint ${state.checkpoint}`, colour: ORBIT_GOLD } : { text: "Checkpoint used", colour: "rgba(255,255,255,0.5)" }];
 }
-import { isRaceState, orbitShown, OR, type OrbitRaceFields } from "./orbitRace";
+import { isRaceState, orbitShown, raceNumbers, type OrbitRaceFields } from "./orbitRace";
 import { drawRaceTrail, racePower } from "./orbitRace.renderer";
 import { orbitRewardObserve, drawOrbitShootingStar } from './orbitRewards.renderer';
 import { drawPlanetRing, drawRenderedPlanet, drawSunWarmth, orbitPlanetTurn } from "./orbitPlanets.renderer";
@@ -924,7 +924,7 @@ export function drawGraceHold(ctx: CanvasRenderingContext2D, state: OrbitRev3Sta
   const cause = orbitSlipCause(state);
   const dry = cause === "dry";
   const race = isRaceState(state);
-  const fade = Math.min(1, ((race ? OR.recover : ORBIT_GRACE_HOLD_TICKS) - left) / (race ? 4 : 10), left / (race ? 4 : 10));
+  const fade = Math.min(1, ((race ? raceNumbers(state.race).recover : ORBIT_GRACE_HOLD_TICKS) - left) / (race ? 4 : 10), left / (race ? 4 : 10));
   ctx.save();
   ctx.globalAlpha = fade;
   ctx.textAlign = "center";
