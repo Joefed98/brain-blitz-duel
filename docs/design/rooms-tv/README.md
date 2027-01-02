@@ -27,5 +27,5 @@
 - Chroma Lines sits 36 px higher at 390 (25 at 375): it is laid out as the player's own screen is. The sheet had it centred. At 375 it keeps its "Pairs 1 / 11".
 - The name on a tab is a size smaller only when it is too long for it.
 - A player in a very light colour has a little less of it behind their header and lit chip, so the white figures read at 4.5 to 1.
-- A 3D game (Apex, Orbit) is drawn in its flat picture. On a short phone a game that keeps its own shape has dark edges at the sides, as Apex does at 375×667; the sheet filled the width; Breaker, Pinball, Meteor and Orbit fill the picture as they do in play.
+- A 3D game (Apex, Orbit) is drawn in its flat picture. On a short phone a game that keeps its own shape has dark edges at the sides, as Apex does at 375×667 (the sheet filled the width); Breaker, Pinball, Meteor and Orbit fill the picture as they do in play.
 - No signed picture: a room of more than eight (two rows of players), a player who has finished ("Done"), and the page between games.
