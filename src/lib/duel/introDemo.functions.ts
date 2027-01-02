@@ -7,7 +7,7 @@ import { SHORT_MAX } from "./inputLimits";
 import { attentionDemoPlays } from "./attentionDemoRules";
 import { cardsDemoTeaches } from "./cardsDemoRules";
 import { sportsDemoPlays } from "./sportsDemoRules";
-import { BASTION_REV_PARTS } from "@/lib/arcade/bastionValley";
+import { BASTION_REV_ARMOUR } from "@/lib/arcade/bastionValley";
 import { MOON_REV_TALL } from "@/lib/arcade/moonRace";
 import { SWING_REV_FLOW } from "@/lib/arcade/swingRace";
 import { FLIP_REV_RACE } from "@/lib/arcade/flipRace";
@@ -19,7 +19,8 @@ import { WHACK_REV_AGREED } from "@/lib/arcade/whack";
 import { fillominoEverySizeGiven } from "./regionsSizes";
 import { WORDFALL_REV } from "@/lib/arcade/wordfall";
 import { BRK_REV_DRILL } from "@/lib/arcade/breaker";
-import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_PLATES } from "@/lib/arcade/tilt";
+import { TILT_REV_BIG, TILT_REV_THREE } from "@/lib/arcade/tilt";
+import { TILT_REV_TIMED } from "@/lib/arcade/tiltPlates";
 import { CROSS_REV_TIMETABLE } from "@/lib/arcade/crossCargo";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { HOVER_REV_SKIM } from "@/lib/arcade/hoverSkim";
@@ -34,7 +35,7 @@ import { POOL_REV_CUE } from "@/lib/arcade/pool";
 import { ALLEYROLL_REV_FEEL } from "@/lib/arcade/ringer3";
 import { BINTOSS_REV_FLICK } from "@/lib/arcade/swish10";
 import { BULLSEYE_REV_TRUE } from "@/lib/arcade/flight10";
-import { SWERVE_REV_RACE } from "@/lib/arcade/swerveRace";
+import { SWERVE_REV_SIGHT } from "@/lib/arcade/swerveRace";
 import { CURLING_REV_V9 } from "@/lib/arcade/curling";
 import { RACING_REV_DEALT } from "@/lib/arcade/racing";
 import { SLICE_REV_BIG, SLICE_REV_FOOD, SLICE_REV_STANDARD, SLICE_REV_TALL } from "@/lib/arcade/slice";
@@ -140,11 +141,11 @@ export const ACTION_DEMO_REVS = {
   flip: FLIP_REV_RACE,
   swing: SWING_REV_FLOW,
   ricochet: MOON_REV_TALL,
-  bastion: BASTION_REV_PARTS,
+  bastion: BASTION_REV_ARMOUR,
   skyline: 15,
-  orbit: ORBIT_REV_CRAFT,
+  orbit: ORBIT_REV_PACED,
 } as const;
-import { ORBIT_BELT_PERIOD_TICKS, ORBIT_BELT_REVISION, ORBIT_REV3, ORBIT_REV4, ORBIT_REV_BAND, ORBIT_REV_TUNED, ORBIT_REV_XP, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT } from "@/lib/arcade/orbit"; // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17: ORBIT_REV_LOST)
+import { ORBIT_BELT_PERIOD_TICKS, ORBIT_BELT_REVISION, ORBIT_REV3, ORBIT_REV4, ORBIT_REV_BAND, ORBIT_REV_TUNED, ORBIT_REV_XP, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT, ORBIT_REV_PACED } from "@/lib/arcade/orbit"; // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17: ORBIT_REV_LOST)
 import { BT_BALLS, BT_V7_BALLS, btIsV7Play } from "@/lib/arcade/ballTrack";
 import { minigolfDemoPlays } from "./minigolfDemoRule";
 import { PATTERN_DEC14_STAMPS } from "./patternDec14";
@@ -276,11 +277,12 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   if (data.type === "bintoss" && demo?.puzzle.type === "bintoss" && (demo.puzzle.binRev ?? 1) < BINTOSS_REV_FLICK) return null;
   // Flightpath (bullRev 12, 30 Dec 2026) is aimed by a new sight: likewise only a demo recorded on it plays.
   if (data.type === "bullseye" && demo?.puzzle.type === "bullseye" && (demo.puzzle.bullRev ?? 1) < BULLSEYE_REV_TRUE) return null;
-  // Swerve (swerveRev 6, 31 Dec 2026) is a race, a different game from the rock field: likewise only a demo recorded on it plays.
-  if (data.type === "swerve" && demo?.puzzle.type === "swerve" && (demo.puzzle.swerveRev ?? 1) < SWERVE_REV_RACE) return null;
+  // Swerve (swerveRev 7, 2 Jan 2027) is a race that draws its own flight path, and flies to numbers of its own: likewise only a demo
+  // recorded on it plays.
+  if (data.type === "swerve" && demo?.puzzle.type === "swerve" && (demo.puzzle.swerveRev ?? 1) < SWERVE_REV_SIGHT) return null;
   if (data.type === "orbit" && (demo?.input_log.orbitBeltPeriodTicks !== ORBIT_BELT_PERIOD_TICKS || demo?.input_log.orbitBeltRevision !== ORBIT_BELT_REVISION)) return null;
   // Rev3 (scrolling-camera, wider zig-zag world) demos cannot replay as the legacy fixed-camera course, and vice versa.
-  if (data.type === "orbit" && demo?.puzzle.type === "orbit" && (demo.puzzle.orbitRev ?? 0) !== ORBIT_REV3 && demo.puzzle.orbitRev !== ORBIT_REV4 && demo.puzzle.orbitRev !== ORBIT_REV_BAND && demo.puzzle.orbitRev !== ORBIT_REV_TUNED && demo.puzzle.orbitRev !== ORBIT_REV_XP && demo.puzzle.orbitRev !== ORBIT_REV_STD && demo.puzzle.orbitRev !== ORBIT_REV_FUEL && demo.puzzle.orbitRev !== ORBIT_REV_BIG && demo.puzzle.orbitRev !== ORBIT_REV_LOST && demo.puzzle.orbitRev !== ORBIT_REV_OC && demo.puzzle.orbitRev !== ORBIT_REV_CHASE && demo.puzzle.orbitRev !== ORBIT_REV_RACE && demo.puzzle.orbitRev !== ORBIT_REV_CRAFT) return null;
+  if (data.type === "orbit" && demo?.puzzle.type === "orbit" && (demo.puzzle.orbitRev ?? 0) !== ORBIT_REV3 && demo.puzzle.orbitRev !== ORBIT_REV4 && demo.puzzle.orbitRev !== ORBIT_REV_BAND && demo.puzzle.orbitRev !== ORBIT_REV_TUNED && demo.puzzle.orbitRev !== ORBIT_REV_XP && demo.puzzle.orbitRev !== ORBIT_REV_STD && demo.puzzle.orbitRev !== ORBIT_REV_FUEL && demo.puzzle.orbitRev !== ORBIT_REV_BIG && demo.puzzle.orbitRev !== ORBIT_REV_LOST && demo.puzzle.orbitRev !== ORBIT_REV_OC && demo.puzzle.orbitRev !== ORBIT_REV_CHASE && demo.puzzle.orbitRev !== ORBIT_REV_RACE && demo.puzzle.orbitRev !== ORBIT_REV_CRAFT && demo.puzzle.orbitRev !== ORBIT_REV_PACED) return null;
 
   // The fixed-splitter demo cannot replay the new movable-piece example.
   if (data.type === "laser" && demo?.puzzle.type === "laser" && demo.puzzle.splitterPieces !== 1) return null;
@@ -403,7 +405,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // bastionRev 6 (Overcharge, stage 12 O3) plays bastionRev 5 with one seeded window of double hit points: a Normal demo on 6
   // plays too.
   // bastionRev 8 (22 Dec 2026) is a new game on a new map (River Valley): only a demo recorded on it plays.
-  if (data.type === "bastion" && demo?.puzzle.type === "bastion" && demo.puzzle.bastionRev !== BASTION_REV_PARTS) return null;
+  if (data.type === "bastion" && demo?.puzzle.type === "bastion" && demo.puzzle.bastionRev !== BASTION_REV_ARMOUR) return null;
   // Moon Climb (15 Nov 2026, ricoRev 4, the Action overhaul): the bigger ninja on its own collision box. A demo of the old
   // shaft, the ninja wall-climb (ricoRev 2) or the smaller ninja (ricoRev 3) would show other rules, so only a demo
   // recorded on ricoRev 4 plays; until one is, the intro shows its still. ricoRev 5 (22 Nov 2026) the 30 × 60 ninja on
@@ -421,7 +423,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // tiltRev 13 (D6, 23 Nov 2026) plays three of tiltRev 12's four mazes: only a demo recorded on 13 plays.
   // tiltRev 14 (the Strategy redesign build, 18 Dec 2026) leans the disc with a pad: only a demo recorded on 14 plays.
   // tiltRev 15 (22 Dec 2026) has pressure plates and shows no clean run: only a demo recorded on 15 plays.
-  if (data.type === "tilt" && demo?.puzzle.type === "tilt" && demo.puzzle.tiltRev !== TILT_REV_PLATES) return null;
+  if (data.type === "tilt" && demo?.puzzle.type === "tilt" && demo.puzzle.tiltRev !== TILT_REV_TIMED) return null;
   // Roofbound flipRev 8 (expansion E7, docs/expansions/x200-flip.md): a taller cave whose height changes, moving spikes,
   // trails, checkpoints, speed zones and sweet spots. An older demo would show the short corridor (and none of them),
   // so Roofbound's stays stopped (the intro shows its still) until one is recorded on flipRev 8. flipRev 9 (27 Oct 2026)
@@ -529,7 +531,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // orbitRev 18 (Overcharge, stage 12 O3) plays orbitRev 17 with one seeded window of double planets: a demo on 17 or 18 plays.
   // orbitRev 20 (22 Dec 2026, the race to the sun): new rules, so only a demo recorded on it plays.
   // orbitRev 21 (24 Dec 2026, the bigger craft): the same race on its own courses, so only a demo recorded on it plays.
-  if (data.type === "orbit" && demo?.puzzle.type === "orbit" && demo.puzzle.orbitRev !== ORBIT_REV_CRAFT) return null;
+  if (data.type === "orbit" && demo?.puzzle.type === "orbit" && demo.puzzle.orbitRev !== ORBIT_REV_PACED) return null;
   // Expansion E6 (25 Oct 2026): Ball Tracker's 13-row board, Gemstone's taller board with goals: each stays stopped
   // until a demo is recorded on its new revision (btRev 7, matchupRev 9). Ball Tracker btRev 8 (the arcade scoring
   // standard, 29 Oct 2026) keeps btRev 7's play exactly (its board shows no score), so a demo recorded on 7 or 8 plays.

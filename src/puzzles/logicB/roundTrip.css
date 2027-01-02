@@ -28,7 +28,7 @@
   flex: none;
   overflow: hidden;
   border-radius: 5px;
-  box-shadow: 0 1.6px 3px 1px rgb(12 6 12 / 0.7); /* design-lint-ignore: game art */
+  box-shadow: 0 2px 2.5px 1px rgb(12 6 12 / 0.72); /* design-lint-ignore: game art */
 }
 /* The map's cream edge, just inside its cut, with the land a little in its shade at the top. */
 .rt-map::after {
@@ -87,7 +87,7 @@
   list-style: none;
 }
 .rtp > :not(svg) {
-  filter: drop-shadow(0 3px 4px rgb(10 16 12 / 0.45)); /* design-lint-ignore: game art */
+  filter: drop-shadow(0 2px 3px rgb(10 16 12 / 0.5)); /* design-lint-ignore: game art */
 }
 .rtp > :is(.rtp-head, .rtp-post, .rtp-foot) {
   translate: 0 70px;

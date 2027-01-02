@@ -23,7 +23,7 @@ import { bandCurve } from "./scoreBands";
 import { ANG_QUARTER } from "./trig";
 import {
   FP, innerLobe, inside, orbitBeltRadius, orbitExtent, orbitFlightBeltK, orbitPathClearance, orbitPos, orbitSweepSteps, pathOffset, phaseAt, phaseRate, releaseVel,
-  ORBIT_EIGHT, ORBIT_INPUT_TAP, ORBIT_REV_CRAFT, ORBIT_REV_RACE, ORBIT_ROCKET_DIAMETER, ORBIT_RUN_TICKS, ORBIT_TOTAL, type Planet,
+  ORBIT_EIGHT, ORBIT_INPUT_TAP, ORBIT_REV_CRAFT, ORBIT_REV_PACED, ORBIT_REV_RACE, ORBIT_ROCKET_DIAMETER, ORBIT_RUN_TICKS, ORBIT_TOTAL, type Planet,
 } from "./orbit";
 import type { OrbitField, OrbitHole, OrbitMoon, OrbitRev3CompactPlanet, OrbitRev3State } from "./orbitRev3";
 
@@ -65,6 +65,21 @@ export const OR = {
   assist: 44 * FP,
   hole: 15 * FP,
 } as const;
+/**
+ * orbitRev 22's numbers (2 Jan 2027, the race rule; docs/arcade-standard/orbit.md "orbitRev 22"): flights take longer over the same
+ * ground, a full charge takes longer and carries less far than it did, and a crash or a missed flight goes back to the
+ * furthest planet, not the sector's, and for less time.
+ */
+export type OrbitRaceNumbers = { readonly [K in keyof typeof OR]: number };
+/** A level's own flight: the speed with no charge and with a full one, and the longest it lasts (the same ground as orbitRev 20's shortest). */
+const paced = (slow: number, fast: number): OrbitRaceNumbers => ({ ...OR, sector: 1, recover: 24, slow, fast, flight: Math.ceil((OR.slow * OR.flight) / slow), lostAfter: Math.ceil((OR.slow * OR.lostAfter) / slow), topSpeed: Math.trunc((fast * 4) / 3) });
+/** Easy, Normal, Hard, Expert. */
+export const OR22: readonly OrbitRaceNumbers[] = [paced(680, 1150), paced(560, 920), paced(500, 860), paced(480, 860)];
+/** Which of them a course flies on: its level's place in the list, from 1. */
+export type OrbitPaced = 1 | 2 | 3 | 4;
+export const orbitPacedOf = (level: OrbitRaceLevel): OrbitPaced => (ORBIT_RACE_LEVELS_LIST.indexOf(level) + 1) as OrbitPaced;
+/** A course's or a run's numbers: orbitRev 22's where it says so, orbitRev 20 and 21's otherwise. */
+export const raceNumbers = (c: { paced?: OrbitPaced | undefined } | null | undefined): OrbitRaceNumbers => (c?.paced ? OR22[c.paced - 1]! : OR);
 const BODY = ORBIT_ROCKET_DIAMETER / 2;
 /** Half the craft's body on orbitRev 21 (px ×256): the 20 px body orbitRev 20 flies, half as big again. */
 export const ORBIT_CRAFT_BODY = 15 * FP;
@@ -104,6 +119,8 @@ export interface OrbitRaceCfg {
   gap: number;
   /** All of the speed at this time (ticks). */
   target: number;
+  /** orbitRev 22: the least charge the engine lights at (0 to OR.full; absent: none). */
+  light?: number;
 }
 export const ORBIT_RACE_LEVELS: Readonly<Record<OrbitRaceLevel, OrbitRaceCfg>> = {
   easy: { ring: [118, 104], lap: [160, 146], fill: 120, window: 11, ellipse: 0, eight: 0, belts: 0, fields: 0, moons: 2, holes: 0, gap: 44, target: 3300 },
@@ -111,6 +128,16 @@ export const ORBIT_RACE_LEVELS: Readonly<Record<OrbitRaceLevel, OrbitRaceCfg>> =
   hard: { ring: [82, 56], lap: [106, 82], fill: 105, window: 6, ellipse: 6, eight: 16, belts: 10, fields: 4, moons: 4, holes: 2, gap: 36, target: 3000 },
   expert: { ring: [76, 54], lap: [102, 82], fill: 100, window: 5, ellipse: 4, eight: 12, belts: 14, fields: 4, moons: 4, holes: 3, gap: 38, target: 3150 },
 };
+
+export const ORBIT_PACED_LEVELS: Readonly<Record<OrbitRaceLevel, OrbitRaceCfg>> = {
+  easy: { ...ORBIT_RACE_LEVELS.easy, fill: 220, light: 11000, target: 4200 },
+  normal: { ...ORBIT_RACE_LEVELS.normal, fill: 220, light: 7000, target: 4110 },
+  hard: { ...ORBIT_RACE_LEVELS.hard, fill: 240, light: 2000, target: 4200 },
+  expert: { ...ORBIT_RACE_LEVELS.expert, fill: 240, light: 4000, target: 4200 },
+};
+export const raceCfg = (r: { level: OrbitRaceLevel; paced?: OrbitPaced | undefined }): OrbitRaceCfg => (r.paced ? ORBIT_PACED_LEVELS : ORBIT_RACE_LEVELS)[r.level];
+/** Has the engine lit (orbitRev 22: a moment after each catch; always, before it)? */
+export const raceLit = (r: { level: OrbitRaceLevel; charge: number; paced?: OrbitPaced | undefined }): boolean => r.charge >= (raceCfg(r).light ?? 0);
 
 /** orbitRev 20's own fields on the shared Orbit state (`race`; absent on every older stamp). */
 export interface OrbitRaceFields {
@@ -124,6 +151,8 @@ export interface OrbitRaceFields {
   caught: number;
   /** Half the craft's body, px ×256 (orbitRev 21 on; absent on orbitRev 20: 10 px). */
   body?: number;
+  /** orbitRev 22 on: its own numbers (raceNumbers). */
+  paced?: OrbitPaced;
   /** This flight's length so far and the charge it left with. */
   launched: number;
   /** Crashes, missed flights and planets passed without stopping (feedback only). */
@@ -140,7 +169,7 @@ export const isRaceState = (s: object | null | undefined): s is OrbitRaceState =
 /* ================================ Flying ================================ */
 
 /** Launch speed for a charge. */
-export const raceSpeed = (charge: number): number => OR.slow + Math.trunc(((OR.fast - OR.slow) * clampInt(charge, 0, OR.full)) / OR.full);
+export const raceSpeed = (charge: number, o: OrbitRaceNumbers = OR): number => o.slow + Math.trunc(((o.fast - o.slow) * clampInt(charge, 0, o.full)) / o.full);
 /** How much faster (per cent) a catch this deep turns and charges, and its orbit's size (per cent). */
 export const raceRate = (depth: number): number => OR.deepRate - Math.trunc(((OR.deepRate - 100) * depth) / 256);
 export const raceRing = (depth: number): number => OR.deepRing + Math.trunc(((100 - OR.deepRing) * depth) / 256);
@@ -179,6 +208,8 @@ export interface RaceCourse {
   fields: OrbitField[];
   /** Half the craft's body, px ×256 (absent: orbitRev 20's 10 px). */
   body?: number;
+  /** orbitRev 22's numbers. */
+  paced?: OrbitPaced;
 }
 interface Touch {
   /** What the flight met first on this tick's stretch. */
@@ -222,9 +253,9 @@ function sweep(c: RaceCourse, cur: number, x0: number, y0: number, x1: number, y
 
 /** The moon whose slingshot ring holds (x, y), or -1. */
 const moonRing = (c: RaceCourse, x: number, y: number): number => c.moons.findIndex((m) => near2(x, y, m.x, m.y, raceAssist(c)));
-const slung = (v: { vx: number; vy: number }): { vx: number; vy: number } => {
+const slung = (v: { vx: number; vy: number }, o: OrbitRaceNumbers): { vx: number; vy: number } => {
   const speed = Math.max(1, isqrt(v.vx * v.vx + v.vy * v.vy));
-  const want = Math.min(OR.topSpeed, Math.trunc((speed * OR.sling) / 100));
+  const want = Math.min(o.topSpeed, Math.trunc((speed * o.sling) / 100));
   return want <= speed ? v : { vx: Math.trunc((v.vx * want) / speed), vy: Math.trunc((v.vy * want) / speed) };
 };
 
@@ -239,9 +270,11 @@ export interface RaceFlight {
   y: number;
 }
 /** The flight a launch would make from `here` at `angle` with `charge`; the belts as they turn from `tick` (none under 0). */
-export function raceFlight(c: RaceCourse, cur: number, here: Planet, from: { x: number; y: number }, angle: number, charge: number, tick: number, limit: number = OR.flight): RaceFlight {
+export function raceFlight(c: RaceCourse, cur: number, here: Planet, from: { x: number; y: number }, angle: number, charge: number, tick: number, limit?: number): RaceFlight {
+  const o = raceNumbers(c);
+  limit ??= o.flight;
   let { x, y } = from;
-  let v = raceVel(here, angle, charge);
+  let v = raceVel(here, angle, charge, o);
   let ring = -1;
   let boosted = false;
   for (let t = 1; t <= limit; t++) {
@@ -254,7 +287,7 @@ export function raceFlight(c: RaceCourse, cur: number, here: Planet, from: { x: 
     const now = moonRing(c, x, y);
     if (ring >= 0 && now !== ring && !boosted) {
       boosted = true;
-      v = slung(v);
+      v = slung(v, o);
     }
     ring = now;
   }
@@ -262,8 +295,8 @@ export function raceFlight(c: RaceCourse, cur: number, here: Planet, from: { x: 
 }
 
 /** The launch: straight ahead along the orbit at the charge's speed. */
-export function raceVel(here: Planet, angle: number, charge: number): { vx: number; vy: number } {
-  return releaseVel({ ...here, speed: raceSpeed(charge) }, angle);
+export function raceVel(here: Planet, angle: number, charge: number, o: OrbitRaceNumbers = OR): { vx: number; vy: number } {
+  return releaseVel({ ...here, speed: raceSpeed(charge, o) }, angle);
 }
 
 /* ================================ Course ================================ */
@@ -288,13 +321,14 @@ export function raceShape(level: OrbitRaceLevel, i: number, kind: number, body: 
 }
 
 /** The course a puzzle stores: planets as [x, y, dir, hazard, colour, kind, rot], sizes from the level. */
-export function raceCourseFrom(rows: readonly OrbitRev3CompactPlanet[], holes: readonly OrbitHole[], moons: readonly OrbitMoon[], fields: readonly OrbitField[], level: OrbitRaceLevel, body?: number): RaceCourse {
+export function raceCourseFrom(rows: readonly OrbitRev3CompactPlanet[], holes: readonly OrbitHole[], moons: readonly OrbitMoon[], fields: readonly OrbitField[], level: OrbitRaceLevel, body?: number, paced?: OrbitPaced): RaceCourse {
   return {
     planets: rows.map(([x, y, dir, hazard, colour, kind, rot], i) => ({ x, y, ...raceShape(level, i, kind, body), dir, hazard, colour, kind, rot })),
     holes: [...holes],
     moons: [...moons],
     fields: [...fields],
     ...(body === undefined ? {} : { body }),
+    ...(paced ? { paced } : {}),
   };
 }
 
@@ -313,7 +347,7 @@ export function raceInit(c: RaceCourse, level: OrbitRaceLevel): OrbitRaceState {
     band: 3, holes: c.holes, jumps: 0, skipped: 0, holeTick: -100, tuned: 1, warp: 0, swept: 1, worldH: 782, viewW: 450,
     xp: 1, std: 1, dust: [], moons: c.moons, fields: c.fields, dustGot: 0, slung: 0, threaded: 0, perfect: 0, boost: 0, moonIn: 0, reach: 0,
     hold: 0, big: 1, noCp: 1,
-    race: { level, here: racePlanet(p, 256), charge: OR.start, depth: 256, caught: -100, launched: 0, crashes: 0, misses: 0, skips: 0, why: 0, lostAt: -100, ...(c.body === undefined ? {} : { body: c.body }) },
+    race: { level, here: racePlanet(p, 256), charge: OR.start, depth: 256, caught: -100, launched: 0, crashes: 0, misses: 0, skips: 0, why: 0, lostAt: -100, ...(c.body === undefined ? {} : { body: c.body }), ...(c.paced ? { paced: c.paced } : {}) },
   } as OrbitRaceState;
 }
 
@@ -341,7 +375,7 @@ function reached(s: OrbitRaceState, i: number): void {
   if (i > s.best) {
     s.best = i;
     s.reach = 0;
-    s.checkpoint = Math.trunc(i / OR.sector) * OR.sector;
+    s.checkpoint = Math.trunc(i / raceNumbers(s.race).sector) * raceNumbers(s.race).sector;
   }
   s.captured += 1;
 }
@@ -365,7 +399,9 @@ function recover(s: OrbitRaceState, why: number): void {
   const angle = 3 * ANG_QUARTER;
   caughtBy(s, s.checkpoint, angle, 256);
   s.race.caught = -100;
-  s.hold = OR.recover;
+  s.hold = raceNumbers(s.race).recover;
+  // orbitRev 22: the engine is still warm.
+  if (s.race.paced) s.race.charge = raceCfg(s.race).light ?? 0;
   const pos = orbitPos(s.race.here, angle);
   s.x = pos.x;
   s.y = pos.y;
@@ -393,7 +429,8 @@ function reachesAnything(s: OrbitRaceState, left: number): boolean {
 
 /** One tick of a flight, with the belts as they stand at `tick`. */
 function fly(s: OrbitRaceState, tick: number): void {
-  const course: RaceCourse = { planets: s.planets, holes: s.holes!, moons: s.moons as OrbitMoon[], fields: s.fields as OrbitField[], ...(s.race.body === undefined ? {} : { body: s.race.body }) };
+  const course: RaceCourse = { planets: s.planets, holes: s.holes!, moons: s.moons as OrbitMoon[], fields: s.fields as OrbitField[], ...(s.race.body === undefined ? {} : { body: s.race.body }), ...(s.race.paced ? { paced: s.race.paced } : {}) };
+  const o = raceNumbers(s.race);
   const met = sweep(course, s.cur, s.x, s.y, s.x + s.vx, s.y + s.vy, tick);
   reaching(s, met.x, met.y);
   if (met.hit === "planet") {
@@ -432,12 +469,12 @@ function fly(s: OrbitRaceState, tick: number): void {
     if (was && ring !== was - 1 && !s.boost) {
       s.boost = 1;
       s.slung = (s.slung ?? 0) | (1 << (was - 1));
-      const v = slung(s);
+      const v = slung(s, o);
       s.vx = v.vx;
       s.vy = v.vy;
     }
     s.moonIn = ring + 1;
-    if (s.flying >= OR.flight || (s.flying >= OR.lostAfter && !s.moonIn && !reachesAnything(s, OR.flight - s.flying))) recover(s, 2);
+    if (s.flying >= o.flight || (s.flying >= o.lostAfter && !s.moonIn && !reachesAnything(s, o.flight - s.flying))) recover(s, 2);
     else s.flying += 1;
   }
 }
@@ -445,12 +482,14 @@ function fly(s: OrbitRaceState, tick: number): void {
 export function raceStep(state: OrbitRaceState, input: ArcadeInputEvent | null): OrbitRaceState {
   if (state.ended) return state;
   const s: OrbitRaceState = { ...state, tick: state.tick + 1, race: { ...state.race } };
-  const cfg = ORBIT_RACE_LEVELS[s.race.level];
+  const cfg = raceCfg(s.race);
   let tap = input !== null && input.k === ORBIT_INPUT_TAP;
   if ((s.hold ?? 0) > 0) {
     s.hold = s.hold! - 1;
     tap = false;
   }
+  // orbitRev 22: no launch before the engine has lit.
+  if (tap && s.flying === 0 && !raceLit(s.race)) tap = false;
   const here = s.race.here;
   if ((s.warp ?? 0) > 0) {
     // Out of a black hole: flying in to the orbit. A tap waits for it.
@@ -466,7 +505,7 @@ export function raceStep(state: OrbitRaceState, input: ArcadeInputEvent | null):
       return over(s);
     }
     if (tap) {
-      const v = raceVel(here, s.angle, s.race.charge);
+      const v = raceVel(here, s.angle, s.race.charge, raceNumbers(s.race));
       s.vx = v.vx;
       s.vy = v.vy;
       s.flying = 1;
@@ -491,7 +530,7 @@ function over(s: OrbitRaceState): OrbitRaceState {
   s.camY += Math.trunc((s.planets[s.cur]!.y - VIEW_ANCHOR - s.camY) / 10);
   if (!s.ended && s.tick >= OR.runTicks) {
     // A flight already in the air at the buzzer is flown out: it can still reach a planet, or the sun at the full time.
-    for (let n = 1; n <= OR.flight && s.flying > 0; n++) fly(s, s.tick + n);
+    for (let n = 1; n <= raceNumbers(s.race).flight && s.flying > 0; n++) fly(s, s.tick + n);
     s.ended = 1;
     s.endedTick = s.tick;
   }
@@ -518,6 +557,7 @@ export const ORBIT_RACE_STD_SPEC: StdSpec = {
 };
 /** orbitRev 21 (the bigger craft): the same parts and line. */
 export const ORBIT_CRAFT_STD_SPEC: StdSpec = { ...ORBIT_RACE_STD_SPEC, rev: ORBIT_REV_CRAFT };
+export const ORBIT_PACED_STD_SPEC: StdSpec = { ...ORBIT_RACE_STD_SPEC, rev: ORBIT_REV_PACED };
 export const ORBIT_V20_BAND_CURVE = bandCurve([0, ORBIT_TOTAL], [0, 150]);
 /** The furthest point reached, in sixteenths of a planet: under the whole course until the sun. */
 export function raceUnits(s: Pick<OrbitRev3State, "finished" | "best" | "reach">): number {
@@ -526,7 +566,7 @@ export function raceUnits(s: Pick<OrbitRev3State, "finished" | "best" | "reach">
 export function raceBreakdown(s: OrbitRaceState): StdBreakdown {
   return {
     core: stdLine(150, raceUnits(s), ORBIT_RACE_OF),
-    features: { pace: s.finished ? stdSpeedInt(50, s.endedTick, ORBIT_RACE_LEVELS[s.race.level].target, OR.runTicks) : 0 },
+    features: { pace: s.finished ? stdSpeedInt(50, s.endedTick, raceCfg(s.race).target, OR.runTicks) : 0 },
     penalty: 0,
   };
 }

@@ -23,7 +23,7 @@ import {
   FH_HANDS_V3,
   fhHintButtonOn, fhIdleHintOn, fhHintRow, fhHintsLeft, fhLevelRulesOf, fhLevelScore, fiveHandsGameAt, fhCoreFullFor, FH_ROWS, FH_SEEN, FH_SLOTS, FH_TURNS, fhPickedHand, fhPicking, fhTotalV3, fhDiscard, fhDiscardsShown, fhOpenRows, fhRowHand, fhTotals, fhYours, fiveHandsGameFor, type FhState,
 } from "./fiveHands";
-import { FH_REV_DRAFT, FH_SQUARES, fiveHandsDraftGame, isFhDraft } from "./fiveHandsDraft";
+import { FH_SQUARES, fhDraftRev, fiveHandsDraftGame, isFhDraft } from "./fiveHandsDraft";
 
 import { drawFiveHandsSigned, type FiveHandsTable } from "./fiveHandsSigned.renderer";
 
@@ -218,7 +218,7 @@ export const FIVEHANDS_FX: ArcadeFxSpec<FhState> = {
       at: (s) => (s.lastRow >= 0 ? { x: fhPicking(s) ? BADGE_X + BADGE_W / 2 : FH_WORLD_W / 2, y: fhSlotBox(s.lastRow, 0).y + FH_CELL_H / 2 } : null),
       label: (s) => (s.lastRow >= 0 ? fhRowHand(s.rows[s.lastRow]!, s.rev).name.toUpperCase() || null : null),
     },
-    { kind: "final", count: (s) => (((s.rev ?? 1) >= 3 ? fhTotalV3(s) : fhTotals(s.rows, s.rev).total) >= fhCoreFullFor(s.rev) ? 1 : 0), label: (s) => ((s.rev ?? 1) >= 3 ? "200 POINTS!" : "FULL POINTS!") },
+    { kind: "final", count: (s) => (((s.rev ?? 1) >= 3 ? fhTotalV3(s) : fhTotals(s.rows, s.rev).total) >= fhCoreFullFor(s.rev) ? 1 : 0), label: (s) => (s.rev === 6 ? "200 HAND POINTS!" : (s.rev ?? 1) >= 3 ? "200 POINTS!" : "FULL POINTS!") },
   ],
   misses: [{ count: (s) => s.rejects }],
 };
@@ -566,7 +566,7 @@ export function fhHeld(state: FhState, view?: FhView): number {
 
 /** The art game for a stage: the revision's sim with this draw (no stamp: fiveHandsRev 1). */
 export function fiveHandsArtGame(view?: FhView, rev?: number | null, level?: string | null): ArcadeGame<FhState, ArcadeInputEvent | null> {
-  if (rev === FH_REV_DRAFT) return { ...fiveHandsDraftGame(level), draw: (ctx, state, size) => drawFiveHands(ctx, state, size, view) };
+  if (fhDraftRev(rev)) return { ...fiveHandsDraftGame(level, rev!), draw: (ctx, state, size) => drawFiveHands(ctx, state, size, view) };
   if (level) return { ...fiveHandsGameAt(rev, level), draw: (ctx, state, size) => drawFiveHands(ctx, state, size, view) };
   return { ...fiveHandsGameFor(rev), draw: (ctx, state, size) => drawFiveHands(ctx, state, size, view) };
 }

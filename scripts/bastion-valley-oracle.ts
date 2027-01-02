@@ -6,7 +6,7 @@
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { BT2_INPUT_FIRE, BT2_INPUT_RELOAD, BT2_INPUT_TAP, BT2_MAG, BT2_RELOAD_TICKS, type BastionLadderLevel } from "../src/lib/arcade/bastionTank";
-import { bastionValleyGamesOf, valleyFlight, valleyOpen, valleyStep, valleyTankRects, VALLEY_LENGTH, VALLEY_LEVELS, type ValleyRect, type ValleyState, type ValleyTank } from "../src/lib/arcade/bastionValley";
+import { bastionValleyGamesOf, valleyFlight, valleyOpen, valleyOpenTakes, valleySet, valleyStep, valleyTankRects, VALLEY_LENGTH, type ValleyRect, type ValleyState, type ValleyTank } from "../src/lib/arcade/bastionValley";
 
 export interface ValleyHands {
   /** Ticks from one shot to the next: finding the tank, dragging and lifting. */
@@ -73,8 +73,8 @@ function aimAt(s: ValleyState, i: number, part: Part): { x: number; y: number } 
   return null;
 }
 
-/** Shells a tank still takes (bastionRev 9: half as many through an open part). */
-const shells = (s: ValleyState, t: ValleyTank): number => (s.rev >= 9 && (isOpen(t, "tracks") || isOpen(t, "turret")) ? Math.ceil(t.hp / 2) : t.hp);
+/** Shells a tank still takes (bastionRev 9: two points a shell through an open part; 10: three). */
+const shells = (s: ValleyState, t: ValleyTank): number => (s.rev >= 9 && (isOpen(t, "tracks") || isOpen(t, "turret")) ? Math.ceil(t.hp / valleyOpenTakes(s.rev)) : t.hp);
 /** The next shot worth taking, or null. */
 function choose(s: ValleyState, seen: ReadonlyMap<number, number>, h: ValleyHands): { x: number; y: number } | null {
   // The field once the shells in the air have landed.
@@ -131,7 +131,7 @@ export function valleyRun(seed: number, level: BastionLadderLevel, h: ValleyHand
     if (s.reloadAt >= 0) {
       if (s.reloadAt !== reload) {
         reload = s.reloadAt;
-        const zone = VALLEY_LEVELS[level].zoneW;
+        const zone = valleySet(level, rev).zoneW;
         const good = s.zone + zone / 2;
         tapAt = s.reloadAt + Math.round(((h.slip && rand() < h.slip ? s.zone + zone * 1.6 : good) * BT2_RELOAD_TICKS) / 1000);
       }

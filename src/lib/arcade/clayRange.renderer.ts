@@ -492,15 +492,17 @@ function shatter(c: Ctx, state: ClayState, i: number, age: number, still: boolea
     c.strokeStyle = "#fff6dc";
     c.lineWidth = 2;
     c.beginPath();
-    c.arc(x, y, 10 + t * 3.4, 0, TAU);
+    c.arc(x, y, 8 + t * 3.8, 0, TAU);
     c.stroke();
   }
   c.globalAlpha = 1 - Math.pow(age / SHARD_TICKS, 2);
+  const fall = 0.056 * t * t;
+  const spread = t * (1.72 - 0.3 * age / SHARD_TICKS);
   for (let q = 0; q < 4; q++) {
     const sx = q % 2 ? 1 : -1, sy = q > 1 ? 1 : -1;
     c.save();
-    c.translate(x + drift * t + sx * t * 1.5, y + sy * t * (sy < 0 ? 1.35 : 0.8) + 0.05 * t * t);
-    c.rotate(turn + sx * t * 0.075 * (q > 1 ? -1 : 1));
+    c.translate(x + drift * t + sx * spread, y + sy * t * (sy < 0 ? 1.58 : 0.7) + fall);
+    c.rotate(turn + sx * spread * (q > 1 ? -0.042 : 0.061));
     shard(c, q, width * (1 - 0.25 * (age / SHARD_TICKS)), gold);
     c.restore();
   }
@@ -809,7 +811,7 @@ export function drawClayEnd(c: Ctx, w: number, h: number, outcome: RoundOutcome,
     }
     const t = 1 - Math.pow(1 - clamp((p - 0.1) / 0.66), 2.1), bang = clamp((p - 0.1) / 0.46);
     if (bang < 1) {
-      glow(c, at.x, at.y, 86 * s, "255, 196, 66", 0.85 * (1 - bang));
+      glow(c, at.x, at.y, (65 + 28 * bang) * s, "255, 208, 86", 0.95 * (1 - bang));
       const r = (24 + 60 * (1 - Math.pow(1 - bang, 2.4))) * s;
       for (const [k, wide, a] of [[1, 2.6, 0.95], [1.14, 1, 0.5], [1.34, 0.9, 0.38]] as const) {
         c.strokeStyle = `rgba(255, 248, 222, ${a * (1 - bang * bang)})`;

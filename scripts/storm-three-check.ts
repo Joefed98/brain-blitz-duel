@@ -30,7 +30,7 @@ import { stormTieAt, survivalRank } from "../src/lib/duel/roundRank";
 import { replayStormRun, stormDealOf, stormRunSummary } from "../src/lib/duel/storm";
 import { generateStorm } from "../src/lib/duel/storm.server";
 import { STORM_THREE_DEALS } from "../src/lib/duel/stormThreeDeal.server";
-import { withDealOptions } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
 import { COURSE_GHOSTS } from "../src/lib/live/courseGhosts";
 import { stormBotEvents } from "./storm-bots";
 import { stormEncodeAndReplay, stormThreeRun } from "./storm-oracle";
@@ -46,6 +46,8 @@ function ok(cond: boolean, label: string): void {
   if (!cond) failures.push(label);
 }
 const REV = 3;
+// stormRev 3 as rooms dealt it until the difficulty pass (2 Jan 2027, stormRev 4).
+setDealPin("arcadePreDifficulty", true);
 const storms = [0, 1, 2] as const;
 
 /* 1. The plan. */
@@ -197,7 +199,7 @@ const target = (t: number, a: number, b: number): ArcadeInputEvent => ({ t, k: S
   const h = generateStorm(12345, "hard");
   ok(n.stormRev === REV && !("level" in n) && STORM_THREE_DEALS.normal.includes(n.seed), "deal: Normal stores no level and a seed from its list");
   ok(h.stormRev === REV && h.level === "hard" && STORM_THREE_DEALS.hard.includes(h.seed), "deal: Hard stores its level and a seed from its list");
-  ok(stormDealOf(n) === n && stormDealOf(h) === h && stormDealOf({ ...n, stormRev: 4 } as never) === null, "deal: a stormRev 3 round reads as The Storm's, an unknown one does not");
+  ok(stormDealOf(n) === n && stormDealOf(h) === h && stormDealOf({ ...n, stormRev: 5 } as never) === null, "deal: a stormRev 3 round reads as The Storm's, an unknown one does not");
   const two = withDealOptions({ pins: ["stormPreThree"] }, () => generateStorm(12345));
   const one = withDealOptions({ pins: ["joulzPreDec22"] }, () => generateStorm(12345));
   ok(two.stormRev === 2 && one.stormRev === 1 && one.seed === two.seed, "deal: the pins deal stormRev 2 and 1 as before");

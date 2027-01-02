@@ -604,7 +604,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Through the needle | Get home without a stumble. | Classic | Clean | from `flipRev` 19: `hits` = 0; before: `saves` = 0, from `flipRev` 19: `finished` = 1; before: `saves` = 0 |  | `flip.double-or-nothing` |
-| Rock breaker | Smash six rocks in one run. | Classic | Full set | from `flipRev` 19: `smashes` ≥ 6; before: `sweets` ≥ 20 |  | `flip.sweet-spot` |
+| Rock breaker | Smash six rocks. | Classic | Full set | from `flipRev` 19: `smashes` ≥ 6; before: `sweets` ≥ 20 |  | `flip.sweet-spot` |
 | Cave runner | Get home on Hard with no more than one stumble. | Hard | Clean | from `flipRev` 19: `hits` ≤ 1; before: `saves` ≤ 2, from `flipRev` 19: `finished` = 1; before: `saves` ≤ 2 | ● | `flip.flow-rider` |
 
 #### Grappler (`swing`)
@@ -619,7 +619,7 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Moonlit summit | Climb to the summit, 190 m up. | Classic | Full set | `metres` ≥ 190 |  | `ricochet.scroll-keeper` |
+| Moonlit summit | Climb to the summit, 525 m up. | Classic | Full set | `metres` ≥ 525 |  | `ricochet.scroll-keeper` |
 | Lantern lift | Ride three sky lanterns. | Classic | Full set | `rides` ≥ 3 |  | `ricochet.lantern-lift` |
 | Moonwalker | Climb to the summit on Hard. | Hard | Max-out | `metres` ≥ 200 |  | `ricochet.moonwalker` |
 
@@ -830,7 +830,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Nine lives | Live nine lives. | Classic | Target | `livesDone` ≥ 9 |  | `pastlives.nine-lives` |
 | Keep your distance | Live every life without touching a ghost. | Classic | Clean | `finished` = 1, `shields` ≥ `shieldsDealt` |  | `pastlives.keep-your-distance` |
-| Standing room only | Live all 12 lives on Hard. | Hard | Finish | `finished` = 1 | ● | `pastlives.standing-room-only` |
+| Standing room only | Live all 10 lives on Hard. | Hard | Finish | `finished` = 1 | ● | `pastlives.standing-room-only` |
 
 #### Return to Sender (`sender`)
 
@@ -1014,7 +1014,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Hold the table | Deal with every ship and keep all 3 lives. | Classic | Clean | `cleared` = 1, `lives` ≥ 3 |  | `hitme.hold-the-table` |
-| Card counter | Shoot down 26 ships with hands of 21. | Classic | Max-out | `part_goals` ≥ 90 |  | `hitme.card-counter` |
+| Card counter | Shoot down 30 ships with hands of 21. | Classic | Max-out | `part_goals` ≥ 110 |  | `hitme.card-counter` |
 | Last card standing | Deal with every ship on Expert. | Expert | Finish | `cleared` = 1 |  | `hitme.last-card-standing` |
 
 #### Coral Pop (`bubble`)

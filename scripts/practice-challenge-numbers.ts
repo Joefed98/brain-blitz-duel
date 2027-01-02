@@ -13,15 +13,15 @@
  * generated from those constants). A retune that moves a number fails here.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { PAST_LEVELS } from "../src/lib/arcade/pastlivesLevels";
+import { PAST_LEVELS_V3 } from "../src/lib/arcade/pastlivesLevels";
 import { curlStonesFor, CURLING_REV, CURLING_REV_V7 } from "../src/lib/arcade/curling";
-import { MAHJONG_STD_SPEC, MAHJONG_TWO_SECONDS } from "../src/lib/arcade/mahjong";
+import { MAHJONG_CLOCKS, MAHJONG_STD_SPEC } from "../src/lib/arcade/mahjong";
 import { TP_LEVEL_RULES_V4, TP_V4_PAR_SLACK } from "../src/lib/arcade/cards/tripeaks";
 import { RACING_SECTORS } from "../src/lib/arcade/racing";
 import { readFileSync } from "node:fs";
 
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
-import { HITME_LEVELS, HITME_STD_SPEC } from "../src/lib/arcade/hitme";
+import { HITME_LEVELS_V3, HITME_STD_SPEC_V3 } from "../src/lib/arcade/hitme";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { BT_STD } from "../src/lib/arcade/ballTrack";
 import { ORBIT_RACE_LEVELS, ORBIT_RACE_STD_SPEC } from "../src/lib/arcade/orbitRace";
@@ -30,7 +30,7 @@ import { SWING_V17_STREAK_BLOCK } from "../src/lib/arcade/swing";
 import { BUB_V16_LEVELS } from "../src/lib/arcade/bubble";
 import { MATCHUP_V17_GOALS_MAX, MATCHUP_V17_LEVELS, MATCHUP_V17_REFILL_MAX, MATCHUP_V17_TREASURE_MAX } from "../src/lib/arcade/matchup";
 import { TILT_T_MAZES } from "../src/lib/arcade/tilt";
-import { TILT_LEVELS_V15, TILT_V15_PAR } from "../src/lib/arcade/tiltPlates";
+import { TILT_LEVELS_V15, TILT_V16_TIME } from "../src/lib/arcade/tiltPlates";
 import { SWING_RACE_OF, SWING_RACE_STD_SPEC } from "../src/lib/arcade/swingRace";
 import { CLASH_QUEUE, CLASH_STD_STREAK } from "../src/lib/arcade/colourClash";
 import { CLAY_AGREED_NORMAL, CLAY_QUICK_FULL_TICKS } from "../src/lib/arcade/clayShoot";
@@ -38,6 +38,8 @@ import { SKY15, SKYLINE_V9_STREAK_MAX } from "../src/lib/arcade/skyline";
 import { SLICE_V12_COMBO_FULL } from "../src/lib/arcade/slice";
 import { FR_JUGGLE_OF } from "../src/lib/arcade/fragile";
 import { SNAKE_STD_CORE_MAX, SNAKE_STD_GOLDS } from "../src/lib/arcade/snake";
+import { CVP } from "../src/lib/arcade/flipCave";
+import { SV5 } from "../src/lib/arcade/swerve2";
 import { METEOR_RUSH_LEVELS, RUSH_WORTH_MAX } from "../src/lib/arcade/meteorRushTuning";
 import { LOOP_GOLDS_FULL, LOOP_STARS_FULL } from "../src/lib/arcade/snakeLoopsTuning";
 import { WAV_LIVES, WAV_X_SAUCERS } from "../src/lib/arcade/wavefront";
@@ -126,7 +128,7 @@ function specPart(type: string, label: string): { max: number; of?: number; how?
   if (type === "tilt")
     // Changed with Joe's approval, 23 Nov 2026 (D6): tiltRev 13's Normal has three mazes (TILT_T_MAZES).
     // Changed 22 Dec 2026 (routine consequence of tiltRev 15): no clean-run or speed parts; par is "Par times" 30.
-    specs.push({ parts: [{ label: "Par times", max: TILT_V15_PAR, of: TILT_T_MAZES }] });
+    specs.push({ parts: [{ label: "Par times", max: TILT_V16_TIME, of: TILT_T_MAZES }] });
   for (const s of specs) {
     const p = s?.parts?.find((x: any) => x.label === label);
     if (p) return { max: p.max, of: p.of, how: p.how };
@@ -223,8 +225,8 @@ function expectations(): Record<string, Expect> {
     // bastionRev 8 (22 Dec 2026): Iron Wall's goals read the counts themselves (silenced, fast, cut).
     // Changed with Joe's approval, 26 Nov 2026: "bastion.weak-at-the-knees" removed (the goal counts weak >= 30 itself on bastionRev 5).
     // flipRev 19 (1 Jan 2027): six rocks is a good run's five and one more; the stumbles are counted themselves.
-    "flip.sweet-spot": { say: [[6, 6]] },
-    "flip.flow-rider": { say: [[1, 1]] },
+    "flip.sweet-spot": { say: [[6, 6]], th: [[6, 6], [20, CVP.hardCap]] }, // 20 gold landings is the rule older rounds were played under
+    "flip.flow-rider": { say: [[1, 1]], th: [[1, 1], [2, 2]] }, // two crashes is the rule older rounds were played under
     "swing.gatecrasher": { th: [[1000, SWING_RACE_OF]] },
     "swing.king-of-the-swingers": { th: [[1000, SWING_RACE_OF]] },
     "swing.vine-time": { say: [[24, 3 * SWING_V17_STREAK_BLOCK]], th: [[3, 24 / SWING_V17_STREAK_BLOCK]] },
@@ -271,8 +273,8 @@ function expectations(): Record<string, Expect> {
     // Six balls in a row are 5 after the first; the tower's 6 is the streak's ball (rev 3's 30).
     "alleyroll.hot-hand": { say: [[6, arBoardPoints(ALLEYROLL_REV_SUM, AR3_STREAK_AT)]], th: [[5, 5]] },
     // Swerve (swerveRev 6, 31 Dec 2026): the race's three read the stored counts (50 close passes, 5 paid flips, no hits).
-    "swerve.close-shave": { say: [[50, 50]] },
-    "swerve.lance-through": { th: [[5, 5], [1, 1]] },
+    "swerve.close-shave": { say: [[50, 50], [1, 1]] }, // "one" race
+    "swerve.lance-through": { th: [[5, 5], [1, 1], [20, (SV5.cutPays.length - 1) * (SV5.lanceMax / SV5.cutPays[4]!)]] }, // 20 is the rule older rounds were played under
     "minigolf.birdie": { say: [[1, 1]], th: [[1, 1], [4, 4]] }, // golfRev 6: a stored birdie, no longer its points
     "minigolf.par-for-the-course": { say: [[5, of("minigolf", "Par")]] },
     "minigolf.quick-round": { say: [[5, of("minigolf", "Holes")], [53, 53]] }, // golfRev 6: the stored finish time (no Speed part)
@@ -307,8 +309,8 @@ function expectations(): Record<string, Expect> {
     "freecell.card-sharp": { say: [[28, withinS("freecell", "Speed")]] },
     // Changed with Joe's approval, 16 Nov 2026 (level challenge thresholds): Tile rush is a Hard goal, so its number is
     // Hard's own speed rule, not Normal's 65 s. Since 22 Dec 2026 (mahjongRev 6): full by 75 s, MAHJONG_BRIDGE_RULES.hard.
-    // Since 26 Dec 2026 (mahjongRev 7): the whole clock, MAHJONG_TWO_SECONDS.
-    "mahjong.tile-rush": { say: [[75, MAHJONG_TWO_SECONDS]] },
+    // Since 26 Dec 2026 the whole clock; mahjongRev 8's Hard clock is the same 75 s.
+    "mahjong.tile-rush": { say: [[75, MAHJONG_CLOCKS.hard.seconds]] },
     // Changed with Joe's approval, 13 Nov 2026: Minefield's minesRev 2 is full by 37 s (the near-perfect median clear on 20 mines).
     // Changed with Joe's approval, 13 Nov 2026: Minefield's minesRev 2 is full by 37 s (the near-perfect median clear on 20 mines).
     // Joe, 16 Nov 2026: Normal (minesRev 3) keeps 37 s too, so the number is unchanged.
@@ -364,9 +366,9 @@ function expectations(): Record<string, Expect> {
     "fragile.handle-with-care": { say: [[1, 1]] },
     "fragile.juggling-act": { say: [[5, FR_JUGGLE_OF]] },
     "bringdown.demolition-expert": { say: [[1, 1]] }, // one charge a block
-    "hitme.card-counter": { say: [[26, HITME_LEVELS.normal.goal], [21, 21]], th: [[90, HITME_STD_SPEC.parts.find((p) => p.key === "goals")!.max]] },
+    "hitme.card-counter": { say: [[30, HITME_LEVELS_V3.normal.goal], [21, 21]], th: [[110, HITME_STD_SPEC_V3.parts.find((p) => p.key === "goals")!.max]] },
     // Past Lives and Return to Sender (27 Dec 2026).
-    "pastlives.standing-room-only": { say: [[12, PAST_LEVELS.hard.lives.length]] },
+    "pastlives.standing-room-only": { say: [[10, PAST_LEVELS_V3.hard.lives.length]] },
     "swallow.star-supper": { th: [[1, 1]] }, // the sun eaten: a yes / no
     "flail.wrecking-ball": { say: [[6, FLAIL_WAVES]] },
     "flail.bowled-over": { say: [[1, 1]] }, // one throw

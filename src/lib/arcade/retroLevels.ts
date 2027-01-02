@@ -259,10 +259,10 @@ export const BREAKER17_LEVELS: Readonly<Record<Level, Breaker16Lv & Required<Pic
 /** Breaker's levels on brkRev 18 (2 Jan 2027; docs/arcade-standard/breaker.md "brkRev 18"): walls a strong player can clear in
  * time, with the last launch sooner, and more of the wall by charged balls. */
 export const BREAKER18_LEVELS: Readonly<Record<Level, Breaker16Lv & Required<Pick<Breaker16Lv, "settle" | "ridePct" | "last" | "wait">>>> = {
-  easy: { ...BREAKER17_LEVELS.easy, ridePct: 66, last: 4, wait: 120 },
+  easy: { ...BREAKER17_LEVELS.easy, ridePct: 78, last: 4, wait: 120 },
   normal: { ...BREAKER17_LEVELS.normal, reinforced: 12, heavy: 4, ridePct: 52, last: 6, wait: 60 },
-  hard: { ...BREAKER17_LEVELS.hard, rows: 10, reinforced: 16, heavy: 6, gold: 3, ridePct: 54, last: 8, wait: 45 },
-  expert: { ...BREAKER17_LEVELS.expert, rows: 10, reinforced: 18, heavy: 9, gold: 4, ridePct: 56, last: 10, wait: 45 },
+  hard: { ...BREAKER17_LEVELS.hard, rows: 10, reinforced: 16, heavy: 6, gold: 3, ridePct: 68, last: 8, wait: 45 },
+  expert: { ...BREAKER17_LEVELS.expert, rows: 10, reinforced: 18, heavy: 9, gold: 4, ridePct: 76, last: 10, wait: 45 },
 };
 /** Breaker's levels on brkRev 12 (stage 3 of the Retro overhaul, 16 Nov 2026): the rounds dealt before brkRev 13 replay
  * on this table exactly (breakerGameFor reads it for brkRev 12). */

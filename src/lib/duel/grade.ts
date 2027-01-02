@@ -1490,7 +1490,7 @@ function gradeUnderRev(
       if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_RACE) {
         // swerveRev 6 (31 Dec 2026, the space race): the stored course at the stored level; only the server's replay scores.
         const replayStart = performance.now();
-        const run = replaySwerveRaceRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.best);
+        const run = replaySwerveRaceRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.best, puzzle.swerveRev ?? 6);
         revealRun = run;
         arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
         if (arcadeDiag.replayMs > 500)
@@ -3868,7 +3868,7 @@ function gradeUnderRev(
         // burstRev 9 (phone-test notes): waves cleared with a time bonus, golden atoms and the features' points.
         // burstRev 10 (the arcade scoring standard): each part's points, golden atoms of the five dealt, and whether all five waves were cleared.
         // burstRev 18 (splits and fusions): each part's points, the fusions and shields, and the beams.
-        ...(run.state.fu ? (() => { const fu = run.state.fu, [core, speed, accuracy] = burstFusionParts(run.state)!; const sum = (list: number[]) => list.reduce((a, b) => a + b, 0); return { core: core!.points, speedPts: speed!.points, accuracyPts: accuracy!.points, fusions: fu.fusions, shields: fu.shields, beamsHit: sum(fu.landed), beamsMissed: sum(fu.missed), done: run.state.done ?? 0 }; })() :
+        ...(run.state.fu ? (() => { const fu = run.state.fu, [core, speed, accuracy, kept] = burstFusionParts(run.state)!; const sum = (list: number[]) => list.reduce((a, b) => a + b, 0); return { core: core!.points, speedPts: speed!.points, accuracyPts: accuracy!.points, ...(kept ? { livesPts: kept.points } : {}), fusions: fu.fusions, shields: fu.shields, beamsHit: sum(fu.landed), beamsMissed: sum(fu.missed), done: run.state.done ?? 0 }; })() :
         run.state.std ? (() => { const p = burstStdParts(run.state); return { quickWaves: run.state.quickWaves ?? 0, goldens: burstGoldenCount(run.state), goldensDealt: BURST_V10_GOLDENS, atoms: p.atoms, core: p.core, clearPts: p.clear, goldPts: p.gold, lifeCost: p.lives, ...(run.state.aim ? { missCost: p.misses, wastedBeams: run.state.whiffs ?? 0 } : {}), done: run.state.done ?? 0, skill: p.clear + p.gold }; })() : run.state.carry ? { quickWaves: run.state.quickWaves ?? 0, goldens: burstGoldenCount(run.state), skill: burstCarryBonus(run.state).total } : run.state.exp ? { cleanWaves: run.state.cleanWaves ?? 0, goldens: burstGoldenCount(run.state), skill: burstCleanBonus(run.state).total } : {}),
         survived: run.survived,
         survivedSeconds: run.survivedSeconds,

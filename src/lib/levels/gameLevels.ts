@@ -62,8 +62,8 @@ import { ONE_MATCH_LEVEL_SPECS } from "@/lib/arcade/onematch";
 import { TIGHT_FIT_LEVEL_SPECS } from "@/lib/arcade/tightfit";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
 import { SNAP_LEVELS } from "@/lib/duel/snapLevels";
-import { STORM_THREE } from "@/lib/arcade/stormLevels";
-import { PAST_LEVELS } from "@/lib/arcade/pastlivesLevels";
+import { STORM_THREE_V4 } from "@/lib/arcade/stormLevels";
+import { PAST_LEVELS_V3 } from "@/lib/arcade/pastlivesLevels";
 import { VOLLEY_LEVELS } from "@/lib/arcade/senderVolleyLevels";
 import { CB4_LEVELS } from "@/lib/arcade/chargebankLevels";
 import { CIRCUIT_LEVELS_V3 } from "@/lib/arcade/circuitLevels";
@@ -74,10 +74,10 @@ import { BLOW_LEVELS } from "@/lib/duel/blowFirstLevels";
 import { STAMPEDE_LEVELS } from "@/lib/arcade/stampedeLevels";
 import { FLAIL_THROW_PLAIN, SWALLOW_LEVELS_PLAIN } from "./spaceLevels.data";
 import { DIVIDE_LEVELS_V3 } from "@/lib/arcade/divide3Levels";
-import { HITME_LEVELS } from "@/lib/arcade/hitmeLevels";
+import { HITME_LEVELS_V3 } from "@/lib/arcade/hitmeLevels";
 import { ONEBOLT3_LEVELS } from "@/lib/arcade/oneboltLevels";
 import { SONG17_LEVELS } from "@/lib/arcade/beatSongTuning";
-import { SVR_LEVELS } from "@/lib/arcade/swerveRaceLevels";
+import { SVR_LEVELS_7 } from "@/lib/arcade/swerveRaceLevels";
 import { BLOCKFALL7_LEVELS, BREAKER18_LEVELS, HOVER_SKIM_LEVELS } from "@/lib/arcade/retroLevels";
 import { METEOR_RUSH_LEVELS } from "@/lib/arcade/meteorRushTuning";
 
@@ -451,13 +451,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       },
     },
   },
-  // Night Shift (shiftRev 2, 22 Dec 2026): a mirror of NS_HEIST_LEVELS (src/lib/arcade/nightshift.ts), which the sim
+  // Night Shift (shiftRev 3, 2 Jan 2027): a mirror of NS_PACE_LEVELS (src/lib/arcade/nightshift.ts), which the sim
   // reads; nightshift-heist-check proves the two the same and every proved deal at every level to 200 through the server replay.
   nightshift: {
     levels: {
-      easy: { settings: { seconds: 120, guards: "1-1-1", sentries: "0-1-1", cameras: "0-0-1", lights: "0-1-1", doors: "0-0-0", guardBeats: 4, reach: 3, spread: 1, crates: 13, parPct: 250 }, oneSolution: { proof: "scripts/nightshift-heist-check.ts" } },
-      hard: { settings: { seconds: 100, guards: "1-2-3", sentries: "1-1-1", cameras: "1-1-1", lights: "1-1-2", doors: "1-1-2", guardBeats: 2, reach: 4, spread: 2, crates: 10, parPct: 200 }, oneSolution: { proof: "scripts/nightshift-heist-check.ts" } },
-      expert: { settings: { seconds: 90, guards: "2-2-3", sentries: "1-2-2", cameras: "1-1-1", lights: "1-2-2", doors: "1-2-2", guardBeats: 2, reach: 5, spread: 3, crates: 9, parPct: 180 }, oneSolution: { proof: "scripts/nightshift-heist-check.ts" } },
+      easy: { settings: { seconds: 120, guards: "1-1-1", sentries: "0-1-1", cameras: "0-0-1", lights: "0-1-1", doors: "0-0-0", guardBeats: 4, reach: 3, spread: 1, crates: 13, parPct: 108, nonePct: 200 }, oneSolution: { proof: "scripts/nightshift-heist-check.ts" } },
+      hard: { settings: { seconds: 100, guards: "1-2-2", sentries: "1-1-1", cameras: "0-1-1", lights: "1-1-1", doors: "1-1-1", guardBeats: 2, reach: 4, spread: 2, crates: 10, parPct: 125, nonePct: 250 }, oneSolution: { proof: "scripts/nightshift-heist-check.ts" } },
+      expert: { settings: { seconds: 90, guards: "1-2-3", sentries: "1-1-1", cameras: "1-1-1", lights: "1-1-2", doors: "1-1-2", guardBeats: 2, reach: 4, spread: 2, crates: 10, parPct: 125, nonePct: 250 }, oneSolution: { proof: "scripts/nightshift-heist-check.ts" } },
     },
   },
   // Kakuro (numberLevels.ts): Joe's decision of 15 Nov 2026, today's 6 × 6 game is Hard; Normal (kakuroRev 3,
@@ -798,8 +798,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   },
   // blockfallRev 6 (22 Dec 2026): the gravity, the lock wait and the starting board, from its own table.
   blockfall: retroGameLevels(BLOCKFALL7_LEVELS),
-  // The Storm (stormRev 3, 26 Dec 2026; docs/arcade-standard/storm.md): the hits, the strength and the gold of its three storms, each level dealt from its own proved deal.
-  storm: retroGameLevels(STORM_THREE),
+  // The Storm (stormRev 4, 2 Jan 2027; docs/arcade-standard/storm.md): the hits, the strength and the gold of its three storms, each level dealt from its own proved deal.
+  storm: retroGameLevels(STORM_THREE_V4),
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): bankRev 4's levels (1 Jan 2027), each from its own proved deal.
   chargebank: retroGameLevels(CB4_LEVELS),
   // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): circuitRev 3's levels (1 Jan 2027), each from its own proved deal.
@@ -812,8 +812,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // (the pad's width, hills, rock stacks, towers, the wind) and the fuel a pad puts back. Plain data mirroring the sim's
   // TOUCHDOWN2_LEVELS (touchdown2-check proves they agree); each level deals its own proved list (touchdownDealV2.server.ts).
   touchdown: retroGameLevels(TOUCHDOWN2_LEVELS_PLAIN),
-  // Past Lives (pastRev 1, 27 Dec 2026; docs/arcade-standard/pastlives.md): the lives and their cells, the walls, how far ahead a ghost shows its steps, and (Expert) ghosts that run back; the sim's own table, each level dealt from its own proved list.
-  pastlives: retroGameLevels(PAST_LEVELS),
+  // Past Lives (pastRev 3, 2 Jan 2027; docs/arcade-standard/pastlives.md): the lives and their cells, the walls, how far ahead a ghost shows its steps, and (Expert) ghosts that run back; the sim's own table, each level dealt from its own proved list.
+  pastlives: retroGameLevels(PAST_LEVELS_V3),
   // Return to Sender (senderRev 3, 1 Jan 2027; docs/arcade-standard/sender.md): the waves, the steel, the hold, the help and how the ships move; the sim's own table, each level dealt from its own proved list.
   sender: retroGameLevels(VOLLEY_LEVELS),
   // Swallow the Sun and Flail (swallowRev 1, flailRev 1, 27 Dec 2026; docs/arcade-standard/swallow.md and flail.md "Levels"):
@@ -825,7 +825,7 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   divide: retroGameLevels(DIVIDE_LEVELS_V3),
   // One Bolt and Hit Me (27 Dec 2026; docs/arcade-standard/onebolt.md, hitme.md): the tables the sims read, each level dealt from its own proved deal.
   onebolt: retroGameLevels(ONEBOLT3_LEVELS),
-  hitme: retroGameLevels(HITME_LEVELS),
+  hitme: retroGameLevels(HITME_LEVELS_V3),
   // beatRev 16 (22 Dec 2026): the tracks' lanes, windows and fall (beatSongTuning.ts); the charts themselves are written
   // for each level.
   beat: retroGameLevels(SONG17_LEVELS),
@@ -847,13 +847,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
     },
   },
   // Iron Wall (bastionRev 8, 22 Dec 2026, docs/arcade-standard/bastion.md "bastionRev 8"): every level plays River Valley;
-  // the sim's VALLEY_LEVELS, mirrored (bastion-valley-check): the roads in use, the tanks (and the last wave's), their
+  // the sim's VALLEY_LEVELS_V10 (bastionRev 10), mirrored (bastion-valley-check): the roads in use, the tanks (and the last wave's), their
   // armour, the heavies, the pace in per cent, the reload's green zone in thousandths and the cannons' warning in ticks.
   bastion: {
     levels: {
-      easy: { settings: { roads: 2, tanks: 15, lastWave: 3, armour: 30, heavies: 1, pace: 74, zoneW: 170, charge: 210 } },
-      hard: { settings: { roads: 3, tanks: 27, lastWave: 7, armour: 61, heavies: 4, pace: 94, zoneW: 80, charge: 160 } },
-      expert: { settings: { roads: 4, tanks: 32, lastWave: 9, armour: 73, heavies: 5, pace: 100, zoneW: 60, charge: 150 } },
+      easy: { settings: { roads: 2, tanks: 15, lastWave: 3, armour: 113, heavies: 2, pace: 76, zoneW: 170, charge: 210 } },
+      hard: { settings: { roads: 3, tanks: 27, lastWave: 7, armour: 142, heavies: 3, pace: 86, zoneW: 80, charge: 160 } },
+      expert: { settings: { roads: 4, tanks: 32, lastWave: 9, armour: 148, heavies: 4, pace: 92, zoneW: 60, charge: 150 } },
     },
   },
   // Grappler (swingRev 23, 30 Dec 2026; docs/arcade-standard/swing.md "swingRev 23"): the sim reads the stored
@@ -879,14 +879,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
     },
   },
   // Orbit (orbitRev 20, the race to the sun, 22 Dec 2026; docs/arcade-standard/orbit.md "orbitRev 20"): the sim reads the
-  // stored level (orbitRace.ts ORBIT_RACE_LEVELS, mirrored; orbit-race-check holds them equal): the orbits' size (px) and a
+  // stored level (orbitRace.ts ORBIT_PACED_LEVELS since orbitRev 22, mirrored; orbit-race-check holds them equal): the orbits' size (px) and a
   // lap (ticks) from the first planet to the last, how many belts, asteroid fields, moons and black holes, half the gap
   // through a field (px) and the time for all the speed points (ticks). Normal: 98 to 74 px, 6 belts, 3 fields, 4 moons, 2 black holes.
   orbit: {
     levels: {
-      easy: { settings: { ringPx: [118, 104], lapTicks: [160, 146], belts: 0, fields: 0, moons: 2, holes: 0, gapPx: 44, targetTicks: 3300 } },
-      hard: { settings: { ringPx: [82, 56], lapTicks: [106, 82], belts: 10, fields: 4, moons: 4, holes: 2, gapPx: 36, targetTicks: 3000 } },
-      expert: { settings: { ringPx: [76, 54], lapTicks: [102, 82], belts: 14, fields: 4, moons: 4, holes: 3, gapPx: 38, targetTicks: 3150 } },
+      easy: { settings: { ringPx: [118, 104], lapTicks: [160, 146], belts: 0, fields: 0, moons: 2, holes: 0, gapPx: 44, targetTicks: 4200 } },
+      hard: { settings: { ringPx: [82, 56], lapTicks: [106, 82], belts: 10, fields: 4, moons: 4, holes: 2, gapPx: 36, targetTicks: 4200 } },
+      expert: { settings: { ringPx: [76, 54], lapTicks: [102, 82], belts: 14, fields: 4, moons: 4, holes: 3, gapPx: 38, targetTicks: 4200 } },
     },
   },
   // The Cards & Board overhaul, stage 3 (15 Nov 2026; docs/arcade-standard/<game>.md "Levels"). Each game's sim holds the
@@ -903,11 +903,12 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   },
   mahjong: {
     levels: {
-      // mahjongRev 7 (26 Dec 2026, MAHJONG_TWO_RULES): 48 tiles, two bridges and 75 s at every level. The levers are how many tiles
+      // mahjongRev 8 (2 Jan 2027, MAHJONG_CLOCKS: 110 / 90 (Normal) / 75 / 65 s) on mahjongRev 7's stacks (MAHJONG_TWO_RULES): 48 tiles
+      // and two bridges at every level. The other levers are how many tiles
       // lie in the way of each gold-capped pair's two tiles, at least (Normal 0 and 1), and the faces dealt four times (Normal 4).
-      easy: { settings: { tiles: 48, bridges: 2, dig: [0, 0], quads: 2, hints: "free", speedFullS: 45, seconds: 75 }, oneSolution: { proof: "scripts/mahjong-two-check.ts" } },
-      hard: { settings: { tiles: 48, bridges: 2, dig: [1, 1], quads: 7, hints: "none", speedFullS: 50, seconds: 75 }, oneSolution: { proof: "scripts/mahjong-two-check.ts" } },
-      expert: { settings: { tiles: 48, bridges: 2, dig: [1, 2], quads: 9, hints: "none", speedFullS: 50, seconds: 75 }, oneSolution: { proof: "scripts/mahjong-two-check.ts" } },
+      easy: { settings: { tiles: 48, bridges: 2, dig: [0, 0], quads: 2, hints: "free", speedFullS: 50, seconds: 110 }, oneSolution: { proof: "scripts/mahjong-two-check.ts" } },
+      hard: { settings: { tiles: 48, bridges: 2, dig: [1, 1], quads: 7, hints: "none", speedFullS: 48, seconds: 75 }, oneSolution: { proof: "scripts/mahjong-two-check.ts" } },
+      expert: { settings: { tiles: 48, bridges: 2, dig: [1, 2], quads: 9, hints: "none", speedFullS: 46, seconds: 65 }, oneSolution: { proof: "scripts/mahjong-two-check.ts" } },
     },
   },
   tripeaks: {
@@ -977,14 +978,14 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { colours: 8, goals: [14, 16, 17, 18, 20, 21, 22, 24], ice: 14, hintS: 0, preview: 2, stones: 5 } },
     },
   },
-  // Tilt: tiltRev 15's levels (22 Dec 2026), a copy of tiltV15LevelSettings in src/lib/arcade/tiltPlates.ts, which the
+  // Tilt: tiltRev 15's levels (22 Dec 2026) with tiltRev 16's maze times (2 Jan 2027), a copy of tiltV16LevelSettings in src/lib/arcade/tiltPlates.ts, which the
   // sim reads (tilt-plates-check proves the two the same). The lever is what one lean must do at once: one marble / one, then
   // two (Normal) / two, and a pressure plate on two mazes / two, a key gate and a plate gate on every maze.
   tilt: {
     levels: {
-      easy: { settings: { mazes: 3, sizes: [11, 11, 13], routes: [28, 28, 34], pits: [0, 0, 0], ice: [0, 0, 0], twoMazes: [], plateMazes: [], keyMazes: [1, 2, 3], parScale: 300 } },
-      hard: { settings: { mazes: 4, sizes: [11, 11, 13, 13], routes: [28, 24, 42, 30], pits: [3, 2, 4, 3], ice: [2, 1, 2, 2], twoMazes: [1, 2, 4], plateMazes: [2, 4], keyMazes: [1, 3, 4], parScale: 122 } },
-      expert: { settings: { mazes: 4, sizes: [13, 13, 15, 15], routes: [30, 32, 34, 36], pits: [3, 3, 4, 4], ice: [3, 3, 4, 4], twoMazes: [1, 2, 3, 4], plateMazes: [1, 2, 3, 4], keyMazes: [1, 2, 3, 4], parScale: 112 } },
+      easy: { settings: { mazes: 3, sizes: [11, 11, 13], routes: [28, 28, 34], pits: [0, 0, 0], ice: [0, 0, 0], twoMazes: [], plateMazes: [], keyMazes: [1, 2, 3], parScale: 108, parNone: 145 } },
+      hard: { settings: { mazes: 4, sizes: [11, 11, 13, 13], routes: [28, 24, 42, 30], pits: [3, 2, 4, 3], ice: [2, 1, 2, 2], twoMazes: [1, 2, 4], plateMazes: [2, 4], keyMazes: [1, 3, 4], parScale: 95, parNone: 135 } },
+      expert: { settings: { mazes: 4, sizes: [13, 13, 15, 15], routes: [30, 32, 34, 36], pits: [3, 3, 4, 4], ice: [3, 3, 4, 4], twoMazes: [1, 2, 3, 4], plateMazes: [1, 2, 3, 4], keyMazes: [1, 2, 3, 4], parScale: 94, parNone: 130 } },
     },
   },
   // Rainbow Bridge: inkRev 22's levels (1 Jan 2027), a copy of INK_PLUCK_LEVELS in src/lib/arcade/inkPluck.ts, which the sim
@@ -1046,9 +1047,9 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { ...STAMPEDE_LEVELS.expert } },
     },
   },
-  // Swerve's space race (swerveRev 6, 31 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 6"): the ship's speed, the slots, the
+  // Swerve's space race (swerveRev 7, 2 Jan 2027; docs/arcade-standard/swerve.md "swerveRev 7"): the ship's speed, the slots, the
   // bends, the ridges and how much rock stands in the way, from the race's own table. The older stamps read SV_LEVELS (swerve2.ts).
-  swerve: retroGameLevels(SVR_LEVELS),
+  swerve: retroGameLevels(SVR_LEVELS_7),
   // Home Run (homerunRev 5, the Home Run and Top Bins overhaul, 15 Nov 2026): the innings' pitch speeds, balls in the
   // first 24 pitches, the Contact / Power windows, the PERFECT window, the curveball's bend and the fielders' reach.
   // A mirror of HR_LEVEL_SETTINGS in src/lib/arcade/homerunInnings.ts (the sim reads its own; homerun-innings-check

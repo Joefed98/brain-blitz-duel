@@ -1,0 +1,13 @@
+# Hit Me
+
+Both drawings catch the right gun firing on 21, with 17 beside it and a plain header. The live runs show an earlier hand at ten points, different occupied lanes and more cards remaining. The score sits in the shared header. The beam is between shots.
+
+A narrower gold shoulder keeps a white line visible in the beam. The muzzle flash is brighter. Dent sparks open from the impact and the larger spray thins as it spreads. The last hand still resolves on the table.
+
+
+## Slowed Chromium
+
+RequestAnimationFrame intervals while playing the same run at 4× CPU slowdown, using the example deal and its proof inputs for four seconds or longer. The 3D runs wait for at least 60 frame intervals. Each line gives the median, mean and 95th percentile in milliseconds. These runs include the app and test harness on a shared desktop worker.
+
+- [Normal 375 × 667](normal-375.webp) — 33.4 → 33.4, 50.0 → 45.5, 150.0 → 100.0
+- [Normal 390 × 844](normal-390.webp) — 49.9 → 33.4, 72.7 → 67.8, 350.0 → 400.0

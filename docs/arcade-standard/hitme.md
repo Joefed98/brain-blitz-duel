@@ -1,4 +1,29 @@
-# Hit Me (`hitme`, `hitRev` 2), Cards & Board
+# Hit Me (`hitme`, `hitRev` 3), Cards & Board
+
+## Rev 3 (twenty-ones that pay, 2 Jan 2027: what is dealt)
+
+The difficulty pass (`docs/arcade-difficulty-jan2027.md`). On hitRev 2 a good player shot every ship down and made enough twenty-ones for
+almost the whole score, so a master had nothing left to earn. **`hitRev 3`** (`HIT_REV_COUNT`, `HITME_LEVELS_V3`) keeps the guns, the
+cards, the shots and the controls of hitRev 2:
+
+| Part | Max | How |
+|---|---|---|
+| Ships (core) | 70 | an even share for each ship shot down |
+| Twenty-ones | 110 | an even share for each ship a 21 shoots down **after the level's first few**, up to its goal |
+| Unhurt | 20 | the lives left once every ship is dealt with |
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Ships | 24 | 34 | 36 | 38 |
+| Twenty-ones pay from / full at | 11 / 21 | 15 / 30 | 14 / 31 | 16 / 32 |
+| Speed of a ship, and ticks between two | 62, 124 | 78, 86 | 98, 73 | 108, 68 |
+
+- **The skill that pays** is counting: with two whole packs, what has gone says which gun to load and when to hold a card back.
+- **The deal**: 120 new seeds a level (`hitmeDealV3.server.ts`, `bun scripts/hitme-rev3-deal.ts`), each with its winning log in
+  `scripts/fixtures/hitme-rev3-witness.json.gz`, all 480 replayed to exactly 200 through the server's grade
+  (`arcade-difficulty-check hitme --full`).
+- The practice challenge "Card counter" asks for 30 ships by twenty-ones (26 before), Normal's goal.
+- `arcadePreDifficulty` deals hitRev 2. Rounds on the stamps before replay and grade as before.
 
 Born on the standard, 27 Dec 2026. Blackjack against an air raid: four guns, one deck, every 21 fires. Pitch and mockup: PR 986
 (`docs/design/new-games-dec26/`); its

@@ -453,7 +453,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("bastion", "Stopped cold", "Cut the tracks of six tanks.", "C", "target", true, all(f("cut", "gte", 6)), "bastion.weak-at-the-knees"),
   // Roofbound (flip; the lava sprint, flipRev 19, 1 Jan 2027: distance 150 + time 50). Rounds on an older stamp keep the rule they were played under (the gates: crashes and gold landings).
   ch("flip", "Through the needle", "Get home without a stumble.", "C", "clean", false, all(flipRace(f("hits", "eq", 0), f("saves", "eq", 0)), flipRace(f("finished", "eq", 1), f("saves", "eq", 0))), "flip.double-or-nothing"),
-  ch("flip", "Rock breaker", "Smash six rocks in one run.", "C", "fullset", false, all(flipRace(f("smashes", "gte", 6), f("sweets", "gte", 20))), "flip.sweet-spot"),
+  ch("flip", "Rock breaker", "Smash six rocks.", "C", "fullset", false, all(flipRace(f("smashes", "gte", 6), f("sweets", "gte", 20))), "flip.sweet-spot"),
   ch("flip", "Cave runner", "Get home on Hard with no more than one stumble.", "H", "clean", true, all(flipRace(f("hits", "lte", 1), f("saves", "lte", 2)), flipRace(f("finished", "eq", 1), f("saves", "lte", 2))), "flip.flow-rider"),
   // Grappler (swing; the race, swingRev 21, 22 Dec 2026): the whole course, falls, and runs of eight clean catches.
   ch("swing", "Dry feet", "Cross the line without a fall.", "C", "clean", false, all(f("permille", "gte", 1000), f("restarts", "eq", 0)), "swing.gatecrasher"),
@@ -478,7 +478,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("orbit", "Slingshot", "Pull all four slingshots.", "C", "fullset", false, all(f("slings", "gte", "@slingsTotal"), f("slingsTotal", "gte", 4))),
   ch("orbit", "Stargazer", "Fly into two black holes on Hard.", "H", "fullset", false, all(f("jumps", "gte", 2))),
 
-  // The Storm (stormRev 3, 26 Dec 2026): survived 90 over three storms, gold cells 90, untouched 20.
+  // The Storm (stormRev 4, 2 Jan 2027): survived 80 over three storms, gold cells 90, untouched 30 less 6 a hit.
   ch("storm", "Weathered", "Outlast all three storms.", "C", "finish", false, all(f("outlasted", "eq", 1))),
   ch("storm", "Silver lining", "Collect all 30 gold cells.", "C", "fullset", false, all(f("cells", "gte", 30))),
   ch("storm", "Dry as a bone", "Outlast all three storms without a single hit.", "C", "clean", true, all(f("outlasted", "eq", 1), f("hits", "eq", 0))),
@@ -576,7 +576,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Past Lives (27 Dec 2026): cells 150, shields 20, speed 30.
   ch("pastlives", "Nine lives", "Live nine lives.", "C", "target", false, all(f("livesDone", "gte", 9))),
   ch("pastlives", "Keep your distance", "Live every life without touching a ghost.", "C", "clean", false, all(f("finished", "eq", 1), f("shields", "gte", "@shieldsDealt"))),
-  ch("pastlives", "Standing room only", "Live all 12 lives on Hard.", "H", "finish", true, all(f("finished", "eq", 1))),
+  ch("pastlives", "Standing room only", "Live all 10 lives on Hard.", "H", "finish", true, all(f("finished", "eq", 1))),
   // Return to Sender (27 Dec 2026): ships 130, to sender 50, city 20.
   ch("sender", "Wrong address", "Sink six ships with their own missiles.", "C", "target", false, all(f("returned", "gte", 6))),
   ch("sender", "City limits", "Clear every wave with all three domes up.", "C", "clean", false, all(f("cleared", "eq", 1), f("domes", "gte", 3))),
@@ -698,7 +698,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("rummy", "Melding mind", "Go out within par on Hard.", "H", "par", false, all(f("out", "eq", 1), f("turns", "lte", "@par"))),
   // Hit Me (27 Dec 2026): ships 90, twenty-ones 90, unhurt 20.
   ch("hitme", "Hold the table", "Deal with every ship and keep all 3 lives.", "C", "clean", false, all(f("cleared", "eq", 1), f("lives", "gte", 3))),
-  ch("hitme", "Card counter", "Shoot down 26 ships with hands of 21.", "C", "maxout", false, all(f("part_goals", "gte", 90))),
+  ch("hitme", "Card counter", "Shoot down 30 ships with hands of 21.", "C", "maxout", false, all(f("part_goals", "gte", 110))),
   ch("hitme", "Last card standing", "Deal with every ship on Expert.", "E", "finish", false, all(f("cleared", "eq", 1))),
 
   /* ================================================================ Strategy */
@@ -716,11 +716,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("matchup", "Forward planner", "Earn every refill point.", "C", "maxout", false, all(full("Refills", 40))),
   ch("matchup", "Goal getter", "Meet five colour goals.", "C", "fullset", false, all(full("Colour goals", 60))),
   ch("matchup", "Treasure hunter", "Bring two treasure chests down on Expert.", "E", "fullset", false, all(full("Treasure", 50))),
-  // Tilt (tilt): mazes 170 + par times 30 (tiltRev 15, 22 Dec 2026). A clean run and speed no longer score, so those two
+  // Tilt (tilt): mazes 130 + par times 70 (tiltRev 16, 2 Jan 2027). A clean run and speed no longer score, so those two
   // challenges read the run's own falls and finish time.
-  ch("tilt", "No falls", "Finish all three mazes without a marble falling.", "C", "clean", false, all(full("Mazes", 170), f("falls", "eq", 0))),
-  ch("tilt", "Par four", "Beat par time in all three mazes.", "C", "par", false, all(full("Par times", 30))),
-  ch("tilt", "Marble madness", "Finish all four Hard mazes within 58 s.", "H", "speed", true, all(full("Mazes", 170), f("endedSeconds", "lte", 58))),
+  ch("tilt", "No falls", "Finish all three mazes without a marble falling.", "C", "clean", false, all(full("Mazes", 130), f("falls", "eq", 0))),
+  ch("tilt", "Par four", "Beat par time in all three mazes.", "C", "par", false, all(full("Par times", 70))),
+  ch("tilt", "Marble madness", "Finish all four Hard mazes within 58 s.", "H", "speed", true, all(full("Mazes", 130), f("endedSeconds", "lte", 58))),
   // Outpost (24 Dec 2026): enemies destroyed 120, hearts kept 40, early waves defended 40.
   // Bring It Down (27 Dec 2026): towers 110, one charge 50, homes safe 20, speed 20.
   ch("bringdown", "Falling into place", "Bring down every tower.", "C", "finish", false, all(f("won", "eq", 1))),

@@ -1,6 +1,6 @@
 /**
  * Fission on the arcade scoring standard (docs/arcade-standard/burst.md): burstRev 19 since 2 Jan 2027, splits and fusions
- * (waves, clear speed, accuracy). Perfect runs are the deal's own witnesses (scripts/burst19-deal.ts), replayed by the
+ * (waves, clear speed, accuracy, lives kept). Perfect runs are the deal's own witnesses (scripts/burst19-deal.ts), replayed by the
  * server. Played: one shot, and a walk that fires as it goes. Idle: no input, 0.
  */
 import { burstFusionParts, BURST_STEPS_STD, BURST_REV_STEPS } from "../../src/lib/arcade/burstFusion";
@@ -54,6 +54,6 @@ export const entry: StdEntry = {
     { label: `seed ${seed}: a walk that fires`, score: played(seed, held(seed, 45, (t) => (Math.trunc(t / 80) % 2 ? 1 : -1))) },
   ]),
   idle: (): StdRun[] => seeds().map((seed) => ({ label: `seed ${seed}: no input`, score: played(seed, []) })),
-  help: { terms: ["Waves", "Clear speed", "Accuracy"] },
+  help: { terms: ["Waves", "Clear speed", "Accuracy", "Lives kept"] },
   older: () => burstFusionParts(burstGameFor(BURST_REV_DIRECTIONAL).init(4242)) === null,
 };

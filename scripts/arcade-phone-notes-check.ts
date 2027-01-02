@@ -182,7 +182,7 @@ lifts("Tilt skill pay", TILT_X_SKILL_PAY, TILT_V9_SKILL_PAY);
 ok((generatePuzzle("tilt") as { tiltRev?: number }).tiltRev === TILT_REV_BIG, "rooms deal tiltRev 12 (tiltRev 11's successor)");
 ok(LIVE_BANDS.flip.rev === FLIP_REV_FLOW + 8 && LIVE_BANDS.flip.std?.rev === FLIP_REV_FLOW + 8, "LIVE_BANDS: Roofbound on flipRev 19's own spec (the lava sprint)");
 // Changed with Joe's approval, 23 Nov 2026 (D6): LIVE_BANDS and the standard entry name the dealt tiltRev 13 (tiltRev 12's first three mazes, on tiltRev 11's core line).
-ok(LIVE_BANDS.tilt.rev === TILT_REV_THREE + 2 && LIVE_BANDS.tilt.std?.rev === TILT_REV_THREE + 2, "LIVE_BANDS: Tilt tiltRev 15 on its own spec (the plates)");
+ok(LIVE_BANDS.tilt.rev === TILT_REV_THREE + 3 && LIVE_BANDS.tilt.std?.rev === TILT_REV_THREE + 3, "LIVE_BANDS: Tilt tiltRev 16 on its own spec (the plates, with maze times that pay by the second)");
 ok(roundMaxFor("flip") === 200 && roundMaxFor("tilt") === 200, "both round maximums stay 200");
 ok(flipWorldHFor(FLIP_REV_LIFT) === FLIP_V8_WORLD_H && tiltWorldHFor(TILT_REV_LIFT) === TILT_X_H && tiltIsExpand(TILT_REV_LIFT), "the new stamps play in the expansions' worlds");
 ok(flipGameFor(FLIP_REV_LIFT).init(7).lift === 1 && !flipGameFor(FLIP_REV_EXPAND).init(7).lift, "flipRev 9 states carry lift; flipRev 8's do not");
@@ -202,7 +202,7 @@ ok(tiltGameFor(TILT_REV_LIFT).init(7).lift === 1 && !tiltGameFor(TILT_REV_EXPAND
   );
   const demos = read("src/lib/duel/introDemo.functions.ts");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the intro demo is recorded on the live stamp (scripts/action-demos-check.ts).
-  ok(/flipRev !== FLIP_REV_RACE\) return null/.test(demos) && /tiltRev !== TILT_REV_PLATES\) return null/.test(demos), "intro demos play only when recorded on the dealt stamps (Roofbound flipRev 19, Tilt tiltRev 15)"); // Changed with Joe's approval, 23 Nov 2026
+  ok(/flipRev !== FLIP_REV_RACE\) return null/.test(demos) && /tiltRev !== TILT_REV_TIMED\) return null/.test(demos), "intro demos play only when recorded on the dealt stamps (Roofbound flipRev 19, Tilt tiltRev 15)"); // Changed with Joe's approval, 23 Nov 2026
 }
 
 /* 4. Ball Tracker's counts. */

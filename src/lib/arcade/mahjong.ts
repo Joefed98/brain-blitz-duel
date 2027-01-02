@@ -52,8 +52,12 @@ export const MAHJONG_REV_TURTLE = 5;
 export const MAHJONG_REV_BRIDGES = 6;
 /** mahjongRev 7 (26 Dec 2026, "Game changes, Arcade B"): 24 pairs round two bridges on a 75 s clock, at every level. */
 export const MAHJONG_REV_TWO = 7;
-/** True on the stamps with keystones and bridges (6 and 7): no Shuffle, no Overcharge, the signed table. */
-export const mahjongBridged = (rev: number | null | undefined): boolean => rev === MAHJONG_REV_BRIDGES || rev === MAHJONG_REV_TWO;
+/** mahjongRev 8 (2 Jan 2027, docs/arcade-standard/mahjong.md "Rev 8"): rev 7's stacks and deals on a clock for each level. */
+export const MAHJONG_REV_CLOCKS = 8;
+/** True on the stamps of the 24 pairs round two bridges (7 and 8). */
+export const mahjongTwoRev = (rev: number | null | undefined): boolean => rev === MAHJONG_REV_TWO || rev === MAHJONG_REV_CLOCKS;
+/** True on the stamps with keystones and bridges (6 on): no Shuffle, no Overcharge, the signed table. */
+export const mahjongBridged = (rev: number | null | undefined): boolean => rev === MAHJONG_REV_BRIDGES || mahjongTwoRev(rev);
 // A finite seed bank per level so every possible deal can be replayed through the server.
 export const MAHJONG_TURTLE_DEALS = 300;
 
@@ -224,7 +228,7 @@ const turtlesByLength = new Map(Object.values(TURTLES).map(l => [l.tiles, l]));
 
 /** Turtle and legacy stacks share tile counts. Always pass the stored revision for live boards. */
 export function mahjongLayoutOf(face: readonly unknown[], rev?: number): MahjongLayout {
-  if (rev === MAHJONG_REV_TWO) return MAHJONG_TWO_STACKS[0]!.layout;
+  if (mahjongTwoRev(rev)) return MAHJONG_TWO_STACKS[0]!.layout;
   if (rev === MAHJONG_REV_TURTLE || rev === MAHJONG_REV_BRIDGES) return turtlesByLength.get(face.length)!;
   return LAYOUTS_BY_LENGTH.get(face.length) ?? MAHJONG_LAYOUT;
 }
@@ -1110,7 +1114,7 @@ function bridgeLayout(lay: MahjongLayout, bridges: readonly MahjongBridge[], key
 
 /** The layout a state's board is on, with the deal's bridges when it has them. */
 export function mahjongLayoutFor(s: Pick<MahjongState, "face" | "rev" | "bridges" | "keys" | "stack">): MahjongLayout {
-  const lay = s.rev === MAHJONG_REV_TWO ? MAHJONG_TWO_STACKS[s.stack ?? 0]!.layout : mahjongLayoutOf(s.face, s.rev);
+  const lay = mahjongTwoRev(s.rev) ? MAHJONG_TWO_STACKS[s.stack ?? 0]!.layout : mahjongLayoutOf(s.face, s.rev);
   return s.bridges && s.keys ? bridgeLayout(lay, s.bridges, s.keys) : lay;
 }
 
@@ -1201,6 +1205,7 @@ export function mahjongBridgeBuild(seed: number, level: MahjongBridgeLevel): Mah
 
 /** The timing a level plays on, on either stamp with bridges. */
 export function mahjongBridgeTimes(rev: number, level: MahjongBridgeLevel): { seconds: number; speedFullS: number; hints: boolean; tiles: number } {
+  if (rev === MAHJONG_REV_CLOCKS) return { ...MAHJONG_CLOCKS[level], hints: MAHJONG_TWO_RULES[level].hints, tiles: MAHJONG_TWO_TILES };
   if (rev === MAHJONG_REV_TWO) return { seconds: MAHJONG_TWO_SECONDS, speedFullS: MAHJONG_TWO_RULES[level].speedFullS, hints: MAHJONG_TWO_RULES[level].hints, tiles: MAHJONG_TWO_TILES };
   const r = MAHJONG_BRIDGE_RULES[level];
   return { seconds: r.seconds, speedFullS: r.speedFullS, hints: r.hints, tiles: r.layout.tiles };
@@ -1208,7 +1213,7 @@ export function mahjongBridgeTimes(rev: number, level: MahjongBridgeLevel): { se
 
 /** A seed's deal on either stamp with bridges. */
 export function mahjongBridgeDeal(rev: number | null | undefined, seed: number, level: MahjongBridgeLevel): MahjongBridgeDeal {
-  return rev === MAHJONG_REV_TWO ? mahjongTwoBuild(seed, level) : mahjongBridgeBuild(seed, level);
+  return mahjongTwoRev(rev) ? mahjongTwoBuild(seed, level) : mahjongBridgeBuild(seed, level);
 }
 
 function bridgeInit(seed: number, level: MahjongBridgeLevel, rev: number): MahjongState {
@@ -1247,6 +1252,7 @@ export function mahjongRelease(s: Pick<MahjongState, "face" | "rev" | "bridges" 
 }
 
 export function mahjongBridgeSpec(level: MahjongBridgeLevel, rev: number = MAHJONG_REV_BRIDGES): StdSpec {
+  if (rev === MAHJONG_REV_CLOCKS) return level === "normal" ? MAHJONG_CLOCKS_SPEC : clocksSpec(level);
   if (rev === MAHJONG_REV_TWO) return mahjongTwoSpec(level);
   const r = MAHJONG_BRIDGE_RULES[level];
   return {
@@ -1264,7 +1270,7 @@ export const MAHJONG_BRIDGE_CURVE = bandCurve([0, TURTLES.normal.pairs], [0, MAH
 
 function mahjongBridgeParts(s: MahjongState): { core: number; clean: number; speed: number; penalty: number; total: number } {
   const r = mahjongBridgeTimes(s.rev, mahjongBridgeLevelOf(s));
-  const two = s.rev === MAHJONG_REV_TWO;
+  const two = mahjongTwoRev(s.rev);
   const core = stdLine(two ? MAHJONG_TWO_CORE : MAHJONG_BRIDGE_CORE, s.pairs, s.face.length / 2);
   const speed = mahjongCleared(s) && s.clearedTick > 0 ? stdSpeed(two ? MAHJONG_TWO_SPEED : MAHJONG_BRIDGE_SPEED, s.clearedTick, r.speedFullS * TICKS_PER_SECOND, r.seconds * TICKS_PER_SECOND) : 0;
   return { core, clean: 0, speed, penalty: 0, total: core + speed };
@@ -1342,6 +1348,17 @@ export const MAHJONG_TWO_RULES: Readonly<Record<MahjongBridgeLevel, MahjongTwoRu
   hard: { speedFullS: 50, quads: 7, dig: [[1, 1], [1, 2]], steps: [[2, 5], [5, 11]], hints: false },
   // One of each pair two steps down or more.
   expert: { speedFullS: 50, quads: 9, dig: [[1, 1], [2, 4]], steps: [[3, 6], [6, 13]], hints: false },
+};
+
+/**
+ * mahjongRev 8's clocks, in seconds (Trial, Joe's to tune): the run, and the clear that earns the whole Speed part. Rev 7 gave every level
+ * the same 75 s, so they barely differed.
+ */
+export const MAHJONG_CLOCKS: Readonly<Record<MahjongBridgeLevel, { seconds: number; speedFullS: number }>> = {
+  easy: { seconds: 110, speedFullS: 50 },
+  normal: { seconds: 90, speedFullS: 48 },
+  hard: { seconds: 75, speedFullS: 48 },
+  expert: { seconds: 65, speedFullS: 46 },
 };
 
 const DIGS = new WeakMap<MahjongTwoStack, readonly number[]>();
@@ -1466,7 +1483,21 @@ function twoSpec(level: MahjongBridgeLevel): StdSpec {
     ],
   };
 }
-/** Normal's parts (LIVE_BANDS, the standard's registry). */
+/** mahjongRev 8's parts: rev 7's points, on the level's own clock. */
+function clocksSpec(level: MahjongBridgeLevel): StdSpec {
+  const { seconds, speedFullS } = MAHJONG_CLOCKS[level];
+  return {
+    field: "mahjongRev",
+    rev: MAHJONG_REV_CLOCKS,
+    parts: [
+      { key: "core", label: "Pairs", max: MAHJONG_TWO_CORE, item: "pair", how: `clear the ${MAHJONG_TWO_PAIRS} pairs, ${MAHJONG_TWO_CORE / MAHJONG_TWO_PAIRS} each` },
+      { key: "speed", label: "Speed", max: MAHJONG_TWO_SPEED, how: `clear the board within ${speedFullS} s for all of it, falling to 0 at the ${seconds} s buzzer` },
+    ],
+  };
+}
+/** Normal's parts on rev 8 (LIVE_BANDS, the standard's registry). */
+export const MAHJONG_CLOCKS_SPEC: StdSpec = clocksSpec("normal");
+/** Normal's parts on rev 7. */
 export const MAHJONG_TWO_SPEC: StdSpec = twoSpec("normal");
 /** The core's straight line: 6 a pair, 144 at all 24. */
 export const MAHJONG_TWO_CURVE = bandCurve([0, MAHJONG_TWO_PAIRS], [0, MAHJONG_TWO_CORE]);

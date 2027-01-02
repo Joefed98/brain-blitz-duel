@@ -13,13 +13,14 @@ const cases = [
   ["freecell", "freecellPreTable", "freecellRev", 9, 6],
   ["tripeaks", "tripeaksPreTable", "tripeaksRev", 9, 5],
   ["tripeaks", "tripeaksPreStock", "tripeaksRev", 9, 6],
-  ["mahjong", "mahjongPreTurtle", "mahjongRev", 7, 4],
+  ["mahjong", "mahjongPreTurtle", "mahjongRev", 8, 4],
   ["freecell", "freecellPreCosts", "freecellRev", 9, 7],
   ["freecell", "arcadePreDifficulty", "freecellRev", 9, 8],
   ["tripeaks", "tripeaksPrePark", "tripeaksRev", 9, 7],
   ["tripeaks", "arcadePreDifficulty", "tripeaksRev", 9, 8],
-  ["mahjong", "mahjongPreBridges", "mahjongRev", 7, 5],
-  ["mahjong", "arcadePreB", "mahjongRev", 7, 6],
+  ["mahjong", "mahjongPreBridges", "mahjongRev", 8, 5],
+  ["mahjong", "arcadePreB", "mahjongRev", 8, 6],
+  ["mahjong", "arcadePreDifficulty", "mahjongRev", 8, 7],
 ] as const;
 const build = await Bun.build({
   entrypoints: ["scripts/cards/offlineStampProbe.ts"],

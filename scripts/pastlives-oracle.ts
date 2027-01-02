@@ -8,7 +8,7 @@
  * Script-only: floats are fine here, the result is a log of whole px.
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { PAST_BODY, PAST_CELL, PAST_COVER_LIFE, PAST_INPUT_TARGET, PAST_LEVELS, PAST_REV_FIRST, pastClampTarget, pastGameFor, pastGhostStep, pastLevelOf, pastMove, pastTouch, type PastRev, type PastState } from "../src/lib/arcade/pastlives";
+import { PAST_BODY, PAST_CELL, PAST_COVER_LIFE, PAST_INPUT_TARGET, PAST_REV_FIRST, pastClampTarget, pastGameFor, pastGhostStep, pastLevelAt, pastLevelOf, pastMove, pastTouch, type PastRev, type PastState } from "../src/lib/arcade/pastlives";
 import { encodePastRun, replayPastRun, type PastResult } from "../src/lib/duel/pastlives";
 import type { Level } from "../src/lib/levels/levels";
 
@@ -70,7 +70,7 @@ class Heap {
 
 /** The ghosts of `s` as plain runs, for a quick check of a place and a time. */
 function clearAt(s: PastState): (x: number, y: number, lt: number) => boolean {
-  const back = PAST_LEVELS[s.level].back;
+  const back = pastLevelAt(s.level, s.rev).back;
   const live = s.ghosts.filter((g) => !g.burnt);
   const touch2 = (pastTouch(s.rev) * U) ** 2;
   return (x, y, lt) => {
@@ -89,7 +89,7 @@ function clearAt(s: PastState): (x: number, y: number, lt: number) => boolean {
 /** From `start` to cell `goal` of this life (picking up any other on the way), touching nobody; null when the search gives up. */
 function leg(s: PastState, start: Node, goal: { x: number; y: number }, clear: ReturnType<typeof clearAt>, limit: number): Node | null {
   const walls = s.plan.walls;
-  const speed = PAST_LEVELS[s.level].speed;
+  const speed = pastLevelAt(s.level, s.rev).speed;
   const cells = s.plan.lives[s.life]!;
   const h = (x: number, y: number) => Math.max(0, Math.hypot(goal.x * U - x, goal.y * U - y) - TAKE * U) / speed;
   const open = new Heap();

@@ -15,12 +15,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 
 import { BAS_TURRET_X, BAS_TURRET_Y, BAS_STEP_DEG_X256, type BasState } from "@/lib/arcade/bastion";
 import { encodeBastionRun, encodeBastionTankRun, encodeBastionValleyRun, isBastionTank, isBastionValley, replayBastionRun, replayBastionTankRun, replayBastionValleyRun } from "@/lib/duel/bastion";
-import { valleyArmour, valleyCheckpoint, valleyTankCount, BASTION_REV_PARTS, VALLEY, VALLEY_CHECKPOINT_INTERVAL, type ValleyState } from "@/lib/arcade/bastionValley";
+import { valleyArmour, valleyCheckpoint, valleyTankCount, BASTION_REV_ARMOUR, BASTION_REV_PARTS, VALLEY, VALLEY_CHECKPOINT_INTERVAL, type ValleyState } from "@/lib/arcade/bastionValley";
 import { BASTION_FINISH_MS, bastionOutcome } from "@/lib/arcade/bastionFinish.renderer";
 import { fieldArtVersion, onFieldArt, preloadFieldArt } from "@/lib/arcade/bastionField.renderer";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { BastionBox } from "@/components/puzzles/boxes/BastionBox";
-import { bastionPartsArtGames, bastionValleyArtGames, paintValleySummary, valleyEndHoldMs, valleyScene, valleySceneKey, valleySummaryRows, VALLEY_SUMMARY_H, VALLEY_SUMMARY_W } from "@/lib/arcade/bastionValley.renderer";
+import { bastionArmourArtGames, bastionPartsArtGames, bastionValleyArtGames, paintValleySummary, valleyEndHoldMs, valleyScene, valleySceneKey, valleySummaryRows, VALLEY_SUMMARY_H, VALLEY_SUMMARY_W } from "@/lib/arcade/bastionValley.renderer";
 import {
   bastionLadderLevelOf,
   bastionTankCheckpoint,
@@ -374,7 +374,7 @@ function TankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps
 /** bastionRev 8 (22 Dec 2026): River Valley, drawn on the sim's own screen places, so a touch is the point it hits. */
 function ValleyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: BastionPuzzleData | null = puzzle.type === "bastion" ? puzzle : null;
-  const game = ((data?.bastionRev ?? 0) >= BASTION_REV_PARTS ? bastionPartsArtGames : bastionValleyArtGames)[bastionLadderLevelOf((data as { level?: unknown } | null)?.level)];
+  const game = ((data?.bastionRev ?? 0) >= BASTION_REV_ARMOUR ? bastionArmourArtGames : (data?.bastionRev ?? 0) >= BASTION_REV_PARTS ? bastionPartsArtGames : bastionValleyArtGames)[bastionLadderLevelOf((data as { level?: unknown } | null)?.level)];
   const gun = useGun(true);
   useEffect(preloadFieldArt, []);
   return (
@@ -470,8 +470,8 @@ function ValleyReveal({ seed, answer, level, rev }: { seed: number; answer: stri
   // eslint-disable-next-line react-hooks/exhaustive-deps -- painted again as each picture arrives
   const paint = useMemo(() => (ctx: CanvasRenderingContext2D) => paintValleySummary(ctx, state), [state, art]);
   const stats = [
-    { value: `${state.destroyedHp} / ${valleyArmour(state.lvl)}`, label: "Armour destroyed" },
-    { value: `${state.kills} / ${valleyTankCount(state.lvl)}`, label: "Tanks destroyed" },
+    { value: `${state.destroyedHp} / ${valleyArmour(state.lvl, state.rev)}`, label: "Armour destroyed" },
+    { value: `${state.kills} / ${valleyTankCount(state.lvl, state.rev)}`, label: "Tanks destroyed" },
     { value: `${state.health} / ${VALLEY.health}`, label: "Base health" },
   ];
   return <RunSummary stats={stats} rows={valleySummaryRows(state)} paint={paint} w={VALLEY_SUMMARY_W} h={VALLEY_SUMMARY_H} />;
@@ -528,7 +528,7 @@ export const bastionPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: BASTION_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "bastion", seed: 1, bastionRev: BASTION_REV_PARTS }) satisfies BastionPuzzleData,
+  generate: () => ({ type: "bastion", seed: 1, bastionRev: BASTION_REV_ARMOUR }) satisfies BastionPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

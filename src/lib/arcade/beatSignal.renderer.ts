@@ -402,17 +402,19 @@ function strikeBurst(c: Ctx, cam: SignalCam, lane: number, lanes: number, ink: L
   const y = cam.hit;
   c.save();
   c.globalCompositeOperation = "lighter";
+  const travel = k * (2 - k);
   c.globalAlpha = 1 - k;
-  halo(c, x, y, w * 0.72, ink.face, 0.9);
-  halo(c, x, y, w * 0.42, "#FFFFFF", 1);
+  halo(c, x, y, w * (0.58 + travel * 0.22), ink.face, 0.93);
+  halo(c, x, y, w * (0.39 - k * 0.19), "#FFFFFF", 1);
   c.fillStyle = inkAt("#FFFFFF", 0.7);
   c.fillRect(x - w * 0.36, y - g, w * 0.72, g * 2);
+  const tip = inkMix(ink.face, "#FFFFFF", 0.69 - 0.33 * k);
   for (let i = 0; i < 7; i++) {
     const a = Math.PI + ((i + 0.5) / 7) * Math.PI;
-    const long = w * (i === 3 ? 0.72 : 0.34 + 0.12 * (i % 2)) * (0.6 + 0.6 * k);
+    const long = w * (i === 3 ? 0.72 : 0.34 + 0.12 * (i % 2)) * (0.49 + 0.71 * travel);
     const ax = Math.cos(a + Math.PI / 2) * g * 1.4;
     const ay = Math.sin(a + Math.PI / 2) * g * 1.4;
-    fillShape(c, [[x + ax, y + ay], [x + Math.cos(a) * long, y + Math.sin(a) * long], [x - ax, y - ay]], inkMix(ink.face, "#FFFFFF", 0.6));
+    fillShape(c, [[x + ax, y + ay], [x + Math.cos(a) * long, y + Math.sin(a) * long], [x - ax, y - ay]], tip);
   }
   c.restore();
 }

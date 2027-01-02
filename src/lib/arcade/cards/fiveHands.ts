@@ -172,7 +172,7 @@ export function fhScoreV4(total: number): number {
 export function fhCoreFullFor(rev: number | null | undefined): number {
   const r = rev ?? 1;
   if (r === FH_REV_128) return FH_CORE_FULL_V4;
-  if (r === 5) return FH_CORE_MAX_V3; // fiveHandsRev 5 (fiveHandsDraft.ts): the hand points themselves.
+  if (r === 5 || r === 6) return FH_CORE_MAX_V3; // fiveHandsRev 5 and 6 (fiveHandsDraft.ts): the draft's hand points.
   return r >= FH_REV_FLAT ? FH_CORE_FULL_V3 : r >= FH_REV_STEEP ? FH_CORE_FULL_V2 : FH_CORE_FULL;
 }
 

@@ -12,7 +12,7 @@ import { drawArtSprite } from "./sprites.renderer";
 import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { TILT_FX } from "./arcadeFxGames.renderer";
 import { TILT_DISC_R, TILT_MAX_MAZES, TILT_WORLD_H, TILT_WORLD_W, tiltBandGame, tiltGame, tiltRev2Game, tiltStarPoint, tiltTotalStars, tiltTunecGame, tiltTargetGame, tiltStrictGame, tiltExpandGame, tiltLiftGame, tiltStdGame, tiltParGame, tiltBigGame, tiltParLeftX, tiltOverParT, tiltIsExpand, TILT_REV, TILT_REV_PAR, TILT_REV_BIG, TILT_B_CUP, TILT_REV_BAND, TILT_REV_TUNEC, TILT_REV_TARGET, TILT_REV_STRICT, TILT_REV_EXPAND, TILT_REV_LIFT, TILT_REV_STD, TILT_X_W, TILT_X_H, TILT_X_QUICK_TAIL, TILT_X_FALL_HOLD, tiltCellCentre, tiltQuickLeftX, tiltQuickFullLeftX, tiltLevelGame, tiltLevelGameV13, tiltThreeGame, TILT_REV_THREE, tiltLeanGame, tiltLeanLevelGame, TILT_REV_LEAN, TILT_REV_PLATES, TILT_LEAN_R, isTiltLevel, tiltParScore, type TiltLevel, type Maze, type TiltState } from "./tilt";
-import { TILT_PLATE, tiltPlatesGame } from "./tiltPlates";
+import { TILT_PLATE, TILT_REV_TIMED, TILT_V16_TIME, tiltPlatesGame, tiltTimeLeftPoints, tiltTimeShare } from "./tiltPlates";
 import { drawTable } from "./tiltTable.renderer";
 import {
   TOY_BRASS, TOY_BRASS_DARK, TOY_INK, TOY_OAK_LIGHT, TOY_TABLE, TOY_TABLE_LIT, TOY_WOOD_DARK,
@@ -737,7 +737,7 @@ export function tiltArtGameFor(rev?: number | null, level?: unknown): ArcadeGame
   // tiltRev 14 (the Strategy redesign build): the leaned game in tiltRev 12's art, the pad and the in-world finish over it.
   if (rev === TILT_REV_LEAN) return tiltLeanArtGame(isTiltLevel(level) ? level : undefined);
   // tiltRev 15 (pressure plates): the same art, with the plates drawn plainly.
-  if (rev === TILT_REV_PLATES) return tiltPlatesArtGame(isTiltLevel(level) ? level : undefined);
+  if (rev === TILT_REV_PLATES || rev === TILT_REV_TIMED) return tiltPlatesArtGame(isTiltLevel(level) ? level : undefined, rev === TILT_REV_TIMED ? 16 : 15);
   // D6: tiltRev 13 plays tiltRev 12's world (Normal its first three mazes, a level D6's own mazes) in tiltRev 12's art.
   if (rev === TILT_REV_THREE && isTiltLevel(level)) return tiltLevelArtGameV13(level);
   if (rev === TILT_REV_THREE) return tiltThreeArtGame;
@@ -772,7 +772,7 @@ export function tiltArenaSceneFor(rev?: number | null): (ctx: CanvasRenderingCon
   // tiltRev 12: the dark walnut table runs on to the screen's edges.
   if (rev === TILT_REV_BIG) return (ctx, view) => tiltWalnutFill(ctx, view, TILT_X_W, TILT_X_H);
   // D6: tiltRev 13 plays tiltRev 12's walnut world (and tiltRev 14 the same).
-  if (rev === TILT_REV_THREE || rev === TILT_REV_LEAN || rev === TILT_REV_PLATES) return (ctx, view) => tiltWalnutFill(ctx, view, TILT_X_W, TILT_X_H);
+  if (rev === TILT_REV_THREE || rev === TILT_REV_LEAN || rev === TILT_REV_PLATES || rev === TILT_REV_TIMED) return (ctx, view) => tiltWalnutFill(ctx, view, TILT_X_W, TILT_X_H);
   return (ctx, view) => tiltFill(ctx, view, TILT_X_W, TILT_X_H);
 }
 
@@ -1858,7 +1858,9 @@ function drawBrassStrips(ctx: CanvasRenderingContext2D, m: Maze, lite: boolean):
  */
 function drawBigHud(ctx: CanvasRenderingContext2D, state: TiltState, all: number, done: boolean): void {
   const pills: { label: string; value: string; opts?: { gold?: boolean; alert?: boolean } }[] = [{ label: "Maze", value: `${Math.min(all, state.mazes + 1)} / ${all}` }];
-  if (done) pills.push({ label: "Par", value: `${state.parsMet ?? 0} / ${all}` });
+  if (done) pills.push({ label: state.timed ? "In time" : "Par", value: `${state.parsMet ?? 0} / ${all}` });
+  // tiltRev 16: the maze's time, then the points still on offer once it has gone.
+  else if (state.timed) pills.push(tiltOverParT(state) > 0 ? { label: "Time", value: `+${tiltTimeLeftPoints(state)}`, opts: { alert: true } } : { label: "Time", value: `${Math.max(1, Math.ceil(tiltParLeftX(state) / 60))} s` });
   else if (tiltOverParT(state) > 0) pills.push({ label: "", value: "Over par", opts: { alert: true } });
   else pills.push({ label: "Par", value: `${Math.max(1, Math.ceil(tiltParLeftX(state) / 60))} s` });
   // tiltRev 15: no clean-run points, so no "Clean".
@@ -1924,12 +1926,12 @@ function tiltLeanArtGame(level?: TiltLevel): ArcadeGame<TiltState, ArcadeInputEv
 }
 
 const plateArtGames = new Map<string, ArcadeGame<TiltState, ArcadeInputEvent | null>>();
-/** tiltRev 15's game in the same art. */
-function tiltPlatesArtGame(level?: TiltLevel): ArcadeGame<TiltState, ArcadeInputEvent | null> {
-  const key = level ?? "normal";
+/** tiltRev 15's game (and tiltRev 16's) in the same art. */
+function tiltPlatesArtGame(level?: TiltLevel, rev: 15 | 16 = 15): ArcadeGame<TiltState, ArcadeInputEvent | null> {
+  const key = `${rev}:${level ?? "normal"}`;
   let g = plateArtGames.get(key);
   if (!g) {
-    g = { ...tiltPlatesGame(level), draw: drawX };
+    g = { ...tiltPlatesGame(level, rev), draw: drawX };
     plateArtGames.set(key, g);
   }
   return g;
@@ -2014,6 +2016,16 @@ function lastFell(state: TiltState): boolean {
   return (state.falls ?? 0) > 0 && (state.fallTick ?? -1) >= (state.mazeAt ?? 0);
 }
 
+/** What a finished maze is called out as: "Under par"; on tiltRev 16 what its time earned ("In time +23", "Time +11"). Null when nothing. */
+function tiltMazeWords(state: TiltState, n: number): string | null {
+  const took = state.mazeTicks?.[n], m = state.list[n];
+  if (took === undefined || !m) return null;
+  if (!state.timed) return took <= (m.par ?? 0) ? "Under par" : null;
+  const share = tiltTimeShare(m, took, state.timed);
+  const points = Math.round((TILT_V16_TIME * share) / (1000 * state.list.length));
+  return points > 0 ? `${share >= 1000 ? "In time" : "Time"} +${points}` : null;
+}
+
 /** The plate's why line: "Three mazes, every par, clean" on a win; "Into the pit in maze 3" / "Time up in maze 3". */
 function tiltLeanWhy(state: TiltState, won: boolean): string {
   const n = state.list.length;
@@ -2021,7 +2033,7 @@ function tiltLeanWhy(state: TiltState, won: boolean): string {
   if (!won) return `${lastFell(state) ? "Into the pit" : "Time up"} in maze ${Math.min(n, state.mazes + 1)}`;
   const times = state.mazeTicks ?? [];
   const pars = times.every((t, i) => t <= (state.list[i]?.par ?? 0));
-  return `${words[n] ?? n} maze${n === 1 ? "" : "s"}${pars ? ", every par" : ""}${(state.falls ?? 0) === 0 && !state.plate ? ", clean" : ""}`;
+  return `${words[n] ?? n} maze${n === 1 ? "" : "s"}${pars ? (state.timed ? ", every one in time" : ", every par") : ""}${(state.falls ?? 0) === 0 && !state.plate ? ", clean" : ""}`;
 }
 
 /**
@@ -2039,7 +2051,8 @@ export function drawTiltLeanLayer(ctx: CanvasRenderingContext2D, state: TiltStat
     // A maze just finished within its par: "Under par".
     const times = state.mazeTicks ?? [];
     const last = times.length - 1;
-    if (last >= 0 && times[last]! <= (state.list[last]?.par ?? 0)) leanCallout(ctx, "Under par", false, stripY, (tick - (state.mazeAt ?? 0)) / 60, 1.6, u);
+    const words = tiltMazeWords(state, last);
+    if (words) leanCallout(ctx, words, false, stripY, (tick - (state.mazeAt ?? 0)) / 60, 1.6, u);
     return;
   }
   // Its own clock from the first frame of the end (not delayed by the shared fx moment): the whole finish, RUN BANKED
@@ -2078,7 +2091,7 @@ export function drawTiltLeanLayer(ctx: CanvasRenderingContext2D, state: TiltStat
   if (won) {
     const lastT = (state.mazeTicks ?? [])[state.list.length - 1];
     const under = lastT !== undefined && lastT <= (state.list[state.list.length - 1]?.par ?? 0);
-    leanCallout(ctx, under ? "Under par" : "Cleared", false, stripY, (age - 500) / 1000, 1.6, u);
+    leanCallout(ctx, tiltMazeWords(state, state.list.length - 1) ?? (under ? "Under par" : "Cleared"), false, stripY, (age - 500) / 1000, 1.6, u);
   } else leanCallout(ctx, lastFell(state) ? "Into the pit" : "Time up", true, stripY, age / 1000, 1.6, u);
   // The table dims from 0.9 s and RUN BANKED is up by 1.7 s, well inside the 2.6 s hold (the gallery's last beat).
   const dim = Math.min(1, Math.max(0, (age - 900) / 500));

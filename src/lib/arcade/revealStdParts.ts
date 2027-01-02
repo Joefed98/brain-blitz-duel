@@ -58,7 +58,7 @@ import { inkFlexParts } from "./inkFlex";
 import { inkPluckParts } from "./inkPluck";
 import { inkClover, inkStdSpecFor, inkV13Score, INK_CLOUD_LEVELS, INK_LEVELS, inkSixRev, INK_RUN_TICKS, INK_V13_CLOVERS, type InkState } from "./inkBridge";
 import { tiltParParts, TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, TILT_RUN_TICKS, TILT_S_MAZES, TILT_S_PROGRESS_SCALE, type TiltState } from "./tilt";
-import { tiltPlateParts, TILT_V15_STD } from "./tiltPlates";
+import { tiltPlateParts, TILT_V15_STD, TILT_V16_STD } from "./tiltPlates";
 import { btOcText, btStateBalls, btStdScore, btStdSpecOf, BT_V7_GOLDS, type BtState } from "./ballTrack";
 import { orbitOcText, orbitStdScore, orbitStdSpecOf, orbitXpCounts, ORBIT_REV3_RUN_TICKS, ORBIT_XP_FIELDS, ORBIT_XP_MOONS, ORBIT_XP_MOTES, ORBIT_XP_TRAILS, type OrbitRev3State } from "./orbitRev3";
 import { isRaceState } from "./orbitRace";
@@ -242,6 +242,11 @@ function tiltParts(s: TiltState): StdPart[] | null {
   if (s.plate) {
     const q = tiltPlateParts(s);
     const part = q.mazes < q.all && s.progMaze === q.mazes ? Math.trunc((100 * Math.max(0, Math.min(TILT_S_PROGRESS_SCALE, s.prog ?? 0))) / TILT_S_PROGRESS_SCALE) : 0;
+    if (s.timed)
+      return [
+        stdPart(TILT_V16_STD, "core", q.core, `${of(q.mazes, q.all, "mazes")}${part > 0 ? ` · ${part} % of the next` : ""}`),
+        stdPart(TILT_V16_STD, "par", q.par, `${n(q.parsMet, "maze")} in time`),
+      ];
     return [
       stdPart(TILT_V15_STD, "core", q.core, `${of(q.mazes, q.all, "mazes")}${part > 0 ? ` · ${part} % of the next` : ""}`),
       stdPart(TILT_V15_STD, "par", q.par, `${n(q.parsMet, "maze")} within par`),

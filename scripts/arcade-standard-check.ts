@@ -51,7 +51,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Changed with Joe's approval, 23 Nov 2026 (D6): tiltRev 13, Normal on three mazes.
   // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build): tiltRev 14, the pad leans the disc.
   // Changed 22 Dec 2026 (routine consequence of tiltRev 15): 14 → 15, pressure plates.
-  { type: "tilt", field: "tiltRev", rev: 15, batch: "A" },
+  { type: "tilt", field: "tiltRev", rev: 16, batch: "A" },
   // burstRev 11 (Nov 2026, the scoring audit): burstRev 10's play and parts; the last life free, wasted beams cost.
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): burstRev 12, kinder wave clears;
   // then burstRev 13, bigger atoms.
@@ -111,7 +111,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // planets on orbitRev 15's play, courses and parts; orbit-overhaul-check section 9).
   // orbitRev 17 (22 Nov 2026, D5): the lost flight on orbitRev 16's courses and parts. Changed with Joe's approval, 23 Nov 2026 (routine consequence of
   // D5's orbitRev 17).
-  { type: "orbit", field: "orbitRev", rev: 21, batch: "C" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19)
+  { type: "orbit", field: "orbitRev", rev: 22, batch: "C" }, // 21 before the difficulty pass (2 Jan 2027). // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19)
   { type: "balltrack", field: "btRev", rev: 10, batch: "C" }, // Changed with Joe's approval, 27 Nov 2026 (D6): btRev 9, btRev 8's play and deal on Normal's own figures; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): btRev 10
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the live stamp is 18.
   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): the live stamp is 19 (the ladder).
@@ -121,7 +121,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Changed with Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Hard): the live stamp is minesRev 3.
   // 22 Dec 2026 (docs/gameplay/games/minesweeper.md): the accuracy score, minesRev 9 at Normal.
   { type: "minesweeper", field: "minesRev", rev: 9, batch: "Cards & Board" },
-  { type: "mahjong", field: "mahjongRev", rev: 7, batch: "Cards & Board" }, // Changed 26 Dec 2026 (routine consequence of mahjongRev 7): 6 → 7. Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): mahjongRev 4
+  { type: "mahjong", field: "mahjongRev", rev: 8, batch: "Cards & Board" }, // Changed 26 Dec 2026 (routine consequence of mahjongRev 7): 6 → 7. Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): mahjongRev 4
   // The Sports group (30 Oct 2026): new games born on the standard (rev 1).
   // Home Run deals homerunRev 4 since 3 Nov 2026 (pick your spot: a spot, a tap, fielders; four parts).
   // Since 15 Nov 2026 (routine consequence of the Home Run and Top Bins overhaul): homerunRev 5 (the innings) and
@@ -149,12 +149,12 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "pokersquares", field: "pokerSquaresRev", rev: 2, batch: "Cards" },
   // Five Hands (31 Oct 2026): born on the standard; fiveHandsRev 3 (3 Nov 2026) is NOT_200_ON_EVERY_DEAL's one exception.
   // Changed with Joe's approval, 23 Nov 2026 (D6): fiveHandsRev 4, 200 at 128 hand points.
-  { type: "fivehands", field: "fiveHandsRev", rev: 5, batch: "Cards" },
+  { type: "fivehands", field: "fiveHandsRev", rev: 6, batch: "Cards" },
   // Iron Wall (id bastion): the tank-defence shooter, born on the standard at bastionRev 2 (1 Nov 2026; the original was
   // unstamped); bastionRev 3 (3 Nov 2026) adds the drones and eases waves 4–5.
   // bastionRev 4 (15 Nov 2026, the levels): a gentler game at Easy, Normal and Hard; bastionRev 3 is Expert.
   // Changed with Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Expert): the roster line follows the stamp.
-  { type: "bastion", field: "bastionRev", rev: 9, batch: "Action" }, // Changed with Joe's approval, 26 Nov 2026 (D5's bastionRev 5); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bastionRev 6 // Changed with Joe's approval, 19 Dec 2026 (bastionRev 7, the far tanks larger)
+  { type: "bastion", field: "bastionRev", rev: 10, batch: "Action" }, // Changed with Joe's approval, 26 Nov 2026 (D5's bastionRev 5); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bastionRev 6 // Changed with Joe's approval, 19 Dec 2026 (bastionRev 7, the far tanks larger)
   // Pyramid, Golf Solitaire and Muggins (1 Nov 2026): born on the standard.
   // Thirteen pyramidRev 3 (15 Nov 2026): a dead end waits for Undo (rev 2's deals and parts). Changed with Joe's approval,
   // 15 Nov 2026 (routine consequence of pyramidRev 3).
@@ -165,7 +165,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Rummy Rush (Dec 2026): born on the standard.
   { type: "rummy", field: "rummyRev", rev: 2, batch: "Cards" },
   // Night Shift (Action, Dec 2026): born on the standard at shiftRev 1; the bank heist, shiftRev 2, since 22 Dec 2026.
-  { type: "nightshift", field: "shiftRev", rev: 2, batch: "Action" },
+  { type: "nightshift", field: "shiftRev", rev: 3, batch: "Action" },
   // The Sports group (30 Oct 2026): on the standard from their first stamp.
   // golfRev 3 (the Crazy Golf overhaul, 15 Nov 2026; golfRev 1 and 2 were on the standard too). Changed with Joe's
   // approval, 15 Nov 2026 (routine consequence of the Crazy Golf overhaul).
@@ -207,7 +207,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "touchdown", field: "touchdownRev", rev: 2, batch: "Retro" },
   // Past Lives and Return to Sender (Action, 27 Dec 2026): born on the standard at revision 1. senderRev 3 (1 Jan 2027, one at a time):
   // to sender 100, ships 60, full houses 20, city 20.
-  { type: "pastlives", field: "pastRev", rev: 2, batch: "Action" },
+  { type: "pastlives", field: "pastRev", rev: 3, batch: "Action" },
   { type: "sender", field: "senderRev", rev: 3, batch: "Action" },
   // Swallow the Sun and Flail (Retro, 27 Dec 2026): born on the standard at swallowRev 1 (worlds 80, skims 40, the sun 50, speed 30)
   // and flailRev 1 (wrecked 130, big swings 30, shields 20, speed 20).
@@ -228,7 +228,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // The Storm (Joulz, 18 Dec 2026): born on the standard at stormRev 1 (pre-approved: follows from adding the game).
   // stormRev 2 (22 Dec 2026, the agreed gameplay changes: survival 140, no close-call points).
   // stormRev 3 (26 Dec 2026, the next gameplay batch: three storms, survived 90, gold cells 90): was rev: 2.
-  { type: "storm", field: "stormRev", rev: 3, batch: "Joulz" },
+  { type: "storm", field: "stormRev", rev: 4, batch: "Joulz" },
   // Charge & Bank (Joulz, 18 Dec 2026): born on the standard at bankRev 1 (pre-approved: follows from adding the game).
   { type: "chargebank", field: "bankRev", rev: 4, batch: "Joulz" },
   // Circuit Duel (Joulz, 18 Dec 2026): born on the standard at circuitRev 1 (pre-approved: follows from adding the game).
@@ -246,13 +246,14 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // swerveRev 4 (22 Dec 2026, the agreed gameplay changes, docs/gameplay/games/swerve.md): the same parts on new targets.
   // swerveRev 5 (26 Dec 2026, the gun fires by itself): Shards 80, Near misses 50, Lance breaks 50, Untouched 20.
   // swerveRev 6 (31 Dec 2026, the space race): Course 150, Time 50. Was rev: 5.
-  { type: "swerve", field: "swerveRev", rev: 6, batch: "Action" },
+  // swerveRev 7 (2 Jan 2027, the race made readable and tuned again): the same parts. Was rev: 6.
+  { type: "swerve", field: "swerveRev", rev: 7, batch: "Action" },
   // The Divide (Joulz, 19 Dec 2026): born on the standard at divideRev 1 (Land 100, Beacons 40, Clean 25, Chain 20, Speed 15).
   // divideRev 3 (1 Jan 2027, sparks, fire and cages): Cuts 110, Cages 30, Gold beacons 30, Time 20, Lives left 10.
   { type: "divide", field: "divideRev", rev: 3, batch: "Joulz" },
   // One Bolt and Hit Me (27 Dec 2026): born on the standard (Robots 130, First bolt 40, Speed 30; Ships 90, Twenty-ones 90, Unhurt 20).
   { type: "onebolt", field: "boltRev", rev: 3, batch: "Action" },
-  { type: "hitme", field: "hitRev", rev: 2, batch: "Cards & Board" },
+  { type: "hitme", field: "hitRev", rev: 3, batch: "Cards & Board" },
   // The Reactor (19 Dec 2026): born on the standard at reactorRev 1 (Output 100 + Systems 60 + Alarms 25 + No meltdown 15).
   { type: "reactor", field: "reactorRev", rev: 3, batch: "Action" }, // The gold stripe as a bet, 26 Dec 2026 (was rev: 2)
 ];

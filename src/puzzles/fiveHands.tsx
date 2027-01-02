@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { FH_CHECKPOINT_INTERVAL, FH_CORE_FULL, FH_INPUT_PICK, FH_INPUT_PLACE, fhPicking, FH_REV, FH_REV_FLAT, FH_REV_STEEP, fhCoreFullFor, FH_ROWS, FH_TURNS, fhApply, fhCheckpoint, fhDeal, type FhState, FH_INPUT_HINT } from "@/lib/arcade/cards/fiveHands";
-import { FH_INPUT_DRAFT, FH_REV_DRAFT, fhDraftApply, fhDraftScore, fhPair, fhSquareGain, isFhDraft } from "@/lib/arcade/cards/fiveHandsDraft";
+import { FH_INPUT_DRAFT, FH_REV_TIMED, fhDraftApply, fhDraftRev, fhDraftScore, fhPair, fhSquareGain, isFhDraft } from "@/lib/arcade/cards/fiveHandsDraft";
 import { drawFiveHands, fhHeld, fhHitColumn, fhHitRow, fhNewView, fhOnHint, fhOnNext, fiveHandsArtGame, FH_BG, FH_WORLD_H, FH_WORLD_W } from "@/lib/arcade/cards/fiveHands.renderer";
 import { SIGNED_BG, SIGNED_H, SIGNED_W } from "@/lib/arcade/cards/signedDeck.renderer";
 import { signedFill } from "@/lib/arcade/cards/signedFill.renderer";
@@ -31,7 +31,7 @@ if (typeof window !== "undefined") preloadRealArt(["cards", "felt"]);
 
 /** The intro still on fiveHandsRev 5: seven cards drafted where each suits best, the next pair up. */
 function draftStill(level: Level | null): FhState {
-  let s = fiveHandsArtGame(undefined, FH_REV_DRAFT, level).init(7);
+  let s = fiveHandsArtGame(undefined, FH_REV_TIMED, level).init(7);
   for (let t = 0; t < 7; t++) {
     const pair = fhPair(s.deck, s.turn)!;
     let best = { card: 0, square: -1, gain: -Infinity };
@@ -183,14 +183,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   };
 
   // fiveHandsRev 5 is the signed table (24 Dec 2026): it fills the play space.
-  const signed = rev === FH_REV_DRAFT;
+  const signed = fhDraftRev(rev);
   // The signed table draws no score of its own, so the header does.
   useEffect(() => (signed ? scoreInHeader() : undefined), [signed]);
 
   return (
     <ArcadeCanvasStage
       diagKey="fivehands"
-      label={`${gameDisplayName("fivehands")}: ${rev === FH_REV_DRAFT ? "take a card and tap an empty square, then a column to add" : `tap a row to place your card${rev >= FH_REV_FLAT ? ", then a column to add" : ""}`}`}
+      label={`${gameDisplayName("fivehands")}: ${fhDraftRev(rev) ? "take a card and tap an empty square, then a column to add" : `tap a row to place your card${rev >= FH_REV_FLAT ? ", then a column to add" : ""}`}`}
       background={signed ? SIGNED_BG : FH_BG}
       fitWorld
       portraitFill={signed}
@@ -209,7 +209,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       interval={FH_CHECKPOINT_INTERVAL}
       encodeRun={encodeFiveHandsRun}
       discrete
-      inputKind={rev === FH_REV_DRAFT ? FH_INPUT_DRAFT : FH_INPUT_PLACE}
+      inputKind={fhDraftRev(rev) ? FH_INPUT_DRAFT : FH_INPUT_PLACE}
       pointer={pointer}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
@@ -223,7 +223,7 @@ const FH_COUNT_HOLD_MS = 2300;
 export function fiveHandsLine(r: { total: number; made: number; column?: number; columnPoints?: number }, rev?: number | null): string {
   if ((rev ?? 1) >= FH_REV_FLAT) {
     const col = r.column !== undefined && r.column >= 0 ? `column ${r.column + 1} +${r.columnPoints ?? 0}` : "no column picked";
-    if (rev === FH_REV_DRAFT) return `${r.total} hand points (rows ${r.total - (r.columnPoints ?? 0)}, ${col})`;
+    if (fhDraftRev(rev)) return `${r.total} hand points (rows ${r.total - (r.columnPoints ?? 0)}, ${col})`;
     // D6 (22 Nov 2026, display only): fiveHandsRev 4 scores 200 at 112 hand points (rev 3: × 1.4, capped at 200).
     return `${r.total} hand points (rows ${r.total - (r.columnPoints ?? 0)}, ${col}) ${rev === 4 ? `of ${fhCoreFullFor(rev)}` : "× 1.4, capped at 200"}`;
   }
@@ -250,7 +250,7 @@ export const fiveHandsPuzzle: PuzzleDefinition = {
   // Normal's clock today; every fiveHandsRev 5 deal carries its own, and older rounds keep theirs (catalogue.ts STORED_CLOCK_MS).
   timeLimitMs: FIVEHANDS_DRAFT_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "fivehands", seed: 1, fiveHandsRev: FH_REV_DRAFT, timeLimitMs: FIVEHANDS_DRAFT_TIME_MS }) satisfies FiveHandsPuzzleData,
+  generate: () => ({ type: "fivehands", seed: 1, fiveHandsRev: FH_REV_TIMED, timeLimitMs: FIVEHANDS_DRAFT_TIME_MS }) satisfies FiveHandsPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

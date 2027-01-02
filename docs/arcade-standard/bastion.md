@@ -1,8 +1,39 @@
 # Iron Wall (id `bastion`) on the arcade scoring standard (bastionRev 2, 1 Nov 2026; bastionRev 3, 3 Nov 2026)
 
+## bastionRev 10 (break it open, then shoot the gap, 2 Jan 2027)
+
+Rooms deal **`bastionRev 10`** (`BASTION_REV_ARMOUR`, `VALLEY_V10`, `VALLEY_LEVELS_V10`). Joe: "Iron Wall's weak spots are hard to understand." They were
+also hardly worth it: a good player who never thought about them was at 200 on Easy and Normal. The valley, the roads, the gun, the clock and the
+score's two parts are bastionRev 8's.
+
+- **Opening a tank is the way to beat it.** A Medium has 9 armour and a Heavy 18 (3 and 6 before). A shell on closed armour takes 1. A shell through a
+  part already broken takes 3 (2 before). Opened first, a Medium falls to four shells and a Heavy to seven; hull shots alone take nine and eighteen.
+- **On screen:** the tracks stand in blue corners and the turret in orange ones on every Medium and Heavy. A broken part turns to a gold frame with
+  ×3 on it. The plates over a tank are its armour, a plate for every shell through a gap.
+- **In words:** until the first part breaks, the nearest tank is captioned "Break the cannon / or the tracks / to open it up"; then "It's open! Shoot the gap ×3" for the first
+  two. The crosshair says what a shell sent now would do ("Tracks: stops it", "Cannon: silences it", "Gap: 3 armour", "Hull: 1 armour"), and each
+  landing says what it did ("TRACKS CUT, it can't move", "CANNON OUT, it can't fire", "−3 ARMOUR").
+- **Each level has its own waves.** Easy has more Mediums and a second Heavy; Hard and Expert end on a last wave that can be cleared before the
+  buzzer. The pace is 76, 78, 86 and 92 per cent (74, 86, 94, 100 before), since each tank now takes longer to beat.
+- **A hit on the base costs less:** a Medium's shot 5 and a Heavy's 10 (8 and 16), a tank at the wall 10, 14 or 22 (20, 25, 40), so a beginner
+  lasts long enough to learn it.
+- **The pin** `arcadePreDifficulty` deals bastionRev 9 as before.
+
+**How it plays** (`bun scripts/arcade-difficulty.ts bastion`, 20 room deals a level, medians):
+
+| | Beginner | Good | Master |
+|---|---|---|---|
+| Easy | 190 → 84 | 200 → 178 | 200 → 200 |
+| Normal | 92 → 62 | 200 → 146 | 200 → 198 |
+| Hard | 61 → 31 | 190 → 128 | 200 → 190 |
+| Expert | 38 → 34 | 150 → 120 | 200 → 190 |
+
+**The proof.** 120 seeds a level, built by `bun scripts/bastion-armour-deal.ts` with their winning logs in `scripts/fixtures/bastion10-deal-witness.json.gz`, each at exactly 200
+through the server (`arcade-difficulty-check`). Before and after, at both phone sizes: `docs/arcade-difficulty-jan2027/bastion-before-after-375.jpg` and `-390.jpg`.
+
 ## bastionRev 9 (weak spots you can read, 30 Dec 2026)
 
-Rooms deal **`bastionRev 9`** (`BASTION_REV_PARTS`, `VALLEY_PARTS`). Joe: "I cannot read where a tank's weak spots are." The valley, the waves,
+Rooms dealt **`bastionRev 9`** (`BASTION_REV_PARTS`, `VALLEY_PARTS`). Joe: "I cannot read where a tank's weak spots are." The valley, the waves,
 the shells and the score are bastionRev 8's.
 
 - **The part is named before you fire:** the crosshair says CANNON, HULL or TRACKS for what a shell sent now would hit, by the sim's own flight

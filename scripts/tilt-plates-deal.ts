@@ -14,8 +14,8 @@ import { tiltPlatesRun } from "./tilt-plates-oracle";
 const levelOf = (level: BankLevel) => (level === "normal" ? undefined : level);
 
 /** The run string the phone sends for these inputs, played to its end. */
-export function tiltPlatesRunString(seed: number, level: BankLevel, events: readonly ArcadeInputEvent[]): string {
-  const game = tiltPlatesGame(levelOf(level));
+export function tiltPlatesRunString(seed: number, level: BankLevel, events: readonly ArcadeInputEvent[], rev: 15 | 16 = 15): string {
+  const game = tiltPlatesGame(levelOf(level), rev);
   const at = new Map(events.map((e) => [e.t, e]));
   const checkpoints: TiltCheckpoint[] = [];
   let s = game.init(seed) as TiltState;

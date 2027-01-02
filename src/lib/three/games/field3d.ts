@@ -124,6 +124,9 @@ export class ArcheryField implements ThreeView<BullseyeState> {
   private readonly own = new Group();
   private readonly quiver = new Group();
   private readonly seats: Arrow[] = [];
+  private readonly stringTip = new Vector3();
+  private readonly stringDirection = new Vector3();
+  private readonly stringUp = new Vector3(0, 1, 0);
   private readonly bow = new Group();
   private readonly limbs: IUniform<number> = { value: 0 };
   private readonly strips: { breath: Mesh; pull: Mesh };
@@ -142,10 +145,10 @@ export class ArcheryField implements ThreeView<BullseyeState> {
     // past the picture's foot, on a canvas taller than it
     scene.background = new Color("#4b7d12");
     scene.fog = new Fog("#e6e2cc", 12, 74);
-    const sun = new DirectionalLight("#ffdba6", 4.1);
+    const sun = new DirectionalLight("#ffdda9", 3.96);
     sun.position.copy(b(-5.5, -1.5, 8.5));
     sun.target.position.copy(b(0, 6, 0.6));
-    scene.add(sun, sun.target, new HemisphereLight("#cfe0f2", "#6f7f3e", 0.55));
+    scene.add(sun, sun.target, new HemisphereLight("#c9e2ff", "#887044", 0.64));
 
     this.field = new ScreenCard(kit, "lay", FIELD, false);
     const picture = kit.map(parts.pictures["field"]);
@@ -379,11 +382,11 @@ export class ArcheryField implements ThreeView<BullseyeState> {
     const nock = NOCK(bow.draw).add(move);
     this.bow.updateMatrixWorld(true);
     this.strings.forEach((m, i) => {
-      const tip = new Vector3(0, i ? -LIMB_TIP : LIMB_TIP, 0.105 - limbAt(LIMB_TIP, rest)).applyMatrix4(this.bow.matrixWorld);
-      const way = nock.clone().sub(tip);
+      const tip = this.stringTip.set(0, i ? -LIMB_TIP : LIMB_TIP, 0.105 - limbAt(LIMB_TIP, rest)).applyMatrix4(this.bow.matrixWorld);
+      const way = this.stringDirection.subVectors(nock, tip);
       m.position.copy(tip).addScaledVector(way, 0.5);
       m.scale.set(1, way.length(), 1);
-      m.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), way.normalize());
+      m.quaternion.setFromUnitVectors(this.stringUp, way.normalize());
     });
     for (const [m, k] of [[this.strips.breath, bow.breath], [this.strips.pull, bow.pull]] as const) {
       const n = Math.round(clamp01(k) * STRIP_CUTS);

@@ -346,13 +346,13 @@ export function drawCrate(ctx: Ctx, x: number, y: number, w: number, h: number, 
   const bx = x + w * 0.11, by = y + h * 0.075, bw = w * 0.78, bh = h * 0.8;
   ctx.save();
   ctx.shadowColor = "rgb(34 18 6 / 0.75)";
-  ctx.shadowBlur = m * 0.14;
-  ctx.shadowOffsetY = m * 0.09;
+  ctx.shadowBlur = m * 0.086;
+  ctx.shadowOffsetY = m * 0.071;
   ctx.shadowOffsetX = m * 0.035;
   ctx.fillStyle = c.dark;
   ctx.fillRect(bx, by, bw, bh);
   // The dark gap under it: the crate stands on runners.
-  ctx.shadowBlur = m * 0.05;
+  ctx.shadowBlur = 0;
   ctx.shadowOffsetX = ctx.shadowOffsetY = 0;
   ctx.fillStyle = gold ? "#2b1c04" : "#1d130c";
   ctx.fillRect(bx + bw * 0.04, by + bh * 0.9, bw * 0.92, bh * 0.1 + m * 0.085);
@@ -361,7 +361,7 @@ export function drawCrate(ctx: Ctx, x: number, y: number, w: number, h: number, 
   ctx.fillRect(bx, by, bw, bh);
   // The panel's planks inside their frame.
   const f = m * 0.1, px = bx + f, py = by + f * 1.05, pw = bw - 2 * f, ph = bh - 2.2 * f;
-  ctx.fillStyle = grad(ctx, px, py, px, py + ph, [[0, c.panel[0]], [0.5, c.panel[1]], [1, c.panel[2]]]);
+  ctx.fillStyle = grad(ctx, px, py, px + pw * 0.34, py + ph, [[0, c.panel[0]], [0.38, c.panel[1]], [1, c.panel[2]]]);
   ctx.fillRect(px, py, pw, ph);
   ctx.save();
   ctx.beginPath();

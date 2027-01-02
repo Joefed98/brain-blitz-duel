@@ -356,6 +356,9 @@ class OrbitView implements ThreeView<OrbitRev3State> {
   private readonly dust: InstancedMesh;
   private readonly holes = new Group();
   private readonly trail: Line;
+  private readonly trailGold = new Color(GOLD);
+  private readonly trailPosition = new Float32BufferAttribute(new Float32Array(40 * 3), 3);
+  private readonly trailColour = new Float32BufferAttribute(new Float32Array(40 * 3), 3);
   /** orbitRev 20: the trail along the orbit that shows the charge. */
   private readonly charge = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, side: DoubleSide }));
   private readonly trailPts: { tick: number; x: number; y: number }[] = [];
@@ -424,6 +427,8 @@ class OrbitView implements ThreeView<OrbitRev3State> {
       scene.add(m);
     }
     this.trail = new Line(new BufferGeometry(), new LineBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false }));
+    this.trail.geometry.setAttribute("position", this.trailPosition);
+    this.trail.geometry.setAttribute("color", this.trailColour);
     this.trail.frustumCulled = false;
     scene.add(this.trail);
     this.charge.frustumCulled = false;
@@ -506,7 +511,7 @@ class OrbitView implements ThreeView<OrbitRev3State> {
           // fissures glow hot (the mockup's cracked lava planet).
           const mat = lava
             ? new MeshStandardMaterial({ map, color: new Color("#6A5048"), emissive: new Color(LAVA), emissiveMap: this.crackTexture(name) ?? map, emissiveIntensity: 2.2, roughness: 0.9, metalness: 0.0 }) // design-lint-ignore: 3D game art (the dark crust)
-            : new MeshStandardMaterial({ map, color: tint, emissive: tint, emissiveMap: map, emissiveIntensity: 0.32, roughness: 0.78, metalness: 0.0 });
+            : new MeshStandardMaterial({ map, color: tint, emissive: tint, emissiveMap: map, emissiveIntensity: 0.29, roughness: 0.73, metalness: 0.0 });
           if (lava && lobe === 0 && lavaHalo) {
             const halo = new Sprite(new SpriteMaterial({ map: lavaHalo, blending: AdditiveBlending, depthWrite: false, transparent: true }));
             halo.position.set(b.x, 0, b.y);
@@ -688,7 +693,7 @@ class OrbitView implements ThreeView<OrbitRev3State> {
     this.flame.visible = flying || (race !== null && state.ended === 0);
     // orbitRev 20: the exhaust is the charge, in orbit too.
     const length = race ? 0.35 + 1.25 * racePower(race) : 1;
-    if (this.flame.visible) this.flame.scale.set(1, length * (0.85 + 0.15 * Math.sin(state.tick * 1.9)), 1);
+    if (this.flame.visible) this.flame.scale.set(1, length * (0.91 + 0.09 * Math.sin(state.tick * 1.9)), 1);
     this.flame.position.x = ORBIT3D_ROCKET.tail - 6 * length;
     // The trail: the rocket's last 40 ticks.
     const last = this.trailPts[this.trailPts.length - 1];
@@ -697,16 +702,18 @@ class OrbitView implements ThreeView<OrbitRev3State> {
       this.trailPts.push({ tick: state.tick, x, y });
       while (this.trailPts.length > 40) this.trailPts.shift();
     }
-    const pts = this.trailPts.filter((p) => state.tick - p.tick < 40 && Math.hypot(p.x - x, p.y - y) < 400);
-    const pos = new Float32Array(pts.length * 3);
-    const col = new Float32Array(pts.length * 3);
-    // Gold fading to nothing along its length (additive: black is no light), as the mockup's trail.
-    const gold = new Color(GOLD);
-    pts.forEach((p, k) => {
-      pos.set([p.x, 0.5, p.y], k * 3);
-      const a = 0.75 * Math.max(0, 1 - (state.tick - p.tick) / 40);
-      col.set([gold.r * a, gold.g * a, gold.b * a], k * 3);
-    });
+    // A hot core that fades to a fine thread. Keep one buffer for the whole run.
+    let count = 0;
+    const gold = this.trailGold;
+    for (const p of this.trailPts) {
+      const age = state.tick - p.tick;
+      if (age >= 40 || Math.hypot(p.x - x, p.y - y) >= 400) continue;
+      const a = 0.92 * (1 - age / 40) ** 2;
+      this.trailPosition.setXYZ(count, p.x, 0.5, p.y);
+      this.trailColour.setXYZ(count++, gold.r * a, gold.g * a, gold.b * a);
+    }
+    this.trailPosition.needsUpdate = this.trailColour.needsUpdate = true;
+    this.trail.geometry.setDrawRange(0, count);
     // The race's trail along the orbit: its length and colour are the charge.
     const orbitTrail = race ? raceTrail(race) : [];
     this.charge.visible = orbitTrail.length > 1;
@@ -716,11 +723,6 @@ class OrbitView implements ThreeView<OrbitRev3State> {
       const [r, g3, b] = racePowerRgb(racePower(race));
       (this.charge.material as MeshBasicMaterial).color.setRGB(r / 255, g3 / 255, b / 255, SRGBColorSpace);
     }
-    this.trail.geometry.dispose();
-    const g = new BufferGeometry();
-    g.setAttribute("position", new Float32BufferAttribute(pos, 3));
-    g.setAttribute("color", new Float32BufferAttribute(col, 3));
-    this.trail.geometry = g;
   }
 
   draw(state: Readonly<OrbitRev3State>, size: CanvasSize, ratio: number, nowMs: number): void {

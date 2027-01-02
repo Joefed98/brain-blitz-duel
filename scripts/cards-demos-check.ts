@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { DEMO_MAX_CHARS } from "../src/lib/arcade/introDemo";
-import { CARDS_DEMO_STAMPS, CARDS_DEMO_TABLE, cardsDemoPlays, cardsDemoTeaches } from "../src/lib/duel/cardsDemoRules";
+import { CARDS_DEMO_PRE_DIFFICULTY, CARDS_DEMO_STAMPS, cardsDemoPlays, cardsDemoTeaches } from "../src/lib/duel/cardsDemoRules";
 import "./card-demo-compatibility";
 import { FC_REV_PAR98 } from "../src/lib/arcade/cards/freecell";
 import { MAHJONG_REV_DEALT } from "../src/lib/arcade/mahjong";
@@ -29,6 +29,9 @@ import { setDealPin } from "../src/lib/duel/dealEra";
 // 22 Dec 2026: Free Cell, Mahjong, Summit and Five Hands were re-recorded on the stamps rooms deal (Joe, 22 Dec 2026), so
 // only Thirteen's demo is still read in its own era.
 setDealPin("pyramidPreOvercharge", true);
+// 2 Jan 2027: the four recordings are on the stamps before the difficulty pass, whose play is today's; card-demo-compatibility (above,
+// run before this pin) holds today's own deals to the rule.
+setDealPin("arcadePreDifficulty", true);
 
 let passed = 0;
 const failures: string[] = [];
@@ -44,8 +47,8 @@ const demos = JSON.parse(readFileSync(CARDS_DEMOS_FILE, "utf8")) as CardsDemo[];
 check(demos.map((d) => d.type).join(",") === CARDS_DEMO_GAMES.join(","), "one demo for each of the five games, in order");
 const dealt: Record<string, number> = { freecell: FC_REV_PAR98, mahjong: MAHJONG_REV_DEALT, tripeaks: TP_REV, fivehands: FH_REV, pyramid: PY_REV };
 for (const t of CARDS_DEMO_GAMES) check(CARDS_DEMO_STAMPS[t]!.rev === dealt[t], `${t}: the demo rule names the archived stamp (${dealt[t]})`);
-/** The stamp each stored demo is on: rooms' own, and Thirteen's archived one. */
-const recorded = (t: string): number => CARDS_DEMO_TABLE[t] ?? CARDS_DEMO_STAMPS[t]!.rev;
+/** The stamp each stored demo is on: the one before the difficulty pass, and Thirteen's archived one. */
+const recorded = (t: string): number => CARDS_DEMO_PRE_DIFFICULTY[t] ?? CARDS_DEMO_STAMPS[t]!.rev;
 for (const d of demos) {
   const made = exampleDeal(d.type);
   const pub = splitPuzzle(made).pub;

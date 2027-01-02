@@ -12,6 +12,7 @@
  *  6. The picture: the craft, on the 2D canvas and in 3D, no more than 2 px outside the body at either end.
  *  7. The 3D view: its data file is the .glb's; the stage's switch gives the race its own view; no painter imports three.js.
  */
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { readFileSync } from "node:fs";
 import { FP, ORBIT_REV_CRAFT, ORBIT_REV_RACE, ORBIT_ROCKET_DIAMETER } from "../src/lib/arcade/orbit";
 import { OR, ORBIT_CRAFT_BODY, ORBIT_CRAFT_STD_SPEC, ORBIT_RACE_LEVELS, ORBIT_RACE_STD_SPEC, raceAssist, raceBody, raceFlight, raceInit, type OrbitRaceState, type RaceCourse } from "../src/lib/arcade/orbitRace";
@@ -37,8 +38,9 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const far = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 const BODY = ORBIT_ROCKET_DIAMETER / 2;
 
-/* 1. */
+/* 1. orbitRev 21 is dealt with arcadePreDifficulty pinned since orbitRev 22 (2 Jan 2027; orbit-paced-check). */
 {
+  setDealPin("arcadePreDifficulty", true);
   let now = 0, then = 0;
   for (const level of ACTION_LEVELS)
     for (let i = 0; i < 6; i++) {
@@ -52,6 +54,7 @@ const BODY = ORBIT_ROCKET_DIAMETER / 2;
   ok(ORBIT_REV_CRAFT === 21 && now === 24, `1: rooms deal orbitRev 21 on the bank's course for their seed (${now}/24)`);
   ok(then === 24, `1: with orbitPreCraft pinned they deal orbitRev 20 as before (${then}/24)`);
   ok(same({ ...ORBIT_CRAFT_STD_SPEC, rev: 0 }, { ...ORBIT_RACE_STD_SPEC, rev: 0 }), "1: the score's parts and line are orbitRev 20's");
+  setDealPin("arcadePreDifficulty", false);
 }
 
 /* 2 and 5. */

@@ -123,7 +123,7 @@ import { isFcCosts } from "./cards/freecell";
 import { signedHeightFor } from "./cards/signedDeck.renderer";
 import { freecellArt, FC_WORLD_H, FC_WORLD_W } from "./cards/freecell.renderer";
 import { isSummitPark } from "./cards/tripeaks";
-import { FH_REV_DRAFT } from "./cards/fiveHandsDraft";
+import { fhDraftRev } from "./cards/fiveHandsDraft";
 import { tripeaksArt, TP_WORLD_H, TP_WORLD_W } from "./cards/tripeaks.renderer";
 import { drawRummy, RUMMY_WORLD_H, RUMMY_WORLD_W } from "./cards/rummy.renderer";
 import { replayRummyRun } from "@/lib/duel/rummy";
@@ -342,7 +342,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
       return null;
     },
   },
-  fivehands: simple(GOLD, FH_WORLD_W, FH_WORLD_H, fiveHandsArt, (p, a) => replayFiveHandsRun(seedOf(p), a, p.type === "fivehands" ? p.fiveHandsRev : undefined, levelOfPuzzle(p)), undefined, undefined, (p) => (p.type === "fivehands" && p.fiveHandsRev === FH_REV_DRAFT ? signedHeightFor(FH_WORLD_W) : FH_WORLD_H)),
+  fivehands: simple(GOLD, FH_WORLD_W, FH_WORLD_H, fiveHandsArt, (p, a) => replayFiveHandsRun(seedOf(p), a, p.type === "fivehands" ? p.fiveHandsRev : undefined, levelOfPuzzle(p)), undefined, undefined, (p) => (p.type === "fivehands" && fhDraftRev(p.fiveHandsRev) ? signedHeightFor(FH_WORLD_W) : FH_WORLD_H)),
   pyramid: simple(GOLD, PY_WORLD_W, PY_WORLD_H, pyramidArt, (p, a) => replayPyramidRun(seedOf(p), a, p.type === "pyramid" ? p.pyramidRev : undefined, levelOfPuzzle(p))),
   nightshift: simple(GOLD, NS_WORLD_W, NS_WORLD_H, nightshiftArtGame(), (p, a) => replayNightshiftRun(seedOf(p), a, levelOfPuzzle(p), undefined, p.type === "nightshift" ? p.shiftRev : undefined)),
   golfsol: simple(GOLD, GS_WORLD_W, GS_WORLD_H, golfSolArt, (p, a) => replayGolfSolRun(seedOf(p), a, p.type === "golfsol" ? p.golfSolRev : undefined)),
@@ -376,7 +376,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   swerve: simple("#2ED3B7", SWERVE_WORLD_W, SWERVE_WORLD_H,
     // swerveRev 6 (31 Dec 2026, the space race): the ship where its run ended, and how it ended.
     { draw: (ctx, state, size) => (isSvrState(state) ? drawSvrReveal(ctx, state, size) : (state as unknown as SvState).sv === SV_MARK ? drawSwerveReveal(ctx, state as unknown as SvState, size) : swerveGame.draw(ctx, state as never, size)) },
-    (p, a) => (p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_RACE ? (replaySwerveRaceRun(seedOf(p), a, p.level, p.best) as never) : p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_COMEBACK ? (replaySwerve2Run(seedOf(p), a, p.level, p.swerveRev) as never) : (replaySwerveRun(seedOf(p), a) as never)),
+    (p, a) => (p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_RACE ? (replaySwerveRaceRun(seedOf(p), a, p.level, p.best, p.swerveRev ?? 6) as never) : p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_COMEBACK ? (replaySwerve2Run(seedOf(p), a, p.level, p.swerveRev) as never) : (replaySwerveRun(seedOf(p), a) as never)),
     undefined, undefined, (p) => (p.type === "swerve" && (p.swerveRev ?? 0) >= SWERVE_REV_COMEBACK ? 600 : SWERVE_WORLD_H)),
   matchup: simple(GOLD, 390, 560, matchupGame, (p, a) => replayMatchupRun(seedOf(p), a, p.type === "matchup" ? p.matchupRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => matchupWorldHFor(p.type === "matchup" ? p.matchupRev : undefined)),
   breaker: {

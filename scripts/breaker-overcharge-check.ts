@@ -176,7 +176,7 @@ ok(acceptIntroDemo("breaker", { puzzle: { ...demo.puzzle, brkRev: 11 }, input_lo
   ok(!/overcharge/i.test(JSON.stringify(help)), "the help no longer names Overcharge (brkRev 16)");
   ok(!/fireball/i.test(JSON.stringify(help)), "nor Fireball");
   ok(help.how.filter((h) => !h.helpOnly).length <= 3, "the intro keeps its three HOW lines");
-  ok(/Bricks: [^.]*, up to 85\./.test(help.score), "the score list pays the bricks up to 85 (brkRev 18)");
+  ok(/Bricks: [^.]*, up to 90\./.test(help.score), "the score list pays the bricks up to 90 (brkRev 18)");
   const events = new Map(decodeBreakerRun(demo.run).events.map((e) => [e.t, e]));
   const r = stepBoth(demo.puzzle.seed, "normal", events, "the reveal's run");
   if (r && (r.b.ocExtra ?? 0) > 0) {

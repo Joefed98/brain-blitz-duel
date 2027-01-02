@@ -1,11 +1,14 @@
 /**
- * Builds src/lib/duel/swerveDealV6.server.ts (Swerve, swerveRev 6, 31 Dec 2026) and scripts/fixtures/swerve-race-best.json.gz:
+ * Builds src/lib/duel/swerveDealV7.server.ts (Swerve, swerveRev 7, 2 Jan 2027) and scripts/fixtures/swerve-sight-best.json.gz:
  * SWERVE_RACE_DEAL_SIZE courses a level, each with the fastest run the search finds on it (scripts/swerve-race/pilot.ts `prove`,
  * the real controls through the real sim). A course is kept only when that run finishes with 12 seconds or more to spare, and
- * scores exactly 200, unflagged, through the server's own replay. The run is kept too, so swerve-race-check can prove the 200 again
- * on every dealt course without searching. Seeds are tried in a fixed stream, so a rebuild writes the same files.
+ * scores exactly 200, unflagged, through the server's own replay. The run is kept too, so swerve-sight-check can prove the 200 again
+ * on every dealt course without searching. Seeds are tried in a fixed stream, so a rebuild writes the
+ * same kind of files: the same candidates, tried in the same order. (The camera limit came after the search; the two courses whose run it changed were
+ * proved again with --again, the other 478 runs are as they were and score 200 on it.)
+ * (swerveRev 6's deal and runs, swerveDealV6.server.ts and swerve-race-best.json.gz, were written by this script on 31 Dec 2026 and are never rebuilt.)
  *
- *   bun scripts/swerve-race-deal.ts [--level=easy]     (about half an hour on four processes)
+ *   bun scripts/swerve-race-deal.ts [--level=easy]     (about a quarter of an hour on four processes)
  */
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,15 +22,17 @@ import { prove } from "./swerve-race/pilot";
 
 export const SWERVE_RACE_DEAL_SIZE = 120;
 const SPARE = 12 * 60,
-  WIDTH = 56,
+  // How hard the proof looks. At 24 it flies a clean race with a hit here and there, as the best people will; at 56 (swerveRev 6) it flies
+  // one with no mistake in it, about 11 s quicker on Normal, and the 50 for time was out of a person's reach.
+  WIDTH = 24,
   JOBS = 4,
   CHUNK = 6;
-const OUT = "src/lib/duel/swerveDealV6.server.ts",
-  RUNS = "scripts/fixtures/swerve-race-best.json.gz";
+const OUT = "src/lib/duel/swerveDealV7.server.ts",
+  RUNS = "scripts/fixtures/swerve-sight-best.json.gz";
 type Got = { seed: number; best: number; run: string };
 
 function seedsOf(level: SvrLevel, from: number): number[] {
-  let rng = 0x5e6e ^ (SVR_LEVEL_NAMES.indexOf(level) * 0x1000193);
+  let rng = 0x5e77 ^ (SVR_LEVEL_NAMES.indexOf(level) * 0x1000193);
   for (let i = 0; i < from; i++) rng = rngStep(rng);
   return Array.from({ length: CHUNK }, () => {
     rng = rngStep(rng);
@@ -35,15 +40,16 @@ function seedsOf(level: SvrLevel, from: number): number[] {
   });
 }
 function work(level: SvrLevel, from: number): Got[] {
-  return seedsOf(level, from).map((seed) => {
-    const p = prove(seed, level, WIDTH),
-      best = p.state.done;
-    if (!best || best > SVR_RUN_TICKS - SPARE) return { seed, best: 0, run: "" };
-    const r = replaySwerveRaceRun(seed, raceAnswer(seed, level, best, p.events), level, best);
-    return r.score === 200 && !r.flagged
-      ? { seed, best, run: packRun(p.events) }
-      : { seed, best: 0, run: "" };
-  });
+  return seedsOf(level, from).map((seed) => proved(level, seed));
+}
+function proved(level: SvrLevel, seed: number): Got {
+  const p = prove(seed, level, WIDTH),
+    best = p.state.done;
+  if (!best || best > SVR_RUN_TICKS - SPARE) return { seed, best: 0, run: "" };
+  const r = replaySwerveRaceRun(seed, raceAnswer(seed, level, best, p.events), level, best, 7);
+  return r.score === 200 && !r.flagged
+    ? { seed, best, run: packRun(p.events) }
+    : { seed, best: 0, run: "" };
 }
 const child = (level: SvrLevel, from: number): Promise<Got[]> =>
   new Promise((done, fail) => {
@@ -99,30 +105,45 @@ if (import.meta.main) {
     runs = (
       existsSync(RUNS) ? JSON.parse(gunzipSync(readFileSync(RUNS)).toString()) : {}
     ) as Record<string, { dropped: number; runs: Got[] }>;
-  for (const level of SVR_LEVEL_NAMES) {
+  // --again=easy:123,expert:456 proves just those courses again, in their places (2 Jan 2027: the two whose run the camera's limit changed).
+  const again = process.argv.find((a) => a.startsWith("--again="))?.slice(8);
+  if (again) {
+    for (const job of again.split(",")) {
+      const [level, seed] = job.split(":") as [SvrLevel, string],
+        got = proved(level, Number(seed)),
+        list = runs[level]!.runs,
+        at = list.findIndex((g) => g.seed === got.seed);
+      if (at < 0 || !got.best)
+        throw new Error(`${job}: ${at < 0 ? "not in the deal" : "no proof"}`);
+      console.log(`${job}: ${list[at]!.best} ticks before, ${got.best} now`);
+      list[at] = got;
+    }
+    writeFileSync(RUNS, gzipSync(JSON.stringify(runs), { level: 9 }));
+  }
+  for (const level of again ? [] : SVR_LEVEL_NAMES) {
     if (only && !only.split(",").includes(level)) continue;
     const { kept, dropped } = await build(level);
     runs[level] = { dropped, runs: kept };
     writeFileSync(RUNS, gzipSync(JSON.stringify(runs), { level: 9 }));
   }
   let text = `/**
- * Swerve's deal (swerveRev 6, 31 Dec 2026): ${SWERVE_RACE_DEAL_SIZE} courses a level, each [seed, best run in ticks]. The best run is the fastest the
+ * Swerve's deal (swerveRev 7, 2 Jan 2027): ${SWERVE_RACE_DEAL_SIZE} courses a level, each [seed, best run in ticks]. The best run is the fastest the
  * search found (scripts/swerve-race/pilot.ts), flown through the real controls; the time points are measured against it, and it scores
- * exactly 200 through the server replay. Built by \`bun scripts/swerve-race-deal.ts\`; swerve-race-check proves every one again from its
+ * exactly 200 through the server replay. Built by \`bun scripts/swerve-race-deal.ts\`; swerve-sight-check proves every one again from its
  * stored run. A room deals the level's list at [room seed % length]. Server-only.
  */
 import type { SvrLevel } from "@/lib/arcade/swerveRaceLevels";
 
 type Course = readonly [seed: number, best: number];
-export const SWERVE_V6_DEAL: Readonly<Record<SvrLevel, readonly Course[]>> = {
+export const SWERVE_V7_DEAL: Readonly<Record<SvrLevel, readonly Course[]>> = {
 `;
   for (const level of SVR_LEVEL_NAMES)
     text += `  // ${runs[level]?.dropped ?? 0} dropped.\n  ${level}: [\n${(runs[level]?.runs ?? []).map((g) => `    [${g.seed}, ${g.best}],`).join("\n")}\n  ],\n`;
   text += `};
 
 /** A room's course at a level, and its best run (ticks). */
-export function swerveDealV6(level: SvrLevel, roomSeed: number): { seed: number; best: number } {
-  const list = SWERVE_V6_DEAL[level], [seed, best] = list[Math.abs(Math.trunc(roomSeed)) % list.length]!;
+export function swerveDealV7(level: SvrLevel, roomSeed: number): { seed: number; best: number } {
+  const list = SWERVE_V7_DEAL[level], [seed, best] = list[Math.abs(Math.trunc(roomSeed)) % list.length]!;
   return { seed, best };
 }
 `;

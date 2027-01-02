@@ -184,7 +184,7 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
   // The tray's own shadow on the table, its deep side, then the slate floor.
   ctx.save();
   ctx.shadowColor = "rgba(24, 4, 28, 0.6)";
-  ctx.shadowBlur = cell * 0.4 * ratio;
+  ctx.shadowBlur = cell * 0.27 * ratio;
   ctx.shadowOffsetY = cell * 0.16 * ratio;
   const out = HALF + RIM;
   fill(quad(-out, -out, out, out, RIM_DOWN), "#2c0a1c");
@@ -235,7 +235,7 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
   ctx.save();
   const AWAY = 4000;
   ctx.shadowColor = "rgba(28, 2, 24, 0.68)";
-  ctx.shadowBlur = cell * 0.34 * ratio;
+  ctx.shadowBlur = cell * 0.24 * ratio;
   ctx.shadowOffsetX = AWAY * ratio;
   ctx.fillStyle = "#000";
   ctx.translate(-AWAY, 0);
@@ -270,7 +270,7 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
     const ink = dim(hue, ball.home ? 0.1 : 0.42), r = cell * 0.46;
     ctx.save();
     ctx.shadowColor = "rgba(16, 2, 20, 0.55)";
-    ctx.shadowBlur = 3 * ratio;
+    ctx.shadowBlur = 2 * ratio;
     ctx.shadowOffsetY = 1.4 * ratio;
     ctx.beginPath();
     ctx.ellipse(px, py, r, r * COS, 0, 0, 7);
@@ -488,9 +488,9 @@ export function paintTopsy(ctx: CanvasRenderingContext2D, g: TopsyGeo, s: TopsyS
         }
         const face = ctx.createRadialGradient(px - r * 0.3, py - r * 0.36, r * 0.1, px - r * 0.1, py - r * 0.12, r * 1.16);
         const body = mix(hue, "#ffffff", ball.glow * 0.22);
-        face.addColorStop(0, mix(body, "#ffffff", 0.24));
-        face.addColorStop(0.4, body);
-        face.addColorStop(0.8, mix(body, "#2a0a30", 0.16));
+        face.addColorStop(0, mix(body, "#ffffff", 0.42));
+        face.addColorStop(0.34, body);
+        face.addColorStop(0.78, mix(body, "#2a0a30", 0.22));
         face.addColorStop(1, mix(body, "#2a0a30", 0.44));
         ctx.beginPath();
         ctx.arc(px, py, r, 0, 7);

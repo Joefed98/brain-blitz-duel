@@ -107,7 +107,7 @@ const RANGE_0_200 = Array.from({ length: 201 }, (_, i) => i);
 /** Search range for the open games' help numbers (word points rising). */
 const RANGE_0_80 = Array.from({ length: 81 }, (_, i) => i);
 import { CLASH_QUEUE } from "@/lib/arcade/colourClash";
-import { VALLEY, VALLEY_KINDS, valleyTankCount } from "@/lib/arcade/bastionValley";
+import { BASTION_REV_ARMOUR, VALLEY, VALLEY_V10, valleyTankCount } from "@/lib/arcade/bastionValley";
 import {
   SKY15,
   SKYLINE_PAIR_RULES,
@@ -129,7 +129,7 @@ import {
   TILT_S_MAZES,
   TILT_X_TWO_FROM,
 } from "@/lib/arcade/tilt";
-import { TILT_V15_STD } from "@/lib/arcade/tiltPlates";
+import { TILT_V15_STD, TILT_V16_STD } from "@/lib/arcade/tiltPlates";
 import { dealPinned } from "./dealEra";
 import { dealsAgreed } from "./agreed/deals";
 import { codebreakerAgreedInstructions } from "./agreed/codebreaker";
@@ -1217,22 +1217,24 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("hover"),
     },
     swerve: {
-      // The space race (swerveRev 6, 31 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 6").
+      // The space race (swerveRev 7, 2 Jan 2027; docs/arcade-standard/swerve.md "swerveRev 7": the lines it draws).
       goal: "Fly the course in 90 seconds.",
       how: [
         { action: "Left thumb", detail: "points the nose." },
         { action: "Right thumb:", detail: "hold for the engine, lift to drift." },
         { action: "Flick it:", detail: "sideways to roll, up to flip, down to boost." },
+        { action: "The blue line", detail: "is where the ship is really going if you hold your thumbs as they are. The white needle is only where the nose points. The line turns red, with a cross on the end, when it runs into rock.", helpOnly: true },
         { action: "Engine on,", detail: "the ship comes round to its nose slowly: turns are wide and heavy.", helpOnly: true },
         { action: "Engine off,", detail: "it keeps the way and the speed it had, and the nose swings free.", helpOnly: true },
-        { action: "The flip and burn:", detail: "lift your right thumb, swing the nose to where you want to go, then press. The engine throws the ship round to it, far tighter than a turn with the engine on.", helpOnly: true },
+        { action: "The flip and burn:", detail: "lift your right thumb, swing the nose to where you want to go, then press. While you drift, a gold line shows the turn you would get if you pressed now: wait until it runs through the gap. The engine throws the ship round to it, far tighter than a turn with the engine on, and faster out of it.", helpOnly: true },
+        { action: "The next gap", detail: "has a frame round it, with a sign for the move it takes. The frame lights up when you are lined up with it. Rock that stands in front of it or of your line turns see-through, but it is still solid.", helpOnly: true },
         { action: "Roll", detail: "to go through a gap too thin for the wings. A roll close to rock gives you speed.", helpOnly: true },
         { action: "Flip", detail: "to go up and over a ridge. A flip close to rock gives you more speed than a roll.", helpOnly: true },
         { action: "In open space", detail: "a roll or a flip costs a little speed, and one straight after another pays less.", helpOnly: true },
-        { action: "Fly close", detail: "past rock to fill the ring round your right thumb. The closer you pass, the more it fills.", helpOnly: true },
-        { action: "The boost:", detail: "flick down once the ring is part full. A fuller ring burns longer.", helpOnly: true },
+        { action: "Fly close", detail: "past rock to fill the edge of the engine button. The closer you pass, the more it fills.", helpOnly: true },
+        { action: "The boost:", detail: "flick down once the edge is part full. The fuller it is, the longer it burns.", helpOnly: true },
         { action: "Hit a rock", detail: `and you lose all your speed and wait ${SVR_FLY.hold / 60} seconds, a little longer each time, up to ${SVR_FLY.holdMost / 60}.`, helpOnly: true },
-        { action: "More than one way:", detail: "blue lights mark the short way, which asks the most of you; gold and pink ones go round it. Fly anywhere you like: only rock stops you.", helpOnly: true },
+        { action: "More than one way:", detail: "one way is shorter and asks the most of you, the others go round it. Fly anywhere you like: only rock stops you.", helpOnly: true },
         { action: "The course", detail: `is the same for everyone in the room, and a new one every round. You have ${SVR_RUN_TICKS / 60} seconds to reach the gold ring.`, helpOnly: true },
         { action: "On a computer:", detail: "the arrow keys point the nose, Space is the engine, A and D roll, W flips and S boosts.", helpOnly: true },
         { action: "Levels:", detail: "each level up is faster, with thinner gaps, sharper bends, taller ridges and more rock in the way. The controls never change.", helpOnly: true },
@@ -1430,7 +1432,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Undo a gold-capped pair", detail: "and its bridge comes back down. A pair counts while it is off the board, so taking it again earns nothing more.", helpOnly: true },
         { action: "At the buzzer", detail: "you keep the points for the pairs you have taken away.", helpOnly: true },
         { action: "Faces:", detail: "dots, bamboo and characters 1–9, the four winds and three dragons; a face matches only itself.", helpOnly: true },
-        { action: "Levels:", detail: "Every level has 48 tiles, two bridges and 75 seconds. Easy starts with all four gold-capped tiles free, and hints cost nothing. On Normal one of each two has something in its way. On Hard all four do. Expert buries them deepest, and more faces appear four times.", helpOnly: true },
+        { action: "Levels:", detail: `Every level has 48 tiles and two bridges${dealPinned("arcadePreDifficulty") ? " and 75 seconds" : ". Easy gives 110 seconds, Normal 90, Hard 75 and Expert 65"}. Easy starts with all four gold-capped tiles free, and hints cost nothing. On Normal one of each two has something in its way. On Hard all four do. Expert buries them deepest, and more faces appear four times.`, helpOnly: true },
       ],
       score: liveStdHelp("mahjong"),
     } : !(["mahjongPreBridges", "mahjongPreTurtle", "mahjongPreOvercharge", "d6PreLevels"] as const).some((pin) => dealPinned(pin)) ? {
@@ -1940,6 +1942,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Hands:", detail: "high card 0, pair 15, two pair 20, three of a kind 25, straight 30, flush 35, full house 40, four of a kind 45, straight flush 50, the same at every level. The Poker hands button shows this in the game.", helpOnly: true },
         { action: "The next pair", detail: "is always shown, and every card you turn down stays in sight.", helpOnly: true },
         { action: "At the buzzer", detail: "only full rows count: a row short of five cards scores nothing.", helpOnly: true },
+        { action: "Be quick:", detail: "name your column within 30 seconds for the whole speed part. It falls to nothing at 75 seconds, and it counts only for the share of 200 hand points you make.", helpOnly: true },
         { action: "Score 150 or more", detail: "to win the round.", helpOnly: true },
         { action: "Same cards, same order,", detail: "for everyone.", helpOnly: true },
         { action: "Levels:", detail: "Easy gives 120 seconds and marks the squares that suit your card; Normal 90 seconds, Hard 75 and Expert 60, on decks where the hands pull harder against each other.", helpOnly: true },
@@ -1968,13 +1971,13 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("blockfall"),
     },
-    // The Storm (stormRev 2, Joulz, 22 Dec 2026; docs/arcade-standard/storm.md).
+    // The Storm (stormRev 4, Joulz, 2 Jan 2027; docs/arcade-standard/storm.md).
     storm: {
       goal: "Outlast three storms and grab the gold.",
       how: [
         { action: "Drag anywhere", detail: "to move your spark; it follows your finger from a distance." },
         { action: "Every threat warns first:", detail: "red stripes show where it will strike, and blue corners mark the safe lane, pocket or gap." },
-        { action: "Two hits", detail: "in one storm and you are out of it (three on Easy, one on Expert). The gold bolts at the top left are your lives." },
+        { action: dealPinned("arcadePreDifficulty") ? "Two hits" : "Three hits", detail: dealPinned("arcadePreDifficulty") ? "in one storm and you are out of it (three on Easy, one on Expert). The gold bolts at the top left are your lives." : "in one storm and you are out of it (four on Easy, two on Expert). The gold bolts at the top left are your lives." },
         { action: "At 30 and 60 seconds", detail: "the next storm starts. Everyone who is out comes back together, and all lives are full again." },
         { action: "Gold", detail: "pays as much as lasting. Most of it lies where a strike is about to land: grab it and get out before it burns." },
         { action: "In a room", detail: "you see the other sparks (they can’t touch you). The higher score places higher; on the same score, whoever lasted longer.", helpOnly: true },
@@ -1983,7 +1986,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Gold cells:", detail: "ten in each storm, two in the calm start and eight in a strike’s way, some in pairs and some in two places at once.", helpOnly: true },
         { action: "On a computer:", detail: "hold the arrow keys to move.", helpOnly: true },
         { action: "The same storm", detail: "for everyone.", helpOnly: true },
-        { action: "Levels:", detail: "Easy gives 3 hits a storm and longer warnings; Normal and Hard give 2, and Hard’s warnings are shorter and its strikes closer together; Expert gives 1 hit a storm and the shortest warnings.", helpOnly: true },
+        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? "Easy gives 3 hits a storm and longer warnings; Normal and Hard give 2, and Hard’s warnings are shorter and its strikes closer together; Expert gives 1 hit a storm and the shortest warnings." : "Easy gives 4 hits a storm, longer warnings and a gentler end; Normal and Hard give 3, and Hard’s warnings are shorter and its storms build further; Expert gives 2 hits a storm and the shortest warnings.", helpOnly: true },
       ],
       score: liveStdHelp("storm"),
     },
@@ -2049,7 +2052,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: "Make 21 to fire your guns before the ships land.",
       how: [
         { action: "Flick the card up", detail: "to one of the four guns." },
-        { action: "21 fires it by itself", detail: "and clears its whole lane. Each ship it takes scores twice. Over 21 jams that gun for 5 seconds." },
+        { action: "21 fires it by itself", detail: dealPinned("arcadePreDifficulty") ? "and clears its whole lane. Each ship it takes scores twice. Over 21 jams that gun for 5 seconds." : "and clears its whole lane. Most of the score is in ships a 21 takes. Over 21 jams that gun for 5 seconds." },
         { action: "Tap a gun to fire early:", detail: "12 to 16 is one hit, 17 to 19 two, 20 three." },
         { action: "21 with two cards", detail: "fires all four guns." },
         { action: "Red ships take one hit,", detail: "orange two, purple three. Three get past and it is over." },
@@ -2058,7 +2061,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "A leaning ship", detail: "(Expert) swings into the next lane halfway down: the dots show where.", helpOnly: true },
         { action: "Two packs of 52,", detail: "one after the other: every card comes once in each, so what has gone tells you what is left. When both are gone, only the guns already loaded can fire.", helpOnly: true },
         { action: "On a keyboard:", detail: "1 to 4 deal to a gun, Q W E R fire it.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has 24 ships, shows two cards ahead, writes what the card would make by each total and turns a tray red when it would jam it; Normal 34 ships and one card ahead; Hard adds shields; Expert ships that change lane.", helpOnly: true },
+        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? "Easy has 24 ships, shows two cards ahead, writes what the card would make by each total and turns a tray red when it would jam it; Normal 34 ships and one card ahead; Hard adds shields; Expert ships that change lane." : "Easy has 24 slow ships, shows two cards ahead, writes what the card would make by each total and turns a tray red when it would jam it; Normal 34 ships and one card ahead; Hard 36 quicker ones, some with shields; Expert 38, quicker still, some changing lane. The points for twenty-ones start after the first 11 ships they take on Easy, 15 on Normal, 14 on Hard and 16 on Expert, and are full at 21, 30, 31 and 32.", helpOnly: true },
       ],
       score: liveStdHelp("hitme"),
     },
@@ -2353,7 +2356,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Walls", detail: "stop you, never a ghost’s path: it goes where you went.", helpOnly: true },
         { action: "Keys:", detail: "arrows or WASD (hold) run.", helpOnly: true },
         { action: "The same deck", detail: "for everyone: the walls and every life’s cells.", helpOnly: true },
-        { action: "Levels:", detail: "Easy is 10 lives with long dotted trails ahead of each ghost; Normal is 11 with short ones; Hard is 12 longer lives, faster, with a trail only as a ghost is about to cross you; on Expert a ghost that reaches its end turns round and runs back, so none ever leaves.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is 9 lives with long dotted trails ahead of each ghost, and 5 shields, 4 of them for the full shield points; Normal is 10 with short trails and 4 shields; Hard is 10 longer lives, faster, with 5 shields and a trail only as a ghost is about to cross you; Expert is faster again with 4, and a ghost that reaches its end turns round and runs back, so none ever leaves.", helpOnly: true },
       ],
       score: liveStdHelp("pastlives"),
     },
@@ -2503,7 +2506,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Spotted:", detail: "that floor’s gold goes back, its security resets and it no longer counts as unseen. Guards and the clock carry on; earlier floors are safe.", helpOnly: true },
         { action: "The view follows you.", detail: "A gold glow at the edge shows which way the gold is, and a blue one the open exit.", helpOnly: true },
         { action: "On a computer:", detail: "click a tile, or step with the arrow keys or W, A, S and D.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has simple patrols, plenty of cover and 120 seconds; Normal adds automatic doors, conveyors and a second way out, in 105 seconds; Hard has overlapping patrols and 100 seconds; Expert the most security, the longest lights and 90 seconds.", helpOnly: true },
+        { action: "Speed:", detail: dealPinned("arcadePreDifficulty") ? "counts only when all three floors are escaped." : "counts only when all three floors are escaped, and the target is close to the quickest way through. Take about twice that and it pays nothing.", helpOnly: true },
+        { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? "Easy has simple patrols, plenty of cover and 120 seconds; Normal adds automatic doors, conveyors and a second way out, in 105 seconds; Hard has overlapping patrols and 100 seconds; Expert the most security, the longest lights and 90 seconds." : "Easy has simple patrols, plenty of cover and 120 seconds; Normal adds automatic doors, conveyors and a second way out, in 105 seconds; Hard has overlapping patrols and 100 seconds; Expert adds more guards and lights, in 90 seconds.", helpOnly: true },
         { action: "Same floors, same security,", detail: "for everyone.", helpOnly: true },
       ],
       score: liveStdHelp("nightshift"),
@@ -2819,26 +2823,28 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: stdHelp(dealPinned("arcadePreDifficulty") ? FLEET_STD : FLEET20_STD),
     },
-    // Iron Wall (id bastion; bastionRev 8, 22 Dec 2026; docs/arcade-standard/bastion.md): River Valley.
+    // Iron Wall (id bastion; bastionRev 10, 2 Jan 2027; docs/arcade-standard/bastion.md): River Valley, its weak spots the way to win.
     bastion: {
       goal: "Hold the wall against five waves of tanks.",
       how: [
         { action: "Drag anywhere to aim;", detail: "the crosshair floats above your thumb. Lift to fire." },
-        { action: "Break what matters:", detail: "tracks to stop a tank, turret to silence it, hull to destroy it." },
+        { action: "Break it open:", detail: "hit the tracks to stop a tank, or the turret to silence its cannon." },
+        { action: "Shoot the gold gap:", detail: `a shell there takes ${VALLEY_V10.open} armour. One on the hull takes 1.` },
         { action: "Five shells.", detail: "Swipe down to reload early; tap in the green to halve the wait." },
+        { action: "The marks:", detail: `blue corners are the tracks, orange corners the turret and its cannon. Break either and it turns to a gold frame with ×${VALLEY_V10.open} on it. That is the gap.`, helpOnly: true },
+        { action: "The words by the crosshair", detail: "say what a shell sent now would do, and the part it would hit lights up.", helpOnly: true },
         { action: "Shells take a moment to land:", detail: "lead a moving tank, more on a bend, where it turns side-on.", helpOnly: true },
-        { action: "The word by the crosshair", detail: "names the part a shell sent now would hit, and that part lights up. A gap in the armour glows from then on: shells through it count double.", helpOnly: true },
-        { action: "Tracks:", detail: "a tank with its tracks cut never moves again, but its cannon still fires. The turret: a silenced tank never fires again, but it can still reach the wall. Only hull hits wear its armour down; a shell through a part that is already broken takes off two.", helpOnly: true },
-        { action: "Three tanks:", detail: `Scouts are fast, take ${VALLEY_KINDS.armour[0]} hit and make for the wall. Mediums take ${VALLEY_KINDS.armour[1]} and fire on it. Heavies are slow, take ${VALLEY_KINDS.armour[2]} and hit hardest. A hurt tank smokes, and smokes more with every hull hit.`, helpOnly: true },
+        { action: "Tracks:", detail: "a tank with its tracks cut never moves again, but its cannon still fires. A tank with its cannon out never fires again, but it still drives at the wall. Breaking a part takes no armour itself.", helpOnly: true },
+        { action: "Three tanks:", detail: `Scouts are fast, fall to ${VALLEY_V10.armour[0]} hit and make for the wall. Mediums have ${VALLEY_V10.armour[1]} armour and fire on it. Heavies are slow, have ${VALLEY_V10.armour[2]} and hit hardest. The plates over a tank are its armour: a shell in a gap takes a whole plate.`, helpOnly: true },
         { action: "An orange ring", detail: "closes in on a tank’s gun as it charges. It turns white, then the gun fires.", helpOnly: true },
-        { action: "The base", detail: `starts on ${VALLEY.health} health, shown as five gold plates at the top left, 20 each. A Medium’s shot costs ${VALLEY_KINDS.shot[1]} and a Heavy’s ${VALLEY_KINDS.shot[2]}; a tank that reaches the wall costs ${VALLEY_KINDS.breach[0]} (Scout), ${VALLEY_KINDS.breach[1]} (Medium) or ${VALLEY_KINDS.breach[2]} (Heavy). At none the run ends, and you keep your armour points.`, helpOnly: true },
+        { action: "The base", detail: `starts on ${VALLEY.health} health, shown as five gold plates at the top left, 20 each. A Medium’s shot costs ${VALLEY_V10.shot[1]} and a Heavy’s ${VALLEY_V10.shot[2]}; a tank that reaches the wall costs ${VALLEY_V10.breach[0]} (Scout), ${VALLEY_V10.breach[1]} (Medium) or ${VALLEY_V10.breach[2]} (Heavy). At none the run ends, and you keep your armour points.`, helpOnly: true },
         { action: "River Valley:", detail: `tanks cross the bridge in single file, so a stopped leader holds up the column. After ${VALLEY.divert / 60} seconds the rest find another way round, so watch the other roads. Roads split at the junction, and the hillside road climbs, so aim higher there.`, helpOnly: true },
         { action: "Reloading", detail: "takes 2 seconds and starts by itself when you run dry. A tap while the needle is in the green makes it 1. A missed tap changes nothing.", helpOnly: true },
         { action: "Small, slow drags", detail: "move the crosshair less than your thumb, for fine aim.", helpOnly: true },
         { action: "The end:", detail: "the run ends at 60 seconds, when every tank is gone, or when the base falls. Shells already in the air still land.", helpOnly: true },
         { action: "On a computer:", detail: "the mouse aims, click fires, R reloads and Space is the fast-reload tap.", helpOnly: true },
         { action: "Everyone", detail: "faces the same tanks on the same roads at the same times. What you hit changes what they do next.", helpOnly: true },
-        { action: "Levels:", detail: `Easy sends ${valleyTankCount("easy")} slow tanks down two roads, with a wide green zone. Normal sends ${valleyTankCount("normal")} on three, with columns over the bridge. Hard sends ${valleyTankCount("hard")}, several groups at once. Expert sends ${valleyTankCount("expert")} on four crossing roads, with the tightest reload.`, helpOnly: true },
+        { action: "Levels:", detail: `Easy sends ${valleyTankCount("easy", BASTION_REV_ARMOUR)} slow tanks down two roads, with a wide green zone. Normal sends ${valleyTankCount("normal", BASTION_REV_ARMOUR)} on three, with columns over the bridge. Hard sends ${valleyTankCount("hard", BASTION_REV_ARMOUR)}, several groups at once. Expert sends ${valleyTankCount("expert", BASTION_REV_ARMOUR)} on four crossing roads, with the tightest reload.`, helpOnly: true },
       ],
       score: liveStdHelp("bastion", "Base health scores only if the base stands."),
     },
@@ -2942,7 +2948,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Shield:", detail: dealPinned("arcadePreDifficulty") ? "the first fusion of a wave gives you one if you have none. It stays until an atom touches you." : "the first fusion of a wave gives you a dome if you have none. It stays until an atom touches it.", helpOnly: true },
         { action: "Arrows on atoms:", detail: "up bounces higher, down stays lower. Their halves do the same.", helpOnly: true },
         { action: "Wave 5 is one big atom", detail: `with ${FUSION_BOSS_RINGS} whole gold rings. Break them, then aim the third hit: it splits in two.`, helpOnly: true },
-        { action: "A touch costs a life, never points.", detail: "You are safe for a second and the atoms keep moving. The run ends when all five waves are clear, your last life goes or the 90 seconds are up.", helpOnly: true },
+        { action: dealPinned("arcadePreDifficulty") ? "A touch costs a life, never points." : "A touch costs a life, never points already won.", detail: `You are safe for a second and the atoms keep moving. The run ends when all five waves are clear, your last life goes or the 90 seconds are up.${dealPinned("arcadePreDifficulty") ? "" : " Clear all five and each life you still have pays."}`, helpOnly: true },
         { action: "Levels:", detail: dealPinned("arcadePreDifficulty") ? `Easy has bigger, fewer atoms and ${FUSION_LEVELS.easy.lives} lives. Normal and Hard give ${FUSION_LEVELS.normal.lives} lives, Expert ${FUSION_LEVELS.expert.lives}. Harder waves mix high and low bounces.` : `Easy has bigger atoms that split fewer times, and ${FUSION19_LEVELS.easy.lives} lives. Normal gives ${FUSION19_LEVELS.normal.lives} lives, Hard and Expert ${FUSION19_LEVELS.hard.lives}. Harder waves mix high and low bounces.`, helpOnly: true },
       ],
       score: stdHelp(dealPinned("arcadePreDifficulty") ? BURST_FUSION_STD : BURST_STEPS_STD),
@@ -2951,15 +2957,15 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: "First to the sun wins the race.",
       how: [
         { action: "Tap", detail: "as the rocket faces the next planet." },
-        { action: "Circle longer", detail: "to charge up and fly further." },
+        { action: "Circle longer", detail: dealPinned("arcadePreDifficulty") ? "to charge up and fly further." : "to charge up. The dots ahead show how far this launch goes: far enough, and you fly past a planet." },
         { action: "Hit a planet’s middle", detail: "to charge faster." },
-        { action: "The charge", detail: "shows in the rocket’s exhaust and in the trail along the orbit: both grow longer as it fills. A quick launch reaches the next planet; a full charge can fly past one or two.", helpOnly: true },
+        { action: "The charge", detail: dealPinned("arcadePreDifficulty") ? "shows in the rocket’s exhaust and in the trail along the orbit: both grow longer as it fills. A quick launch reaches the next planet; a full charge can fly past one or two." : "shows in the rocket’s exhaust, in the trail along the orbit and in the line of dots ahead, which ends where this launch would: all grow longer as it fills. A quick launch reaches the next planet; a full charge can fly past one or two.", helpOnly: true },
         { action: "Any planet you reach catches you.", detail: "Fly in near the middle for a close orbit: you go round faster and charge faster, but have less time to aim. Clip the edge for a wide, slow orbit.", helpOnly: true },
         { action: "Moons:", detail: "fly through the pale ring round a small moon and it slings you on faster. The ring turns gold. Touching the moon itself is a crash.", helpOnly: true },
         { action: "Two planets together:", detail: "you fly a figure of eight round both. The crossing in the middle is marked red. Launch there and you crash.", helpOnly: true },
         { action: "Black holes:", detail: "small and hard to hit. Fly into one and you come out several planets further on.", helpOnly: true },
         { action: "Asteroids:", detail: "fly through the gap in a line of rocks, and time your way past the turning belts. You are safe from a planet’s belt while you circle it.", helpOnly: true },
-        { action: "Crash, or fly off into space,", detail: "and you go back to your last checkpoint after a moment. There is a checkpoint every five planets, set for you. You are never out, and your furthest point is kept.", helpOnly: true },
+        { action: "Crash, or fly off into space,", detail: dealPinned("arcadePreDifficulty") ? "and you go back to your last checkpoint after a moment. There is a checkpoint every five planets, set for you. You are never out, and your furthest point is kept." : "and you go back to the furthest planet you have reached after a moment. You are never out.", helpOnly: true },
         { action: "Slingshots, black holes and long flights", detail: "score nothing themselves. What they give you is time.", helpOnly: true },
         { action: "On a computer:", detail: "Space or a click launches.", helpOnly: true },
         { action: "At the buzzer,", detail: "a rocket already in flight finishes that flight. If nobody reaches the sun, the player who got furthest wins.", helpOnly: true },
@@ -3020,6 +3026,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Drag the dial", detail: "to lean; further leans it more." },
         { action: "Keys open gates;", detail: "do every maze in 90 seconds." },
+        ...(dealPinned("arcadePreDifficulty") ? [] : [{ action: "Beat each maze’s time", detail: "on the brass plate. After it, the points left count down." }]),
         { action: "Two marbles at once?", detail: "Each to its own colour." },
         { action: "Leaning:", detail: "the further you drag from the dial’s centre, the harder the marbles pull. Let go to level the table. On a computer, hold the arrows or WASD, two at once for a diagonal; short taps lean gently.", helpOnly: true },
         { action: "Keys and gates:", detail: "a gate stays shut until either marble rolls over its key. A gate and its key share a colour.", helpOnly: true },
@@ -3027,10 +3034,10 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Black holes:", detail: "a marble that falls in goes back to its start. The clock keeps running.", helpOnly: true },
         { action: "Ice:", detail: "on the faintly frosted cells the marble keeps its speed and slides further, so ease off before a turn or a hole.", helpOnly: true },
         { action: "Cups:", detail: "the blue marble goes in the blue cup, the amber marble in the amber cup. The maze is done when every marble is home. The marbles roll through each other.", helpOnly: true },
-        { action: "Maze time:", detail: "every maze has its own time, the same for everyone. It counts down on the top edge of the table; get every marble home before it runs out.", helpOnly: true },
+        { action: "Maze time:", detail: dealPinned("arcadePreDifficulty") ? "every maze has its own time, the same for everyone. It counts down on the top edge of the table; get every marble home before it runs out." : "every maze has its own time, the same for everyone. It counts down on the brass plate at the top edge of the table. Get every marble home inside it for the maze’s whole time share. After that the plate shows the points left, such as +14, counting down to none.", helpOnly: true },
         { action: "Levels:", detail: "Easy is three mazes with one marble and keys, no holes or ice; Normal three mazes with ice and holes, the amber marble joining on maze 3; Hard four tighter mazes, two with a pressure plate; Expert four bigger mazes with two marbles, a key gate and a plate gate in each, ice and more holes.", helpOnly: true },
       ],
-      score: listFromSpec(TILT_V15_STD, Object.fromEntries(TILT_V15_STD.parts.map((p) => [p.key, p.how ?? ""]))),
+      score: ((spec) => listFromSpec(spec, Object.fromEntries(spec.parts.map((p) => [p.key, p.how ?? ""]))))(dealPinned("arcadePreDifficulty") ? TILT_V15_STD : TILT_V16_STD),
     } : {
       goal: "Roll each marble into its own cup.",
       how: [

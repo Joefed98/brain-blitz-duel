@@ -6,6 +6,10 @@
 
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
+> **Changed 2 Jan 2027** (the difficulty pass, `shiftRev` 3): Speed is now full only near the quickest way through the three floors and gone
+> at about twice it, so sneaking well and fast beats sneaking well. Hard's floors are a step easier than before and Expert has what were
+> Hard's, on its 90 second clock. Gold and escapes 90, Speed 60, Unseen 50, as before. **Trial.** Where it differs from the record below,
+> this is what rooms deal. [The page](../../arcade-standard/nightshift.md) has the proofs.
 
 **Arcade · Action**  
 **Agreed** · 21 December 2026 · gameplay decision

@@ -24,7 +24,7 @@ import {
 import { mahjongPath } from "../src/lib/arcade/mahjong.renderer";
 import { signedView, SIGNED_W } from "../src/lib/arcade/cards/signedDeck.renderer";
 import { mahjongSignedButtons, mahjongSignedRect, mahjongSignedTable } from "../src/lib/arcade/cards/mahjongSigned.renderer";
-import { withDealOptions } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeSubmission } from "../src/lib/duel/grade";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -49,6 +49,8 @@ const ok = (cond: boolean, label: string) => {
 type Act = readonly [kind: number, a: number];
 const pairOf = ([a, b]: readonly [number, number]): Act[] => [[MAHJONG_INPUT_TAP, a], [MAHJONG_INPUT_TAP, b]];
 const button = (a: number): Act => [MAHJONG_INPUT_BUTTON, a];
+// mahjongRev 8 (2 Jan 2027) deals these stacks on a clock for each level; this check is mahjongRev 7's.
+setDealPin("arcadePreDifficulty", true);
 const puzzleOf = (level: MahjongBridgeLevel, seed: number) => ({ type: "mahjong", seed, mahjongRev: MAHJONG_REV_TWO, timeLimitMs: 78_000, ...(level === "normal" ? {} : { level }) }) as unknown as PuzzleData;
 
 /** The acts played `gap` ticks apart from the first second on, to the end of the run. */

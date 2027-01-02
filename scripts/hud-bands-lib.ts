@@ -62,7 +62,7 @@ export async function artFor(type: string, puzzle: Any): Promise<Art> {
       const r = await m("tiltArt.renderer");
       // tiltRev 15 (the December 2026 look): the stage draws the table with its pad, filling its slot.
       const art = r.tiltArtGameFor(puzzle.tiltRev, level);
-      const draw = puzzle.tiltRev === 15 ? (await m("tiltTable.renderer")).tableStageGame(art, { width: 0, height: 0 }).draw : art.draw;
+      const draw = (puzzle.tiltRev ?? 0) >= 15 ? (await m("tiltTable.renderer")).tableStageGame(art, { width: 0, height: 0 }).draw : art.draw;
       return { draw, world: () => ({ width: g.TILT_WORLD_W, height: g.tiltWorldHFor(puzzle.tiltRev) }) };
     }
     case "flip": {

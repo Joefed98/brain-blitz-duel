@@ -81,6 +81,7 @@ export const BURST_STEPS_STD: StdSpec = {
     { key: "core", label: "Waves", max: WAVES_19, how: `up to ${FUSION19_POINTS.waves.join(", ")} for the five waves, by the share of each wave’s atoms you clear` },
     { key: "speed", label: "Clear speed", max: FUSION19_POINTS.speed * FUSION_WAVES, how: `up to ${FUSION19_POINTS.speed} for each wave you clear quickly` },
     { key: "accuracy", label: "Accuracy", max: FUSION19_POINTS.accuracy * FUSION_WAVES, how: `up to ${FUSION19_POINTS.accuracy} for each wave you clear with few missed beams` },
+    { key: "lives", label: "Lives kept", max: FUSION19_POINTS.lives, how: "all of it for five waves cleared with every life, an equal share for each life you have left" },
   ],
 };
 export const BURST_V19_BAND_CURVE = bandCurve([0, WAVES_19], [0, WAVES_19]);
@@ -113,7 +114,13 @@ export function fusionWavePoints(fu: BurstFusion, w: number): { core: number; sp
   return { core, speed, accuracy };
 }
 
-/** burstRev 18's parts (null on any other revision). */
+/** burstRev 19: what the lives still held pay, once all five waves are cleared. */
+export function fusionLivesPoints(state: Pick<BurstState, "fu" | "lives" | "done">): number {
+  const fu = state.fu;
+  return fu?.rev === BURST_REV_STEPS && state.done ? Math.trunc((FUSION19_POINTS.lives * clampInt(state.lives, 0, fu.lv.lives)) / fu.lv.lives) : 0;
+}
+
+/** The parts of a burstRev 18 or 19 run (null on any other revision). */
 export function burstFusionParts(state: BurstState): StdPart[] | null {
   const fu = state.fu;
   if (!fu) return null;
@@ -132,14 +139,15 @@ export function burstFusionParts(state: BurstState): StdPart[] | null {
     stdPart(spec, "core", sum.core, cleared),
     stdPart(spec, "speed", sum.speed, cleared),
     stdPart(spec, "accuracy", sum.accuracy, `${landed} of ${landed + missed} beams hit`),
+    ...(fu.rev === BURST_REV_STEPS ? [stdPart(spec, "lives", fusionLivesPoints(state), state.done ? `${state.lives} of ${fu.lv.lives} lives` : "waves left")] : []),
   ];
 }
 /** burstRev 18's breakdown for the results' lines. */
 export function burstFusionBandParts(state: BurstState): BandParts {
-  const [core, speed, accuracy] = burstFusionParts(state)!.map((p) => p.points) as [number, number, number];
+  const [core, speed, accuracy, lives] = burstFusionParts(state)!.map((p) => p.points) as [number, number, number, number?];
   return {
-    units: state.cleared, points: core, bonus: speed + accuracy, penalty: 0, finished: state.done === 1,
-    text: `${state.cleared} of ${FUSION_WAVES} waves cleared`, bonusText: `Clear speed ${speed} · accuracy ${accuracy}`,
+    units: state.cleared, points: core, bonus: speed + accuracy + (lives ?? 0), penalty: 0, finished: state.done === 1,
+    text: `${state.cleared} of ${FUSION_WAVES} waves cleared`, bonusText: `Clear speed ${speed} · accuracy ${accuracy}${lives === undefined ? "" : ` · lives ${lives}`}`,
   };
 }
 function scoreOf(state: BurstState): number {

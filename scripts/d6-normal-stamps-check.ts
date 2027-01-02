@@ -67,7 +67,7 @@ console.log("1. Five Hands fiveHandsRev 4: 200 at 112 hand points");
   ok(FH_REV === 4 && FH_REV_128 === 4 && FH_CORE_FULL_V4 === 112 && fhCoreFullFor(4) === 112 && fhCoreFullFor(3) === 143, "fivehands: rooms deal fiveHandsRev 4, full at 112 (rev 3 keeps 143)");
   for (let n = 0; n < 8; n++) ok(deal("fivehands", n).fiveHandsRev === 4, `fivehands: Normal deal ${n} is fiveHandsRev 4`);
   ok(pinned("fivehandsPre128", () => deal("fivehands", 0).fiveHandsRev) === 3, "fivehands: the era pin fivehandsPre128 deals fiveHandsRev 3");
-  ok(LIVE_BANDS.fivehands.rev === 5 && LIVE_BANDS.fivehands.std?.rev === 5, "fivehands: LIVE_BANDS lists fiveHandsRev 5 with its spec");
+  ok(LIVE_BANDS.fivehands.rev === 6 && LIVE_BANDS.fivehands.std?.rev === 6, "fivehands: LIVE_BANDS lists fiveHandsRev 6 with its spec");
   const g3 = fiveHandsGameFor(3);
   const g4 = fiveHandsGameFor(4);
   for (const seed of [0, 9, 77, 4242]) ok(JSON.stringify({ ...g4.init(seed), rev: 3 }) === JSON.stringify(g3.init(seed)) && fhDeal(seed, 4).deck.join() === fhDeal(seed, 3).deck.join(), `fivehands: seed ${seed}'s rev 4 opening is rev 3's exactly (deck and state)`);
@@ -149,7 +149,7 @@ console.log("3. Tilt tiltRev 13: Normal deals three mazes");
 {
   // Changed with Joe's approval, 19 Dec 2026 (the Strategy redesign build deals tiltRev 14; its pin tiltPreLean deals tiltRev 13 as before).
   // Changed 22 Dec 2026 (routine consequence of tiltRev 15): rooms deal tiltRev 15 (was 14).
-  ok(TILT_REV_THREE === 13 && TILT_T_MAZES === 3 && TILT_T_SPEED_FULL_S === 55 && LIVE_BANDS.tilt.rev === 15, "tilt: tiltRev 13 has three mazes, speed full by 55 s; LIVE_BANDS lists the dealt tiltRev 15");
+  ok(TILT_REV_THREE === 13 && TILT_T_MAZES === 3 && TILT_T_SPEED_FULL_S === 55 && LIVE_BANDS.tilt.rev === 16, "tilt: tiltRev 13 has three mazes, speed full by 55 s; LIVE_BANDS lists the dealt tiltRev 16");
   for (let n = 0; n < 8; n++) {
     const p = pinned("tiltPreLean", () => deal("tilt", n));
     ok(p.tiltRev === 13 && TILT_DEAL_V13.includes(p.seed) && !("level" in p), `tilt: under tiltPreLean, Normal deal ${n} is tiltRev 13 from TILT_DEAL_V13`);

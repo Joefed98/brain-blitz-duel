@@ -26,7 +26,7 @@ import {
   MAHJONG_RUN_TICKS,
   mahjongFree,
   mahjongGameAt,
-  MAHJONG_REV_OC, MAHJONG_REV_TURTLE, MAHJONG_REV_TWO,
+  MAHJONG_REV_OC, MAHJONG_REV_TURTLE, mahjongTwoRev,
   mahjongBridgeDown,
   mahjongBridged,
   mahjongBridgesLeft,
@@ -444,7 +444,7 @@ export interface MahjongPath {
 
 /** The path to lifting the bridge that lies on a tile, null when none does (display only). */
 export function mahjongPath(s: MahjongState, slot: number): MahjongPath | null {
-  if (s.rev !== MAHJONG_REV_TWO) return null;
+  if (!mahjongTwoRev(s.rev)) return null;
   const lay = mahjongLayoutFor(s);
   const bridge = lay.bridgeOn![slot]!;
   if (!mahjongBridgeDown(s.face, lay, bridge)) return null;

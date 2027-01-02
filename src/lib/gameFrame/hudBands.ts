@@ -48,12 +48,12 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   // Tilt: the bench above the table (the December 2026 look, 24 Dec 2026). The table's far edge, tipped right up, is
   // drawn to 15.6 from the top (hud-bands-check), less 3 units; the pad's shadow runs to 14 from the foot, so nothing is
   // cut there. Cut with the panels hidden too. (tiltRev 13's band was 118 and 175, the bare oak round its disc.)
-  tilt: { top: 12, hidden: true, stamp: ["tiltRev", 15] },
+  tilt: { top: 12, hidden: true, stamp: ["tiltRev", 16] },
   // Mahjong: the signed table (24 Dec 2026) stands its back row 12.6 from the world's top, a picked tile's glow above it,
   // so only the baize's edge is cut. The old table's band, 39, cut that row of tiles in half on a computer. (hud-bands-check
   // can't see it: the signed table is painted as one full-width layer, which it takes for the backdrop.) mahjongRev 7's
   // back tiles (26 Dec 2026) stand no nearer the top.
-  mahjong: { top: 4, stamp: ["mahjongRev", 7] },
+  mahjong: { top: 4, stamp: ["mahjongRev", 8] },
 };
 
 /**

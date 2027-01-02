@@ -2493,11 +2493,11 @@ export interface SwervePuzzleData {
   type: "swerve";
   /** Drives every row of the course — identical for everyone in the room. */
   seed: number;
-  /** 2 = the comeback (18 Dec 2026): the deep-space rock field (src/lib/arcade/swerve2.ts); 3 = its busy field (19 Dec 2026); 4 = the Lance's own input, orange rocks and the final storm (22 Dec 2026); 5 = the gun fires by itself, the Lance pays by the cut (26 Dec 2026); 6 = the space race (31 Dec 2026, src/lib/arcade/swerveRace.ts); absent = the five-lane runner. */
+  /** 2 = the comeback (18 Dec 2026): the deep-space rock field (src/lib/arcade/swerve2.ts); 3 = its busy field (19 Dec 2026); 4 = the Lance's own input, orange rocks and the final storm (22 Dec 2026); 5 = the gun fires by itself, the Lance pays by the cut (26 Dec 2026); 6 = the space race (31 Dec 2026, src/lib/arcade/swerveRace.ts); 7 = the race made readable and tuned again (2 Jan 2027); absent = the five-lane runner. */
   swerveRev?: number;
-  /** swerveRev 6: the course's proved best run (ticks), which the time points are measured against. */
+  /** swerveRev 6 and on: the course's proved best run (ticks), which the time points are measured against. */
   best?: number;
-  /** swerveRev 6: the race's own clock (SWERVE_RACE_TIME_MS). */
+  /** swerveRev 6 and on: the race's own clock (SWERVE_RACE_TIME_MS). */
   timeLimitMs?: number;
   /** The level the comeback's field was dealt at (absent = Normal). */
   level?: "easy" | "hard" | "expert";
@@ -2658,14 +2658,16 @@ export interface MinesweeperPuzzleData {
 export const MAHJONG_TIME_MS = 123_000;
 /** mahjongRev 7's 75 s run on every level's deal (26 Dec 2026), plus three of slack; older rounds keep their own. */
 export const MAHJONG_TWO_TIME_MS = 78_000;
+/** mahjongRev 8's 90 s run on Normal (2 Jan 2027), plus three of slack; every deal carries its own. */
+export const MAHJONG_CLOCKS_TIME_MS = 93_000;
 
 export interface MahjongPuzzleData {
   type: "mahjong";
   /** Deals the faces (built backwards, so the board clears) in the sim, identical for everyone. */
   seed: number;
-  /** Rules revision (1 = the first stack, on the arcade scoring standard; 2 = the same with Undo and Reset; 7 = 24 pairs round two bridges). */
+  /** Rules revision (1 = the first stack, on the arcade scoring standard; 2 = the same with Undo and Reset; 7 = 24 pairs round two bridges; 8 = the same on a clock for each level). */
   mahjongRev?: number;
-  /** The deal's own clock (mahjongRev 6 and 7, and older Expert deals); every other revision runs on the definition's. */
+  /** The deal's own clock (mahjongRev 6 to 8, and older Expert deals); every other revision runs on the definition's. */
   timeLimitMs?: number;
 }
 
@@ -2807,7 +2809,7 @@ export interface PastLivesPuzzleData {
   type: "pastlives";
   seed: number;
   /** The rules it was dealt on (2 since 30 Dec 2026: rounded corners, a brush is a near miss). */
-  pastRev: 1 | 2;
+  pastRev: 1 | 2 | 3;
   /** Absent on Normal. */
   level?: Level;
 }
@@ -2828,7 +2830,7 @@ export interface StormPuzzleData {
   seed: number;
   /** Rules revision (1 = the first rules, on the arcade scoring standard; 2, 22 Dec 2026 = survival 140, no close-call points;
    * 3, 26 Dec 2026 = three storms of 30 s with a shared return, gold in the strikes' way). */
-  stormRev: 1 | 2 | 3;
+  stormRev: 1 | 2 | 3 | 4;
   /** Absent = Normal. */
   level?: Level;
 }
@@ -2901,8 +2903,9 @@ export const HITME_TIME_MS = 78_000;
 export interface HitmePuzzleData {
   type: "hitme";
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard; 2, 30 Dec 2026: flicks and taps wait their turn). */
-  hitRev: 1 | 2;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard; 2, 30 Dec 2026: flicks and taps wait their turn; 3, 2 Jan 2027: levels further
+   * apart, more of the score on twenty-ones). */
+  hitRev: 1 | 2 | 3;
   /** Absent = Normal. */
   level?: Level;
 }

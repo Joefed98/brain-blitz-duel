@@ -66,7 +66,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | --- | --- | --- | --- | --- |
 | Slice | `slice` | `sliceRev` 12 (11 before 3 Nov 2026) | A | [slice.md](slice.md) |
 | Breaker | `breaker` | `brkRev` 11, live 18 | A | [breaker.md](breaker.md) |
-| Tilt | `tilt` | `tiltRev` 15 (pressure plates, 22 Dec 2026; 10 to 14 before) | A | [tilt.md](tilt.md) |
+| Tilt | `tilt` | `tiltRev` 16 (2 Jan 2027, maze times that pay by the second; 15, pressure plates; 10 to 14 before) | A | [tilt.md](tilt.md) |
 | Fission | `burst` | `burstRev` 19 (2 Jan 2027, the signed sizes, the aiming marks and levels that step up; older rounds replay) | A | [burst.md](burst.md) |
 | Gemstone | `matchup` | `matchupRev` 17 (levels that step up, 2 Jan 2027; 16, planned refills, before) | A | [matchup.md](matchup.md) |
 | Meteor | `snake` | `snakeRev` 19 (the rush, 31 Dec 2026; 12 to 18 before) | A | [snake.md](snake.md) |
@@ -85,24 +85,24 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 
 | Roofbound | `flip` | `flipRev` 16 (22 Dec 2026, the cave of forty gates; 15 and before, back to 10) | C | [flip.md](flip.md) |
 | Rainbow Bridge | `inkbridge` | `inkRev` 22 (firm ink and the pluck, 1 Jan 2027; 12 to 21 before) | C | [inkbridge.md](inkbridge.md) |
-| Orbit | `orbit` | `orbitRev` 20 | C | [orbit.md](orbit.md) |
+| Orbit | `orbit` | `orbitRev` 22 (2 Jan 2027, the longer race; 1 to 21 replay) | C | [orbit.md](orbit.md) |
 | Ball Tracker | `balltrack` | `btRev` 8 | C | [balltrack.md](balltrack.md) |
 | Grappler | `swing` | `swingRev` 23 (30 Dec 2026, the swing that flows; 21 and 22 before) | D | [swing.md](swing.md) |
 | Minefield (was Minesweeper) | `minesweeper` | `minesRev` 1 | Cards & Board | [minesweeper.md](minesweeper.md) |
-| Mahjong Solitaire | `mahjong` | `mahjongRev` 7 (1–6 for stored rounds) | Cards & Board | [mahjong.md](mahjong.md) |
+| Mahjong Solitaire | `mahjong` | `mahjongRev` 8 (1–7 for stored rounds) | Cards & Board | [mahjong.md](mahjong.md) |
 | Home Run (was Home Run Derby) | `homerun` | `homerunRev` 10 (26 Dec 2026; 1 to 9 replay) | Sports | [homerun.md](homerun.md) |
 | Top Bins | `freekick` | `freekickRev` 9 (the agreed gameplay, 22 Dec 2026; 1 to 8 replay) | Sports | [freekick.md](freekick.md) |
 | Apex (was Racing) | `racing` | `racingRev` 7 (2 Jan 2027, clean exits; 1 to 6 replay) | Sports | [racing.md](racing.md) |
 | Free Cell | `freecell` | `freecellRev` 9 (2 Jan 2027, deals a level apart; 8 to 1 for stored rounds) | Cards & Board | [freecell.md](freecell.md) |
 | Summit | `tripeaks` | `tripeaksRev` 9 (2 Jan 2027, three stock cards on show and a stock target; 8 to 1 for stored rounds) | Cards & Board | [tripeaks.md](tripeaks.md) |
 | Full House (practice only since 1 Nov 2026) | `pokersquares` | `pokerSquaresRev` 2 | Cards & Board | [pokersquares.md](pokersquares.md) |
-| Five Hands | `fivehands` | `fiveHandsRev` 5 (22 Dec 2026, the draft, every deck proved to 200; 4 to 1 for stored rounds, not 200 on every deck) | Cards & Board | [fivehands.md](fivehands.md) |
-| Iron Wall (was Bastion) | `bastion` | `bastionRev` 9 (30 Dec 2026, weak spots you can read; 8, River Valley; born on 2) | Action | [bastion.md](bastion.md) |
+| Five Hands | `fivehands` | `fiveHandsRev` 6 (2 Jan 2027, rev 5's draft with Speed; every deck proved to 200; 5 and 4 to 1 for stored rounds, not 200 on every deck) | Cards & Board | [fivehands.md](fivehands.md) |
+| Iron Wall (was Bastion) | `bastion` | `bastionRev` 10 (2 Jan 2027, weak spots are the way to win; 9, weak spots you can read; 8, River Valley; born on 2) | Action | [bastion.md](bastion.md) |
 | Thirteen (was Pyramid) | `pyramid` | `pyramidRev` 1 | Cards & Board | [pyramid.md](pyramid.md) |
 | Golf Solitaire (practice only since 3 Nov 2026) | `golfsol` | `golfSolRev` 1 | Cards & Board | [golfsol.md](golfsol.md) |
 | Muggins (practice only) | `muggins` | `mugginsRev` 1 | Cards & Board | [muggins.md](muggins.md) |
 | Rummy Rush | `rummy` | `rummyRev` 2 (turn par, 22 Dec 2026; born on the standard at 1) | Cards & Board | [rummy.md](rummy.md) |
-| Night Shift | `nightshift` | `shiftRev` 2 | Action | [nightshift.md](nightshift.md) |
+| Night Shift | `nightshift` | `shiftRev` 3 (2 Jan 2027; 2 and 1 for stored rounds) | Action | [nightshift.md](nightshift.md) |
 | The Reactor | `reactor` | `reactorRev` 3 (the gold stripe as a bet, 26 Dec 2026; 1 and 2 for stored rounds) | Action | [reactor.md](reactor.md) |
 | Crazy Golf (was Minigolf) | `minigolf` | `golfRev` 8 (2 Jan 2027; 1 to 7 replay) | Sports | [minigolf.md](minigolf.md) |
 | Cue Ball (was Speed Pool) | `pool` | `poolRev` 10 (2 Jan 2027; 1 to 9 replay) | Sports | [pool.md](pool.md) |
@@ -122,16 +122,16 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Tight Fit (Pattern, new 27 Dec 2026) | `tightfit` | `tightFitRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Pattern | [tightfit.md](tightfit.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 4 (the agreed gameplay, 22 Dec 2026; 3 the comeback, 18 Dec 2026; 2 from 3 Nov 2026, 1 before) | Sports | [alleyroll.md](alleyroll.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 12 (2 Jan 2027, the taller race at the signed size; 11, the double jump flips; 9, the race to the summit; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
-| Swerve | `swerve` | `swerveRev` 6 (31 Dec 2026, the space race: Course 150, Time 50; 2 to 5, the rock field and the gun, for stored rounds; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
+| Swerve | `swerve` | `swerveRev` 7 (2 Jan 2027, the space race made readable and tuned again: Course 150, Time 50; 6, the race as first built, and 2 to 5, the rock field and the gun, for stored rounds; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
 | Gold Rush | `goldrush` | `goldrushRev` 4 (2 Jan 2027, the signed size and its own levels; 3, the deep dig; born on the standard at 1) | Retro | [goldrush.md](goldrush.md) |
 | Touchdown | `touchdown` | `touchdownRev` 2 (22 Dec 2026, one tank for five pads; born on the standard at 1) | Retro | [touchdown.md](touchdown.md) |
 | Swallow the Sun | `swallow` | `swallowRev` 2 (30 Dec 2026, the thumb steers; born on 1) | Retro | [swallow.md](swallow.md) |
 | Flail | `flail` | `flailRev` 3 (1 Jan 2027, the ball is thrown; 2, 30 Dec 2026, and 1, 27 Dec 2026, the swing, born on the standard) | Retro | [flail.md](flail.md) |
 | The Divide (Joulz) | `divide` | `divideRev` 3 (1 Jan 2027, sparks, fire and cages: Cuts 110, Cages 30, Gold beacons 30, Time 20, Lives left 10; 2 and 1 for stored rounds) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
 | One Bolt (new 27 Dec 2026) | `onebolt` | `boltRev` 3 (2 Jan 2027, more and bigger halls; 2, the finger draws the line; born on 1) | Action | [onebolt.md](onebolt.md) |
-| Hit Me (new 27 Dec 2026) | `hitme` | `hitRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Cards & Board | [hitme.md](hitme.md) |
-| The Storm (Joulz) | `storm` | `stormRev` 3 (26 Dec 2026, three storms; 2 and 1 for stored rounds) | Action (until Joe sets a Joulz group) | [storm.md](storm.md) |
-| Past Lives | `pastlives` | `pastRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Action (proposed) | [pastlives.md](pastlives.md) |
+| Hit Me (new 27 Dec 2026) | `hitme` | `hitRev` 3 (2 Jan 2027; 2 from 30 Dec 2026, 1 from 27 Dec 2026, born on the standard) | Cards & Board | [hitme.md](hitme.md) |
+| The Storm (Joulz) | `storm` | `stormRev` 4 (2 Jan 2027, kinder storms; 3 from 26 Dec 2026, three storms; 2 and 1 for stored rounds) | Action (until Joe sets a Joulz group) | [storm.md](storm.md) |
+| Past Lives | `pastlives` | `pastRev` 3 (2 Jan 2027; 2 from 30 Dec 2026, 1 from 27 Dec 2026, born on the standard) | Action (proposed) | [pastlives.md](pastlives.md) |
 | Return to Sender | `sender` | `senderRev` 3 (1 Jan 2027, one at a time; 2 from 30 Dec 2026, 1 from 27 Dec 2026, born on the standard) | Action (proposed) | [sender.md](sender.md) |
 | Charge & Bank (Joulz) | `chargebank` | `bankRev` 4 (1 Jan 2027, the beat and the catch; 1 to 3 for stored rounds) | Action (until Joe sets a Joulz group) | [chargebank.md](chargebank.md) |
 | Circuit Duel (Joulz) | `circuit` | `circuitRev` 3 (1 Jan 2027; 1 and 2 for stored rounds) | Action (until Joe sets a Joulz group) | [circuit.md](circuit.md) |

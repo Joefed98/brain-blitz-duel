@@ -17,7 +17,7 @@ import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { BT2_FAST_TICKS, BT2_INPUT_FIRE, BT2_INPUT_RELOAD, BT2_INPUT_TAP, BT2_RELOAD_TICKS, BT2_RUN_TICKS } from "../src/lib/arcade/bastionTank";
 import {
   bastionValleyGames, valleyArmour, valleyCharge, valleyCheckpoint, valleyParts, valleyPlan, valleyRects, valleyScore, valleyStruck, valleyTankCount, valleyTankRects,
-  BASTION_REV_VALLEY, ROAD_BRIDGE, ROAD_CROSS, ROAD_HILL, ROAD_WEST, VALLEY, VALLEY_BRIDGE_AT, VALLEY_JUNCTION_AT, VALLEY_KINDS, VALLEY_LENGTH, VALLEY_LEVELS, VALLEY_ROUTES,
+  BASTION_REV_VALLEY, ROAD_BRIDGE, ROAD_CROSS, ROAD_HILL, ROAD_WEST, VALLEY, VALLEY_BRIDGE_AT, VALLEY_JUNCTION_AT, VALLEY_KINDS, VALLEY_LENGTH, VALLEY_LEVELS, VALLEY_LEVELS_V10, VALLEY_ROUTES,
   VALLEY_HEAVY, VALLEY_MEDIUM, VALLEY_SCOUT,
   type ValleyState, type ValleyTank,
 } from "../src/lib/arcade/bastionValley";
@@ -47,11 +47,12 @@ for (const level of ACTION_LEVELS) {
   const deal = BASTION_V8_DEAL[level];
   ok(p.bastionRev === BASTION_REV_VALLEY && deal.includes(p.seed), `rooms: ${level} with actionPreFeel pinned, deals bastionRev 8 from its proved deal`);
   ok(deal.length >= 150 && new Set(deal).size === deal.length, `deal: ${level} keeps at least 150 distinct seeds (${deal.length})`);
-  const set = VALLEY_LEVELS[level];
   const m = gameLevelSettings<Record<string, number>>("bastion", level);
-  const roads = new Set(set.waves.flat().flatMap((f) => f.roads)).size;
-  const heavies = set.waves.flat().flatMap((f) => f.kinds).filter((k) => k === VALLEY_HEAVY).length;
-  const sim = { roads, tanks: valleyTankCount(level), lastWave: set.waves[4]!.flatMap((f) => f.kinds).length, armour: valleyArmour(level), heavies, pace: set.pace, zoneW: set.zoneW, charge: set.charge };
+  // The display copy is the live stamp's (bastionRev 10 since 2 Jan 2027).
+  const live = VALLEY_LEVELS_V10[level];
+  const roads = new Set(live.waves.flat().flatMap((f) => f.roads)).size;
+  const heavies = live.waves.flat().flatMap((f) => f.kinds).filter((k) => k === VALLEY_HEAVY).length;
+  const sim = { roads, tanks: valleyTankCount(level, 10), lastWave: live.waves[4]!.flatMap((f) => f.kinds).length, armour: valleyArmour(level, 10), heavies, pace: live.pace, zoneW: live.zoneW, charge: live.charge };
   ok(level === "normal" ? !m : JSON.stringify(m) === JSON.stringify(sim), `levels: ${level}'s mirror in gameLevels.ts is the sim's (${JSON.stringify(sim)})`);
 }
 pinBastionPreValley(true);

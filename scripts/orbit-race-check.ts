@@ -15,11 +15,12 @@
  * 10. The picture: bodies, orbits, holes, moons and rocks drawn where the sim has them, the charge from the sim's own.
  * 11. The signed look: worlds and rings through one camera at the sim's places and sizes; the finishes and what ends in each.
  */
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { orbitCraftCourseForSeed } from "../src/lib/duel/orbitCraftBank.server";
 import { readFileSync } from "node:fs";
 import { FP, orbitBeltOffset, orbitCheckpoint, orbitExtent, orbitPos, ORBIT_EIGHT, ORBIT_REV_RACE, ORBIT_ROCKET_DIAMETER, ORBIT_TOTAL, type Planet } from "../src/lib/arcade/orbit";
 import {
-  isRaceState, OR, orbitShown, ORBIT_RACE_LEVELS, ORBIT_RACE_OF, ORBIT_RACE_STD_SPEC, raceCourseFrom, raceDepth, raceFlight, raceGain, raceInit, racePlanet, raceRate, raceRing, raceSpeed, raceStep, raceUnits,
+  isRaceState, OR, orbitShown, ORBIT_PACED_LEVELS, ORBIT_RACE_LEVELS, ORBIT_RACE_OF, ORBIT_RACE_STD_SPEC, raceCourseFrom, raceDepth, raceFlight, raceGain, raceInit, racePlanet, raceRate, raceRing, raceSpeed, raceStep, raceUnits,
   type OrbitRaceState, type RaceCourse,
 } from "../src/lib/arcade/orbitRace";
 import { racePower, raceTrail } from "../src/lib/arcade/orbitRace.renderer";
@@ -66,14 +67,14 @@ ok(ORBIT_REV_RACE === 20, "stamp: the race is orbitRev 20");
 for (const level of ACTION_LEVELS) {
   const p = generateOrbit(level === "normal" ? undefined : level);
   const row = orbitCraftCourseForSeed(p.seed, level);
-  ok(p.orbitRev === 21 && JSON.stringify([p.planets, p.holes, p.extras]) === JSON.stringify([row.p, row.h, row.x]), `rooms: ${level} deals orbitRev 21 on the bank's course for its seed`);
+  ok(p.orbitRev === 22 && JSON.stringify([p.planets, p.holes, p.extras]) === JSON.stringify([row.p, row.h, row.x]), `rooms: ${level} deals orbitRev 22 on orbitRev 21's bank course for its seed`);
   const cfg = ORBIT_RACE_LEVELS[level];
   const shown = gameLevelSettings<Record<string, unknown>>("orbit", level);
   if (level === "normal") ok(JSON.stringify(ORBIT_PICTURE_NORMAL) === JSON.stringify({ ringPx: cfg.ring, belts: cfg.belts, holes: cfg.holes }), "levels: the picture's Normal is ORBIT_RACE_LEVELS.normal");
   else
     ok(
-      JSON.stringify(shown) === JSON.stringify({ ringPx: cfg.ring, lapTicks: cfg.lap, belts: cfg.belts, fields: cfg.fields, moons: cfg.moons, holes: cfg.holes, gapPx: cfg.gap, targetTicks: cfg.target }),
-      `levels: ${level}: gameLevels.ts mirrors ORBIT_RACE_LEVELS`,
+      JSON.stringify(shown) === JSON.stringify({ ringPx: cfg.ring, lapTicks: cfg.lap, belts: cfg.belts, fields: cfg.fields, moons: cfg.moons, holes: cfg.holes, gapPx: cfg.gap, targetTicks: ORBIT_PACED_LEVELS[level].target }),
+      `levels: ${level}: gameLevels.ts mirrors ORBIT_RACE_LEVELS, and orbitRev 22's target`,
     );
 }
 pinOrbitPreRace(true);
@@ -82,7 +83,8 @@ pinOrbitPreRace(false);
 {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.orbit);
   ok(!/overcharge|stardust|fuel|first lap|perfect orbit|set checkpoint/i.test(help), "help: no fuel, stardust, first-lap bonus, checkpoint button or Overcharge");
-  for (const word of ["charge", "middle", "Moons", "Black holes", "every five planets", "buzzer", "sun"]) ok(help.includes(word), `help: says "${word}"`);
+  for (const word of ["charge", "middle", "Moons", "Black holes", "furthest planet", "buzzer", "sun"]) ok(help.includes(word), `help: says "${word}"`);
+  withDealOptions({ pins: ["arcadePreDifficulty"] }, () => ok(JSON.stringify(PUZZLE_INSTRUCTIONS.orbit).includes("every five planets"), 'help: orbitRev 21 says "every five planets"'));
 }
 
 /* 2. Every dealt course at 200. */

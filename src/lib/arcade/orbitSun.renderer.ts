@@ -15,7 +15,7 @@ import { courseGhostsNow, drawGhostFigure, ghostHeading, nearestCourseGhosts } f
 import { beginWorlds, BITS, BOOMS, CRAFT, dimRocks, glowOf, orbitArtVersion, orbitImage, plumeOf, RIVER, riverStrip, ROCKS, SMOKE, worldSprite, type World } from "./orbitArt.renderer";
 import { ORBIT_BELT_SPAN, ORBIT_EIGHT, ORBIT_TOTAL, orbitBeltOffset, orbitBeltStart, orbitLobes, orbitPos, pathOffset, type Planet } from "./orbit";
 import { paintOrbitLoss, paintOrbitWin } from "./orbitFinish.renderer";
-import { OR, orbitShown, raceAssist, raceBeltCut, raceBelted, raceGrow, type OrbitRaceState } from "./orbitRace";
+import { OR, orbitShown, raceLit, raceNumbers, raceVel, raceAssist, raceBeltCut, raceBelted, raceGrow, type OrbitRaceState } from "./orbitRace";
 import { racePower } from "./orbitRace.renderer";
 import { orbitCrossingSegments } from "./orbitSlips";
 import { framesBehind } from "./slowFrames";
@@ -895,6 +895,19 @@ function paintWay(v: Scene, m: Memory, rgb: string, head?: Spot): void {
   paintRibbon(v.ctx, pts, rgb, v.lite ? 3 : 8, v.lite);
 }
 
+/** orbitRev 22: where a launch now would go and how far its charge carries it, as a dotted line that grows while it circles. */
+function paintReach(v: Scene, rgb: string): void {
+  const { ctx, s, lens } = v, o = raceNumbers(s.race), vel = raceVel(s.race.here, s.angle, s.race.charge, o);
+  const n = Math.floor((Math.hypot(vel.vx, vel.vy) * o.flight) / FP / 22);
+  for (let k = 2; k <= n; k++) {
+    const t = (k * 22 * FP) / Math.hypot(vel.vx, vel.vy), p = lens.at((s.x + vel.vx * t) / FP, (s.y + vel.vy * t) / FP), last = k === n;
+    ctx.fillStyle = `rgba(${last ? "255,255,255" : rgb},${last ? 0.95 : (0.7 - (0.4 * k) / n).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, Math.max(1, (last ? 3.2 : 1.7) * p.s), 0, TAU);
+    ctx.fill();
+  }
+}
+
 /** A blast by its age (0 to 1): fire, then smoke, with the craft's three pieces thrown out of it. */
 export function paintBlast(v: Pick<Scene, "ctx" | "still">, at: { x: number; y: number }, age: number, size: number, drift: { x: number; y: number }, pieces = 0): void {
   const { ctx } = v, kit = orbitImage("kit");
@@ -1066,6 +1079,7 @@ function paintPlay(v: Scene, m: Memory, sun: Sun, sunlit: boolean): void {
     }
   }
   paintWay(v, m, rgb, at);
+  if (s.race.paced && s.flying === 0 && !holding && !(s.warp ?? 0) && raceLit(s.race)) paintReach(v, rgb);
   // Drop a fading shock front at the launch point. Project the
   // recorded tail through today's camera so the flash stays on the ring.
   if (!still && !v.lite && s.flying > 0 && s.flying < 17 && !holding) {
@@ -1102,7 +1116,7 @@ function paintPlay(v: Scene, m: Memory, sun: Sun, sunlit: boolean): void {
     return;
   }
   const kick = s.flying > 0 ? Math.exp(-s.flying / 14) : 0, flicker = still ? 1 : 0.94 + 0.12 * hash(s.tick >> 1, 5);
-  if (holding) ctx.globalAlpha = 0.25 + 0.75 * (1 - holding / OR.recover);
+  if (holding) ctx.globalAlpha = 0.25 + 0.75 * (1 - holding / raceNumbers(s.race).recover);
   else {
     // A dark well under the craft and a pale light round it, so it reads over the brightest ring and the darkest sky.
     glow(ctx, "4,4,16", at.x, at.y, size * 1.2, size * 1.05, 0.9);

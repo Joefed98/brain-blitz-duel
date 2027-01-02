@@ -386,7 +386,7 @@ const extra = Array.from({ length: FULL ? 3000 : 1500 }, (_, n) => roomSeed(2000
   ok(typesInCategory("arcade").includes("mahjong") && arcadeGroupOf("mahjong") === "cards", "rooms deal Mahjong, in the Cards & Board group");
   ok(typesInCategory("logic").includes("minesweeper") && arcadeGroupOf("minesweeper") === null, "rooms deal Minefield in Logic, in no arcade group");
   ok(puzzleTimeLimitMs(generatePuzzle("minesweeper")) === 93_000 && puzzleTimeLimitMs(withDealOptions({ pins: ["arcadePreB"] }, () => generatePuzzle("mahjong"))) === 123_000, "Minesweeper's 90 s and Mahjong's 120 s runs on 93 s and 123 s clocks");
-  ok(puzzleTimeLimitMs(generatePuzzle("mahjong")) === 78_000, "Mahjong's mahjongRev 7 runs 75 s on a 78 s clock");
+  ok(puzzleTimeLimitMs(generatePuzzle("mahjong")) === 93_000, "Mahjong's mahjongRev 8 runs 90 s on a 93 s clock");
   void MINES_REV_STD;
 }
 

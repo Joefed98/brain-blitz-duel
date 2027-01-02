@@ -1,7 +1,37 @@
 # Tilt on the arcade scoring standard: tiltRev 10 (29 Oct 2026), tiltRev 11 and tiltRev 12 (3 Nov 2026)
 
-Rooms and practice deal `tiltRev 15` since 22 Dec 2026 (the next section). They dealt `tiltRev 12` from 3 Nov 2026; the tiltRev 11 and tiltRev 10 sections below
+Rooms and practice deal `tiltRev 16` since 2 Jan 2027 (the next section). They dealt `tiltRev 15` from 22 Dec 2026 and `tiltRev 12` from 3 Nov 2026; the tiltRev 11 and tiltRev 10 sections below
 describe the stamps before it, which still replay and score exactly as written.
+
+## tiltRev 16 (a time worth chasing, 2 Jan 2027)
+
+Rooms deal **`tiltRev 16`** (`TILT_REV_TIMED`, `TILT_V16_TIMES`). A good player was at 200 on Easy and 185 on Hard: a maze's par paid its points or none, and
+Easy's was three times what a good player needed, so a quicker hand earned nothing. The tables, marbles, keys, plates, holes, ice, lean and
+90 seconds are tiltRev 15's to the last wall.
+
+- **Each maze's time is tighter** and pays by how quick you were. Inside it, the maze pays its whole time share. After it the share runs down in a
+  straight line to none.
+- **The score:** mazes 130 (170 before), par times 70 (30 before). All the mazes, each inside its time, is 200.
+- **On screen:** the brass plate at the table's head counts the maze's time down ("0:08"), then shows the points still on offer ("+14") until they
+  are gone. A finished maze is called out with what its time earned ("In time +23", "Time +11").
+- **The pin** `arcadePreDifficulty` deals tiltRev 15 as before.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Maze time, of tiltRev 15's par | 36 % | 90 % | 78 % | 84 % |
+| The time share is gone at, of the new time | 145 % | 135 % | 135 % | 130 % |
+
+**How it plays** (`bun scripts/arcade-difficulty.ts tilt`, 20 room deals a level, medians):
+
+| | Beginner | Good | Master |
+|---|---|---|---|
+| Easy | 138 → 98 | 200 → 168 | 200 → 196 |
+| Normal | 128 → 101 | 170 → 160 | 200 → 190 |
+| Hard | 87 → 66 | 185 → 145 | 200 → 176 |
+| Expert | 36 → 27 | 154 → 132 | 192 → 172 |
+
+**The proof.** tiltRev 15's 120 deals a level, less two of Normal's whose stored winning run misses a tighter time
+(`src/lib/duel/tiltDealTimed.server.ts`). Every one left is replayed to exactly 200 through the server (`arcade-difficulty-check`, `tilt-timed-check`).
 
 ## tiltRev 15 (pressure plates, 22 Dec 2026)
 

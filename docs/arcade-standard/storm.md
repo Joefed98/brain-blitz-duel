@@ -1,8 +1,22 @@
-# The Storm (`storm`, `stormRev` 3), a Joulz game
+# The Storm (`storm`, `stormRev` 4), a Joulz game
+
+## stormRev 4 (storms that start kindly, 2 Jan 2027: what is dealt)
+
+The difficulty pass (`docs/arcade-difficulty-jan2027.md`). On stormRev 3 a good player was out early on every level and even a master could
+not reach the top of Hard and Expert. **`stormRev 4`** keeps the three storms, the spark, the threats and their warnings:
+
+- **More hits a storm:** four on Easy, three on Normal and Hard, two on Expert (they were 3, 2, 2 and 1).
+- **Each storm starts calmer and builds:** the first has the gentlest opening and the last runs hardest, further apart at each level
+  (`STORM_THREE_V4` in `stormLevels.ts`).
+- **Score:** Survived 80 (was 90) and Gold cells 90. Untouched is 30 (was 20) for being in at the end of the last storm, less 6 for each hit taken,
+  so a hit costs a little and a clean run still pays most.
+- **The deal**: 120 new seeds a level (`stormDealV4.server.ts`, `bun scripts/storm-three-deal.ts --rev=4`), each taken to exactly 200 by the
+  oracle through the server's replay (`arcade-difficulty-check storm --full`).
+- `arcadePreDifficulty` deals stormRev 3. Rounds on the stamps before replay and grade as before.
 
 ## stormRev 3 (26 Dec 2026): three storms
 
-Rooms, practice, rated play and the Daily deal **`stormRev 3`** (`STORM_REV_THREE`, `src/lib/arcade/storm.ts`). The outside
+Rooms, practice, rated play and the Daily dealt **`stormRev 3`** (`STORM_REV_THREE`, `src/lib/arcade/storm.ts`). The outside
 review (`docs/design/roster-review-dec26/`, Joe's call: "split into three scored storms with a shared respawn every 30 s")
 found that survival paid 140 before a cell mattered, that the safe way faded into routine, and that an early loss left a
 player watching for much of the 90 s. stormRev 2 and 1 deal (`stormPreThree`, `joulzPreDec22`), replay and score exactly as they

@@ -83,13 +83,13 @@ export function CodeDefs({ id }: { id: string }) {
       <V n="won" stops={[[0, "#fff4c4"], [0.08, "#ffeaa0"], [0.3, "#ffd45e"], [0.5, "#f0a526"], [0.78, "#ffd260"], [1, "#fff0b4"]]} />{/* design-lint-ignore: game art (the winning shelf) */}
       <linearGradient id={`${id}-rim`} x1="0.12" y1="0.1" x2="0.88" y2="0.92">
         <stop offset="0" stopColor="#fff6da" />{/* design-lint-ignore: game art (a peg's brass rim) */}
-        <stop offset="0.22" stopColor="#e5cb8d" />{/* design-lint-ignore: game art (a peg's brass rim) */}
-        <stop offset="0.6" stopColor="#a88a55" />{/* design-lint-ignore: game art (a peg's brass rim) */}
-        <stop offset="0.86" stopColor="#3c3427" />{/* design-lint-ignore: game art (a peg's brass rim) */}
+        <stop offset="0.17" stopColor="#efd697" />{/* design-lint-ignore: game art (a peg's brass rim) */}
+        <stop offset="0.54" stopColor="#ae864e" />{/* design-lint-ignore: game art (a peg's brass rim) */}
+        <stop offset="0.82" stopColor="#392d22" />{/* design-lint-ignore: game art (a peg's brass rim) */}
       </linearGradient>
       <radialGradient id={`${id}-haze`}>
         <stop offset="0" stopColor="#a9adb0" stopOpacity="0.66" />{/* design-lint-ignore: game art (light on glass) */}
-        <stop offset="0.45" stopColor="#a9adb0" stopOpacity="0.4" />{/* design-lint-ignore: game art (light on glass) */}
+        <stop offset="0.39" stopColor="#a9adb0" stopOpacity="0.32" />{/* design-lint-ignore: game art (light on glass) */}
         <stop offset="1" stopColor="#a9adb0" stopOpacity="0" />{/* design-lint-ignore: game art (light on glass) */}
       </radialGradient>
       <radialGradient id={`${id}-edge`}>
@@ -97,7 +97,7 @@ export function CodeDefs({ id }: { id: string }) {
         <stop offset="1" stopColor="#000" stopOpacity="0.34" />{/* design-lint-ignore: game art (the glass's edge) */}
       </radialGradient>
       <radialGradient id={`${id}-shade`}>
-        <stop offset="0.6" stopColor="#040b16" stopOpacity="0.74" />{/* design-lint-ignore: game art (a peg's shadow) */}
+        <stop offset="0.52" stopColor="#040b16" stopOpacity="0.81" />{/* design-lint-ignore: game art (a peg's shadow) */}
         <stop offset="1" stopColor="#040b16" stopOpacity="0" />{/* design-lint-ignore: game art (a peg's shadow) */}
       </radialGradient>
       {CB_GLASS.map(([, glow], c) => (

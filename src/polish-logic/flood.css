@@ -20,7 +20,7 @@
 [data-puzzle-play]:has([data-look-a="flood"][data-square]) > .screen-background {
   background:
     var(--la-edges),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cg stroke-width='8' stroke-linejoin='round' opacity='.065'%3E%3Cpath fill='%23ff4b89' stroke='%23ff4b89' d='M10 0H70V30H40V60H10Z'/%3E%3Cpath fill='%23446dfb' stroke='%23446dfb' d='M80 0H140V60H110V30H80Z'/%3E%3Cpath fill='%231dc7a0' stroke='%231dc7a0' d='M150 10H210V40H180V100H150Z'/%3E%3Cpath fill='%23ffcb31' stroke='%23ffcb31' d='M10 70H40V130H70V160H10Z'/%3E%3Cpath fill='%231dc7a0' stroke='%231dc7a0' d='M50 70H140V100H80V120H50Z'/%3E%3Cpath fill='%23ff4b89' stroke='%23ff4b89' d='M80 110H140V170H110V200H80Z'/%3E%3Cpath fill='%23446dfb' stroke='%23446dfb' d='M150 110H210V170H150Z'/%3E%3Cpath fill='%23ffcb31' stroke='%23ffcb31' d='M120 180H210V210H120Z'/%3E%3Cpath fill='%23446dfb' stroke='%23446dfb' d='M10 170H70V210H10Z'/%3E%3C/g%3E%3C/svg%3E") 50% var(--la-top, 0) / 220px 220px, /* design-lint-ignore: game art (the ground's faint paint) */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cg stroke-width='8' stroke-linejoin='round' opacity='.023'%3E%3Cpath fill='%23ff4b89' stroke='%23ff4b89' d='M10 0H70V30H40V60H10Z'/%3E%3Cpath fill='%23446dfb' stroke='%23446dfb' d='M80 0H140V60H110V30H80Z'/%3E%3Cpath fill='%231dc7a0' stroke='%231dc7a0' d='M150 10H210V40H180V100H150Z'/%3E%3Cpath fill='%23ffcb31' stroke='%23ffcb31' d='M10 70H40V130H70V160H10Z'/%3E%3Cpath fill='%231dc7a0' stroke='%231dc7a0' d='M50 70H140V100H80V120H50Z'/%3E%3Cpath fill='%23ff4b89' stroke='%23ff4b89' d='M80 110H140V170H110V200H80Z'/%3E%3Cpath fill='%23446dfb' stroke='%23446dfb' d='M150 110H210V170H150Z'/%3E%3Cpath fill='%23ffcb31' stroke='%23ffcb31' d='M120 180H210V210H120Z'/%3E%3Cpath fill='%23446dfb' stroke='%23446dfb' d='M10 170H70V210H10Z'/%3E%3C/g%3E%3C/svg%3E") 50% var(--la-top, 0) / 220px 220px, /* design-lint-ignore: game art (the ground's faint paint) */
     linear-gradient(180deg, #1a1436, #130f28 70%); /* design-lint-ignore: game art (the violet night) */
 }
 
@@ -50,6 +50,7 @@
   flex: none;
   padding: 4px 3px 6px;
   border-radius: 10px;
+  box-shadow: inset 0 1px 0 var(--la-foot), 0 2px 0 var(--screen-edge);
   background: #081525; /* design-lint-ignore: game art (the tray) */
 }
 .fld-tray > * > .fld-art,
@@ -133,11 +134,11 @@
 .fld-fresh > rect {
   fill: #fff; /* design-lint-ignore: game art (wet paint arriving) */
   opacity: 0;
-  animation: fld-fresh 340ms ease-out backwards;
+  animation: fld-fresh 340ms cubic-bezier(0.16, 0.6, 0.32, 1) backwards;
 }
 @keyframes fld-fresh {
   from {
-    opacity: 0.75;
+    opacity: 0.64;
   }
   to {
     opacity: 0;
