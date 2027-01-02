@@ -188,6 +188,19 @@ for (const solo of partOf(RACES.filter((r) => !only.length || only.includes(race
   const want = [0, 1, 2, 3, 4, 12, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15];
   check(same(start, spots.map((_, s) => s)) && same(early, start) && same(held, start) && same(after, want), `the TV shows a pass once it has held, all of it at once (${after.join()})`);
   check(same(flash, want) && same(back, want), `and not one that didn't hold (${back.join()})`);
+  const top = (now: number): string => {
+    const { rows, line } = board.read(now);
+    return `${rows.slice(0, 3).map((r) => `${r.place} ${r.name} ${r.tail}`).join(", ")}: ${line}`;
+  };
+  const alone = top(4_000);
+  spots[2] = spots[1] = spots[0] = 1_200; // three in one place, one of them from behind
+  top(4_100);
+  const level = top(4_700);
+  spots[2] = 1_300;
+  top(8_000);
+  const led = top(8_500);
+  check(/^1 P0 Leads, 2 P1 \+/.test(alone) && /^1 P\d Level, 1 P\d Level, 1 P\d Level: /.test(level) && !/takes the lead|leads by/.test(level), `nobody leads while the first three are level (${alone} / ${level})`);
+  check(/^1 P2 Leads, 2 P0 .*: P2 takes the lead$/.test(led), `and whoever goes clear does (${led})`);
 }
 
 /* 7. A phone at ten frames a second: the game's own stage plays every tick, so no press of its player is lost. */

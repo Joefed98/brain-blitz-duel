@@ -204,7 +204,7 @@ export class RaceTeller {
     const by = Math.abs(mine - this.told);
     const other = up ? hud.behind : hud.ahead;
     this.told = mine;
-    if (up && mine === 1) this.say({ tone: "up", text: "You take the lead", ...(other ? { small: `${other.name} behind you` } : {}), cue: "lead", place: mine }, now);
+    if (up && mine === 1) this.say({ tone: "up", text: hud.level ? "Level at the front" : "You take the lead", ...(other ? { small: hud.level ? `With ${other.name}` : `${other.name} behind you` } : {}), cue: "lead", place: mine }, now);
     else if (by === 1 && other) this.say(up ? { tone: "up", text: `You pass ${other.name}`, small: nth(mine), cue: "pass", place: mine } : { tone: "down", text: `${other.name} passes you`, small: nth(mine), cue: "passed", place: mine }, now);
     else this.say({ tone: up ? "up" : "down", text: `${up ? "Up" : "Down"} to ${nth(mine)}`, cue: up ? "pass" : "passed", place: mine }, now);
   }

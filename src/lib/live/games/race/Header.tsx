@@ -24,7 +24,7 @@ function Row({ row, side }: { row: RaceGapRow; side: "ahead" | "behind" }) {
 }
 
 export function RaceHeader({ type, hud, me, total, onHelp }: { type: PuzzleType; hud: RaceHud; me: number; total: number; onHelp?: (() => void) | undefined }) {
-  const { place, of, ahead, behind, finish, seconds, mode } = hud;
+  const { place, level, of, ahead, behind, finish, seconds, mode } = hud;
   const told = finish ? (finish.sure ? finish.place : 0) : place;
   const out = hud.dots.filter((d) => !d.home && d.seat !== me);
   const running = out.filter((d) => !d.gone).length;
@@ -58,7 +58,7 @@ export function RaceHeader({ type, hud, me, total, onHelp }: { type: PuzzleType;
           </>
         ) : ahead || behind ? (
           <>
-            {ahead ? <Row row={ahead} side="ahead" /> : of > 2 ? <p className="rcl-row" data-side="lead">You lead</p> : null}
+            {ahead ? <Row row={ahead} side="ahead" /> : of > 2 ? <p className="rcl-row" data-side="lead">{level ? "Level at the front" : "You lead"}</p> : null}
             {behind ? <Row row={behind} side="behind" /> : of > 2 ? <p className="rcl-row">Nobody behind</p> : null}
           </>
         ) : (
