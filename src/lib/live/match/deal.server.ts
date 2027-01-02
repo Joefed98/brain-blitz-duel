@@ -21,8 +21,11 @@ import { LIVE_RULES } from "./rules";
 /** The live game each game is played as, and how many players it takes. */
 const LIVE_DEALS: Partial<Record<StoredPuzzleType, { id: string; kind: "field" | "crowd"; seats: readonly [number, number] }>> = {
   rally: { id: "rallylive", kind: "field", seats: [2, 2] },
+  puckrush: { id: "puckrushlive", kind: "field", seats: [2, 2] },
+  storm: { id: "stormlive", kind: "field", seats: [2, 2] },
   pool: { id: "cueball", kind: "field", seats: [2, 2] },
   curling: { id: "curlchamp", kind: "field", seats: [2, 2] },
+  blockfall: { id: "blockzonelive", kind: "field", seats: [2, 2] },
   sprint: { id: "sprintlive", kind: "crowd", seats: [3, 16] },
 };
 const newest = (names: readonly string[], id: string): string | undefined => names.filter((name) => name.startsWith(`${id}@`)).at(-1);

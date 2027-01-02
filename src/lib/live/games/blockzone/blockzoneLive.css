@@ -1,0 +1,97 @@
+/* Live Blockzone's own parts round the kit's (../kit/live.css): both stacks in the header, a full well, and the replay's two wells. */
+.bzl-mid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bzl-mid > b {
+  flex: 1;
+  text-align: center;
+  font-size: 17px;
+  font-stretch: 104%;
+  font-weight: 900;
+  line-height: 21px;
+}
+.bzl-mid > b[data-last] {
+  color: var(--jz-live-last);
+}
+.bzl-mid > canvas {
+  flex: none;
+  width: 26px;
+  height: 45px;
+}
+.bzl-sum {
+  color: var(--jz-gold);
+  font-size: 21px;
+  font-stretch: 116%;
+  font-weight: 900;
+  line-height: 22px;
+}
+.rll-side[data-side="them"] .bzl-sum {
+  color: var(--jz-white);
+}
+.rll-head[data-blockzone] .rll-who {
+  gap: 0;
+}
+.bzl-court {
+  /* Out to the screen's own edges: the room's game column pads them, and the well runs to the foot of the screen. */
+  margin: 0 calc(-1 * var(--bzl-side, 0px)) calc(-1 * var(--bzl-foot, 0px));
+}
+.bzl-air {
+  position: absolute;
+  z-index: 25;
+  top: -52px;
+  left: 0;
+  pointer-events: none;
+}
+.bzl-full {
+  position: absolute;
+  z-index: 14;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  pointer-events: none;
+  text-align: center;
+}
+.bzl-full > b {
+  font-size: 28px;
+  font-stretch: 112%;
+  font-weight: 900;
+  line-height: 34px;
+  text-wrap: balance;
+}
+.bzl-full > small {
+  color: var(--jz-live-soft);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.bzl-pair {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.bzl-pair[data-one] {
+  grid-template-columns: 1fr;
+}
+/* All of a well is the button; its name is at its top. */
+.bzl-pair > button {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+.bzl-pair > button > span {
+  display: flex;
+  height: 44px;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: var(--jz-weight-bold);
+}
+.bzl-pair [data-fit-name] {
+  max-width: 120px;
+}

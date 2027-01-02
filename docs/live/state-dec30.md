@@ -1,7 +1,8 @@
-# The live server: where it stands, 30 December 2026 (brought up to date 1 January 2027)
+# The live server: where it stands, 30 December 2026 (brought up to date 2 January 2027)
 
 **All the live code is on `main`.** `main` with this pull request is the whole live server. It has never been put on Cloudflare, every switch is
-off on `main`, and **no player can play a live game yet**. Rally has its screens and its TV view (`server-plan.md` sections 19 and 21).
+off on `main`, and **no player can play a live game yet**. Six games for two are ready: Rally, Puck Rush, Cue Ball, Curl Champ, Blockzone with its attack,
+and The Storm with the same attack. Each has its screens, result, replay, sounds and TV view (`server-plan.md` sections 19, 21 and 22).
 
 **Joe dropped the test address on 1 January.** It goes up on joulz.uk, for rooms he hosts only (section 20). What this page says of a test copy is
 how it was planned on 30 December.
@@ -13,12 +14,13 @@ To switch it on: `go-live.md`. What Joe has to decide: `decisions-dec30.md`. How
 | Piece | Where | Switch, all off |
 |---|---|---|
 | The live server, a Worker of its own (`joulz-live`) | `workers/live/` | `LIVE_FIELD`, `LIVE_CROWD`, `LIVE_SHOW`, and an empty `APP_SETTLE_URL` |
-| Two players on one field: Rally, Puck Rush, Blockzone versus, Cue Ball, Curl Champ | `src/lib/live/field/`, `games/` | `LIVE_FIELD_ENABLED`, `LIVE_PUCK_RUSH_ENABLED`, `BLOCKZONE_LIVE_ENABLED` |
+| Two players on one field: Rally, Puck Rush, Cue Ball, Curl Champ, Blockzone, The Storm | `src/lib/live/field/`, `games/` | `LIVE_FIELD_ENABLED`, and one a game: `LIVE_RALLY_ENABLED`, `LIVE_PUCK_RUSH_ENABLED`, `LIVE_CUE_BALL_ENABLED`, `LIVE_CURL_CHAMP_ENABLED`, `BLOCKZONE_LIVE_ENABLED`, `LIVE_STORM_ENABLED` |
+| The shared attack: what good play sends, the warning, the answer, the caps | `src/lib/live/games/kit/attack.ts` | With each game |
 | A room of 3 to 16 on one field, with a TV: Hundred Metres | `src/lib/live/crowd/` | `LIVE_CROWD_ENABLED` |
 | The show channel: pushes the room to its TV | `src/lib/live/show/` | `SHOW_CHANNEL_ENABLED` |
 | Party rooms' settings | `src/config/partyRoomsConfig.ts` | `PARTY_ROOMS_ON` |
 | The app's end: tickets, storing a finished match, one decision a round | `src/lib/live/attempt/`, `field/settle.server.ts`, `crowd/settle.server.ts`, four migrations | Its addresses aren't there while the two switches above are off |
-| The gate asked before a round is dealt live | `src/lib/live/match/gate.ts` | Its list of games with a screen is Rally alone, and only while `LIVE_RALLY_ENABLED` is on |
+| The gate asked before a round is dealt live | `src/lib/live/match/gate.ts` | The six games above, each only while its own switch is on |
 | Wave 0's judge of ordinary Blockzone rounds | `src/lib/live/match/`, `workers/live/src/object.ts` | Its door (`/live/ws`) is closed |
 
 **Already live, and separate:** the race strip, ghosts, Follow, reactions and the event ticker. They use Supabase, not this server. The TV works today by
@@ -62,7 +64,7 @@ database with every migration. Scripted players are at real sockets, in real tim
 
 | Match | Proved |
 |---|---|
-| Rally, Puck Rush, Blockzone versus, Cue Ball, Curl Champ, two players each | A whole match. One player's line is cut and they come back. Both are told one record. The app replays it to the same result, stores the scores and moves the room on |
+| Rally, Puck Rush, Cue Ball, Curl Champ, Blockzone and The Storm, two players each | A whole match. One player's line is cut and they come back. Both are told one record. The app replays it to the same result, stores the scores and moves the room on |
 | Hundred Metres with 3, 8 and 16 players and a TV | The same, for every phone and the TV |
 | Rehearsals in rooms that don't exist | Put aside. No result stored |
 | The doors | All four closed as configured |

@@ -12,11 +12,11 @@ import type { Level } from "@/lib/levels/levels";
 import type { FieldPhone } from "../../field/phone";
 import { TurnsCamera } from "../turnsView";
 import type { CurlOpener } from "./opener";
-import { curlEnd, type CurlChampLiveState, type CurlTable } from "./game";
+import { curlEnd, curlTurnTicks, type CurlChampLiveState, type CurlTable } from "./game";
 import { stonesOf } from "./sheet";
 import { CURL_CHAMP_LIVE_TUNING, type CurlChampLiveTuning } from "./tuning";
 
-export const curlChampCamera = (phone: FieldPhone<CurlChampLiveState>, t: CurlChampLiveTuning = CURL_CHAMP_LIVE_TUNING) => new TurnsCamera(phone, t.shotSeconds * 60 + t.graceTicks, t.graceTicks);
+export const curlChampCamera = (phone: FieldPhone<CurlChampLiveState>, t: CurlChampLiveTuning = CURL_CHAMP_LIVE_TUNING) => new TurnsCamera(phone, curlTurnTicks(t), t.graceTicks);
 
 const team = (owner: number, me: number): number => (owner === me ? TEAM_MINE : TEAM_THEIRS);
 

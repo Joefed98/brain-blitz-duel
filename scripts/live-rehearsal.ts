@@ -19,30 +19,34 @@ import { liveScores } from "../src/lib/live/field/round";
 import { sprintLiveGame, type RaceState } from "../src/lib/live/games/sprint/race";
 import { LIVE_RULES } from "../src/lib/live/match/rules";
 import { signLiveTicket } from "../src/lib/live/match/ticket";
-import { BlockzoneBot, BOT_STEADY } from "./live-blockzone-bot";
+import { TradeBot } from "./live-blockzone-trade-bot";
+import { BOT_STEADY } from "./live-blockzone-bot";
 import { CUE_SKILLS, CueBallSimBot } from "./live-cueball-bots";
-import { CURL_SKILLS, CurlSimBot } from "./live-curlchamp-bots";
+import { Curl2SimBot, CURL2_SKILLS } from "./live-curlchamp-v2-bots";
 import type { SimBot } from "./live-field-sim";
 import { PuckRushBot } from "./live-puck-rush-bot";
 import { RallyBot } from "./live-rally-bot";
 import { RealScreen, type AnyPhone } from "./live-real";
 import { until } from "./live-rooms-harness";
 import { sprintField } from "./live-sprint-bot";
+import { StormBot } from "./live-storm-bot";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyBot = SimBot<any>;
-/** The two-seat games: what they are called here, their id in the ticket, and a scripted player for a seat. */
+/** The two-seat games: what they are called here, their id and rev in the ticket (the rev rooms are dealt), and a scripted player for a seat. */
 export const TWO_SEAT = {
-  rally: { name: "Rally", id: "rallylive", bot: (_: 0 | 1, seed: number): AnyBot => new RallyBot(seed, { speed: 9, error: 55 }) },
-  "puck-rush": { name: "Puck Rush", id: "puckrushlive", bot: (_: 0 | 1, seed: number): AnyBot => new PuckRushBot(seed) },
-  blockzone: { name: "Blockzone versus", id: "blockzonelive", bot: (_: 0 | 1, seed: number): AnyBot => new BlockzoneBot(seed, BOT_STEADY) },
-  "cue-ball": { name: "Cue Ball", id: "cueball", bot: (seat: 0 | 1, seed: number): AnyBot => new CueBallSimBot(seat, seed, CUE_SKILLS.club) },
-  "curl-champ": { name: "Curl Champ", id: "curlchamp", bot: (seat: 0 | 1, seed: number): AnyBot => new CurlSimBot(seat, seed, CURL_SKILLS.club) },
+  rally: { name: "Rally", id: "rallylive", rev: 1, bot: (_: 0 | 1, seed: number): AnyBot => new RallyBot(seed, { speed: 9, error: 55 }) },
+  "puck-rush": { name: "Puck Rush", id: "puckrushlive", rev: 1, bot: (_: 0 | 1, seed: number): AnyBot => new PuckRushBot(seed) },
+  blockzone: { name: "Blockzone versus", id: "blockzonelive", rev: 2, bot: (_: 0 | 1, seed: number): AnyBot => new TradeBot(seed, BOT_STEADY) },
+  "cue-ball": { name: "Cue Ball", id: "cueball", rev: 1, bot: (seat: 0 | 1, seed: number): AnyBot => new CueBallSimBot(seat, seed, CUE_SKILLS.club) },
+  "curl-champ": { name: "Curl Champ", id: "curlchamp", rev: 2, bot: (seat: 0 | 1, seed: number): AnyBot => new Curl2SimBot(seat, seed, CURL2_SKILLS.club) },
+  storm: { name: "The Storm", id: "stormlive", rev: 1, bot: (_: 0 | 1, seed: number): AnyBot => new StormBot(seed, "good") },
 } as const;
 export type TwoSeat = keyof typeof TWO_SEAT;
 export const twoSeatGame = (key: TwoSeat): AnyFieldGame => {
-  const game = fieldGameFor(TWO_SEAT[key].id, 1);
-  if (!game) throw new Error(`${TWO_SEAT[key].id}@1 is not in the live server's list`);
+  const { id, rev } = TWO_SEAT[key];
+  const game = fieldGameFor(id, rev);
+  if (!game) throw new Error(`${id}@${rev} is not in the live server's list`);
   return game;
 };
 

@@ -24,6 +24,10 @@ export interface CurlChampLiveTuning {
   stoneScore: number;
   /** A level match: how many times one more stone each is thrown each on clear ice of their own, nearest the centre wins, before the draw stands. */
   extras: number;
+  /** The same in a room's last round with the room level, where a draw settles nothing: how many pairs before even that stands. */
+  deciderExtras: number;
+  /** Ticks at the start of a turn that the shot clock doesn't count: the camera comes back to the thrower. */
+  readTicks: number;
 }
 
 export const CURL_CHAMP_LIVE_TUNING: CurlChampLiveTuning = {
@@ -38,4 +42,9 @@ export const CURL_CHAMP_LIVE_TUNING: CurlChampLiveTuning = {
   countSeconds: 3,
   stoneScore: 40,
   extras: 2,
+  deciderExtras: 2,
+  readTicks: 0,
 };
+
+/** curlchamp@2 (2 Jan 2027): the same match, a second more to read the ice, and a last round that is played on until somebody is nearer. */
+export const CURL_CHAMP_LIVE_TUNING_V2: CurlChampLiveTuning = { ...CURL_CHAMP_LIVE_TUNING, deciderExtras: 4, readTicks: 60 };
