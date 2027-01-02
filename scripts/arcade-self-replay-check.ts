@@ -291,7 +291,7 @@ import { OUTPOST_DEAL_CROSSING } from "@/lib/duel/outpostDealCrossing.server";
 import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
 import { vyCheckpoint, vyGameFor } from "@/lib/arcade/outpostValleys";
 import { OUTPOST_DEAL_VALLEYS } from "@/lib/duel/outpostDealValleys.server";
-import { encodeValleysRun, replayValleysRun } from "@/lib/duel/outpostValleys";
+import { encodeValleysRun, replayValleysRun, VY_CHECKPOINT_INTERVAL } from "@/lib/duel/outpostValleys";
 import { BLOCKFALL_DEAL } from "@/lib/duel/blockfallDeal.server";
 import { BLOCKFALL6_DEALS } from "@/lib/duel/blockfallDealV6.server";
 import { BREAKER16_DEALS } from "../src/lib/duel/breakerDealV16.server";
@@ -2015,7 +2015,7 @@ const GAMES: Game[] = [
   // Grappler swingRev 24 (2 Jan 2027, the race through the forest): holds, pulls and lifts at each level on its proved courses, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swing/forest-${level}`, interval: GR_CHECKPOINT_INTERVAL, game: grapplerRaceGame(level, 3900), checkpoint: grCheckpoint, mode: "events" as const, rate: 20, seedFor: (seed: number) => swingDeal24(level, seed).seed, encode: encodeGrapplerRun, replay: (seed: number, raw: string) => replayGrapplerRun(seed, raw, level, 3900) })),
   // Outpost outpostRev 3 (2 Jan 2027, the forked valleys) at every level on its proved deal, appended last.
-  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `outpost/valleys-${lv}`, game: vyGameFor(lv), checkpoint: vyCheckpoint, mode: "events" as const, rate: 60, encode: encodeValleysRun, replay: (seed: number, raw: string) => replayValleysRun(seed, raw, lv), seedFor: (n: number) => OUTPOST_DEAL_VALLEYS[lv][n % OUTPOST_DEAL_VALLEYS[lv].length]! })),
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `outpost/valleys-${lv}`, interval: VY_CHECKPOINT_INTERVAL, game: vyGameFor(lv), checkpoint: vyCheckpoint, mode: "events" as const, rate: 60, encode: encodeValleysRun, replay: (seed: number, raw: string) => replayValleysRun(seed, raw, lv), seedFor: (n: number) => OUTPOST_DEAL_VALLEYS[lv][n % OUTPOST_DEAL_VALLEYS[lv].length]! })),
   // Coral Pop bubbleRev 17 (2 Jan 2027, the earned shots and the swinging roots) at every level on its proved seeds, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `bubble/shots-${lv}`, game: bubbleGameFor(BUB_REV_SHOTS, lv), checkpoint: bubCheckpoint, mode: "events" as const, rate: 15, encode: encodeBubbleRun, replay: (seed: number, raw: string) => replayBubbleRun(seed, raw, BUB_REV_SHOTS, lv), seedFor: (n: number) => BUBBLE_DEAL_V17[lv][n % BUBBLE_DEAL_V17[lv].length]! })),
   // swerveRev 7 (2 Jan 2027, the race made readable and tuned again), every level on its own dealt courses, appended last.

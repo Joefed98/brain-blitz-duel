@@ -171,6 +171,10 @@ export function LaunchSplash({ hold = false }: { hold?: boolean }) {
       aria-label="Joulz is starting"
       aria-hidden={phase !== "up" ? true : undefined}
     >
+      {/* A real document link works even if the entry script hasn't arrived. */}
+      <div className="jz-launch-slow">
+        Still loading the app. <a href="">Try again</a>
+      </div>
       {/* Black in both themes, as the phone's launch image is (data-skin-off: the dark tokens). */}
       <div className="jz-launch-stage" data-skin-off="" aria-hidden="true">
         {/* The app's black, and over it the icon's navy, which fades away as the bolt charges. */}

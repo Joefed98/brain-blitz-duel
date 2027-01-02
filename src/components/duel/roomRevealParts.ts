@@ -1,5 +1,3 @@
-/** The room's screens after a round, in one load (roomReveal.tsx). */
+/** The answer and podium can draw before replay analysis arrives. */
 export { AnswerReveal } from "./AnswerReveal";
 export { Podium } from "./Podium";
-export { RoundHighlight } from "@/components/replay/RoundHighlight";
-export { PlayOfTheGame } from "@/components/replay/PlayOfTheGame";

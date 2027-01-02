@@ -422,16 +422,22 @@ function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => 
   const mutations = new MutationObserver(update);
   mutations.observe(stage ?? region, { childList: true, subtree: true, characterData: true });
   const sizes = new ResizeObserver(update);
+  // Re-observing a stable box schedules a fresh initial measurement. Updating
+  // a word or an SVG inside it already invokes the mutation measurement above.
+  let observed = new Set<Element>();
   const watchSizes = () => {
-    sizes.disconnect();
-    sizes.observe(region);
+    const next = new Set<Element>([region]);
     const column = region.querySelector("[data-game-stage] [data-stage-column]") ?? region.querySelector("[data-game-stage]");
-    if (!column) return;
-    sizes.observe(column);
-    for (const child of Array.from(column.children)) {
-      sizes.observe(child);
-      for (const inner of Array.from(child.children)) sizes.observe(inner);
+    if (column) {
+      next.add(column);
+      for (const child of Array.from(column.children)) {
+        next.add(child);
+        for (const inner of Array.from(child.children)) next.add(inner);
+      }
     }
+    for (const el of observed) if (!next.has(el)) sizes.unobserve(el);
+    for (const el of next) if (!observed.has(el)) sizes.observe(el);
+    observed = next;
   };
   watchSizes();
   const rewatch = new MutationObserver(watchSizes);
