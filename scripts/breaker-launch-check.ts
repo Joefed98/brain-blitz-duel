@@ -23,7 +23,7 @@ import {
   BRK16_LASER, BRK17_AIM_PX, BRK17_HARD_HIT, BRK17_HOLD_TICKS, BRK17_LAST, BRK17_PIERCE, BRK17_SPEC, BRK17_WAIT_TICKS, BRK_BRICK_W, BRK_CHECKPOINT_INTERVAL, BRK_REV_CHARGE, BRK_REV_LAUNCH, BRK_ROW_PITCH, BRK_RUN_TICKS,
   BRK_V9_COLS, BRK_WALL_Y, breakerGameFor, brk16Removed, brk17Flight, brk17Held, brk17Parts, brk17Ready, brk17RodeFull, brkCheckpoint, brkPaddleY, brkWallXOf, type BrkBall, type BrkState,
 } from "../src/lib/arcade/breaker";
-import { BREAKER16_LEVELS, BREAKER17_LEVELS } from "../src/lib/arcade/retroLevels";
+import { BREAKER16_LEVELS, BREAKER17_LEVELS, BREAKER18_LEVELS } from "../src/lib/arcade/retroLevels";
 import { generateBreaker } from "../src/lib/duel/arcade.server";
 import { withDealOptions } from "../src/lib/duel/dealEra";
 import { encodeBreakerRun, replayBreakerRun } from "../src/lib/duel/breaker";
@@ -70,13 +70,13 @@ for (const level of LEVELS) {
   }
   console.log(`  ${level}: ${some.length} of ${list.length} deal seeds at 200 through the server replay, the slowest at ${(slowest / 60).toFixed(1)} s, ${launches} last launches used`);
   for (let k = 0; k < 4; k++) {
-    const d = generateBreaker(level);
+    const d = withDealOptions({ pins: ["arcadePreDifficulty"] }, () => generateBreaker(level)); // brkRev 18 is dealt since 2 Jan 2027 (breaker18-check)
     ok(d.brkRev === BRK_REV_LAUNCH && list.includes(d.seed), `${level}: rooms deal one of the level's proved seeds on brkRev 17`);
   }
 }
 ok(withDealOptions({ pins: ["breakerPreLaunch"] }, () => generateBreaker("normal")).brkRev === BRK_REV_CHARGE, "the pin breakerPreLaunch deals brkRev 16 as before");
 ok(withDealOptions({ pins: ["breakerPreCharge"] }, () => generateBreaker("normal")).brkRev === 15, "the pin breakerPreCharge still deals brkRev 15");
-for (const level of ["easy", "hard", "expert"] as const) ok(JSON.stringify(GAME_LEVELS["breaker"]!.levels[level]!.settings) === JSON.stringify(BREAKER17_LEVELS[level]), `${level}: the registry's settings are the sim's`);
+for (const level of ["easy", "hard", "expert"] as const) ok(JSON.stringify(GAME_LEVELS["breaker"]!.levels[level]!.settings) === JSON.stringify(BREAKER18_LEVELS[level]), `${level}: the registry's settings are brkRev 18's`); // brkRev 17's until 2 Jan 2027
 
 /* 2. The walls. */
 for (const level of LEVELS) {

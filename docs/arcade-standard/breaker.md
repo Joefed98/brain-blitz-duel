@@ -1,5 +1,39 @@
 # Breaker under the arcade scoring standard (brkRev 11)
 
+## brkRev 18 (levels that step up and the launch sooner, 2 Jan 2027: what rooms deal)
+
+The difficulty pass (`docs/arcade-difficulty-jan2027.md`). Every level deals **`brkRev 18`** (`BRK_REV_DRILL`): brkRev 17's ball,
+paddles, charge, powers, lives and 90 seconds, on walls of its own (`BREAKER18_LEVELS`) and points of its own (`BRK18_SPEC`).
+`arcadePreDifficulty` deals 17, which replays as before.
+
+What was wrong: a master averaged 152 on Normal. Their wall was nearly always one to three bricks short, and the launch that
+finishes it came only after five seconds with no break.
+
+- **The launch comes sooner**, with more bricks left and after a shorter wait, so the end of a wall is played and not waited for.
+- **The walls** have fewer tough bricks on Normal, and on Hard and Expert one and three rows fewer as well, where nobody cleared them.
+- **The charged hits** ask for a bigger share of the wall, so standing still under the ball is what tells players apart.
+- **On screen:** "Stand still under the ball to charge it" shows from the first launch until the first ball leaves charged, and
+  for 20 seconds at most. The paddle fills with gold as it charges, as before.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Rows | 7 | 9 | 10 (was 11) | 10 (was 13) |
+| Reinforced, heavy and gold bricks | 8, 2, 1 | 12, 4, 2 (was 14, 5, 2) | 16, 6, 3 (was 20, 8, 3) | 18, 9, 4 (was 26, 12, 4) |
+| Bricks left that bring the launch (was 3) | 4 | 6 | 8 | 10 |
+| The wait for it (was 5 s) | 2 s | 1 s | 0.75 s | 0.75 s |
+| Charged hits full at | 66 % of the wall's hits (50) | 52 % (50) | 54 % (45) | 56 % (40) |
+
+| Part | Points | brkRev 17 |
+|---|---|---|
+| Bricks (the core) | 85 | 100 |
+| Charged hits | 55 | 60 |
+| Wall cleared | 35 | 20 |
+| Speed | 25, all of it for a clear by 80 s | 20, by 75 s |
+
+**The proof** (`scripts/breaker18-deal.ts`, `breaker18-check`): 60 seeds a level of its own, each cleared by
+`scripts/breaker18-oracle.ts` inside a player's limits (0.25 s to react, 0.15 s between taps, 600 px a second) for exactly 200
+through the server replay. The intro demo was recorded on 17, whose walls it shows, so it is off until one is recorded on 18.
+
 ## brkRev 17 (the last launch, 26 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`brkRev 17`** (`BRK_REV_LAUNCH`, `breakerLaunchGameFor`): brkRev 16's walls,

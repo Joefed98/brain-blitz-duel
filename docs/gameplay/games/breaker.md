@@ -58,6 +58,10 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Trial** · A shot that hits a brick earns the next still catch another. A charge takes a longer stand (0.6 s on Easy and Normal, 0.47 on Hard, 0.37 on Expert) and passes through five glass bricks or breaks the first tougher one outright. Scoring is Bricks 100, Charged hits 60 (full at about half the wall), Wall cleared 20 and Speed 20 in place of 180 / 10 / 10. Numbers and bot figures: `docs/arcade-standard/breaker.md`.
 
+## The launch sooner (2 Jan 2027, `brkRev` 18)
+
+**Trial** · The launch now comes with four, six, eight or ten bricks left (Easy to Expert) and after two seconds or less without a break. Hard and Expert walls are a row or more shorter. Scoring is Bricks 85, Charged hits 55, Wall cleared 35 and Speed 25. A short line, "Stand still under the ball to charge it", shows until the first charged return. Numbers: `docs/arcade-standard/breaker.md`.
+
 ## Mode fit
 
 **Trial** · **Ranked** · Test  /  **Best fit** · Score Attack  /  Parallel precision returns.

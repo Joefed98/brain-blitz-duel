@@ -78,7 +78,7 @@ import { HITME_LEVELS } from "@/lib/arcade/hitmeLevels";
 import { ONEBOLT3_LEVELS } from "@/lib/arcade/oneboltLevels";
 import { SONG17_LEVELS } from "@/lib/arcade/beatSongTuning";
 import { SVR_LEVELS } from "@/lib/arcade/swerveRaceLevels";
-import { BLOCKFALL7_LEVELS, BREAKER17_LEVELS, HOVER_SKIM_LEVELS } from "@/lib/arcade/retroLevels";
+import { BLOCKFALL7_LEVELS, BREAKER18_LEVELS, HOVER_SKIM_LEVELS } from "@/lib/arcade/retroLevels";
 import { METEOR_RUSH_LEVELS } from "@/lib/arcade/meteorRushTuning";
 
 /** How a level's boards are proven to have exactly one solution. */
@@ -772,8 +772,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
     },
   },
   // The Retro overhaul, stage 3 (16 Nov 2026): the Retro games' levels, plain data from retroLevels.ts.
-  // brkRev 17 (26 Dec 2026): the wall, the lives, the paddle, the ball, the sliding rows and the charge, from its own table.
-  breaker: retroGameLevels(BREAKER17_LEVELS),
+  // brkRev 18 (2 Jan 2027; 17 since 26 Dec 2026): the wall, the lives, the paddle, the ball, the sliding rows and the charge, from its own table.
+  breaker: retroGameLevels(BREAKER18_LEVELS),
   // hoverRev 17 (31 Dec 2026): the pace and the length, the gates, the tunnels and what stands in them, from the race's own table.
   hover: retroGameLevels(HOVER_SKIM_LEVELS),
   // pinRev 14 (2 Jan 2027): its own levels (pinballCallTuning.ts).

@@ -291,6 +291,7 @@ import { BLOCKFALL_DEAL } from "@/lib/duel/blockfallDeal.server";
 import { BLOCKFALL6_DEALS } from "@/lib/duel/blockfallDealV6.server";
 import { BREAKER16_DEALS } from "../src/lib/duel/breakerDealV16.server";
 import { BREAKER17_DEALS } from "../src/lib/duel/breakerDealV17.server";
+import { BREAKER18_DEALS } from "../src/lib/duel/breakerDealV18.server";
 import { BLOCKFALL_DEAL_V2 } from "@/lib/duel/blockfallDealV2.server";
 import { encodeFiveHandsRun, encodeFreecellRun, encodePokerSquaresRun, encodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun } from "@/lib/duel/cards";
 import { minigolfCheckpoint, minigolfGameFor } from "@/lib/arcade/minigolf";
@@ -2037,6 +2038,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `pinball/build-${lv}`, game: pinball14For(lv), checkpoint: pin4Checkpoint, mode: "events" as const, rate: 120, encode: encodePinballRun, replay: (seed: number, raw: string) => replayPinballRun(seed, raw, 14, lv) })),
   // Moon Climb ricoRev 12.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `ricochet/tall-${level}`, interval: NINJA_CHECKPOINT_INTERVAL, game: moonRaceGameFor(level, 12), checkpoint: moonCheckpoint, mode: "events" as const, rate: 20, encode: encodeMoonRun, replay: (seed: number, raw: string) => replayMoonRun(seed, raw, 12, level), seedFor: (n: number) => moon12DealSeed(n, level) })),
+  // Breaker brkRev 18.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `breaker/v18/${lv}`, game: breakerGameFor(18, lv), checkpoint: brkCheckpoint, mode: "events" as const, rate: 240, encode: encodeBreakerRun, replay: (seed: number, raw: string) => replayBreakerRun(seed, raw, 18, lv), seedFor: (n: number) => BREAKER18_DEALS[lv][n % BREAKER18_DEALS[lv].length]! })),
   // Apex racingRev 7.
   { key: "racing/v7", interval: RACING_CHECKPOINT_INTERVAL, game: racingGameFor(7), checkpoint: racingCheckpoint, mode: "events", rate: 120, encode: encodeRacingRun, replay: (seed: number, raw: string) => replayRacingRun(seed, raw, 7), seedFor: (n: number) => RACING_DEAL_V4[n % RACING_DEAL_V4.length]! },
   { key: "racing/v7-expert", interval: RACING_CHECKPOINT_INTERVAL, game: racingGameFor(7, RACING_V7_EXPERT), checkpoint: racingCheckpoint, mode: "events", rate: 120, encode: encodeRacingRun, replay: (seed: number, raw: string) => replayRacingRun(seed, raw, 7, RACING_V7_EXPERT), seedFor: (n: number) => RACING_DEAL_V5_EXPERT[n % RACING_DEAL_V5_EXPERT.length]! },
