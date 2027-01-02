@@ -78,6 +78,7 @@ screens; first-paint and welcome in parts (below); types (`tsc --noEmit`).
 
 nav-check and replay-board-check failed once on faults this work had made (a guest's id turned into text; the kept place named as a replay): both put
 right and run again. welcome-check part 2 of 3 (the offline lesson at 390 px) and first-paint-check part 1 of 2 failed while the machine was busy and
-passed alone; welcome's fails the same way on the batch without this work. No limit was changed and no assertion removed.
+passed alone; welcome's fails the same way on the batch without this work. theme-check's 305 draws all passed, but its three
+parts ended on the machine's limit of file watchers (six servers open at once); a smaller set of 10 screens run alone finished clean. No limit was changed and no assertion removed.
 
 Not run: the full suite, and theme and no-wrap on the other screens.
