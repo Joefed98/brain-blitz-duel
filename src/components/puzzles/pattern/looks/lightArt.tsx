@@ -11,8 +11,8 @@ const poly = (r: number, points: readonly Way[]) => points.map(([x, y]) => `${(x
 const ring = (n: number, k: number, from = Math.PI / n): Way[] => Array.from({ length: n }, (_, i) => [Math.sin(from + (i * 2 * Math.PI) / n) * k, -Math.cos(from + (i * 2 * Math.PI) / n) * k] as const);
 
 interface Tones { rim: string; pale: string; mid: string; deep: string; edge: string; dark: string; table: [string, string] }
-const LIT: Tones = { rim: "#7df0ff", pale: "#f2ffff", mid: "#1fb0de", deep: "#0a4f88", edge: "#4fe0f8", dark: "#0c3d68", table: ["#6fe4f8", "#d5fbff"] };
-const DARK: Tones = { rim: "#c3cbe4", pale: "#f1f4ff", mid: "#7184b4", deep: "#3a4770", edge: "#9aa8cf", dark: "#2f3a60", table: ["#a5b2d4", "#e2e7f6"] };
+const LIT: Tones = { rim: "#7df0ff", pale: "#f2ffff", mid: "#14b9ea", deep: "#064579", edge: "#4fe0f8", dark: "#0c3d68", table: ["#6fe4f8", "#d5fbff"] };
+const DARK: Tones = { rim: "#c3cbe4", pale: "#f1f4ff", mid: "#647aaa", deep: "#3a4770", edge: "#9aa8cf", dark: "#2f3a60", table: ["#a5b2d4", "#e2e7f6"] };
 
 const OUTER = ring(8, 0.96), TABLE = ring(8, 0.54);
 
@@ -152,8 +152,8 @@ export function LightBrick({ id, cw, ch }: { id: string; cw: number; ch: number 
 }
 
 const STOPS: [string, string, [number, string, number?][]][] = [
-  ["a", "v", [[0, "#78c4f6"], [1, "#5ea9da"]]],
-  ["b", "v", [[0, "#62a5d1"], [1, "#4f8cb4"]]],
+  ["a", "v", [[0, "#90d5ff"], [1, "#5199ca"]]],
+  ["b", "v", [[0, "#62a5d1"], [1, "#4078a5"]]],
   ["c", "v", [[0, "#4b82a6"], [0.45, "#416f8b"], [1, "#2f5164", 0.82]]],
   ["lit", "v", [[0, LIT.table[0]], [1, LIT.table[1]]]],
   ["dark", "v", [[0, DARK.table[0]], [1, DARK.table[1]]]],

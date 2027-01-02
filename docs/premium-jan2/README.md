@@ -50,6 +50,7 @@ Draft in progress. 94 active games after exclusions, Ranked first. No phone test
 | Forage | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/wordhunt/look/sheet.png) | [Centre][wordhunt] | [Right][wordhunt] | Letter press and path response | Median 33.4 → 16.7, mean 73.8 → 51.8, p95 250.0 → 183.3. Short mean down, p95 down. Tall mean down, p95 down. | PASS assets, depth-wordhunt-check |
 | Skid | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/iceslide/look/sheet.png) | [Centre][iceslide] | [Right][iceslide] | Ice reflections and stop response | Median 66.7 → 16.7, mean 169.3 → 44.0, p95 616.7 → 183.3. Short mean down, p95 down. Tall mean down, p95 down. | PASS assets, pattern-redesign-iceslide-check |
 | Heave | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/push/look/sheet.png) | [Centre][push] | [Right][push] | Crate materials and seating | Median 16.7 → 16.7, mean 27.6 → 28.7, p95 66.7 → 66.7. Short mean up, p95 down. Tall mean down, p95 flat. | PASS assets, pattern-redesign-push-check |
+| Lightbender | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/laser/look/sheet.png) | [Centre][laser] | [Right][laser] | Mirror light and beam response | Median 150.0 → 33.2, mean 265.4 → 86.2, p95 966.6 → 383.3. Short mean down, p95 down. Tall mean down, p95 down. | PASS assets, pattern-redesign-laser-check |
 | Don’t Break the Chain | [Signed](https://github.com/Joefed98/brain-blitz-duel/blob/claude/signed-pack-dec24/docs/design/signed-dec-2026/chain/look/sheet.png) | [Centre][chain] | [Right][chain] | Charm highlights and release | Median 33.3 → 33.4, mean 57.3 → 88.2, p95 199.9 → 300.0. Short mean up, p95 up. Tall mean up, p95 up. | PASS assets, chain-agreed-check |
 
 [letterwheel]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/letterwheel
@@ -98,4 +99,5 @@ Draft in progress. 94 active games after exclusions, Ranked first. No phone test
 [wordhunt]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/wordhunt
 [iceslide]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/iceslide
 [push]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/push
+[laser]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/laser
 [chain]: https://github.com/Joefed98/brain-blitz-duel/tree/codex/premium-look-jan2/docs/premium-jan2/chain
