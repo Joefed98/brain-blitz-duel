@@ -34,6 +34,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 import { chromium, type Browser } from "playwright";
 
+import { devServerEnv } from "./dev-server-env";
 import { DEVICE_INIT, IPHONE11_APP } from "./device-emulation";
 import { fixClock } from "./fixed-clock";
 import { startSafeAreaServer } from "./safe-area-server";
@@ -305,7 +306,7 @@ try {
   // 6: the real app, server-rendered.
   const { spawn } = await import("node:child_process");
   const port = 5393;
-  const dev = spawn("npx", ["vite", "dev", "--port", String(port), "--host", "127.0.0.1", "--strictPort"], { stdio: "ignore", detached: true });
+  const dev = spawn("npx", ["vite", "dev", "--port", String(port), "--host", "127.0.0.1", "--strictPort"], { stdio: "ignore", detached: true, env: devServerEnv() });
   try {
     const origin = `http://127.0.0.1:${port}`;
     let up = false;

@@ -287,3 +287,34 @@
   are Lovable working notes, not app code.
 - Not legal advice: naming, IP, dictionary licensing and real-money items need Joe's
   adviser (see the master plan).
+
+## Batch repairs (2 Jan 2027)
+
+- **A check's own dev server is the suite's lean, warmed one** (`scripts/dev-server-env.ts`): a cold `vite dev` on this batch needs
+  about 6 GB and up to three minutes for its first practice deal, and at the usual 4 GB limit it never got there, so app-shell-check,
+  no-clock-ui-check and the others said a screen "never appears". They now start the guard the full suite uses on a small machine.
+  `JOULZ_VITE_GUARD=off` asks for plain vite. No wait or assertion changed.
+- **Fixed dates run out.** daily-tournaments-play-check entered cups dated December 2026 against the database's own clock; its days are
+  now in 2036, with the same spacing.
+- **A check that reads a sealed deal gives its server the key** (no-clock-ui-check, `PRACTICE_SEAL_KEY`), so it doesn't depend on what
+  the machine has set.
+- **Nothing read while the page is still settling**: countdown-preview-check waits in real time for a page whose clock is held, and
+  opens an intro afresh when the app gave its picture up; event-ticker-room-check has fresh news for each size and leaves out of its
+  comparison whatever changes by itself.
+- **The machine's load is not the player's**: landscape-check makes Meteor's moves again on
+  a fresh run when the run in hand crashed part way; three-switch-check runs in quarters, as 19 games no longer fit one run's limit.
+- **A harness server watches no files** (`scripts/safe-area-server.ts`, `watch: null`): each one watched the whole repo, mockups included,
+  and four at once ran the machine out of file watches (goal-line-check, "ENOSPC"). arcade-standard-check is in eighths.
+- **A board that refuses the frame's nudge** (`translate: none` in Chain, Ascend, Word and Number looks): `PuzzleFrame` took its own nudge off the
+  readings although the board had never moved, so Chain's `--board-shift` grew 7 px at every change (7, 14, 21, 28) and the frame was never settled. Nothing
+  moved on screen. It now takes off only a nudge that is in effect. countdown-preview-check compared two such readings and failed by chance.
+- **countdown-preview-check**: a game whose picture isn't ready in three intros beside two other pages has its turn again alone, with every assertion.
+- **arcade-device-bottom-check** runs in sixteenths: an eighth is 11 games, more than its own 270 s limit on a loaded machine (`@k/8` is `@k/16` and `@(k+8)/16`).
+- **no-wrap-check** in 207 parts (was 153): a part of 38 draws took 261 s alone, 300 s and more beside anything else.
+- **practice-flow-check** runs in sixths: "intro" and "memory" each have a part to themselves (together they passed 300 s on a loaded machine).
+- **strip-fit-check** runs in eighths (a quarter took 4 to 5 minutes, at the limit).
+- **moments-intro-check** runs in halves (`--part=k/2`): 294 s whole, over the 300 s limit on a busy machine.
+- **Check lines changed with Joe's yes, 2 Jan 2027**: number-word-review-fixes-check reads Forage's word counts from its new reveal too; retro-overhaul-check
+  lets Blockzone draw its "HOLD" label; three-switch-check leaves out the retired Free Kick, Home Run, Bin Toss and Alley Roll, and Roofbound (2D since
+  flipRev 19); phone-gap-check expects Forage's target of 100 (the level pace).
+- **Swerve and Grappler left the event ticker**: from swerveRev 6 and swingRev 24 they fill the phone, so the strip shrank them (`docs/live/ticker.md`).

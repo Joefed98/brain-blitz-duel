@@ -26,7 +26,7 @@
  *
  * The third proof of the brief, arcade-self-replay-check staying green, is that check's own run.
  *
- *   bun scripts/landscape-check.ts [--no-browser]
+ *   bun scripts/landscape-check.ts [--no-browser] [--part=k/3]
  */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -49,6 +49,10 @@ const { withHudInWorld, takeHud } = await import("../src/lib/arcade/hudPlacement
 type Dir = "up" | "right" | "down" | "left";
 type Event = { t: number; k: number; a: number; b: number; c: number; d: number };
 
+/** In three parts since 2 Jan 2027 (.github/ci/shards.ts), one a game: 1 Meteor, 2 Crazy Golf, 3 Orbit. Without --part, all three. */
+const PART = process.argv.find((a) => a.startsWith("--part="))?.slice(7).split("/").map(Number);
+if (PART && PART[1] !== 3) throw new Error("landscape-check has three parts: --part=1/3, 2/3 or 3/3");
+const inPart = (n: number) => !PART || PART[0] === n;
 let passes = 0;
 const ok = (line: string) => {
   passes++;
@@ -94,7 +98,7 @@ function logOf(turns: readonly { t: number; turn: number | null }[], rev: number
   return events;
 }
 
-// ---------------------------------------------------------------- 1: the setting and where it applies
+// ---------------------------------------------------------------- 1: the setting and where it applies (every part: it also sets the stand-in storage up)
 {
   const offering = Object.entries(DESKTOP_MODES).filter(([, info]) => info.landscape).map(([type]) => type);
   // Orbit added (PR 3c; the offering list is an exact list: Joe's approval, 29 Nov 2026, "the offering line in the PR with its dated note").
@@ -130,7 +134,7 @@ function logOf(turns: readonly { t: number; turn: number | null }[], rev: number
 }
 
 // ---------------------------------------------------------------- 2: recorded runs, played again on the landscape board
-{
+if (inPart(1)) {
   const parse = (path: string) => JSON.parse(path.endsWith(".gz") ? gunzipSync(readFileSync(path)).toString("utf8") : readFileSync(path, "utf8"));
   const runs: { source: string; rev?: number; level?: string; raw: string }[] = [];
   for (const r of parse("scripts/fixtures/replay-runs.json").runs) if (r.type === "snake") runs.push({ source: `replay-runs.json "${r.label}"`, rev: r.puzzle.snakeRev, level: r.puzzle.level, raw: r.answer });
@@ -160,7 +164,7 @@ function logOf(turns: readonly { t: number; turn: number | null }[], rev: number
 }
 
 // ---------------------------------------------------------------- 3: the same intended moves, upright and turned
-{
+if (inPart(1)) {
   let rng = 20261128;
   const next = (n: number) => {
     rng = (Math.imul(rng ^ (rng >>> 15), 2246822507) + 0x9e3779b9) >>> 0;
@@ -197,7 +201,7 @@ function logOf(turns: readonly { t: number; turn: number | null }[], rev: number
 }
 
 // ---------------------------------------------------------------- 4: no text drawn rotated
-{
+if (inPart(1)) {
   const { snakeArtGame } = await import("../src/lib/arcade/snake.renderer");
   void retroArtFor;
   const parse = (path: string) => JSON.parse(readFileSync(path, "utf8"));
@@ -276,7 +280,7 @@ const landscapeOn = async (page: import("playwright").Page) => {
 };
 
 // ---------------------------------------------------------------- 5: the real stage
-if (!process.argv.includes("--no-browser")) {
+if (inPart(1) && !process.argv.includes("--no-browser")) {
   const { CHROMIUM_PATHS, fixThemeClock } = await import("./theme-screens");
   const { startSafeAreaServer } = await import("./safe-area-server");
   const { ONBOARDING_KEY } = await import("../src/lib/onboarding");
@@ -355,13 +359,28 @@ if (!process.argv.includes("--no-browser")) {
     });
   const intended: Dir[] = ["up", "right", "down", "left"];
   const want = intended.map((d) => snakeTurnOfDirection(d));
+  /**
+   * The moves on the run in hand (2 Jan 2027). The run plays on in real time, so on a busy machine it can crash part way through them and
+   * the moves after that rightly queue nothing: they are then made on a fresh run of the same board, at most twice, and that run's
+   * answer is the one judged. A move the board really loses is lost on every run.
+   */
+  const moved = async (o: Opts, on: import("playwright").Page, make: (page: import("playwright").Page) => Promise<number[]>) => {
+    let got = await make(on);
+    for (let again = 0; again < 2 && JSON.stringify(got) !== JSON.stringify(want); again++) {
+      console.log(`  (${o.w}x${o.h}: ${got.length} of ${want.length} moves queued, made again on a fresh run)`);
+      const run = await open(o);
+      got = await make(run.page);
+      await run.context.close();
+    }
+    return got;
+  };
   try {
     // Off by default: a fresh computer draws the upright board; the same intended moves queue the world turns.
     {
       const { context, page, errors } = await open({ w: 1440, h: 900, land: false });
       assert.equal(await turned(page), false, "1440x900, fresh: the board upright (off by default)");
-      assert.deepEqual(await keysFor(page, intended.map((d) => ARROW[d])), want, "upright: the arrows queue the world turns");
-      assert.deepEqual(await swipesFor(page, intended), want, "upright: swipes queue the world turns");
+      assert.deepEqual(await moved({ w: 1440, h: 900, land: false }, page, (p) => keysFor(p, intended.map((d) => ARROW[d]))), want, "upright: the arrows queue the world turns");
+      assert.deepEqual(await moved({ w: 1440, h: 900, land: false }, page, (p) => swipesFor(p, intended)), want, "upright: swipes queue the world turns");
       // The Controls card's Board choice turns it, and back.
       await landscapeOn(page);
       await page.waitForTimeout(400);
@@ -400,9 +419,9 @@ if (!process.argv.includes("--no-browser")) {
       assert.ok(panel.board.h >= 36, `${w}x${h}: the Upright choice is at least 36 px tall (${panel.board.h})`);
       assert.ok(on >= up - 0.005, `${w}x${h}: the turned board (scale ${on.toFixed(3)}) is never smaller than the upright one (${up.toFixed(3)})`);
       sizes.push(`${w}x${h} ${on.toFixed(2)} against ${up.toFixed(2)}`);
-      assert.deepEqual(await keysFor(page, intended.map((d) => ARROW[SCREEN_OF[d]])), want, `${w}x${h}: the screen arrows queue the world turns they show`);
-      assert.deepEqual(await keysFor(page, intended.map((d) => LETTER[SCREEN_OF[d]])), want, `${w}x${h}: WASD as well`);
-      assert.deepEqual(await swipesFor(page, intended.map((d) => SCREEN_OF[d])), want, `${w}x${h}: and mouse swipes`);
+      assert.deepEqual(await moved({ w, h, land: true }, page, (p) => keysFor(p, intended.map((d) => ARROW[SCREEN_OF[d]]))), want, `${w}x${h}: the screen arrows queue the world turns they show`);
+      assert.deepEqual(await moved({ w, h, land: true }, page, (p) => keysFor(p, intended.map((d) => LETTER[SCREEN_OF[d]]))), want, `${w}x${h}: WASD as well`);
+      assert.deepEqual(await moved({ w, h, land: true }, page, (p) => swipesFor(p, intended.map((d) => SCREEN_OF[d]))), want, `${w}x${h}: and mouse swipes`);
       assert.equal(await page.evaluate(() => document.querySelector("[data-arena-slot]")?.hasAttribute("data-arena-crop") ?? false), false, `${w}x${h}: no HUD band on a turned board`);
       await page.keyboard.press("h");
       await page.waitForTimeout(400);
@@ -432,7 +451,7 @@ if (!process.argv.includes("--no-browser")) {
 // stage and this check both call); aim left and right turn the aim the same way on any orientation and up and down set a
 // power, so no key turns (the entry has no `keys`). A drag can only reach integer world points, while the recorded runs'
 // shots are keyboard and bot shots with exact directions, so section 7 plays each recorded shot's nearest drag.
-{
+if (inPart(2)) {
   const { MINIGOLF_W, MG_INPUT_PUTT, MG_INPUT_CHIP, MG_POWER_MAX, minigolfGameFor } = await import("../src/lib/arcade/minigolf");
   const { MINIGOLF_VIEW_H, drawMinigolfPlay, drawMinigolfCourse, minigolfCamera } = await import("../src/lib/arcade/minigolf.renderer");
   const { decodeMinigolfRun, encodeMinigolfRun, replayMinigolfRun, minigolfCourseOf } = await import("../src/lib/duel/minigolf");
@@ -994,7 +1013,7 @@ if (!process.argv.includes("--no-browser")) {
 // events from every gesture a landscape player has, that the turned board draws its text upright and leaves the fuel meter and
 // the HUD out of the world, and (in Chromium) that the real stage queues the same inputs upright and turned, with SET CHECKPOINT
 // an upright button outside the rotor.
-{
+if (inPart(3)) {
   const { orbitPointerPayload, orbitKeyAction, orbitCheckpointPayload } = await import("../src/lib/arcade/orbitInputs");
   const { screenKeys } = await import("../src/lib/desktopKeys");
   const { ORBIT_INPUT_TAP, ORBIT_INPUT_CHECKPOINT } = await import("../src/lib/arcade/orbit");

@@ -12,7 +12,8 @@
  *   nothing  the phone calls no server function that records, and keeps nothing but "recently played", the sound settings any press
  *            writes and the round's own draft: no best, star, streak, goal or day count.
  *
- *   bun scripts/no-clock-ui-check.ts [--url=http://127.0.0.1:5301] [--only=round]   (NO_CLOCK_URL does what --url does, for repeat-check)
+ *   bun scripts/no-clock-ui-check.ts [--url=http://127.0.0.1:5301] [--only=round]   (NO_CLOCK_URL does what --url does, for repeat-check;
+ *   start that server with PRACTICE_SEAL_KEY=no-clock-ui-check)
  */
 import type { Page } from "playwright";
 
@@ -30,6 +31,9 @@ const ok = (cond: boolean, msg: string) => {
   if (!cond) failures.push(msg);
 };
 
+// The server this check starts seals its deals with this key, and the check reads the answer with it, whatever key the machine has
+// set for practice (2 Jan 2027: the two disagreed in a cloud session, and "page" and "round" ended on "OperationError").
+process.env["PRACTICE_SEAL_KEY"] ??= "no-clock-ui-check";
 const { origin, proc } = await startServer(arg("url") ?? process.env["NO_CLOCK_URL"], 5392, 9000);
 const browser = await launch();
 const [small, tall] = PHONES;

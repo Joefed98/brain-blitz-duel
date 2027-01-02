@@ -26,7 +26,7 @@ const build = await Bun.build({
   define: { "import.meta.env.DEV": "false", "import.meta.env.PROD": "false" },
 });
 assert(build.success, String(build.logs));
-const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM, args: ["--no-sandbox"] });
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM ?? "/opt/pw-browsers/chromium", args: ["--no-sandbox"] });
 try {
   for (const [type, pin, field, revision, oldRevision] of cases) {
     const page = await browser.newPage();

@@ -7,12 +7,15 @@
  *  2. Each falls back to its 2D renderer with reduced motion, with Battery saver, on a phone the low-end step-down has
  *     lowered, without WebGL, and after a lost WebGL context.
  *
- *   bun scripts/three-switch-check.ts [<id> ...] [--url=<origin>] [--shots=<folder>]
+ *   bun scripts/three-switch-check.ts [<id> ...] [--part=k/n] [--url=<origin>] [--shots=<folder>]
+ * In parts since 2 Jan 2027 (.github/ci/shards.ts): with 19 games, seven rounds each, one run alone no longer ended inside its limit
+ * on a busy machine. Every game is in exactly one part.
  */
 import { mkdirSync } from "node:fs";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import type { Browser, Page } from "playwright";
 import { THREE_ENGINE_GAMES } from "../src/config/threeConfig";
+import { RETIRED_TYPES } from "../src/lib/duel/catalogue";
 import { THREE_VIEWS } from "../src/lib/three/gate";
 import { startServer } from "./arcade-perf";
 import { warmUp } from "./browser-load";
@@ -20,9 +23,12 @@ import { warmUp } from "./browser-load";
 const arg = (name: string) =>
   process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const asked = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const games = asked.length ? asked : [...THREE_ENGINE_GAMES];
+const [part, parts] = (arg("part") ?? "1/1").split("/").map(Number) as [number, number];
 /** The game a view belongs to, where they are not the same name: Swerve's race (swerveRev 6) has a view of its own. */
 const PAGE: Readonly<Record<string, string>> = { swerverace: "swerve" };
+/** The 3D games Practice deals in 3D: no retired game (it can't be opened), nor Roofbound (drawn in 2D since flipRev 19). Joe's yes, 2 Jan 2027. */
+const DEALT = THREE_ENGINE_GAMES.filter((g) => !RETIRED_TYPES.has((PAGE[g] ?? g) as never) && g !== "flip");
+const games = asked.length ? asked : DEALT.filter((_, i) => i % parts === part - 1);
 const SHOTS = arg("shots");
 let failures = 0;
 const ok = (good: boolean, what: string) => {

@@ -90,6 +90,7 @@ import { CLAY_TALL_H, CLAY_W } from "../src/lib/arcade/clayShoot";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import { isPlayable } from "../src/lib/duel/catalogue";
 import { WORDFALL_META } from "../src/lib/arcade/wordfallWords.meta";
+import { devServerEnv } from "./dev-server-env";
 import { freezeClock, gotoRetried, warmUp } from "./browser-load";
 import { BROWSER, DEVICE_INIT, IPHONE11_APP, emulateDevice, type Clip } from "./device-emulation";
 import { columnFoot, FULL_TABLES } from "./full-table-lib";
@@ -334,7 +335,7 @@ async function startServer(): Promise<{ origin: string; proc: ChildProcess | nul
   const proc = spawn("npx", ["vite", "dev", "--port", String(PORT), "--host", "127.0.0.1", "--strictPort"], {
     stdio: "ignore",
     detached: true,
-    env: { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --max-old-space-size=8192`.trim() },
+    env: devServerEnv(8192),
   });
   const origin = `http://127.0.0.1:${PORT}`;
   for (let i = 0; i < 120; i++) {

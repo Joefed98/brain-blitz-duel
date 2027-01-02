@@ -62,7 +62,7 @@ const SIGNED_LAYOUT: Record<string, { why: string; count: string | null }> = {
   strikeout: { why: "docs/design/signed-dec-2026/strikeout/look/sheet.png: the strikes are lamps over the words, with no figure slot", count: "12" },
   swapword: { why: "docs/design/signed-dec-2026/swapword/look/sheet.png: the count stands on the ground and the tiles run from it to the foot", count: "Swaps left 23 Par 11" },
   tilegrid: { why: "docs/design/signed-dec-2026/tilegrid/look/sheet.png: the plank carries the board and the rack, with no figures at all", count: null },
-  wordhunt: { why: "docs/design/signed-dec-2026/wordhunt/look/sheet.png: the target's line replaces the figure slot, the plaque the trace row", count: "Points 0 / 70" },
+  wordhunt: { why: "docs/design/signed-dec-2026/wordhunt/look/sheet.png: the target's line replaces the figure slot, the plaque the trace row", count: "Points 0 / 100" },
 };
 const MAX_BAND = 24;
 const MAX_FOOT = 40;

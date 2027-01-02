@@ -12,7 +12,7 @@
  *    the gaps round Nucleus and Flash were 30–110 px), and the frame's corners are rounded on the demo's own edge;
  *  - the demo box is still one box with a demo and without (the demo-intro-check judges the zero shift; this only reads the box).
  *
- *   bun scripts/moments-intro-check.ts [games…] [--verbose]
+ *   bun scripts/moments-intro-check.ts [games…] [--part=k/n] [--verbose]   (in halves since 2 Jan 2027: every game is in exactly one part)
  */
 import { existsSync } from "node:fs";
 import { chromium, type Page } from "playwright";
@@ -35,6 +35,9 @@ import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 
 const args = process.argv.slice(2);
 const VERBOSE = args.includes("--verbose");
+const [part, parts] = (args.find((a) => a.startsWith("--part="))?.slice(7) ?? "1/1").split("/").map(Number) as [number, number];
+/** This part's share of a list of games. */
+const mine = (games: readonly PuzzleType[]) => games.filter((_, i) => i % parts === part - 1);
 const named = args.filter((a) => !a.startsWith("--")) as PuzzleType[];
 const CHROMIUM = [process.env.PLAYWRIGHT_CHROMIUM, "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find((p): p is string => Boolean(p && existsSync(p)));
 if (!CHROMIUM) {
@@ -132,7 +135,7 @@ const check = (ok: boolean, label: string) => {
 const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-moments-intro-check", buildId: "moments-intro-check" });
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 try {
-  for (const [w, h, games] of [[375, 667, GAMES], [320, 568, SMALL_GAMES]] as const) {
+  for (const [w, h, games] of [[375, 667, mine(GAMES)], [320, 568, mine(SMALL_GAMES)]] as const) {
     for (const game of games) {
       const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
       await context.addInitScript(DEVICE_INIT);
@@ -191,7 +194,7 @@ try {
     }
   }
   // The demo's frame hugs its content: every edge of the framed demo holds painted pixels.
-  for (const game of HUG_GAMES) {
+  for (const game of mine(HUG_GAMES)) {
     const context = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
     await context.addInitScript(DEVICE_INIT);
     await context.addInitScript(

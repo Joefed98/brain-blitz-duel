@@ -38,6 +38,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 import { ACTIVE_ARCADE_GAMES, ENGINE_GAME_WORLDS } from "../src/lib/arcade/arcadeFxGames.renderer";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
+import { devServerEnv } from "./dev-server-env";
 import { gotoRetried, warmUp } from "./browser-load";
 import { SETTLE_MS, SLOW_WORK_MS, STALL_MS, WINDOW_MS } from "../src/lib/fx/lowEnd";
 import { practiceGameUrl, showPracticeSide } from "./practice-side-lib";
@@ -244,7 +245,7 @@ export async function startServer(url: string | undefined, port: number, heapMb 
   const proc = spawn("npx", ["vite", "dev", "--port", String(port), "--host", "127.0.0.1", "--strictPort"], {
     stdio: "ignore",
     detached: true,
-    env: { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --max-old-space-size=${heapMb}`.trim() },
+    env: devServerEnv(heapMb),
   });
   const origin = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 120; i++) {

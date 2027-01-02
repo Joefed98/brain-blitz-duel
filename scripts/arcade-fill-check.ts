@@ -34,6 +34,7 @@ import { ARENA_FILL_MOVING, ARENA_FILL_SIDES } from "../src/lib/arcade/arenaFill
 import { P4_LANE_OUTER, P4_WORLD_W } from "../src/lib/arcade/pinball4";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import type { PuzzleType } from "../src/lib/duel/types";
+import { devServerEnv } from "./dev-server-env";
 import { freezeClock, gotoRetried, warmUp } from "./browser-load";
 import { BROWSER, DEVICE_INIT, IPHONE11_APP, emulateDevice, type DeviceConfig } from "./device-emulation";
 import { practiceGameUrl, warmRound } from "./practice-side-lib";
@@ -138,7 +139,7 @@ function serverFnName(url: string): string {
 async function startServer(): Promise<{ origin: string; proc: ChildProcess | null }> {
   const url = opt("url");
   if (url) return { origin: url.replace(/\/$/, ""), proc: null };
-  const proc = spawn("npx", ["vite", "dev", "--port", String(PORT), "--host", "127.0.0.1", "--strictPort"], { stdio: "ignore", detached: true });
+  const proc = spawn("npx", ["vite", "dev", "--port", String(PORT), "--host", "127.0.0.1", "--strictPort"], { stdio: "ignore", detached: true, env: devServerEnv() });
   const origin = `http://127.0.0.1:${PORT}`;
   for (let i = 0; i < 120; i++) {
     try {

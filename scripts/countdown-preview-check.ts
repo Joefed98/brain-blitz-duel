@@ -134,10 +134,11 @@ const go = (page: Page) =>
 const canvases = (page: Page) =>
   page.evaluate(() => [...document.querySelectorAll<HTMLCanvasElement>("[data-preview-still] canvas")].map((c) => c.width && c.toDataURL().length + c.toDataURL().slice(-400)).join("|"));
 
-/** One game's countdown, tapped, dragged and typed at throughout. */
-async function count(page: Page, type: PuzzleType, puzzle: PuzzleData) {
-  await introAt(page, 20_000, type, puzzle);
-  await page.evaluate(() => {
+/** One game's countdown, tapped, dragged and typed at throughout. "late": its picture wasn't ready in three intros beside two other
+ *  pages, so it has its turn again alone, when the rest are done; there it must pass everything. */
+async function count(page: Page, type: PuzzleType, puzzle: PuzzleData, alone = false): Promise<"late" | void> {
+  /** Reads the arcade clock from the first intro on (this game's own: the last game's run has gone). */
+  const sample = () => page.evaluate(() => {
     const w = window as unknown as W & { __sampling?: number };
     w.__ticks = [];
     clearInterval(w.__sampling);
@@ -153,9 +154,34 @@ async function count(page: Page, type: PuzzleType, puzzle: PuzzleData) {
     await page.mouse.up();
     for (const key of ["a", "ArrowLeft", " ", "Enter"]) await page.keyboard.press(key);
   };
-  const drawn = await page.waitForSelector("[data-preview-drawing]", { state: "attached", timeout: held ? 1_600 : 5_000 }).then(() => true, () => false);
-  if (drawn) await poke(0);
-  const done = await page.waitForSelector('[data-countdown-preview="done"]', { state: "attached", timeout: held ? 100 : 8_000 }).then(() => true, () => false);
+  // A screen that isn't ready GIVE_UP_MS after it starts being drawn has no picture, by design (CountdownPreview.tsx): a slow phone, or
+  // here a busy machine whose dev server is still compiling the game's first use. Then the intro is opened afresh, three times at most;
+  // one that never comes, or comes empty with its game's code in, still fails below. 20 s are left before the count, so a slow
+  // picture is never met by the count itself (it was 10 s until 2 Jan 2027: that read as "nothing shows before the count").
+  const leaks = () =>
+    page.evaluate(() => {
+      const h = (window as unknown as W).__harness;
+      return { sent: h.submissions.length, calls: (h.calls ?? []).filter((c) => /submit|check|draft|grade|moves|word/i.test(c)) };
+    });
+  /** What left the phone in an intro that was opened afresh: counted with the last one's. */
+  const early = { sent: 0, calls: [] as string[] };
+  let done = false;
+  for (let turn = 0; turn < 3; turn++) {
+    await introAt(page, 10_000, type, puzzle);
+    if (turn === 0) await sample();
+    const drawn = await page.waitForSelector("[data-preview-drawing]", { state: "attached", timeout: held ? 1_600 : 5_000 }).then(() => true, () => false);
+    if (drawn) await poke(0);
+    done = await page.waitForSelector('[data-countdown-preview="done"]', { state: "attached", timeout: held ? 100 : 8_000 }).then(() => true, () => false);
+    if (held || (done && (await page.evaluate(() => Boolean(document.querySelector("[data-preview-still]")?.childElementCount))))) break;
+    if (turn === 2 && alone) break;
+    const l = await leaks();
+    early.sent += l.sent;
+    early.calls.push(...l.calls);
+  }
+  if (!held && !alone && !(await page.evaluate(() => Boolean(document.querySelector("[data-preview-still]")?.childElementCount)))) {
+    ok(early.sent === 0 && early.calls.length === 0, `${type}: no answer, draft or check leaves the phone (${early.sent}, ${early.calls.join(" ")})`);
+    return "late";
+  }
   const before = await page.evaluate(() => {
     const s = document.querySelector("[data-preview-still]");
     return s ? getComputedStyle(s).visibility : "hidden";
@@ -193,10 +219,12 @@ async function count(page: Page, type: PuzzleType, puzzle: PuzzleData) {
       await page.evaluate(() => document.head.lastElementChild?.remove());
     }
   }
-  const quiet = await page.evaluate(() => {
+  const ticked = await page.evaluate(() => {
     const w = window as unknown as W;
-    return { sent: w.__harness.submissions.length, calls: (w.__harness.calls ?? []).filter((c) => /submit|check|draft|grade|moves|word/i.test(c)), ticks: Math.max(0, ...w.__ticks), samples: w.__ticks.length };
+    return { ticks: Math.max(0, ...w.__ticks), samples: w.__ticks.length };
   });
+  const last = await leaks();
+  const quiet = { sent: early.sent + last.sent, calls: [...early.calls, ...last.calls], ...ticked };
   ok(quiet.sent === 0 && quiet.calls.length === 0, `${type}: no answer, draft or check leaves the phone (${quiet.sent}, ${quiet.calls.join(" ")})`);
   ok(quiet.ticks === 0 && quiet.samples > 5, `${type}: the sim stands at tick 0 until GO (${quiet.ticks})`);
   const at = await go(page);
@@ -211,6 +239,20 @@ async function count(page: Page, type: PuzzleType, puzzle: PuzzleData) {
   ok(live.tick <= live.most, `${type}: the run starts at GO (tick ${live.tick}, at most ${live.most.toFixed(0)})`);
 }
 
+/**
+ * Waits, in real time, until the held page has drawn what it was told: React commits and sizes are measured on real time, so on a busy
+ * machine the page could be read, or its clock moved on, before it had (2 Jan 2027: Swerve still locked at tick 0 in one of the two).
+ */
+async function settle(page: Page): Promise<void> {
+  let last = "";
+  for (let same = 0, n = 0; same < 3 && n < 100; n++) {
+    const now = await page.evaluate(() => document.body.innerHTML);
+    same = now === last ? same + 1 : 0;
+    last = now;
+    await page.waitForTimeout(40);
+  }
+}
+
 /** The live screen after GO with the page's clock held: the same with the picture as without it. */
 async function after(browser: Browser, origin: string, type: PuzzleType, preview: boolean) {
   const page = await open(browser, origin, type, deal(type), preview);
@@ -220,16 +262,23 @@ async function after(browser: Browser, origin: string, type: PuzzleType, preview
   await page.clock.install({ time: HELD_AT });
   await page.clock.pauseAt(HELD_AT + 5_000);
   await introAt(page, 32_900);
+  await settle(page);
   await page.clock.runFor(200);
+  await settle(page);
   await go(page);
+  await settle(page);
   const read = () =>
     page.evaluate(() => ({
       tick: Math.round((1e6 - (window as unknown as W).__clock.arcadeMsRemaining(1e6)) / (1000 / 60)),
       html: (document.querySelector("[data-game-stage]")?.outerHTML ?? "none").replace(/_r_[0-9a-z]+_/g, "_id_"),
     }));
   await page.clock.runFor(17);
+  await settle(page);
   const first = await read();
-  await page.clock.runFor(1_000);
+  for (let n = 0; n < 10; n++) {
+    await page.clock.runFor(100);
+    await settle(page);
+  }
   const second = await read();
   await page.context().close();
   return { first, second };
@@ -240,6 +289,7 @@ const CHROMIUM = [process.env.PLAYWRIGHT_CHROMIUM, "/opt/pw-browsers/chromium", 
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 try {
   const queue = [...TYPES];
+  const late: PuzzleType[] = [];
   const first = TYPES[0];
   if (first) await (await open(browser, server.origin, first, deal(first), true)).context().close(); // warms the dev server
   await Promise.all(
@@ -248,11 +298,17 @@ try {
       for (let type = queue.shift(); type; type = queue.shift()) {
         const puzzle = deal(type);
         page ??= await open(browser, server.origin, type, puzzle, true);
-        await count(page, type, puzzle);
+        if ((await count(page, type, puzzle)) === "late") late.push(type);
       }
       await page?.context().close();
     }),
   );
+  for (const type of late) {
+    const puzzle = deal(type);
+    const page = await open(browser, server.origin, type, puzzle, true);
+    await count(page, type, puzzle, true);
+    await page.context().close();
+  }
   await Promise.all(
     SAME.map(async (type) => {
       const [on, off] = await Promise.all([after(browser, server.origin, type, true), after(browser, server.origin, type, false)]);

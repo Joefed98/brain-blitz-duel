@@ -3,6 +3,7 @@
  * home-join-double-tap-check): the router's history, scroll restoration and view transitions are the things under test,
  * which the screen harness's stand-in router does not have.
  */
+import { devServerEnv } from "./dev-server-env";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 
@@ -36,7 +37,7 @@ export async function startRealApp(): Promise<RealApp> {
     process.exit(1);
   }
   const port = 5840 + Math.floor(Math.random() * 300);
-  const proc: ChildProcess = spawn("npx", ["vite", "dev", "--port", String(port), "--host", "127.0.0.1", "--strictPort"], { stdio: "ignore", detached: true });
+  const proc: ChildProcess = spawn("npx", ["vite", "dev", "--port", String(port), "--host", "127.0.0.1", "--strictPort"], { stdio: "ignore", detached: true, env: devServerEnv() });
   const origin = `http://127.0.0.1:${port}`;
   for (let i = 0; ; i++) {
     try {

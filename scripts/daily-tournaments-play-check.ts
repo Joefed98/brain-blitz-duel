@@ -69,7 +69,14 @@ const { gradeSubmission } = await import("../src/lib/duel/grade");
 const { perfectAnswer } = await import("./daily-tournaments-play-answers");
 const { mergePuzzle } = await import("../src/lib/duel/secrets");
 // The testers' season, open for every day played here, so Joules are earned as they will be.
-stage.q(`UPDATE pass_seasons SET starts_at = '2026-12-01', ends_at = '2027-06-01' WHERE id = 'test'`);
+stage.q(`UPDATE pass_seasons SET starts_at = '2026-12-01', ends_at = '2036-06-01' WHERE id = 'test'`);
+/**
+ * The tournaments' days (2 Jan 2027). The database reads its own, real clock when it takes an entry (tournament_enter_before,
+ * 26 Dec 2026) and refuses a day that has passed. The December 2026 days these sections used ran out, and the January ones
+ * were about to. The same kinds of day, as far apart as they were, at the start of 2036: a Word day, two lunchtime Arenas,
+ * an arcade day, a cup and a final. (As far apart: a tick calls off the Arenas of the days just before it.)
+ */
+const CUP_DAYS = { word: "2036-01-01", arena: "2035-12-31", leave: "2036-01-07", arcadeFrom: Date.UTC(2036, 0, 12), month: "2036-01-01T12:00:00Z" };
 
 const num = (sql: string) => Number(q(sql));
 const json = (sql: string) => JSON.parse(q(sql) || "null") as any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -445,7 +452,7 @@ await section("score-attack: entry to final standings", async () => {
   const names = ["Ada_A", "Ben_B", "Cat_C", "Dan_D", "Eli_E", "Fay_F"];
   const [ada, ben, cat, dan, eli, fay] = names.map((n) => player(n, { coins: 200 })) as [Player, Player, Player, Player, Player, Player];
   // A puzzle category's day: a recorded arcade log on another deal is flagged by the replay, and a flagged run has no place.
-  const day = "2026-12-30", id = `score_attack:${day}`;
+  const day = CUP_DAYS.word, id = `score_attack:${day}`;
   const { opensAt, closesAt } = ukDayWindow(day);
   const balance = (p: Player) => num(`SELECT balance FROM coin_wallets WHERE user_id = '${p.id}'`);
   at(opensAt + 2 * HOUR);
@@ -521,7 +528,7 @@ await section("score-attack: an arcade round with no run in it", async () => {
   const { scheduledEvent } = await import("../src/lib/tournaments/rules");
   const { pickTypes } = await import("../src/lib/duel/roomSettings");
   const { usesArcadeClock } = await import("../src/lib/duel/catalogue");
-  const day = Array.from({ length: 14 }, (_, i) => new Date(Date.UTC(2027, 0, 10 + i)).toISOString().slice(0, 10)).find((d) => {
+  const day = Array.from({ length: 14 }, (_, i) => new Date(CUP_DAYS.arcadeFrom + i * DAY).toISOString().slice(0, 10)).find((d) => {
     const pick = scheduledEvent(`score_attack:${d}`)?.pick;
     return pick && pickTypes(pick).every(usesArcadeClock);
   })!;
@@ -575,8 +582,8 @@ async function roomDealSame(room: string, players: readonly Player[]): Promise<b
 
 await section("arena: entry to final standings", async () => {
   const [ali, bea, cal, dee, eva] = ["Ali_A", "Bea_B", "Cal_C", "Dee_D", "Eva_E"].map((n) => player(n, { coins: 10 })) as [Player, Player, Player, Player, Player];
-  const id = "arena:2026-12-29:1300";
-  const start = Date.parse("2026-12-29T13:00:00Z");
+  const id = `arena:${CUP_DAYS.arena}:1300`;
+  const start = Date.parse(`${CUP_DAYS.arena}T13:00:00Z`);
   const balance = (p: Player) => num(`SELECT balance FROM coin_wallets WHERE user_id = '${p.id}'`);
   at(start - 2 * HOUR);
   for (const p of [ali, bea, cal, dee]) check((await p.call(cupFns.tournamentEnterFn, { eventId: id, entry: "free" })).ok === true, `${p.name} enters`);
@@ -681,8 +688,8 @@ await section("arena: the duel's last screens", async () => {
 
 /** Leaving a tournament duel: the player who stays is never thrown out of it, and a leaver never wins by leaving. */
 await section("arena: a player leaves mid-duel", async () => {
-  const id = "arena:2027-01-05:1300";
-  const start = Date.parse("2027-01-05T13:00:00Z");
+  const id = `arena:${CUP_DAYS.leave}:1300`;
+  const start = Date.parse(`${CUP_DAYS.leave}T13:00:00Z`);
   at(start - HOUR);
   const four = ["Lee_L", "Moe_M", "Nia_N", "Oli_O"].map((n) => player(n)) as [Player, Player, Player, Player];
   for (const p of four) await p.call(cupFns.tournamentEnterFn, { eventId: id, entry: "free" });
@@ -722,7 +729,7 @@ async function bigEvents(prefix: string) {
   const { adminDb } = await import("../src/lib/data/db.server");
   const { scheduleBetween } = await import("../src/lib/tournaments/rules");
   const client = await adminDb();
-  const from = Date.parse("2027-01-01T12:00:00Z");
+  const from = Date.parse(CUP_DAYS.month);
   const events = scheduleBetween(from, from + 31 * DAY, ON) as Any[];
   const field = Array.from({ length: 18 }, (_, i) => player(`${prefix}_${String.fromCharCode(97 + i)}`, { coins: 400 }));
   const balance = (p: Player) => num(`SELECT balance FROM coin_wallets WHERE user_id = '${p.id}'`);

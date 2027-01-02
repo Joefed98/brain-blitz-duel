@@ -22,6 +22,7 @@
  *
  *   bun scripts/transitions-check.tsx [--url=<origin>]
  */
+import { devServerEnv } from "./dev-server-env";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -303,7 +304,7 @@ if (!CHROMIUM) {
 const PORT = 5540 + Math.floor(Math.random() * 300);
 async function startServer(): Promise<{ origin: string; proc: ChildProcess | null }> {
   if (URL_ARG) return { origin: URL_ARG.replace(/\/$/, ""), proc: null };
-  const proc = spawn("npx", ["vite", "dev", "--port", String(PORT), "--host", "127.0.0.1", "--strictPort"], { stdio: "ignore", detached: true });
+  const proc = spawn("npx", ["vite", "dev", "--port", String(PORT), "--host", "127.0.0.1", "--strictPort"], { stdio: "ignore", detached: true, env: devServerEnv() });
   const origin = `http://127.0.0.1:${PORT}`;
   for (let i = 0; i < 120; i++) {
     try {
