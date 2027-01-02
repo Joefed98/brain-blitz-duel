@@ -142,7 +142,7 @@ import { regionsAgreedInstructions } from "./agreed/regions";
 import { towerAgreedInstructions } from "./agreed/tower";
 import { fiveHands128Dealt, tiltThreeDealt, tripeaksEaseDealt } from "./d6Normal";
 import { FH_CORE_FULL_V4 } from "@/lib/arcade/cards/fiveHands";
-import { BUB_V8_CHESTS, BUB_V16_LEVELS } from "@/lib/arcade/bubble";
+import { BUB_V17_EARN, BUB_V17_LEVELS, BUB_V17_SWING, BUB_V17_TORPEDO_HITS, BUB_V8_CHESTS } from "@/lib/arcade/bubble";
 import {
   MATCHUP_V3_PAR_RAW,
   MATCHUP_V9_FEATURE_MAX,
@@ -2600,22 +2600,27 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { label: "Dodges", how: "let the chillies pass", max: SLICE_V11_DODGE_CAP },
       ], { penalties: [`Each chilli you slice costs ${SLICE_V11_CHILLI} and ends the combo`], total: SLICE_V9_MAX }),
     },
-    // bubbleRev 16 (coral roots, Stage 1, 22 Dec 2026; docs/gameplay/games/bubble.md).
+    // bubbleRev 17 (the earned shots and swinging clusters, Stage 2, 2 Jan 2027; docs/gameplay/games/bubble.md).
     bubble: {
       goal: "Cut coral roots to free treasure.",
       how: [
         { action: "Drag to aim,", detail: "further for speed; lift to shoot." },
-        { action: "Pop a root bubble", detail: "and all it holds falls." },
-        { action: "Tap the next bubble", detail: "to swap it in." },
+        { action: "Pop a root bubble", detail: "and it all swings or falls." },
+        { action: "Good shots", detail: "fill a seat; tap it to load it." },
         { action: "Three of a colour pop", detail: "when they touch. Bounce shots off the walls to reach round the reef.", helpOnly: true },
         { action: "Coral roots", detail: "on the ceiling hold the reef up. A bubble stays only while touching bubbles join it to a standing root; the rest falls at once. A cut root never grows back, and a shot that sticks where no root holds it falls away.", helpOnly: true },
-        { action: "While you aim,", detail: "the bubbles your shot would pop light up warm white, and those that would fall with them light up pale blue.", helpOnly: true },
+        { action: "Swinging clusters:", detail: `most clusters hang from two roots. Cut one and what is left swings up to ${BUB_V17_SWING} bubbles across, towards the root that still holds it, until it meets the wall or another cluster. Three of a colour that meet there pop too, and can cut the next root. Cut both roots and it all falls.`, helpOnly: true },
+        { action: "While you aim,", detail: "the bubbles your shot would pop light up warm white, and those that would fall with them light up pale blue. Faint bubbles show where a cluster would swing to, and the seats show what the shot would earn.", helpOnly: true },
+        { action: "Three earned shots", detail: "sit beside the gun. The ring round each seat fills as you get closer. Tap a full seat to load its shot, tap it again to put it back, and keep it as long as you like. A seat holds one, and earns nothing while it is full. Firing one costs no shot and never breaks your run of matches.", helpOnly: true },
+        { action: "The Joker (crown):", detail: `make ${BUB_V17_EARN[0]} matches in a row. It counts as every colour at once, so every pair it touches pops.`, helpOnly: true },
+        { action: "The Mine (spikes):", detail: `drop ${BUB_V17_EARN[1]} bubbles with one shot. It blows away every bubble near where it lands, but never a chest.`, helpOnly: true },
+        { action: "The Torpedo:", detail: `free ${BUB_V17_EARN[2]} chests. It bores straight through ${BUB_V17_TORPEDO_HITS} bubbles of any colour; a chest stops it.`, helpOnly: true },
         { action: `${BUB_V8_CHESTS} treasure chests`, detail: "sit in the reef. Nothing matches a chest: cut what holds it up so it falls.", helpOnly: true },
-        { action: "Swap", detail: "as often as you like while no shot is in the air: tap the next bubble or the loaded one, or press X on a keyboard.", helpOnly: true },
+        { action: "Swap", detail: "as often as you like while no shot is in the air: tap the next bubble or the loaded one. On a keyboard X swaps, and 1, 2 and 3 load the Joker, the Mine and the Torpedo.", helpOnly: true },
         { action: "Let go to shoot.", detail: "A faster shot follows exactly the same path, only quicker.", helpOnly: true },
         { action: "The reef comes down", detail: "a row after a set number of shots. If it reaches the red rope the run ends, and you keep the bubbles and chests you have cleared.", helpOnly: true },
         { action: "Ninety seconds", detail: "on the same reef and the same bubbles for everyone. Clear the reef to finish early; a shot in the air as time runs out still counts.", helpOnly: true },
-        { action: "Levels:", detail: `Easy deals three colours, a root for each section, an aim line that shows two bounces and the reef coming down every ${BUB_V16_LEVELS.easy.every} shots; Normal five colours, every ${BUB_V16_LEVELS.normal.every} shots; Hard joins the sections, so one can hold up another, with an aim line to one bounce, every ${BUB_V16_LEVELS.hard.every} shots; Expert six colours (the pearl white seahorse is the sixth), a section with no root of its own and a short aim line, every ${BUB_V16_LEVELS.expert.every} shots. All the shot points take ${BUB_V16_LEVELS.easy.par} shots on Easy, ${BUB_V16_LEVELS.hard.par} on Hard and ${BUB_V16_LEVELS.expert.par} on Expert.`, helpOnly: true },
+        { action: "Levels:", detail: `Easy deals three colours, a root for each section, an aim line that shows two bounces and the reef coming down every ${BUB_V17_LEVELS.easy.every} shots; Normal five colours and two clusters on two roots each, every ${BUB_V17_LEVELS.normal.every} shots; Hard joins the clusters, so one can hold up another, with an aim line to one bounce, every ${BUB_V17_LEVELS.hard.every} shots; Expert six colours (the pearl white seahorse is the sixth), clusters joined twice and a short aim line, every ${BUB_V17_LEVELS.expert.every} shots. All the shot points take ${BUB_V17_LEVELS.easy.par} shots on Easy, ${BUB_V17_LEVELS.hard.par} on Hard and ${BUB_V17_LEVELS.expert.par} on Expert.`, helpOnly: true },
       ],
       // bubbleRev 11 (the arcade scoring standard): every part, its maximum and how it pays, 200 in all.
       score: liveStdHelp("bubble"),

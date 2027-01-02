@@ -40,6 +40,9 @@ import { stampedeBest } from "./stampede-players";
 import { STAMPEDE_DEAL } from "../src/lib/duel/stampedeDeal.server";
 import { divePlan } from "./slipstream-v3-plans";
 import { readWitness } from "./slipstream-witness-v2";
+import { BUBBLE_DEAL_V17 } from "../src/lib/duel/bubbleDealV17.server";
+import { decodeInputEvents } from "../src/lib/arcade/engine";
+import { SHOTS_BANK, shotsRunString } from "./coral-shots-deal";
 import { goldrush2OracleRun } from "./goldrush2-oracle";
 import { bestRun4 } from "./chargebank4-lib";
 import { provedRun3 } from "./circuit3-lib";
@@ -105,6 +108,10 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   slipstream: () => {
     const seed = readWitness().normal[7]![0]!;
     return { seed, raw: slipstreamEncodeAndReplay(seed, slipstreamRideEvents(seed, divePlan("normal", seed), "normal", 3).events, "normal", 3).raw, label: "proved run" };
+  },
+  bubble: () => {
+    const seed = BUBBLE_DEAL_V17.normal[7]!;
+    return { seed, raw: shotsRunString(seed, "normal", decodeInputEvents(SHOTS_BANK.solve(seed, "normal")!)).raw, label: "proved run" };
   },
   goldrush: () => {
     const seed = GOLDRUSH3_DEALS.normal[7]!;

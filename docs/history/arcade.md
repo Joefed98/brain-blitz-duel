@@ -2113,3 +2113,14 @@ ford, holds the heavy ones at its gate and tips what stands on it. Base health 1
 `docs/arcade-standard/outpost.md` "outpostRev 3". Checks: `outpost-valleys-check`; `scripts/outpost-legacy-record.ts` recorded 132 runs of the
 older stamps before the change (`scripts/fixtures/outpost-legacy.json.gz`, never to be re-recorded). The practice challenges Bring it on
 and All heart follow the stamp. The 3D view stays with outpostRev 1.
+## Coral Pop, the shots you earn (2 Jan 2027): `bubbleRev` 17
+
+Stage 2 of `docs/gameplay/games/bubble.md`, signed 24 December and found unbuilt by the mockup audit (row 1.8). The three dim seats by the gun now fill.
+
+- **Earned, never dealt:** Joker for 5 matches in a row, Mine for 10 dropped by one shot, Torpedo for every second chest. A full seat earns nothing, so holding costs; a
+  shot that does its own job again refills its seat, so holding for the right root pays.
+- **Two roots a cluster** on Normal, Hard and Expert: cut one and it swings up to two bubbles towards the other; three that meet pop and can cut the next root.
+- **What made the levels work** was the colours, not the clock: big patches at the tips and small ones at the roots. Even patches everywhere gave either a beginner
+  on 27 or a master done in 17 seconds. Normal now: beginner 67, good 156, master 187 on all 120 reefs (`scripts/coral-shots-players.ts`).
+- The pin `bubblePreShots` deals bubbleRev 16 as before. Proof: `scripts/coral-shots-check.ts`; older runs: `scripts/fixtures/coral-shots-legacy.json` (174 runs, every stamp,
+  recorded on 18fdbb37b). New deals: `scripts/coral-shots-deal.ts` (rebuild after any change to the reef or the rules).

@@ -706,10 +706,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   /* ================================================================ Strategy */
   // Ball Tracker (balltrack) left for Logic as a puzzle (btRev 11, comebacks build 2, 18 Dec 2026): its three arcade
   // challenges (Combo breaker, Golden marbles, Lost no marbles) went with the marble run; its Logic three are below.
-  // Coral Pop (bubble): bubbles 120 + treasure 60 + shots 20 (bubbleRev 16, 22 Dec 2026).
+  // Coral Pop (bubble): bubbles 120 + treasure 60 + shots 20 (bubbleRev 16, 22 Dec 2026; the same on bubbleRev 17, 2 Jan 2027).
   ch("bubble", "Reef raider", "Clear the whole reef.", "C", "finish", false, all(full("Bubbles cleared", 120)), "bubble.clear"),
   ch("bubble", "Treasure chest", "Drop all six chests.", "C", "fullset", false, all(full("Treasure", 60)), "bubble.chests"),
-  ch("bubble", "Every shot counts", "Clear the reef in 24 shots on Hard.", "H", "maxout", false, all(full("Shots", 20))),
+  ch("bubble", "Every shot counts", "Clear the reef in 20 shots on Hard.", "H", "maxout", false, all(full("Shots", 20))),
   // Rainbow Bridge (inkbridge): coins potted 60 + ink saved 54 + plucks 55 + speed 31 (inkRev 22, 1 Jan 2027).
   ch("inkbridge", "Pot of gold", "Pot all six coins.", "C", "finish", false, all(full("Coins potted", 60))),
   ch("inkbridge", "Ink saver", "Pot every coin within its ink target.", "C", "par", false, all(full("Ink saved", 54))),

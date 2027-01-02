@@ -179,6 +179,8 @@ export const DEAL_PINS = {
   matchupPreRefill: { texts: false },
   /** arcade.server.ts: Coral Pop bubbleRev 15 at every level, before bubbleRev 16's coral roots (22 Dec 2026). */
   bubblePreRoots: { texts: false },
+  /** arcade.server.ts: Coral Pop bubbleRev 16 at every level, before bubbleRev 17's earned shots and swinging roots (2 Jan 2027). */
+  bubblePreShots: { texts: false },
   /** arcade.server.ts: Rainbow Bridge inkRev 18 at every level, before inkRev 19's flexible ink (22 Dec 2026). */
   inkPreFlex: { texts: false },
   outpostPreCrossing: { texts: false },

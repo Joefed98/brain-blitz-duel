@@ -203,6 +203,8 @@ import { bubCellX, bubCellY, BUB_COLS, BUB_TALL_H, BUB_WORLD_H, BUB_WORLD_W, bub
 
 /** Where the last special landed (bubbleRev 2), in world units. */
 function bubSpecialPoint(s: BubState): { x: number; y: number } {
+  // bubbleRev 17 keeps the place the shot ended.
+  if (s.last) return { x: s.last.x / 256, y: s.last.y / 256 };
   const cell = s.lastSpecialCell ?? -1;
   if (cell < 0) return { x: BUB_WORLD_W / 2, y: bubWorldH(s) / 2 };
   const row = Math.floor(cell / BUB_COLS);

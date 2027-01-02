@@ -1725,6 +1725,8 @@ const ENTRIES = {
   "matchup.goalSpark": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/matchup.goalSpark.mp3" },
   "matchup.iceCrack": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/matchup.iceCrack.mp3" },
   "bubble.reefRumble": { channel: "effects", frequency: 0, ms: 588, url: "/sounds/bubble.reefRumble.mp3" },
+  "bubble.earned": { channel: "effects", frequency: 0, ms: 310, url: "/sounds/burst.powerUp.mp3", volume: 0.7 },
+  "bubble.swing": { channel: "effects", frequency: 0, ms: 588, url: "/sounds/bubble.reefRumble.mp3", volume: 0.6 },
   "bubble.warning": { channel: "effects", frequency: 0, ms: 468, url: "/sounds/bubble.warning.mp3" },
   "inkbridge.coinWobble": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/inkbridge.coinWobble.mp3" },
   "inkbridge.birdFlap": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/inkbridge.birdFlap.mp3" },
