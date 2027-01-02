@@ -26,6 +26,7 @@ import { loadProps, type PropSet } from "../loader";
 import { RivalGhost3d } from "../rivalGhost3d";
 import { foot3d } from "./actionFoot3d";
 import type { ThreeView } from "../view";
+import type { CameraMatrices } from "../projection";
 import { VERTIGOSTONE_3D_BOUNDS, VERTIGOSTONE_3D_URL } from "./vertigoStone3d.data";
 
 const TAU = Math.PI * 2;
@@ -952,6 +953,8 @@ export class VertigoStoneView implements ThreeView<VgState> {
     this.stand(this.eye);
     this.moving(k, s);
   }
+  /** What the rolling race adds over the picture once it is drawn. */
+  protected after(_cam: CameraMatrices): void {}
   protected gain(s: VgState): number {
     return s.ended ? 0 : Math.min(1, s.boost / 14);
   }
@@ -998,6 +1001,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
     }
     this.host.setCamera(v.cam);
     this.host.render(size.width, size.height, this.ratio);
+    this.after(v.cam);
     if (v.rush) this.streak(ctx, v.rush, size);
     foot3d(ctx, this.host.renderer?.domElement, size);
   }

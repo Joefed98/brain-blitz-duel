@@ -60,9 +60,10 @@ import {
   type SvrView,
 } from "@/lib/arcade/swerveRace.renderer";
 import { svrLiveView } from "@/lib/arcade/swerveRace.live";
-import { isSvrState, SVR_RUN_TICKS, type SvrState } from "@/lib/arcade/swerveRace";
+import { isSvrState, SVR_RUN_TICKS, svrBody, type SvrState } from "@/lib/arcade/swerveRace";
 import { createHost } from "../host";
 import { RivalGhost3d } from "../rivalGhost3d";
+import { ghostly, Rivals3D, RivalTrail } from "./rivals3d";
 import type { ThreeView, ThreeViewModule } from "../view";
 
 const FOG = "#2A1466"; // design-lint-ignore: 3D game art
@@ -608,6 +609,38 @@ export const threeView: ThreeViewModule<SvrState> = {
       return { root, model: root };
     });
 
+    /* A live race: the others' ships, and the way each has come. */
+    const Q16 = 65536,
+      from: [number, number, number] = [0, 0, 0],
+      players = new Rivals3D<SvrState>(scene, canvas, () => {
+        const root = new Group(),
+          it = buildShip(dot),
+          trail = new RivalTrail(46, 1.1),
+          paint = ghostly(it.ship);
+        trail.mesh.matrixAutoUpdate = false;
+        root.add(it.ship, trail.mesh);
+        for (const o of it.flames) o.scale.set(0.9, 0.9, 2.2);
+        for (const o of it.halos) o.scale.setScalar(1.9);
+        return {
+          root,
+          paint: { dye: (colour) => (paint.dye(colour), trail.dye(colour)), fade: paint.fade },
+          stand: (run, past) => {
+            const b = svrBody(run),
+              at = svrScene([run.x / Q16 + (run.hx / Q16) * (b.hop / Q16), run.y / Q16 + (run.hy / Q16) * (b.hop / Q16), run.z / Q16 + (run.hz / Q16) * (b.hop / Q16)]);
+            if (Math.hypot(at[0] - from[0], at[1] - from[1], at[2] - from[2]) > 1600) return null;
+            const nose = v3(b.n).normalize(),
+              roof = v3(b.u).normalize();
+            it.ship.position.set(...at);
+            it.ship.quaternion.setFromRotationMatrix(basis.makeBasis(new Vector3().crossVectors(roof, nose).normalize(), roof, nose));
+            const on = run.engine && !run.holdT && !run.done;
+            for (const o of [...it.flames, ...it.halos]) o.visible = on !== false && on !== 0;
+            trail.set(past.map((r) => svrScene([r.x / Q16, r.y / Q16, r.z / Q16])), from);
+            return [at[0], at[1] + 3.2, at[2]];
+          },
+        };
+        // Under the course's strip.
+      }, 4.5, 30);
+
     /* Dust streams along the course it is really on; two ribbons keep the path its wings have flown. */
     const R = stream(3),
       dust = Array.from({ length: DUST }, () => [R() * BOX, R() * BOX, R() * BOX] as const),
@@ -692,7 +725,8 @@ export const threeView: ThreeViewModule<SvrState> = {
         courseOf = key;
         lay(c);
       }
-      host.setCamera(svrCamera(q, size));
+      const cam = svrCamera(q, size);
+      host.setCamera(cam);
       const eye = v3(q.eye),
         shipAt = v3(q.p),
         f = v3(q.ahead).normalize(),
@@ -814,6 +848,9 @@ export const threeView: ThreeViewModule<SvrState> = {
         o.scale.setScalar((1.9 + 1.9 * q.boost + 1.1 * q.burn) * q.flame);
       });
 
+      [from[0], from[1], from[2]] = [eye.x, eye.y, eye.z];
+      players.pose(from, [shipAt.x, shipAt.y, shipAt.z]);
+
       /* Dust and trails. */
       const long2 = clamp(q.v, 6, 130) * (0.022 + 0.02 * q.boost),
         dv = [q.c[0] * long2, q.c[1] * long2, q.c[2] * long2],
@@ -931,6 +968,7 @@ export const threeView: ThreeViewModule<SvrState> = {
       const pulse = 1 + 0.02 * Math.sin(now * 0.004);
       ring?.scale.set(pulse, pulse, 1);
       host.render(size.width, size.height, ratio);
+      players.names(cam, ratio);
     };
     draw(first, { width: canvas.clientWidth || 390, height: canvas.clientHeight || 792 }, 1, 0);
     if (!(await host.compile(3000)) && host.lost) {
@@ -944,6 +982,7 @@ export const threeView: ThreeViewModule<SvrState> = {
       overlay: (ctx, _state, size) => drawSvrOverlay(ctx, view(), size, host.renderer?.domElement),
       dispose() {
         lost = true;
+        players.dispose();
         for (const o of [sun]) o.dispose();
         host.dispose();
         dot.dispose();

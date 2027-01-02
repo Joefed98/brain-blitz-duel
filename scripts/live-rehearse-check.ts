@@ -5,9 +5,10 @@
  *
  *  1. The doors. As configured, with only a secret, all four are closed; with go-live's settings the matches' doors open and
  *     Wave 0's (`/live/ws`), which nothing in the app answers, stays closed.
- *  2. In real rooms: Rally, Puck Rush, Blockzone versus, Cue Ball and Curl Champ for two, and Hundred Metres for 3, 8 and 16
+ *  2. In real rooms: Rally, Puck Rush, Blockzone versus, Cue Ball, Curl Champ and The Storm for two, and Hundred Metres for 3, 8 and 16
  *     with a TV. The app's tickets, a line lost in each, one record for every screen, the app's replay of it, the scores stored
- *     are the ones worked out here, and the room moves on.
+ *     are the ones worked out here, and the room moves on. The same for The Divide, Circuit Duel, Common Ground, Trio and Word Thief
+ *     for two, and Common Ground and Trio at one table for 3, 8 and 16 with a TV.
  *  3. The rehearsal Joe runs on the real server (live-rehearse.ts), in rooms that don't exist: each match is put aside in
  *     `live_quarantine`, and no result is stored anywhere.
  *
@@ -19,10 +20,11 @@ import type { PuzzleData, RoundResultRow } from "../src/lib/duel/types";
 import { CROWD_SETTLE_PATH } from "../src/lib/live/crowd/settle";
 import { dealtLive } from "../src/lib/live/field/round";
 import { LIVE_SETTLE_PATH } from "../src/lib/live/field/settle";
+import { withLiveSeed } from "../src/lib/live/match/deal.server";
 import { LIVE_RULES } from "../src/lib/live/match/rules";
 import { checker, same } from "./live-field-prove";
 import { SIM_SECRET } from "./live-field-sim";
-import { crowdTickets, fieldTickets, madeUpRoom, racePuzzle, rehearseField, rehearseRace, TWO_SEAT, twoSeatGame, type Rehearsed, type TwoSeat } from "./live-rehearsal";
+import { crowdTickets, fieldTickets, madeUpRoom, partyPuzzleOf, racePuzzle, rehearseField, rehearseParty, rehearseRace, ROOM_GAMES, type RoomGame, TWO_SEAT, twoSeatGame, type Rehearsed, type TwoSeat } from "./live-rehearsal";
 import { LocalWorker } from "./live-rooms-harness";
 import { ANON_KEY, callServerFn, installServerFnPlugin, postgresBin, SERVICE_KEY, startLocalDb, startRestServer, userToken, type LocalDb } from "./server-fn-harness";
 
@@ -30,8 +32,9 @@ const check = checker("live-rehearse-check");
 const quiet = { log: console.log, warn: console.warn, error: console.error };
 const RACES = [3, 8, 16];
 const KEYS = Object.keys(TWO_SEAT) as TwoSeat[];
+const TABLES = Object.keys(ROOM_GAMES) as RoomGame[];
 /** What each two-seat game is dealt from: an ordinary room's puzzle of its own type. */
-const TYPES: Record<TwoSeat, string> = { rally: "rally", "puck-rush": "puckrush", blockzone: "blockfall", "cue-ball": "pool", "curl-champ": "curling" };
+const TYPES: Record<TwoSeat, string> = { rally: "rally", "puck-rush": "puckrush", blockzone: "blockfall", "cue-ball": "pool", "curl-champ": "curling", storm: "storm", divide: "divide", wordthief: "wordthief", trio: "trio", commonground: "commonground", circuit: "circuit" };
 
 if (!postgresBin()) {
   console.log("live-rehearse-check: NOTE no PostgreSQL programs here, so nothing was run");
@@ -138,7 +141,7 @@ async function run(local: LocalDb): Promise<void> {
     check.note(`${r.name}: ${r.points.length === 2 ? `${r.points.join("-")}, ` : ""}${r.seconds} s, stored ${scores.join(", ")}`);
   };
   const twoSeat = async (key: TwoSeat): Promise<void> => {
-    const puzzle = dealtLive(withSeededRandom(5100, () => generatePuzzle(TYPES[key] as never, { bankSeed: 5100 })) as PuzzleData, twoSeatGame(key), LIVE_RULES);
+    const puzzle = dealtLive(withLiveSeed(withSeededRandom(5100, () => generatePuzzle(TYPES[key] as never, { bankSeed: 5100 })) as PuzzleData), twoSeatGame(key), LIVE_RULES);
     const { id: roomId, users } = await room(2, puzzle);
     const tickets = await Promise.all(users.map((user) => liveTicketFor(client, user, roomId, 1, { secret: SIM_SECRET, ranked: false, tournament: false, now: Date.now() }).then(must)));
     const r = await rehearseField(worker.base, key, { room: roomId, gi: 0, round: 1 }, (puzzle as unknown as { seed: number }).seed, tickets, 700);
@@ -150,6 +153,15 @@ async function run(local: LocalDb): Promise<void> {
     const tickets = await Promise.all([...users.map((userId) => ({ userId })), "tv" as const].map((who) => crowdTicketFor(client, who, roomId, 1, { secret: SIM_SECRET, match: false, now: Date.now() }).then(must)));
     const r = await rehearseRace(worker.base, n, { room: roomId, gi: 0, round: 1 }, puzzle, tickets, n);
     inRoom(r, roomId);
+  };
+  const table = async (key: RoomGame, n: number): Promise<void> => {
+    const puzzle = partyPuzzleOf(key, 6200 + n);
+    const { id: roomId, users } = await room(n, puzzle);
+    const tickets = await Promise.all([...users.map((userId) => ({ userId })), "tv" as const].map((who) => crowdTicketFor(client, who, roomId, 1, { secret: SIM_SECRET, match: false, now: Date.now() }).then(must)));
+    const r = await rehearseParty(worker.base, key, n, { room: roomId, gi: 0, round: 1 }, puzzle, tickets, n);
+    inRoom(r, roomId);
+    const extras = stored(roomId).map((row) => (row.extra as unknown as { crowd: { place: number; points: number } }).crowd);
+    check(extras.every((a, i) => extras.every((b, j) => a.points <= b.points || (a.place < b.place && r.scores[i]! >= r.scores[j]!))), `a room: ${r.name}: more points is a better place, and never a lower score`);
   };
 
   /* 3. The rehearsal, in rooms that don't exist. */
@@ -166,7 +178,7 @@ async function run(local: LocalDb): Promise<void> {
     check(q(`SELECT (SELECT count(*) FROM public.round_results WHERE duel_id IN ('${a.room}', '${b.room}')) + (SELECT count(*) FROM public.live_attempts WHERE duel_id IN ('${a.room}', '${b.room}'))`) === "0", "the rehearsal: and nothing else is stored of them");
   };
 
-  await Promise.all([...KEYS.map(twoSeat), ...RACES.map(race), rehearsal()]);
+  await Promise.all([...KEYS.map(twoSeat), ...RACES.map(race), ...TABLES.flatMap((key) => RACES.map((n) => table(key, n))), rehearsal()]);
   check(q("SELECT count(*) FROM public.live_quarantine WHERE why <> 'no such room'") === "0", "no match in a real room was put aside");
   check(!/NOT TAKEN|does(n't| not) replay/.test(worker.log), "the live server logged no match the app hadn't taken, and no record that doesn't replay");
 }

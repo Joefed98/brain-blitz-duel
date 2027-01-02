@@ -2,7 +2,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { Button } from "@/components/ui/button";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import {
   decodeTileGrid,
   encodeTileGrid,
@@ -131,9 +131,9 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   );
   /** tileGridRev 6 (wordPlay/interlock.ts): the full grids whose Done failed, sent with the answer. */
   const [failed, setFailed] = useStageState<string[]>(stateKey, "tgFailed", () => []);
-  const [verdicts, setVerdicts] = useState<Record<string, boolean>>({});
-  const [flash, setFlash] = useState<Set<number>>(new Set());
-  const [selected, setSelected] = useState<number | null>(null);
+  const [verdicts, setVerdicts] = useShownState<Record<string, boolean>>(stateKey, "verdicts", {});
+  const [flash, setFlash] = useShownState<Set<number>>(stateKey, "flash", new Set());
+  const [selected, setSelected] = useShownState<number | null>(stateKey, "selected", null);
   const [checking, setChecking] = useState(false);
   const [accepted, setAccepted] = useState<AcceptedWordMoment | null>(null);
   const lastTap = useRef<{ tile: number; time: number } | null>(null);

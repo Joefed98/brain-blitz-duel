@@ -25,8 +25,9 @@ import type { V3 } from "./athleteRig";
 import { aimSun, beam, freeTextures, glow, lerp, Puffs, smooth } from "./nightKit";
 import { FAR_PIECE, farPiecesHidden, headingAt, LAT_M, pointAt, racingCamera, racingChunksShown, racingLanes, racingPath, S_M, speedMs, type RacingLanes, type RacingPath } from "./racing3dLayout";
 import { Car6 } from "./racing6Car";
-import { CAR6_SCALE, CAR6_STEER_MAX, car6Attitude, car6Fit, chase6Pose, end6Pose, end6Rival, RIVAL6_SIZE, RACING6_FINISH_MS } from "./racing6Layout";
+import { CAR6_SCALE, CAR6_STEER_MAX, car6Attitude, car6Fit, chase6Pose, end6Car, end6Pose, RIVAL6_SIZE, RACING6_FINISH_MS } from "./racing6Layout";
 import { Racing6World } from "./racing6World";
+import { ghostly, Rivals3D } from "./rivals3d";
 import { isMoltenGold, isNeonPaint, isRacingStripes } from "./skins3d";
 
 const REAR = 1.72 * CAR6_SCALE, TRACK = 0.82 * CAR6_SCALE;
@@ -97,6 +98,8 @@ export class Racing6View implements ThreeView<RacingState> {
   private lastNow: number | null = null;
   private lastTick = -1;
   private endAt: number | null = null;
+  /** The other players of a live race. */
+  private readonly players: Rivals3D<RacingState>;
 
   constructor(private readonly host: ThreeHost, private readonly canvas: HTMLCanvasElement | null, state: Readonly<RacingState>, private readonly props: PropSet | null) {
     this.path = racingPath(racingTrackOf(state));
@@ -117,6 +120,21 @@ export class Racing6View implements ThreeView<RacingState> {
       this.rivals.push(r);
       s.add(r.root);
     }
+    this.players = new Rivals3D(s, canvas, () => {
+      const car = new Car6(props, "blue", true);
+      return {
+        root: car.root,
+        paint: ghostly(car.root),
+        stand: (q) => {
+          const gap = (q.s - this.at) * S_M;
+          if (gap < -14 || gap > 420) return null;
+          car.place(pointAt(this.path, q.s, q.x), headingAt(this.path, q.s), car6Fit(0).k, { steer: 0, dist: q.s * S_M, brake: 0 });
+          const p = car.root.position;
+          return [p.x, p.y + 1.75, p.z];
+        },
+        dispose: () => car.dispose(),
+      };
+    }, 2.1);
     this.ghost = new RivalGhost3d(host, () => {
       const model = new Car6(props, "blue", true);
       return { root: model.root, model };
@@ -282,12 +300,15 @@ export class Racing6View implements ThreeView<RacingState> {
     });
 
     this.marks(state, { over, win, t, s, x, h, yaw, speed, slide, brake, at }, pose.eye as V3, now, dt / 1000);
+    this.at = state.s;
+    this.players.pose(pose.eye, at);
     const tags = this.others(state, over, end, t, s, cam);
     const shade = over && !win ? 0.5 * smooth(0.35, 1.7, t) : 0;
     // The dial holds the speed play ended on, as the clock and the score do.
     this.hud = { kmh: racingKmh(state.v), tags, racing: !over, shade };
     if (import.meta.env?.DEV && typeof window !== "undefined" && (window as unknown as { __DUELZ_3D_SKIP__?: boolean }).__DUELZ_3D_SKIP__) return;
     this.host.render(box.width, box.height, ratio);
+    this.players.names(cam, ratio);
     this.paintHud(state, ratio);
     this.grab();
   }
@@ -337,6 +358,8 @@ export class Racing6View implements ThreeView<RacingState> {
     this.sparks.set(c.over && c.win ? c.t - 0.04 : -1, W, -fx, -fz);
   }
 
+  /** How far round the player's car is, in the sim's units. */
+  private at = 0;
   /** The other players' cars; in a finish, the signed blue car alone. */
   private others(state: Readonly<RacingState>, over: boolean, end: RacingEnd | null, t: number, s: number, cam: ReturnType<typeof racingCamera>): Racing6Hud["tags"] {
     const near: readonly RacingGhostView[] = nearestRacingGhosts(racingGhostsNow().filter((g) => !g.rival), state.s, state.x);
@@ -344,10 +367,10 @@ export class Racing6View implements ThreeView<RacingState> {
     const tags: { name: string; x: number; y: number; colour: string }[] = [];
     this.rivals.forEach((r, k) => {
       let g: { s: number; x: number; name: string; colour: string } | null = over ? null : (near[k] ?? null);
-      // The signed finish's own blue car, whoever else is in the room.
+      // The signed finish's own blue car, whoever else is in the room (none in a live race).
       if (over && k === 0) {
-        const e = end6Rival(state, how, t, this.lanes.road);
-        g = { name: "", colour: "", s: s + e.gap / S_M, x: e.x };
+        const e = end6Car(state, how, t, this.lanes.road);
+        g = e && { name: "", colour: "", s: s + e.gap / S_M, x: e.x };
       }
       r.root.visible = !!g;
       if (!g) return;
@@ -418,6 +441,7 @@ export class Racing6View implements ThreeView<RacingState> {
     freeTextures(this.host.scene);
     this.world.dispose();
     this.hud2d?.remove();
+    this.players.dispose();
     setRacingSteerLive({ view3d: false });
     this.host.dispose();
   }

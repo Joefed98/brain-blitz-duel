@@ -14,6 +14,7 @@ import { termsAgreed } from "@/lib/beta/terms";
 import { createRoom, joinRoomByCode } from "@/lib/duel/api";
 import { ROOM_CODE_LENGTH } from "@/lib/duel/roomLink";
 import { getStoredName, setStoredName } from "@/lib/duel/session";
+import type { RoomKind } from "@/lib/party/kind";
 import { unlockAudio } from "@/lib/sound";
 
 export type RoomStartMode = "create" | "join";
@@ -27,7 +28,7 @@ export interface RoomStart {
   /** Set while the beta terms are up (the caller draws TermsScreen with `agree`). */
   termsFor: RoomStartMode | null;
   /** Starts a room with this name (and the code, to join); `needName` runs when the name is empty. */
-  start: (mode: RoomStartMode, name: string, code?: string, needName?: () => void) => Promise<void>;
+  start: (mode: RoomStartMode, name: string, code?: string, needName?: () => void, /** The kind chosen from the three pictures (rooms/KindChooser.tsx); left out without them. */ kind?: RoomKind) => Promise<void>;
   agree: () => void;
   /** Not now: the page as it was, with nothing agreed and no room. */
   decline: () => void;
@@ -41,14 +42,14 @@ export function useRoomStart(): RoomStart {
   const [error, setError] = useState<string | null>(null);
   const [shake, setShake] = useState(0);
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [pending, setPending] = useState<{ mode: RoomStartMode; name: string; code?: string } | null>(null);
+  const [pending, setPending] = useState<{ mode: RoomStartMode; name: string; code?: string; kind?: RoomKind | undefined } | null>(null);
 
   const fail = (message: string) => {
     setError(message);
     setShake((n) => n + 1);
   };
 
-  const start = async (mode: RoomStartMode, name: string, code = "", needName?: () => void) => {
+  const start = async (mode: RoomStartMode, name: string, code = "", needName?: () => void, kind?: RoomKind) => {
     unlockAudio();
     setSuggestions([]);
     const trimmed = name.trim();
@@ -62,14 +63,14 @@ export function useRoomStart(): RoomStart {
       return;
     }
     if (!termsAgreed()) {
-      setPending({ mode, name, code });
+      setPending({ mode, name, code, kind });
       return;
     }
     setBusy(mode);
     setError(null);
     try {
       setStoredName(trimmed);
-      const duel = mode === "create" ? await createRoom(trimmed) : await joinRoomByCode(code.trim().toUpperCase(), trimmed, "code");
+      const duel = mode === "create" ? await createRoom(trimmed, kind) : await joinRoomByCode(code.trim().toUpperCase(), trimmed, "code");
       await navigate({ to: "/duel/$code", params: { code: duel.roomCode } });
     } catch (err) {
       setBusy(null);
@@ -91,7 +92,7 @@ export function useRoomStart(): RoomStart {
     agree: () => {
       const p = pending;
       setPending(null);
-      if (p) void start(p.mode, p.name, p.code);
+      if (p) void start(p.mode, p.name, p.code, undefined, p.kind);
     },
     decline: () => setPending(null),
     clearError: () => setError(null),

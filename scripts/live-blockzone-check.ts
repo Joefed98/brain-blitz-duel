@@ -132,7 +132,7 @@ const users = readdirSync(join(ROOT, "src"), { recursive: true, encoding: "utf8"
   .map((f) => f.replaceAll("\\", "/"))
   .filter((f) => /\.tsx?$/.test(f) && !f.startsWith("lib/live/games/blockzone/") && f !== "lib/live/field/games.ts")
   .filter((f) => /games\/blockzone|blockzonelive/i.test(read(join("src", f))));
-check(users.length === 0, `switch: nothing in the app imports it (${users.join(", ")})`);
+check(same([...users].sort(), ["lib/live/match/deal.server.ts", "lib/live/match/gate.ts", "lib/live/match/screens.ts", "lib/live/match/tvGames.ts", "lib/live/match/words.ts"]), `switch: only the live lists name it (${users.join(", ")})`);
 const sim = read("src/lib/live/games/blockzone/game.ts").replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, "");
 check(!/Math\.random|Date|performance|setTimeout|\d\.\d/.test(sim), "rules: no clock, no loose randomness, no fractions");
 

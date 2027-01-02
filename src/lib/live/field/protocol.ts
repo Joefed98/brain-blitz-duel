@@ -8,6 +8,7 @@
  */
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { LIVE_MAX_TICKET_CHARS } from "../match/protocol";
+import type { OpenedAt, OwnSecret } from "../match/secrets";
 import type { FieldResult, FieldSetup } from "./game";
 
 export const FIELD_PROTOCOL_VERSION = 1;
@@ -80,16 +81,18 @@ export type FieldServerMessage =
   /**
    * The whole match so far (`seat` -1: this phone only watches): tick `tick` falls at server time `at`; `logs` are this
    * player's own inputs as taken and everybody else's up to `thr`, the settled tick. `seq`: the number of this player's
-   * last input the server has.
+   * last input the server has. `op`: what has opened, in a game with secrets.
    */
-  | ({ v: 1; m: "start"; seat: number; seed: number; setup: FieldSetup; at: number; tick: number; thr: number; logs: FieldWireEvent[][]; seq: number } & FieldEcho)
+  | ({ v: 1; m: "start"; seat: number; seed: number; setup: FieldSetup; at: number; tick: number; thr: number; logs: FieldWireEvent[][]; seq: number; op?: OpenedAt[] } & FieldEcho)
   /**
    * Settled to `thr` (checksum `sum`). `ev`: this phone's own inputs taken since the last frame. `on`: the other player's
    * that have settled since, never before: nobody learns of an input while it could still be answered in time. `no`: ticks of
    * this phone's own inputs that turned out not to count. `ack`: how many of this phone's inputs are in since its `start`. `tk`:
    * the tick each seat's inputs are known to (-1: that player is away).
    */
-  | ({ v: 1; m: "f"; thr: number; sum: number; ev: FieldSeatEvent[]; on?: FieldSeatEvent[]; no?: number[]; ack: number; tk: number[] } & FieldEcho)
+  | ({ v: 1; m: "f"; thr: number; sum: number; ev: FieldSeatEvent[]; on?: FieldSeatEvent[]; no?: number[]; ack: number; tk: number[]; op?: OpenedAt[] } & FieldEcho)
+  /** To one phone: everything of its own that is still hidden (../match/secrets.ts). Nobody else is told there was one. */
+  | { v: 1; m: "own"; own: OwnSecret[] }
   | { v: 1; m: "show"; seat: number; d: number[] }
   /**
    * The match is over. `record` is null when it was void (a player never came, or it ran out of time). `kept`: what the main

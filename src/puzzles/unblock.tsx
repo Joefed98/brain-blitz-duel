@@ -85,7 +85,7 @@ function IntroExample() {
   );
 }
 
-function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   if (puzzle.type !== "unblock") return null;
   return (
     <UnblockPuzzle
@@ -95,6 +95,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }:
       locked={locked}
       onSubmit={onSubmit}
       onDraftAnswer={onDraftAnswer}
+      stateKey={stateKey}
     />
   );
 }

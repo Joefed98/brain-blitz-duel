@@ -138,6 +138,8 @@ export interface PlaybackDrawer {
   accent: string;
   /** Draws `state` into a worldW × worldH context. `jumped` resets eased cameras. */
   draw: (ctx: CanvasRenderingContext2D, state: any, jumped: boolean) => void;
+  /** The same in a view of another shape, for a game whose own screen takes the phone's (src/lib/live/look/fit.ts). Only where its renderer can. */
+  drawIn?: (ctx: CanvasRenderingContext2D, state: any, size: Size) => void;
 }
 
 const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
@@ -252,7 +254,8 @@ export function makePlaybackDrawer(puzzle: PuzzleData, look: GameLook = NO_LOOK)
   const who = characterIn(puzzle.type, characterOf(look.character));
   if (!drawer || !who) return drawer;
   loadSuits(puzzle.type, who);
-  return { ...drawer, draw: (...frame) => withCharacter(who, () => drawer.draw(...frame)) };
+  const { drawIn } = drawer;
+  return { ...drawer, draw: (...frame) => withCharacter(who, () => drawer.draw(...frame)), ...(drawIn ? { drawIn: (...frame) => withCharacter(who, () => drawIn(...frame)) } : {}) };
 }
 
 function playbackDrawer(puzzle: PuzzleData, look: GameLook): PlaybackDrawer | null {
@@ -303,16 +306,14 @@ function playbackDrawer(puzzle: PuzzleData, look: GameLook): PlaybackDrawer | nu
     };
   }
   if (puzzle.type === "orbit") {
-    return {
-      ...base,
-      draw: (ctx, state) => {
-        if ((state as { rev?: number }).rev === 3) {
-          orbitCameraObserve(state);
-          orbitRewardObserve(state);
-          orbitRev3ArtGame.draw(ctx, state, size);
-        } else orbitArtGame.draw(ctx, state, size);
-      },
+    const drawIn = (ctx: CanvasRenderingContext2D, state: any, view: Size) => {
+      if ((state as { rev?: number }).rev === 3) {
+        orbitCameraObserve(state);
+        orbitRewardObserve(state);
+        orbitRev3ArtGame.draw(ctx, state, view);
+      } else orbitArtGame.draw(ctx, state, view);
     };
+    return { ...base, draw: (ctx, state) => drawIn(ctx, state, size), drawIn };
   }
   if (puzzle.type === "balltrack") {
     const course = (puzzle as unknown as { course: Parameters<typeof btArtDraw>[1] }).course;
@@ -320,5 +321,5 @@ function playbackDrawer(puzzle: PuzzleData, look: GameLook): PlaybackDrawer | nu
   }
   const draw = SIMPLE[puzzle.type]?.(puzzle, look);
   if (!draw) return null;
-  return { ...base, draw: (ctx, state) => draw(ctx, state, size) };
+  return { ...base, draw: (ctx, state) => draw(ctx, state, size), drawIn: draw };
 }

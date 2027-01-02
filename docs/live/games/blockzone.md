@@ -1,9 +1,70 @@
-# Blockzone versus (live)
+# Live Blockzone
 
-Built 24 December 2026 on the shared match server (`docs/live/server-plan.md`). **Off:** its own switch
-(`src/lib/live/games/blockzone/switch.ts`), the framework's and the Worker's are all off, no room, practice or rated game
-offers it, and nothing in the app imports it. Blockzone itself, its stamps and its rounds are untouched. Every number is a
-*trial* until Joe has played it.
+Two games, one after the other, on the shared match server (`docs/live/server-plan.md`):
+
+- **`blockzonelive@2`, Trade** (2 January 2027; Joe's order, `docs/live/attack/README.md`): what a friendly room of two is dealt
+  in place of an ordinary Blockzone round, when it is let in. Its own switch (`src/lib/live/games/blockzone/switch.ts`) is off in
+  the repo; only a build for the rooms Joe hosts turns it on. A bigger room plays the ordinary round.
+- **`blockzonelive@1`** (24 December 2026): never dealt. It stays registered so its own records still play. Described below.
+
+Blockzone itself, its stamps and its rounds are untouched. Every number is a *trial* until Joe has played it.
+
+## Trade (rev 2)
+
+- Two players, a well each, the same pieces in the same order from the seed. 90 seconds. Each well is Blockzone's own
+  (blockfallRev 6, Normal); with nobody attacking it is Blockzone's own run.
+- **Good play:** the piece that clears two, three or four rows at once is worth 1, 2 or 4 rows. A clear with the very next piece
+  is worth one more, whatever it clears, for as long as the streak lasts. Rows a fall clears after the piece are worth points only.
+- **The answer:** what a clear is worth first takes off the rows coming to the player who made it, oldest first. What is left goes
+  to the other player.
+- **The warning:** 3 seconds, on the player's own two walls. Then the rows come up as the next piece locks (at the latest 2
+  seconds on): full but for one gap, the same gap for either player's nth landing.
+- **The caps:** 4 rows at once, 2 seconds' rest between, 8 waiting at most. Rows that would lift a stack past the 17th row wait.
+  So a hit never ends a run by itself: only the player's own piece can.
+- **The end:** a full well loses at once. At 90 seconds more points win, then the lower stack (rows on their way counted), then
+  it is a draw. In a round that must be settled, the last of a level room included, a level match plays on for up to 30 seconds
+  and the next row cleared wins.
+- **The score** is Blockzone's own points, 0 to 200, and the winner takes the higher of the two.
+- The server settles 0.3 seconds behind real time. A press up to that late counts on the moment it was made.
+
+### Between scripted players, 40 matches a pairing
+
+| Pairing | Wins to the first | Full wells | Level on points, settled by the stack | Sent, cancelled, landed (each) | Points |
+|---|---|---|---|---|---|
+| Sharp against sharp | 22 (4 drawn) | 2 | 38 | 24.1, 13.9, 9.3 | 196, 195 |
+| Sharp against steady | 40 | 1 | 0 | 20.2, 10.1, 9.4 | 200, 173 |
+| Steady against steady | 21 | 0 | 3 | 11.2, 5.2, 5.5 | 150, 149 |
+| Steady against slow | 40 | 0 | 0 | 9.8, 4.0, 5.4 | 146, 98 |
+| Slow against slow | 18 | 0 | 1 | 8.2, 3.0, 4.8 | 94, 95 |
+
+They are machines, so this is a guide only. The better player wins, and a hit hurts without ending the match. **Two sharp players
+nearly always both reach 200**, so the lower stack decides them.
+
+### What a phone draws
+
+- This player's own well at this very moment. Every press is answered on the frame it is made.
+- The rival's whole well in small in the header, a moment late (measured in `docs/live/next-live/built/blockzone.md`), so nothing
+  they do is drawn before it has happened.
+- Two players can clear at nearly the same moment. Then this phone may say a row was sent, and a moment later that it cancelled one:
+  the rival's rows had set off first. The stored match is the one the server played.
+
+### Files
+
+| File | What |
+|---|---|
+| `trade.ts` | The rules |
+| `tradeView.ts`, `tradeHud.ts`, `wells.renderer.ts`, `BlockzoneLive.tsx`, `hands.ts` | The screen: what is drawn, said and pressed |
+| `tradeMatch.ts`, `RowsSent.tsx`, `after.tsx` | The stored match again: result and replay |
+| `tvView.ts`, `tradeTv.ts`, `tvResult.tsx` | The room's TV |
+| `../kit/attack.ts` | The attack's rules, the same for every game |
+| `../kit/attackWatch.ts`, `attackLook.renderer.ts`, `attackWords.ts`, `AttackWord.tsx` | How an attack is seen, heard (`attackSounds`, `src/lib/fx/gameSounds.ts`) and said, the same for every game |
+
+Checks: `live-blockzone-trade-check` (rules), `live-attack-kit-check` (the attack's), `live-blockzone-feel-check` (what is seen and
+heard), `live-blockzone-screen-check` (the screens), `live-blockzone-tv-check` (the TV).
+
+# Rev 1 (24 December 2026)
+
+Never dealt. Its numbers are a record.
 
 ## The match
 

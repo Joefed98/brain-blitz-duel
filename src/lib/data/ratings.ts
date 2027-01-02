@@ -80,6 +80,8 @@ export interface RatedGame {
    * (`extra.brokenLog`, duel/brokenLog.ts) is logged and the match rated as any other; any other moves nobody's rating.
    */
   gradeExtras?: Record<string, Record<string, unknown> | null>;
+  /** A live game that nobody has a result in (docs/rated/live-ranked.md): it was never played to one, so it moves no rating. */
+  noResult?: true;
 }
 
 /** A finished rated match, from the match engine (W3b) on the server. */

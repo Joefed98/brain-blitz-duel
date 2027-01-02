@@ -6,6 +6,7 @@
  */
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshBasicMaterial, type Object3D, type Scene } from "three";
 import { withCharacter } from "@/lib/arcade/cast/cast";
+import { courseGhostsMost } from "@/lib/arcade/courseGhosts.renderer";
 import type { DownhillState } from "@/lib/arcade/downhill";
 import { downhillIslandAt } from "@/lib/arcade/downhillRace";
 import { raceBlock, raceEase, raceFall, raceLift, raceNear, raceRank, raceReach, raceRows, raceSquare, raceSwing, RaceMemory } from "@/lib/arcade/downhillRaceShow";
@@ -14,7 +15,7 @@ import type { DvHill } from "@/lib/arcade/downhillView";
 import type { PropSet } from "../loader";
 import type { CameraPose } from "../projection";
 import type { V3 } from "./athleteRig";
-import { dh3dX } from "./downhill3dLayout";
+import { dh3dHeading, dh3dMps, dh3dS, dh3dX } from "./downhill3dLayout";
 import { SkiCaptain, skierPose } from "./downhillCaptain";
 import type { MtnRace } from "./downhillMtnWorld";
 import { blockPose, pushPose } from "./downhillRacePose";
@@ -105,7 +106,7 @@ export class RaceLayer {
 
   constructor(private readonly scene: Scene, captain: PropSet | null, state: Readonly<DownhillState>, private readonly hill: DvHill, private readonly finishS: number) {
     scene.add(this.groove.mesh);
-    this.others = withCharacter(null, () => downhillRivals(state.plan).map((r) => ({ him: new SkiCaptain(captain, true, { cape: r.cape }), at: r.at })));
+    this.others = courseGhostsMost() ? [] : withCharacter(null, () => downhillRivals(state.plan).map((r) => ({ him: new SkiCaptain(captain, true, { cape: r.cape }), at: r.at })));
     for (const o of this.others) scene.add(o.him);
   }
 
@@ -154,7 +155,20 @@ export class RaceLayer {
     }
   }
 
-  /** The five others, where the deal has them. */
+  /** Another player in a live race, from their own run alone: on this hill, where and as their sim has them. */
+  rival(cap: SkiCaptain, state: Readonly<DownhillState>, from: number): V3 | null {
+    const q = state.ski!, x = dh3dX(state.px / 256), s = dh3dS(state.py / 256), away = s - from;
+    if (away < SEEN[0] || away > 130) return null;
+    const h = dh3dHeading(state.vx, state.vy), v = dh3dMps(state.vy), last = [...state.pops].reverse().find((p) => p.k === 7 || p.k === 8), age = last ? (state.tick - last.t) / 60 : 9;
+    const p = pushPose(skierPose({ lean: q.hold ? 0 : this.lean(state), tuck: q.down > 0 && !q.hold && age > 0.3 ? 1 : 0, plant: 0, drive: 0, rest: 0 }), last && age < 1 ? { age, let: age > 0.13 ? age - 0.13 : -1, worth: 1, x: dh3dX(last.x), s: last.y / 20 } : null, raceReach(state), last ? s - last.y / 20 : 0);
+    const pitch = Math.atan(this.slope(x, s)), fall = raceFall(state), k = fall ? fall.down * (1 - fall.up) : 0;
+    cap.stand(p.q, state.tick / 60, Math.min(1, v / 32), pitch * (Math.cos(h) - 0.6));
+    cap.rotation.set(-pitch * 0.6 * (1 - k) - 1.35 * k, -h - raceSwing(state) + (fall ? fall.side * 1.5 * k : 0), fall ? fall.side * 0.7 * k : 0, "YXZ");
+    cap.position.set(x, this.high(x, s) + q.h / 256 / 20 + 0.1 * k, -s);
+    return [x, this.high(x, s) + 2.05, -s];
+  }
+
+  /** The five others, where the deal has them (none in a live race: the hill is the players' own). */
   field(f: RaceFrame): void {
     withCharacter(null, () => {
       for (const [i, { him, at }] of this.others.entries()) {

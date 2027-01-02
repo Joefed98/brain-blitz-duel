@@ -14,7 +14,7 @@ import { FinishWordWall, useFamilyFinish } from "./familyFinish";
 import { comboWindow, effectCue, flyFrom, stagger, stepCue, wordFx } from "./wordFx";
 import { cueHasFile } from "@/lib/sound";
 import { scoreWordsmith, WORDSMITH_REV_DEPTH, WORDSMITH_V3_PANGRAM_BONUS } from "@/lib/duel/scoring";
-import { useStageState } from "@/lib/duel/stageState";
+import { useShownState, useStageState } from "@/lib/duel/stageState";
 import { rightMoveFlash } from "@/lib/fx/gameToolkit";
 import { useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { frameFinishes, useWordBoardFinish } from "./wordBoardFinish";
@@ -79,11 +79,11 @@ export function WordsmithPuzzle({
 }: WordsmithPuzzleProps) {
   const column = useGameColumnLayout();
   const letters = puzzle.letters;
-  const [order, setOrder] = useState(() => letters.map((_, i) => i));
-  const [selectedTiles, setSelectedTiles] = useState<number[]>([]);
+  const [order, setOrder] = useShownState(stateKey, "order", () => letters.map((_, i) => i));
+  const [selectedTiles, setSelectedTiles] = useShownState<number[]>(stateKey, "selectedTiles", []);
   const [found, setFound] = useStageState<Found[]>(stateKey, "wordsmithFound", () => []);
-  const [message, setMessage] = useState<string | null>(null);
-  const [acceptedWord, setAcceptedWord] = useState<string | null>(null);
+  const [message, setMessage] = useShownState<string | null>(stateKey, "message", null);
+  const [acceptedWord, setAcceptedWord] = useShownState<string | null>(stateKey, "acceptedWord", null);
   const [shake, setShake] = useState(0);
   const [busy, setBusy] = useState(false);
   /** The server has the last word; `ahead` once a letter of the next has been tapped, which the answer then leaves alone. */

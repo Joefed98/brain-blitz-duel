@@ -19,6 +19,7 @@
  *     Still no category twice before every one has a round. Rooms, the Daily and tournaments never come this way.
  *  6. A room saved before Hit Me, Past Lives, Return to Sender and Flail were dealt (2 Jan 2027) deals 1–4 without them.
  */
+import { drawnFrom } from "@/lib/party/kind";
 import { PUZZLE_REGISTRY, isRanked } from "./catalogue";
 import { dealPinned } from "./dealEra";
 import { shuffled, weightedPick, withSeededRandom } from "./random";
@@ -135,11 +136,12 @@ export function dealOrder(shares: ReadonlyMap<RoomPick, number>, seed: number): 
 
 /** The room's rounds from its settings. */
 export function dealRoomRounds(
-  settings: RoomSettings,
+  asked: RoomSettings,
   options: { seed: number; recent?: RecentRounds },
 ): RoomDeal {
-  // A room saved before the four games of 2 Jan 2027 deals without them (roomSettings.ts `beforeJan2`).
-  return inRoomsEra(settings, () => dealRounds(settings, options));
+  // A room saved before the four games of 2 Jan 2027 deals without them (roomSettings.ts `beforeJan2`). A Party or Mixed room always
+  // has an ordinary game under each of its rounds (party/kind.ts); any other room's settings are its own.
+  return inRoomsEra(asked, () => dealRounds(drawnFrom(asked), options));
 }
 
 function dealRounds(settings: RoomSettings, options: { seed: number; recent?: RecentRounds }): RoomDeal {

@@ -1,0 +1,138 @@
+/*
+ * The TV game show (docs/live/tv-show.md; DESIGN.md, its named exception): the signed 1920 × 1080 stage of round 3, scaled
+ * whole to the window. Plain rules on purpose, for a television's own browser: no colour mixing, no :has, no container sizes.
+ * Nothing under 28 px. Only transform and opacity move.
+ */
+@layer components {
+  .tvs { --tvs-ease: cubic-bezier(0.2, 0.8, 0.2, 1); position: relative; width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; background: var(--jz-show-low); color: var(--jz-white); font-family: var(--jz-font); font-weight: 700; text-align: left; }
+  .tvs-light { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0; transition: opacity 600ms ease; }
+  .tvs-light[data-on] { opacity: 1; }
+  .tvs-light[data-light="slate"] { background: radial-gradient(ellipse 64% 92% at 54% 0, var(--jz-show-high) 0, var(--jz-show-mid) 46%, var(--jz-show-low) 100%); opacity: 1; }
+  .tvs-light[data-light="last"] { background: radial-gradient(ellipse 64% 92% at 54% 0, var(--jz-show-last-high) 0, var(--jz-show-last-mid) 46%, var(--jz-show-last-low) 100%); }
+  .tvs-light[data-light="dim"] { background: var(--jz-show-low); }
+  .tvs-light[data-light="dim"][data-on] { opacity: 0.45; }
+  .tvs-light[data-light="dark"] { background: radial-gradient(ellipse 64% 92% at 54% 0, var(--jz-show-dark-high) 0, var(--jz-show-dark-mid) 46%, var(--jz-show-dark-low) 100%); transition-duration: 1200ms; }
+  .tvs-light[data-light="gold"] { background: radial-gradient(ellipse 64% 92% at 46% 0, var(--jz-show-gold-high) 0, var(--jz-show-gold-mid) 48%, var(--jz-show-gold-low) 100%); transition-duration: 2000ms; }
+  .tvs-stage { position: absolute; top: 50%; left: 50%; width: 1920px; height: 1080px; transform-origin: center center; }
+  .tvs-layer { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; }
+  .tvs-fit { display: inline-block; white-space: nowrap; }
+  .tvs-num { font-weight: 800; font-stretch: 120%; font-variant-numeric: tabular-nums; }
+  .tvs-wide-type { font-weight: 800; font-stretch: 115%; }
+
+  /* The top row */
+  .tvs-head { position: absolute; top: 38px; left: 52px; display: flex; height: 64px; align-items: center; white-space: nowrap; }
+  .tvs-head > * + * { margin-left: 44px; }
+  .tvs-mark { display: inline-flex; }
+  .tvs-context { position: relative; font-size: 38px; font-weight: 600; color: var(--jz-show-text); }
+  .tvs-clock { font-size: 48px; }
+  .tvs-live { font-size: 30px; font-weight: 700; text-transform: uppercase; color: var(--jz-show-live); }
+  .tvs-lost { font-size: 30px; font-weight: 700; color: var(--jz-show-live); }
+  .tvs-code { position: absolute; top: 38px; right: 52px; display: flex; height: 64px; align-items: center; font-size: 34px; font-weight: 600; white-space: pre; color: var(--jz-show-quiet); }
+  .tvs-code b { letter-spacing: 0.04em; color: var(--jz-show-text); }
+  .tvs [data-rest] { opacity: 0.6; transition: opacity 2000ms ease; }
+
+  /* The Captain and his line */
+  .tvs-visor { position: absolute; top: 942px; left: 52px; display: flex; width: 88px; height: 88px; align-items: center; justify-content: center; opacity: 0.75; transition: opacity 300ms ease; }
+  .tvs-visor[data-on] { opacity: 1; }
+  .tvs-visor img { width: 112px; max-width: none; height: 112px; -webkit-mask-image: radial-gradient(closest-side, var(--jz-white) 82%, transparent); mask-image: radial-gradient(closest-side, var(--jz-white) 82%, transparent); }
+  .tvs-fact { position: absolute; top: 950px; display: flex; height: 72px; align-items: center; font-size: 46px; line-height: 1; color: var(--jz-live-you-ink); }
+  .tvs-captain { position: absolute; }
+  .tvs-captain i { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, var(--jz-show-shadow), transparent); }
+  .tvs-captain img { position: absolute; max-width: none; }
+  .tvs-sound { position: absolute; top: 950px; right: 52px; }
+
+  /* The stacks */
+  .tvs-stacks { position: absolute; top: 0; left: 0; }
+  .tvs-floor { position: absolute; top: 0; left: 0; width: 1000px; height: 2px; background: var(--jz-white); opacity: 0.16; transform-origin: 0 0; transition: transform 420ms var(--tvs-ease); }
+  .tvs-stack { position: absolute; top: 0; left: 0; width: 0; transition: transform 420ms var(--tvs-ease); }
+  .tvs-wide { position: absolute; top: 0; }
+  .tvs-sill { position: absolute; top: 0; left: 0; width: 100%; overflow: hidden; border-radius: 0 0 7px 7px; transition: opacity 300ms ease; }
+  .tvs-sill-up { transition: transform var(--rise) var(--how) var(--wait), opacity 400ms ease; }
+  .tvs-bar { position: absolute; left: 0; width: 100%; height: 1100px; border-radius: 7px; background-repeat: no-repeat; transition: transform var(--rise) var(--how) var(--wait); }
+  .tvs-glow { position: absolute; left: 0; width: 100%; border-radius: 9px; transform-origin: 50% 100%; transition: transform var(--rise) var(--how) var(--wait), opacity 300ms ease; }
+  .tvs-flare { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--jz-white); opacity: 0; }
+  .tvs-line { position: absolute; left: 0; width: 100%; height: 4px; background: var(--jz-show-line); opacity: 0.75; animation: tvs-fade 400ms ease both; }
+  .tvs-top { position: absolute; left: 0; width: 0; transition: transform var(--rise) var(--how) var(--wait); }
+  .tvs-badge { position: absolute; top: 0; left: 0; transition: transform 300ms var(--tvs-ease); }
+  .tvs-gain, .tvs-total, .tvs-place { position: absolute; left: -200px; width: 400px; text-align: center; white-space: nowrap; }
+  .tvs-gain { transition: opacity 300ms ease; }
+  .tvs-gain[data-thin] { font-stretch: 104%; }
+  .tvs-total { transition: color 300ms ease; }
+  .tvs-total[data-thin] { letter-spacing: -0.02em; }
+  .tvs-total[data-faint] { color: var(--jz-live-faint); }
+  .tvs-place { line-height: 1.14; color: var(--jz-show-place); animation: tvs-pop 340ms var(--tvs-ease) both; }
+  .tvs-place[data-first] { color: var(--jz-gold); }
+  .tvs-climb { animation: tvs-fade 400ms ease both; }
+  .tvs-climb svg { display: inline-block; margin-right: 4px; vertical-align: 0.04em; }
+  .tvs-name { position: absolute; top: 0; left: -700px; width: 1400px; text-align: center; transition: transform 420ms var(--tvs-ease), opacity 300ms ease; }
+  .tvs-coin { position: relative; display: block; border-radius: 50%; transition: opacity 300ms ease; }
+  .tvs-coin[data-dim] { opacity: 0.35; }
+  .tvs-coin[data-half] { opacity: 0.5; }
+  .tvs-risk { position: absolute; left: 0; width: 100%; border: 3px solid; border-radius: 7px; transform-origin: 50% 100%; opacity: 0.7; transition: transform var(--rise) var(--how) var(--wait); }
+  .tvs-ring { position: absolute; }
+  .tvs-ring-track { stroke: var(--jz-show-track); }
+  .tvs-ring-far { transition: stroke-dashoffset 600ms ease; }
+  .tvs-home { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--jz-live-you-ink); color: var(--jz-show-on-cyan); animation: tvs-pop 340ms var(--tvs-ease) both; }
+
+  /* Somebody brilliant */
+  .tvs-draw { animation: tvs-draw 900ms linear both; }
+  .tvs-thick { animation: tvs-fade 200ms ease both; }
+  .tvs-chart-place { font-size: 36px; line-height: 44px; text-align: center; color: var(--jz-show-rank); }
+
+  /* Cards, frames and the panel */
+  .tvs-card { position: relative; overflow: visible; border-radius: 12px; }
+  .tvs-card > svg { position: absolute; top: 0; left: 0; border-radius: 12px; }
+  /* No words lie on the art here, so the veil that carries them on a player's own card is off. */
+  .tvs-card > svg .pc-strip-veil, .tvs-card > svg rect[fill$="sh)"] { display: none; }
+  .tvs-card-mid { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; }
+  .tvs-card[data-blank] { background: var(--jz-show-panel); color: var(--jz-show-place); }
+  .tvs-frame { overflow: hidden; border-radius: 12px; background: var(--jz-show-panel); }
+  .tvs-frame > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  /* A poster's lower quarter is kept clear for the phone's own words: the picture is the part above it. */
+  .tvs-frame .tvs-poster { width: 1030px; max-width: none; height: 1030px; margin-left: -31px; }
+  .tvs-panel { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 40px; border-radius: 12px; background: var(--jz-show-panel); }
+  .tvs-panel svg { border-radius: 10px; }
+  .tvs-panel .tvs-room-code { font-size: 104px; font-weight: 900; line-height: 104px; letter-spacing: 0.04em; }
+  .tvs-panel p { font-size: 34px; font-weight: 600; line-height: 44px; text-align: center; color: var(--jz-live-soft); }
+  /* The best moment */
+  .tvs-side { display: block; border-radius: 12px; filter: brightness(0.55) saturate(0.8); }
+  .tvs-side-name { font-size: 30px; line-height: 1.15; color: var(--jz-show-quiet); }
+  .tvs-best-figure { font-size: 150px; line-height: 1; white-space: nowrap; }
+  .tvs-best-figure small { margin-left: -24px; font-size: 60px; }
+  .tvs-best-words { margin-top: 56px; font-size: 44px; line-height: 54px; }
+
+  /* The interval */
+  .tvs-interval-still { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .tvs-award { font-size: 42px; line-height: 1.2; white-space: nowrap; }
+  .tvs-award-line { font-size: 36px; line-height: 46px; }
+  .tvs-bars { display: flex; }
+  .tvs-bars i { width: 52px; height: 14px; background: var(--jz-white); opacity: 0.4; }
+  .tvs-bars i + i { margin-left: 12px; }
+  .tvs-bars i[data-on] { width: 110px; opacity: 1; }
+  .tvs-big { font-weight: 900; font-stretch: 115%; }
+  .tvs-soft { font-weight: 600; color: var(--jz-live-soft); }
+  .tvs-number { font-size: 340px; font-weight: 900; font-stretch: 125%; line-height: 300px; font-variant-numeric: tabular-nums; text-align: center; color: var(--jz-live-last); }
+  .tvs-run { position: relative; display: flex; overflow: hidden; align-items: center; justify-content: center; border-radius: 12px 12px 0 0; background: var(--jz-show-track); }
+  .tvs-run canvas { display: block; }
+  .tvs-run-name { display: flex; align-items: center; justify-content: center; }
+
+  .tvs-confetti { position: absolute; top: 0; left: 0; }
+  .tvs-confetti g { animation: tvs-fall 2400ms cubic-bezier(0.25, 0.6, 0.4, 1) both; }
+  .tvs-in { animation: tvs-rise 340ms var(--tvs-ease) both; }
+  .tvs-in-drop { animation-name: tvs-drop; }
+  .tvs-in-fade { animation-name: tvs-fade; }
+}
+/* The phone's own wordmark and button at the sofa's size: outside the layer, as their own rules are. */
+.tvs .tvs-mark .jz-wordmark-row { gap: 9px; }
+.tvs .tvs-mark .jz-wordmark-text { font-size: 46px; }
+.tvs .tvs-mark .jz-wordmark-mark { width: 36px; height: 47px; }
+.tvs .tvs-sound button { height: 72px; padding: 0 34px; font-size: 30px; }
+@keyframes tvs-fall { from { transform: translateY(-1000px); } }
+@keyframes tvs-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes tvs-drop { from { opacity: 0; transform: translateY(-36px); } to { opacity: 1; transform: none; } }
+@keyframes tvs-draw { from { transform: scaleX(0); } }
+@keyframes tvs-fade { from { opacity: 0; } }
+@keyframes tvs-pop { from { opacity: 0; transform: scale(0.6); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .tvs *, .tvs *::before { animation-duration: 1ms !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
+}
