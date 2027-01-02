@@ -5,7 +5,6 @@
  * (patternText.ts) quote them, so the two never drift. Shared, pure.
  */
 import { paceFullByS } from "../levelPace";
-import { paceFullByS } from "../levelPace";
 import type { PuzzleType } from "../types";
 import { blockLevelFullByS } from "../blockParty";
 import { pushLevelFullByS } from "../pushLevels";

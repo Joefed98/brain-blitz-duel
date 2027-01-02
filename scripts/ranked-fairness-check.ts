@@ -434,13 +434,14 @@ async function matches(db: LocalDb): Promise<void> {
       const window = gradeOf(p, line([[limit - 22_500, words]]), limit, 0, []);
       check(early.old.score > end.old.score && early.now.score === window.old.score, `history: ${type}: words first seen at the buzzer aren't dated at the start (${early.now.score}; ${early.old.score} today, ${end.old.score} at the buzzer)`);
     }
-    // Round Trip: every join dated at zero, first seen at 74 of 75 s.
+    // Round Trip: every join dated at zero, first seen a second before the buzzer (74 of 75 s until the level pace, 2 Jan 2027).
     {
       const p = dealt("roundtrip");
       const sent = perfectAnswer(p)!;
       const zero = sent.replace(/@\d+/g, "@0");
-      const r = gradeOf(p, zero, 74_000, 1_000, []);
-      check((placeFactOf(r.now.extra)?.at ?? 0) >= 50_000 && r.now.score < r.old.score, `history: roundtrip: joins first seen at 74 s aren't placed at 0 (${placeFactOf(r.now.extra)?.at} ms, ${r.now.score}; ${r.old.score} today)`);
+      const limit = puzzleTimeLimitMs(p);
+      const r = gradeOf(p, zero, limit - 1_000, 1_000, []);
+      check((placeFactOf(r.now.extra)?.at ?? 0) >= limit - 25_000 && r.now.score < r.old.score, `history: roundtrip: joins first seen at ${limit / 1000 - 1} s aren't placed at 0 (${placeFactOf(r.now.extra)?.at} ms, ${r.now.score}; ${r.old.score} today)`);
       const last = Number(sent.split("@").at(-1));
       const live = gradeOf(p, sent, last + 200, 75_000 - last, [{ atMs: 300, answer: sent.split(",").slice(0, 1).join(",") }]);
       check(live.now.score === live.old.score, `history: roundtrip: a loop drawn in view grades as today (${live.now.score} v ${live.old.score})`);
