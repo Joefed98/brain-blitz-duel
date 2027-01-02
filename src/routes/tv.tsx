@@ -10,7 +10,7 @@ import { clockOffsetMs, initServerClock, serverNow } from "@/lib/duel/clock";
 import type { openShowLine } from "@/lib/live/show/client";
 import { showFeedHealth, takeShowMessage } from "@/lib/live/show/tvFeed";
 import { loadSoundGroup, unlockAudio } from "@/lib/sound";
-import { normaliseTvCode, tvRefusalLine, tvSeatKey, TV_CODE_LENGTH, TV_CONNECT_LINE, TV_FAILS_BEFORE_LINE, TV_DUE_POLL_MS, TV_POLL_MS, TV_SIGN_IN_WAIT_MS, tvNextPollMs, type TvAnswer, type TvCards, type TvView } from "@/lib/tv/tv";
+import { normaliseTvCode, tvRefusalLine, tvSeatKey, TV_CODE_LENGTH, TV_CONNECT_LINE, TV_FAILS_BEFORE_LINE, TV_DRAFT_POLL_MS, TV_DUE_POLL_MS, TV_POLL_MS, TV_SIGN_IN_WAIT_MS, tvNextPollMs, type TvAnswer, type TvCards, type TvView } from "@/lib/tv/tv";
 import { tvViewIsOlder } from "@/lib/tv/tvOnce";
 import { createTvSession } from "@/lib/tv/tvSession";
 
@@ -148,6 +148,7 @@ function TvPage() {
           const followed = followedFor === phaseKey;
           if (due !== null && answer.serverNowMs >= due + TV_DUE_POLL_MS) followedFor = phaseKey;
           next = tvNextPollMs(due, answer.serverNowMs, followed);
+          if (answer.draft) next = Math.min(next, TV_DRAFT_POLL_MS);
         }
         // A poll that was out while the channel came up is older than what the channel has said.
         if (pushed) return;

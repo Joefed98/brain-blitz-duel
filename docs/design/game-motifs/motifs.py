@@ -232,6 +232,8 @@ M = {
     "slipstream": [ring(10.2, 17.2, 3.6, 2.3), ring(19.2, 17.2, 3.6, 2.3), bar(10.2, 17.2, 14.2, 11.6, .7), bar(14.2, 11.6, 19.2, 17.2, .7),
                    cap(12.4, 10.6, 18.6, 8.6, 1.5), circ(20.4, 7.6, 1.7), cap(1.8, 8.6, 7.4, 8.6, .75), cap(1.8, 12.6, 8.4, 12.6, .75), cap(2.6, 16.6, 5.4, 16.6, .75)],
     # Puck Rush (Dec 2026): the goal mouth at the top, the puck flying at it, your mallet (a ring round its knob) below.
+    # All-Rounder (2 Jan 2027): the signed mark of the December drawings, five events as five bars, the vault the tallest but one.
+    "allrounder": ["M2 14.5h3V22H2zM6.6 10h3v12h-3zM11.1 3.5h3V22h-3zM15.7 8h3v14h-3zM20.2 12.5h2.3V22h-2.3z"],
     "puckrush": [rr(6, 1.8, 12, 2.2, 1.1), circ(15.5, 10, 3), eo(circ(8.5, 17, 5), circ(8.5, 17, 2.7)), circ(8.5, 17, 1.5)],
     # Vertigo (24 Dec 2026): the big ball and its two tilted bands, rolling over the stone path's slabs.
     "vertigo": [eo(circ(12, 9.4, 7.4), cap(7.9, 5.9, 13.7, 14.3, .6), cap(10.3, 4.5, 16.1, 12.9, .6)),

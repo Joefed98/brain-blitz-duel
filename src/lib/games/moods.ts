@@ -95,7 +95,7 @@ export const MOODS: readonly Mood[] = [
     id: "gamenight",
     title: "Game night",
     line: "Sports",
-    games: ["pool", "racing", "minigolf", "curling", "downhill", "slipstream", "puckrush", "bullseye"], // retired 31 Dec 2026: freekick, homerun (after slipstream), bintoss, alleyroll
+    games: ["pool", "racing", "minigolf", "curling", "downhill", "slipstream", "puckrush", "bullseye", "allrounder"], // retired 31 Dec 2026: freekick, homerun (after slipstream), bintoss, alleyroll
   },
 ];
 

@@ -48,7 +48,8 @@ const LAVA = { off: 0.08, level: 16, ofWorn: true };
 
 /** The games whose player is Captain Joulz, and the files that draw him in each. A new one must be added here to pass. */
 const HERO_GAMES: Record<string, string[]> = {
-  swing: ["src/lib/arcade/swing21Look.renderer.ts", "src/lib/arcade/swing21End.renderer.ts"],
+  // grapplerRace, grapplerRaceEnd: the race through the forest (swingRev 24, 2 Jan 2027).
+  swing: ["src/lib/arcade/swing21Look.renderer.ts", "src/lib/arcade/swing21End.renderer.ts", "src/lib/arcade/grapplerRace.renderer.ts", "src/lib/arcade/grapplerRaceEnd.renderer.ts"],
   ricochet: ["src/lib/arcade/ricochet9Look.renderer.ts", "src/lib/arcade/ricochet9End.renderer.ts"],
   inkbridge: ["src/lib/arcade/inkRainbow.renderer.ts"],
   nightshift: ["src/lib/arcade/nightshift2Captain.renderer.ts"],
@@ -59,6 +60,8 @@ const HERO_GAMES: Record<string, string[]> = {
   sprint: ["src/puzzles/sprintLook.renderer.ts"],
   // Past Lives (27 Dec 2026; follows from adding the game): the gold Captain for everyone, so a player finds himself among his cyan ghosts.
   pastlives: ["src/lib/arcade/pastlives.renderer.ts"],
+  // All-Rounder (2 Jan 2027; follows from adding the game): the gold Captain for everyone.
+  allrounder: ["src/lib/three/games/allrounder3d.ts"],
 };
 const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []));
 type Run = { type: string; label: string; puzzle: PuzzleData & Record<string, unknown>; answer: string; score?: number };

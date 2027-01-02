@@ -36,3 +36,9 @@ export const RATED_ABORT_COOLDOWN = {
   periodMs: 24 * 60 * 60 * 1000,
   waitsMs: [0, 2 * 60 * 1000, 10 * 60 * 1000, 30 * 60 * 1000],
 } as const;
+
+/**
+ * Turning a match down, or letting its ring run out (2 Jan 2027; docs/rated/accept.md). Each counts on the same 24-hour
+ * ladder as a set-up leave, but is never free: even the first waits this long, so nobody picks their opponents.
+ */
+export const RATED_MISS_WAIT_MS = 60 * 1000;

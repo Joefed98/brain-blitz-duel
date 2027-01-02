@@ -220,6 +220,15 @@ const EXTRACT = String.raw`
     case "minigolf": P.push(["ball", fp(s.x), fp(s.y)]); reset = s.hole + ":" + s.waters + ":" + s.holedTick + ":" + s.phase + ":" + (s.tunnels ?? 0); break;
     case "bubble": if (s.flightColour) P.push(["shot", fp(s.x), fp(s.y)]); reset = s.shots + ":" + s.descents + ":" + s.flightColour; break;
     case "swing":
+      // swingRev 24 (the race through the forest, 2 Jan 2027): its view is 820 units across, so its moves are measured at the
+      // earlier race's 450 (the same share of the screen, the same limit). A fall, a catch by the bird and a knock are resets.
+      if (s.flings !== undefined) {
+        const k = 450 / 820;
+        P.push(["player", fp(s.x) * k, fp(s.y) * k]);
+        if (s.bird) P.push(["bird", fp(s.bx) * k, fp(s.by) * k]);
+        reset = s.falls + ":" + s.birds + ":" + s.knocks + ":" + s.mode + ":" + s.bird;
+        break;
+      }
       P.push(["player", fp(s.x), fp(s.y)]);
       // swingRev 4: the chasing dragon and falling stalactites.
       if (s.chaseX) P.push(["dragon", fp(s.chaseX), fp(s.chaseY)]);

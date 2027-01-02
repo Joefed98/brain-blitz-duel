@@ -78,6 +78,8 @@ export type Play = (d: Driver) => Promise<void>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Loose = any;
 
+/** The smallest step of a followed run, in ticks. */
+const CREEP = 0.25;
 const TICK_MS = 1000 / 60;
 
 /** Nothing a recording or a watched demo opens leaves this machine: no live project, no analytics. */
@@ -369,19 +371,19 @@ export class Driver {
         await at.get(missed)!();
       }
       this.followed = Math.max(this.followed, now);
-      if (at.has(now + 1)) {
+      // (Once each: on a busy machine the round may not have moved on since the last one.)
+      if (now + 1 > this.followed && at.has(now + 1)) {
         this.followed = now + 1;
         await at.get(now + 1)!();
-        await this.step();
+        await this.step(CREEP);
       } else {
         const next = ticks.find((t) => t > now + 1) ?? until;
         // The first long step can run over by some ticks (the round catches up on its start): it stops short, then looks again.
         const gap = Math.min(next - 1, until) - now;
-        await this.step(gap > 40 ? gap - 30 : gap);
+        // A whole tick's step can hold two frames, so the last few ticks go by in quarters: never one past a touch.
+        await this.step(gap > 40 ? gap - 30 : gap > 4 ? gap - 3 : CREEP);
       }
-      const was = now;
       now = await this.tick();
-      if (now <= was) await this.step();
       if (await this.over()) return;
     }
   }
@@ -393,7 +395,7 @@ export class Driver {
     const t = await this.tick();
     this.still = t === this.lastTick ? this.still + 1 : 0;
     this.lastTick = t;
-    return this.still > 40;
+    return this.still > 40 / CREEP;
   }
 
   /** Steps until `test` holds for the sim's state (at most `max` ticks): true when it did. */
@@ -612,6 +614,14 @@ export class Driver {
     if (!this.engine && !on && start.state === "{}" && start.pre) console.log(`  NOTE ${this.game}: clip "${caption}" starts on a cut, and the stage keeps no inputs: its ${start.pre.length} earlier touches are played again at once (watch that it lands on the same board; a board that runs on time needs its clips to follow straight on)`);
     this.clips.push(clip);
     this.log(`clip "${caption}" ${(clip.ms / 1000).toFixed(1)} s, ${clip.touches.length} touches${this.engine ? `, tick ${start.tick}` : ""}`);
+  }
+
+  /** The last clip did not come out as it was meant to: it goes, and the play carries on to the next good moment. */
+  dropClip(): void {
+    this.clips.pop();
+    this.places.pop();
+    this.idle = false;
+    this.log("dropped it");
   }
 
   /** A second round's kept times, moved to the first's clock (the demo has one epoch). */

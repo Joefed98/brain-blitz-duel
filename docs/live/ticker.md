@@ -61,6 +61,9 @@ one flag, `o: 1`, from then on. A run that ended within three seconds of the clo
 
 ## Room
 
+Since 2 Jan 2027 a ranked 1v1 on a phone or tablet draws its own score bar, whose one event line says what the ticker would
+(`docs/rated/score-bar.md`); the strip is for ordinary rooms and for 4 and 8 players.
+
 The strip is 30 px of its own, so the game under it gets 30 px less. It shows only where nothing played or tapped gets any smaller
 for it (`src/lib/live/ticker/room.ts`). Measured 25 Dec 2026 with the game's clock stopped, the same instant with and without
 the strip, in a room of 16 with 16-character names at 375 x 667 and 390 x 844.

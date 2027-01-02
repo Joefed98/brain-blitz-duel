@@ -8,7 +8,7 @@ import { OP_HEARTS, OP_LEVELS, opDeal, opInit, outpostGameFor, outpostStdParts, 
 import { outpostOracleRun } from "../outpost-oracle";
 import type { StdEntry } from "./entry";
 import { OP_STD_SPEC } from "../../src/lib/arcade/outpost";
-import { outpostCrossingEntry } from "../outpost-crossing-entry";
+import { outpostValleysEntry } from "../outpost-valleys-entry";
 
 const spec = OP_STD_SPEC;
 const rec = (s: OpState) => Object.fromEntries((outpostStdParts(s) ?? []).map((p) => [p.key, p.points]));
@@ -64,5 +64,5 @@ export const firstEntry: StdEntry = {
   },
 };
 
-/** Changed 22 Dec 2026 (routine consequence of outpostRev 2): the entry moved to outpostRev 2. */
-export const entry: StdEntry = outpostCrossingEntry;
+/** Changed 22 Dec 2026 (routine consequence of outpostRev 2): the entry moved to outpostRev 2; 2 Jan 2027 to outpostRev 3. */
+export const entry: StdEntry = outpostValleysEntry;

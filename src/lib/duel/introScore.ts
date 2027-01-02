@@ -173,7 +173,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // Arcade
     // hoverRev 16 (the flight race) and 17 (the agreed race): the distance, then the time.
     hover: "Cross the finish line for 150, sooner for more. Up to {max}.",
-    skyline: "Five points for every floor you land, trimmed or not. Up to {max} at 40 floors.",
+    skyline: "Height is worth 160 and level floors 40: wholly on the roof, or balanced. Up to {max}.",
     bintoss: "Straight in 10, off an object 15, off the one you call 20, off two 25. Up to {max}.",
     bullseye: "Each arrow scores its ring one and a half times; each X adds 2. Up to {max}.",
     // matchupRev 12 (the arcade scoring standard, six goals and six treasures): gems cleared, then treasure, goals, ice
@@ -218,14 +218,15 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     touchdown: "Land all five pads, slow, level and central; then save fuel and time. Up to {max}.",
     onebolt: "Every robot in a blown hall pays; first bolts and time left add more. Up to {max}.",
     hitme: "Shoot down every ship; each one a 21 takes and each life left adds more. Up to {max}.",
+    allrounder: "Five events, 40 points each for your best time, jump or throw. Up to {max}.",
     pastlives: "Cells pay the most, in every life; then shields kept and a quick finish. Up to {max}.",
     sender: "Send each ship its own missiles; bonuses for full houses and a whole city. Up to {max}.",
     swallow: "Eat worlds, skim six bigger than you, then swallow the sun, fast. Up to {max}.",
     flail: "Wreck every ship; most of it is speed, few throws and big cuts. Up to {max}.",
     divide: "Big cuts pay most; cages, gold beacons, time and lives left add more. Up to {max}.",
     reactor: "Make power, most in the gold; steady systems, clean alarms, no meltdown. Up to {max}.",
-    // Changed 22 Dec 2026 (outpostRev 2): enemies, hearts and early waves.
-    outpost: "Destroy every enemy, keep your hearts and win waves you called early. Up to {max}.",
+    // Changed 2 Jan 2027 (outpostRev 3): the base's health, enemies stopped, coins and early waves.
+    outpost: "Keep the base healthy, stop every enemy, save coins and send waves early. Up to {max}.",
     pyramid: "Remove pairs of 13; every card counts, plus a clear, speed and pyramid pairs. Up to {max}.",
     nightshift: "Escape three floors with the gold; bonuses for speed and for never being seen. Up to {max}.",
     golfsol: "Clear the cards; bonuses for a full clear, speed and runs of four. Up to {max}.",
@@ -241,7 +242,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     burst: "Clear all five waves; clear speed adds 30, accuracy 20. Up to {max}.",
     orbit: "Get far to score: 150 at the sun, plus up to 50 for a quick finish. Up to {max}.",
     snip: "Points for fruit fed and leaves; golden apples, few cuts and speed add more. Up to {max}.",
-    swing: "Get far to score: 150 over the line, plus up to 50 for a quick finish. Up to {max}.",
+    swing: "Reach the flag for 150, and beat the clock for 50 more. Up to {max}.",
     // tiltRev 11 (3 Nov 2026): no gold stars; par times and a clean run.
     // tiltRev 15 (22 Dec 2026): mazes and par times only.
     tilt: "Finish the mazes; bonus points for beating each maze’s time. Up to {max}.",

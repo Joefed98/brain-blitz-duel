@@ -2,11 +2,12 @@
  * outpost-crossing-check (22 Dec 2026): Outpost outpostRev 2, The Crossing (docs/gameplay/games/outpost.md Stage 1,
  * docs/arcade-standard/outpost.md "outpostRev 2"; src/lib/arcade/outpostCrossing.ts).
  *
- *  1. The deal: rooms deal outpostRev 2 from the proved list at every level; the pin outpostPreCrossing deals outpostRev 1.
+ *  1. The deal: under outpostPreValleys (since outpostRev 3, 2 Jan 2027) rooms deal outpostRev 2 from the proved list at every
+ *     level; the pin outpostPreCrossing deals outpostRev 1.
  *  2. The proof: the stored witnesses replay to exactly 200 through the server at a person's pace (every 10th by default,
  *     all at full depth).
  *  3. The levels and the map: waves, enemies and roads by level, two roads that join, Expert's branch that misses the
- *     junction, the socket sets, the registry, and forecasts that differ between deals.
+ *     junction, the socket sets, its own settings, and forecasts that differ between deals.
  *  4. The upgrade paths: Arc's jumps, Lance and Shatter against armour, Glacier's freeze, Cluster's bursts, Skyburst and
  *     flyers; each path beats its alternative on the waves it is for.
  *  5. Calling early: coins every time, a point only on a real overlap and a wave destroyed to the last enemy; four count.
@@ -29,7 +30,6 @@ import { OUTPOST_DEAL_CROSSING } from "../src/lib/duel/outpostDealCrossing.serve
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withDealOptions } from "../src/lib/duel/dealEra";
 import { withSeededRandom } from "../src/lib/duel/random";
-import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { FULL_DEPTH } from "./check-depth";
 import { checkBank, BANK_LEVELS } from "./strategy-deal-lib";
 import { crossingRunString, OUTPOST_CROSSING_BANK } from "./outpost-crossing-deal";
@@ -47,10 +47,12 @@ console.log("1. The deal");
 for (const level of BANK_LEVELS)
   for (let n = 0; n < 8; n++) {
     const deal = () => generatePuzzle("outpost", level === "normal" ? undefined : ({ level } as never)) as unknown as { seed: number; outpostRev: number; level?: string };
-    const now = withSeededRandom(2200 + n, deal);
-    const again = withSeededRandom(2200 + n, deal);
+    // Changed 2 Jan 2027 (routine consequence of outpostRev 3): outpostRev 2 deals under its pin.
+    const two = () => withDealOptions({ pins: ["outpostPreValleys"] }, deal);
+    const now = withSeededRandom(2200 + n, two);
+    const again = withSeededRandom(2200 + n, two);
     const old = withSeededRandom(2200 + n, () => withDealOptions({ pins: ["outpostPreCrossing"] }, deal));
-    ok(now.outpostRev === 2 && OUTPOST_DEAL_CROSSING[level].includes(now.seed), `${level} ${n}: rooms deal outpostRev 2 from its proved list`);
+    ok(now.outpostRev === 2 && OUTPOST_DEAL_CROSSING[level].includes(now.seed), `${level} ${n}: outpostPreValleys deals outpostRev 2 from its proved list`);
     ok(now.level === (level === "normal" ? undefined : level), `${level} ${n}: the level is stamped off Normal only`);
     ok(now.seed === again.seed, `${level} ${n}: the room seed alone decides the deal`);
     ok(old.outpostRev === 1, `${level} ${n}: outpostPreCrossing deals outpostRev 1`);
@@ -90,7 +92,9 @@ console.log("3. The levels and the map");
     ok(sets.size === OP_CROSSING_SETS[level].length, `${level}: every socket set is dealt`);
     ok(leads.size === OP_X_LEVELS[level].leads.length, `${level}: every lead theme is dealt`);
     ok(strips.size >= (level === "easy" ? 50 : 100), `${level}: the waves differ between deals (${strips.size} of ${OUTPOST_DEAL_CROSSING[level].length})`);
-    if (level !== "normal") ok(json(GAME_LEVELS.outpost!.levels[level]!.settings) === json(crossingLevelSettings(level)), `${level}: the level registry is the sim's own settings`);
+    // Changed 2 Jan 2027 (routine consequence of outpostRev 3): the registry mirrors outpostRev 3 (outpost-valleys-check), so
+    // outpostRev 2's settings are held to what it dealt.
+    if (level !== "normal") ok(json(crossingLevelSettings(level)) === json({ easy: { waves: 6, gates: 2, pads: 7, hp: 100, ramp: 60, pace: 130, gap: 840, spacing: 40, coins: 150, pay: 5 }, hard: { waves: 10, gates: 2, pads: 8, hp: 70, ramp: 45, pace: 160, gap: 510, spacing: 30, coins: 210, pay: 4 }, expert: { waves: 12, gates: 2, pads: 8, hp: 62, ramp: 34, pace: 168, gap: 400, spacing: 26, coins: 220, pay: 4 } }[level]), `${level}: the sim's own settings are the ones outpostRev 2 dealt`);
     const mp = opMapOf(opCrossingDeal(OUTPOST_DEAL_CROSSING[level][0]!, level));
     const ground = mp.paths.filter((p) => !p.flown);
     const end = (p: (typeof ground)[number]) => json(p.pts.slice(-4));

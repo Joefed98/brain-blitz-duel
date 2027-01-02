@@ -39,6 +39,7 @@ import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
+import { ricochet as rivalRead } from "@/lib/live/rival/reads";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { encodeMoonRun, encodeNinjaRun, isMoonRev, isNinjaRev, replayNinjaRun } from "@/lib/duel/ricochet";
@@ -353,6 +354,7 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
     <ArcadeCanvasStage
       ghost={COURSE_GHOSTS.ricochet.read}
       diagKey="ricochet"
+      rival={rivalRead}
       label={
         race
           ? `${gameDisplayName("ricochet")}: tap to leap, wait on the wall to crouch and leap higher, tap again in the air to double jump, hold to climb vines; on a lantern, tap the side to kick towards`

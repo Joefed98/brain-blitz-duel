@@ -15,6 +15,8 @@
 import { MAX_PLAYERS, type PuzzleType } from "@/lib/duel/types";
 import { roundMaxFor } from "@/lib/duel/roundMax";
 
+import { unpackTrail } from "./rival/wire";
+
 /**
  * Room moments a sender may announce: codes, never words. The milestones' names (Charged, Supercharged, Overload,
  * Lightning) are under review (planning review, 30 Nov 2026), so the wire carries the milestone's step (3 and 4: Lane C's
@@ -37,6 +39,8 @@ export interface LivePacket {
   /** A course game's ghost position, in the sim's own units. */
   gx?: number;
   gy?: number;
+  /** A ranked race's last second of places (rival/wire.ts, 2 Jan 2027): the opponent's ghost. A page that doesn't know it leaves it out. */
+  tr?: readonly number[];
   /** 1 once the sender's own stored result says the run ended early (its last life, the base; ticker/rules.ts): the ticker's "is out". */
   o?: 1;
   /** A room moment. */
@@ -88,6 +92,7 @@ export function encodePacket(p: LivePacket, scoreMax: number): LivePacket {
     out.gx = gx;
     out.gy = gy;
   }
+  if (p.tr && unpackTrail(p.tr, Infinity)) out.tr = p.tr;
   if (p.o === 1) out.o = 1;
   if (p.m && (MOMENT_CODES as readonly string[]).includes(p.m)) out.m = p.m;
   const f = whole(p.f, 1, MAX_PLAYERS);
@@ -143,6 +148,8 @@ export function decodePacket(raw: unknown, ctx: PacketContext): LivePacket | nul
     p.gx = gx;
     p.gy = gy;
   }
+  // A trail that isn't one is left out and the rest kept: it moves a ghost and nothing else.
+  if (r["tr"] !== undefined && unpackTrail(r["tr"], ctx.roundEndMs + PACKET_CLOCK_SLACK_MS - ctx.roundStartMs)) p.tr = r["tr"] as number[];
   if (o === 1) p.o = 1;
   if (m !== undefined) p.m = m as MomentCode;
   if (f !== undefined) p.f = f;

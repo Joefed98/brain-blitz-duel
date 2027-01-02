@@ -14,7 +14,9 @@
  *  8. The score: 150 for the finish and up to 50 for time; short of it, below 150 by the way flown.
  *  9. The art: the ship and the rocks are drawn where the sim has them, within 2 px.
  *
- *   bun scripts/swerve-race-check.ts [--part=1/4]
+ * The same is asked of swerveRev 7 (2 Jan 2027) by swerve-sight-check, which runs this file with `--rev=7`.
+ *
+ *   bun scripts/swerve-race-check.ts [--part=1/4] [--rev=7]
  */
 import { createHash } from "node:crypto";
 import {
@@ -26,20 +28,20 @@ import {
   svrScore,
   svrStep,
   SVR_FLIP,
-  SVR_FLY,
+  svrFly,
   SVR_HULL,
   SVR_ROLL_LEFT,
   SVR_BOOST,
   SVR_RUN_TICKS,
-  SWERVE_REV_RACE,
   type SvrState,
 } from "../src/lib/arcade/swerveRace";
 import {
   svrCourse,
   svrSkin,
   SVR_LEVEL_NAMES,
-  SVR_LEVELS,
+  svrLevels,
   type SvrLevel,
+  type SvrRev,
 } from "../src/lib/arcade/swerveRaceCourse";
 import {
   svrCamera,
@@ -50,9 +52,10 @@ import {
   SVR_SHIP_POINTS,
 } from "../src/lib/arcade/swerveRace.renderer";
 import { project } from "../src/lib/three/projection";
-import { generateSwerve, pinSwervePreRace } from "../src/lib/duel/arcade.server";
+import { generateSwerve, pinSwervePreRace, pinSwervePreSight } from "../src/lib/duel/arcade.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { SWERVE_V6_DEAL, swerveDealV6 } from "../src/lib/duel/swerveDealV6.server";
+import { SWERVE_V7_DEAL, swerveDealV7 } from "../src/lib/duel/swerveDealV7.server";
 import { SWERVE_RACE_TIME_MS, type SwervePuzzleData } from "../src/lib/duel/types";
 import { raceAnswer, unpackRun } from "./swerve-race/log";
 import { proofs } from "./swerve-race/proofs";
@@ -60,7 +63,13 @@ import { proofs } from "./swerve-race/proofs";
 const [part, parts] = (process.argv.find((a) => a.startsWith("--part="))?.slice(7) ?? "1/1")
   .split("/")
   .map(Number) as [number, number];
-const first = part === 1;
+const first = part === 1,
+  REV: SvrRev = process.argv.includes("--rev=7") ? 7 : 6,
+  NAME = REV === 6 ? "swerve-race-check" : "swerve-race-check --rev=7",
+  DEAL = REV === 6 ? SWERVE_V6_DEAL : SWERVE_V7_DEAL,
+  dealt = REV === 6 ? swerveDealV6 : swerveDealV7,
+  FLY = svrFly(REV),
+  BASE = svrLevels(REV).normal.base;
 let checks = 0;
 const failures: string[] = [];
 const ok = (cond: boolean, label: string): void => {
@@ -91,7 +100,7 @@ const ev = (t: number, a: number, b: number, engine: number, act = 0, count = 0)
 const puzzle = (level: SvrLevel, seed: number, best: number): SwervePuzzleData => ({
   type: "swerve",
   seed,
-  swerveRev: SWERVE_REV_RACE,
+  swerveRev: REV,
   best,
   timeLimitMs: SWERVE_RACE_TIME_MS,
   ...(level === "normal" ? {} : { level }),
@@ -100,14 +109,16 @@ const puzzle = (level: SvrLevel, seed: number, best: number): SwervePuzzleData =
 /* 1. Rooms. */
 if (first)
   for (const level of SVR_LEVEL_NAMES) {
+    pinSwervePreSight(REV === 6);
     const p = generateSwerve(level === "normal" ? undefined : level),
-      list = SWERVE_V6_DEAL[level];
+      list = DEAL[level];
+    pinSwervePreSight(false);
     ok(
-      p.swerveRev === SWERVE_REV_RACE &&
+      p.swerveRev === REV &&
         p.level === (level === "normal" ? undefined : level) &&
         list.some(([s, b]) => s === p.seed && b === p.best) &&
         p.timeLimitMs === 93_000,
-      `rooms: ${level} deals swerveRev 6 from its proved deal, with its best run and its 90 second clock (and 3 s of slack)`,
+      `rooms: ${level} deals swerveRev ${REV} from its proved deal, with its best run and its 90 second clock (and 3 s of slack)`,
     );
     pinSwervePreRace(true);
     const five = generateSwerve(level === "normal" ? undefined : level);
@@ -121,7 +132,7 @@ if (first)
       `deal: ${level} has 120 different courses (${list.length})`,
     );
     ok(
-      JSON.stringify(swerveDealV6(level, 4321)) === JSON.stringify(swerveDealV6(level, 4321)),
+      JSON.stringify(dealt(level, 4321)) === JSON.stringify(dealt(level, 4321)),
       `deal: ${level}'s course is the room seed's`,
     );
     ok(
@@ -129,8 +140,8 @@ if (first)
       `deal: ${level}'s best runs all finish with 12 s or more to spare (slowest ${(Math.max(...list.map(([, b]) => b)) / 60).toFixed(1)} s)`,
     );
     ok(
-      proofs(level).length === list.length &&
-        proofs(level).every((p2, i) => p2.seed === list[i]![0] && p2.best === list[i]![1]),
+      proofs(level, REV).length === list.length &&
+        proofs(level, REV).every((p2, i) => p2.seed === list[i]![0] && p2.best === list[i]![1]),
       `deal: ${level} has a stored proved run for every course`,
     );
   }
@@ -147,13 +158,13 @@ for (const level of SVR_LEVEL_NAMES) {
   let good = 0,
     n = 0;
   const bad: string[] = [];
-  for (const [i, p] of proofs(level).entries()) {
+  for (const [i, p] of proofs(level, REV).entries()) {
     if (i % parts !== part - 1) continue;
     n++;
     const events = unpackRun(p.run),
       r = gradeAnswer(
         puzzle(level, p.seed, p.best),
-        raceAnswer(p.seed, level, p.best, events),
+        raceAnswer(p.seed, level, p.best, events, REV),
         0,
       ) as { score: number; isCorrect: boolean; extra?: Record<string, unknown> };
     if (
@@ -166,7 +177,7 @@ for (const level of SVR_LEVEL_NAMES) {
     else bad.push(`${p.seed}: ${r.score}`);
     if (i % 12 !== part - 1) continue;
     seen++;
-    const s = svrInit(p.seed, level, p.best),
+    const s = svrInit(p.seed, level, p.best, REV),
       view = svrNewView(true);
     let k = 0,
       was = svrClone(s),
@@ -210,8 +221,8 @@ for (const level of SVR_LEVEL_NAMES) {
 }
 ok(seen > 0 && whole, "sim: every number in the state is whole, every tick of the sampled runs");
 ok(
-  most.stick <= (64 * 256) / SVR_FLY.stickEase + 1,
-  `feel: the stick is eased: no more than a ${SVR_FLY.stickEase}th of its throw in a tick (${most.stick} of ${64 * 256})`,
+  most.stick <= (64 * 256) / FLY.stickEase + 1,
+  `feel: the stick is eased: no more than a ${FLY.stickEase}th of its throw in a tick (${most.stick} of ${64 * 256})`,
 );
 ok(most.nose < 6, `feel: the nose never jumps (${most.nose.toFixed(2)}° in a tick at most)`);
 ok(
@@ -234,9 +245,9 @@ ok(
 if (first) {
   /* 3. The same run twice, and today's races as recorded. */
   const digest = (level: SvrLevel): string => {
-    const [seed, best] = SWERVE_V6_DEAL[level][7]!,
-      s = svrInit(seed, level, best),
-      events = unpackRun(proofs(level)[7]!.run),
+    const [seed, best] = DEAL[level][7]!,
+      s = svrInit(seed, level, best, REV),
+      events = unpackRun(proofs(level, REV)[7]!.run),
       out: number[] = [];
     let k = 0;
     while (!s.done && s.tick < SVR_RUN_TICKS) {
@@ -249,23 +260,29 @@ if (first) {
       .slice(0, 16);
   };
   const RECORDED: Readonly<Record<SvrLevel, string>> = {
-    easy: "7c701f0a82685fab",
-    normal: "5883b7a11b889d7c",
-    hard: "af7f66f75c058bd3",
-    expert: "3f4bedf8b5f81a58",
-  };
+      easy: "7c701f0a82685fab",
+      normal: "5883b7a11b889d7c",
+      hard: "af7f66f75c058bd3",
+      expert: "3f4bedf8b5f81a58",
+    },
+    RECORDED_7: Readonly<Record<SvrLevel, string>> = {
+      easy: "2baf8e5d694b99b3",
+      normal: "01beb065169b1e05",
+      hard: "3100bc3108cc12bb",
+      expert: "34591bb397c42416",
+    };
   for (const level of SVR_LEVEL_NAMES) {
     const a = digest(level);
     ok(a === digest(level), `sim: ${level}: the same run twice is the same race`);
     ok(
-      a === RECORDED[level],
-      `sim: ${level}: the race plays and scores as recorded on 31 Dec 2026 (${a})`,
+      a === (REV === 6 ? RECORDED : RECORDED_7)[level],
+      `sim: ${level}: the race plays and scores as recorded on ${REV === 6 ? "31 Dec 2026" : "2 Jan 2027"} (${a})`,
     );
   }
 
   /* 4. The courses. */
   for (const level of SVR_LEVEL_NAMES) {
-    const all = SWERVE_V6_DEAL[level].map(([seed]) => svrCourse(seed, level)),
+    const all = DEAL[level].map(([seed]) => svrCourse(seed, level, REV)),
       order = new Set(all.map((c) => c.parts.map((q) => q.kind).join(" "))),
       opening = new Set(
         all.map((c) =>
@@ -313,9 +330,9 @@ if (first) {
   }
 
   /* 6. The skills, in open space at the start of a course (nothing within reach for the first seconds). */
-  const [SEED] = SWERVE_V6_DEAL.normal[0]!,
+  const [SEED] = DEAL.normal[0]!,
     at = (n: number, list: ReturnType<typeof ev>[], from?: SvrState): SvrState => {
-      const s = from ? svrClone(from) : svrInit(SEED, "normal"),
+      const s = from ? svrClone(from) : svrInit(SEED, "normal", SVR_RUN_TICKS, REV),
         end = s.tick + n;
       while (s.tick < end) svrStep(s, list.find((e) => e.t === s.tick + 1) ?? null);
       return s;
@@ -349,19 +366,19 @@ if (first) {
   ok(none.boosts === 0 && none.boostT === 0, "skills: there is no boost until it is earned");
   const full = at(55, [ev(T + 1, 0, 0, 1, SVR_BOOST, 1)], { ...cruise, charge: 1000 });
   ok(
-    full.boosts === 1 && full.speed / MSU > SVR_LEVELS.normal.base + 18,
-    `skills: a full ring's boost takes it well past the engine's own top speed (${(full.speed / MSU).toFixed(0)} against ${SVR_LEVELS.normal.base} m/s)`,
+    full.boosts === 1 && full.speed / MSU > BASE + 18,
+    `skills: a full ring's boost takes it well past the engine's own top speed (${(full.speed / MSU).toFixed(0)} against ${BASE} m/s)`,
   );
   ok(
-    SVR_FLY.rollPays > SVR_FLY.price && SVR_FLY.flipPays > SVR_FLY.rollPays,
+    FLY.rollPays > FLY.price && FLY.flipPays > FLY.rollPays,
     "skills: a flip pays more than a roll, and both more than they cost",
   );
 
   /* 7. A hit. */
   const holds: number[] = [];
   {
-    const c = svrCourse(SEED, "normal"),
-      s = svrInit(SEED, "normal");
+    const c = svrCourse(SEED, "normal", REV),
+      s = svrInit(SEED, "normal", SVR_RUN_TICKS, REV);
     for (let i = 0; i < 7; i++) {
       const k = c.rocks[0]!;
       Object.assign(s, {
@@ -383,10 +400,10 @@ if (first) {
   );
 
   /* 8. The score. */
-  const [seed, best] = SWERVE_V6_DEAL.normal[0]!,
-    len = svrCourse(seed, "normal").len,
+  const [seed, best] = DEAL.normal[0]!,
+    len = svrCourse(seed, "normal", REV).len,
     end = (over: Partial<SvrState>) => ({
-      ...svrInit(seed, "normal", best),
+      ...svrInit(seed, "normal", best, REV),
       acted: 1,
       tick: SVR_RUN_TICKS,
       ...over,
@@ -403,7 +420,7 @@ if (first) {
     }),
     "score: short of the ring it is the way flown, below 150 whatever happens",
   );
-  ok(svrScore(svrInit(seed, "normal", best)) === 0, "score: a race nobody touched is nothing");
+  ok(svrScore(svrInit(seed, "normal", best, REV)) === 0, "score: a race nobody touched is nothing");
 
   /* 9. The art: rocks' outlines on their sim skins, the ship's tips on its hull. */
   const px = 2,
@@ -411,7 +428,7 @@ if (first) {
     s = at(300, []),
     view = svrNewView(true),
     q = svrSee(view, s, 0),
-    c = svrCourse(SEED, "normal");
+    c = svrCourse(SEED, "normal", REV);
   let worst = 0,
     drawn = 0;
   for (const k of c.rocks) {
@@ -498,7 +515,7 @@ if (first) {
 
 if (failures.length) {
   for (const f of failures) console.log(`  - ${f}`);
-  console.log(`FAIL swerve-race-check: ${failures.length} of ${checks} checks failed`);
+  console.log(`FAIL ${NAME}: ${failures.length} of ${checks} checks failed`);
   process.exit(1);
 }
-console.log(`PASS swerve-race-check: ${checks} checks (part ${part} of ${parts})`);
+console.log(`PASS ${NAME}: ${checks} checks (part ${part} of ${parts})`);

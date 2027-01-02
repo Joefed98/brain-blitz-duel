@@ -20,7 +20,7 @@ import { INK_REV_PLUCK, INK_REV_STRICT, INK_V22_BAND_CURVE } from "./inkBridge";
 import { INK_V21_STD } from "./inkAnchors";
 import { INK_V22_STD } from "./inkPluck";
 import { MATCHUP_REV_REFILL, MATCHUP_REV_STRICT, MATCHUP_V16_BAND_CURVE } from "./matchup";
-import { BUB_REV_ROOTS, BUB_REV_STRICT, BUB_V16_BAND_CURVE, BUB_V16_STD_SPEC } from "./bubble";
+import { BUB_REV_SHOTS, BUB_REV_STRICT, BUB_V16_BAND_CURVE, BUB_V17_STD_SPEC } from "./bubble";
 import { WAV_REV_STRICT } from "./wavefront";
 import { FLEET_STD, WAV_REV_FLEET, WAV_V19_BAND_CURVE } from "./wavefrontFleet";
 import { CROSS_REV_STRICT } from "./cross";
@@ -35,7 +35,8 @@ import { BINTOSS_REV_STRICT } from "./binToss";
 import { BINTOSS_REV_FLICK, SW11_BAND_CURVE, SW12_STD_SPEC } from "./swish10";
 import { stdHelp, type StdSpec } from "./arcadeStandard";
 import { SNIP_REV_EXPAND, SNIP_REV_STRICT, SNIP_V11_BAND_CURVE } from "./snip";
-import { SKYLINE_REV_PAIRS, SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V15, SKYLINE_V15_BAND_CURVE } from "./skyline";
+import { SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V16, SKYLINE_V16_BAND_CURVE } from "./skyline";
+import { SKYLINE_REV_THROW } from "./skylineThrow";
 import { HOVER_REV_STRICT } from "./hover";
 import { HK_V17_BAND_CURVE, HOVER_REV_SKIM, HOVER_SKIM_STD_SPEC } from "./hoverSkim";
 import { JUNC_REV_BAND, JUNC_BAND_CURVE } from "./junction";
@@ -48,7 +49,7 @@ import { BEAT_REV_STRICT } from "./beat";
 import { BEAT_REV_SONG, BEAT_SONG_STD, BEAT_V16_BAND_CURVE } from "./beatSong";
 import { SLICE_REV_STRICT, SLICE_REV_LINE, SLICE_V13_BAND_CURVE } from "./slice";
 import { SWING_REV_STRICT } from "./swing";
-import { SWING_FLOW_STD_SPEC, SWING_REV_FLOW, SWING_V21_BAND_CURVE } from "./swingRace";
+import { GR_V24_BAND_CURVE, GR_STD_SPEC, SWING_REV_FOREST } from "./grapplerRace";
 import { BURST_REV_STRICT } from "./burst";
 import { BURST_FUSION_STD, BURST_REV_FUSION, BURST_V18_BAND_CURVE } from "./burstFusion";
 import { BULLSEYE_REV_STRICT } from "./bullseye";
@@ -74,6 +75,7 @@ import { BANK_REV_CATCH, CHARGEBANK_STD_SPEC_V4 } from "./chargebank4";
 import { CIRCUIT_REV_DEALT, CIRCUIT_STD_SPEC_V3 } from "./circuit";
 import { DIVIDE_REV_CAGE, DIVIDE_STD_SPEC_V3 } from "./divide3";
 import { HIT_REV_DEALT, HITME_STD_SPEC_V2 } from "./hitme";
+import { ROUNDER_REV, ROUNDER_STD_SPEC } from "./allrounder";
 import { BOLT_REV_DEALT, ONEBOLT2_STD_SPEC } from "./onebolt";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { DOWNHILL_REV, DOWNHILL_STD_SPEC, DOWNHILL_STD_SPEC_V4 } from "./downhill";
@@ -83,7 +85,7 @@ import { PUCKRUSH_REV_DEALT, PR_STD_SPEC_V3, PR_BAND_CURVE } from "./puckrush";
 import { VERTIGO_REV_DEALT } from "./vertigo";
 import { VG_STD_SPEC_ROLL, VR_CURVE } from "./vertigoRoll";
 import { ALLEYROLL_REV_FEEL, AR4_BAND_CURVE, AR5_STD_SPEC } from "./ringer3";
-import { SVR_BAND_CURVE, SVR_STD_SPEC, SWERVE_REV_RACE } from "./swerveRace";
+import { SVR_BAND_CURVE, SVR_STD_SPEC, SWERVE_REV_SIGHT } from "./swerveRace";
 import { GOLDRUSH_REV_DEEP, GOLDRUSH3_STD_SPEC } from "./goldrush2";
 import { TOUCHDOWN_REV2, TOUCHDOWN2_STD_SPEC } from "./touchdown";
 import { BRINGDOWN_REV_TOUCH, BRINGDOWN2_STD_SPEC } from "./bringdown";
@@ -93,8 +95,7 @@ import { SENDER_REV } from "./sender";
 import { VOLLEY_STD_SPEC } from "./senderVolley";
 import { FLAIL_REV_THROW, FLAIL_THROW_SPEC } from "./flailThrow";
 import { SWALLOW2_STD_SPEC, SWALLOW_REV2 } from "./swallow";
-import { OUTPOST_REV_DEALT, OP_X_BAND_CURVE } from "./outpost";
-import { OP_X_STD } from "./outpostCrossing";
+import { OUTPOST_REV_VALLEYS, VY_BAND_CURVE, VY_STD } from "./outpostValleys";
 import { MOON_FLIP_STD_SPEC, MOON_RACE_CURVE, MOON_REV_FLIP } from "./moonRace";
 import { PY_REV_OC, PY_OC_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
 import { GS_REV, GS_STD_SPEC, GS_V1_BAND_CURVE } from "./cards/golfSol";
@@ -171,7 +172,7 @@ export const LIVE_BANDS = {
   // bubbleRev 11 (the arcade scoring standard): the core's straight line; the spec lists every part.
   // bubbleRev 13 (Overcharge, stage 12 O3, 4 Dec 2026): bubbleRev 12's play and lines, one seeded 8 s window of double bubbles.
   // bubbleRev 16 (coral roots, Stage 1, 22 Dec 2026): the share of the reef's own bubbles (0 → 120); chests and shots on top.
-  bubble: { field: "bubbleRev", rev: BUB_REV_ROOTS, curve: BUB_V16_BAND_CURVE, strictRev: BUB_REV_STRICT, std: BUB_V16_STD_SPEC },
+  bubble: { field: "bubbleRev", rev: BUB_REV_SHOTS, curve: BUB_V16_BAND_CURVE, strictRev: BUB_REV_STRICT, std: BUB_V17_STD_SPEC },
   // crossRev 11 (3 Nov 2026): no coins; the core 150 on a straight line, full at 76 units; the no-stop streak 40 and close
   // calls 10 (the help says so); a hit costs 15. crossRev 10: 150 at 92 units (CROSS_V10_BAND_CURVE), coins and a clean streak.
   // crossRev 15 (Overcharge, stage 12 O2, 4 Dec 2026): crossRev 13's Normal and 14's levels, one seeded 8 s window of double rows.
@@ -208,7 +209,8 @@ export const LIVE_BANDS = {
   // perfect streak at 5 in a row and gold blocks at 2 of the 5; the block-width ladder at the other levels (own lines).
   // skylineRev 13 (Overcharge, 29 Nov 2026): skylineRev 12's play and lines, with one seeded 8 s window where floors count twice.
   // skylineRev 15 (22 Dec 2026): the pairs of floors; five points a floor, 200 at 40.
-  skyline: { field: "skylineRev", rev: SKYLINE_REV_PAIRS, curve: SKYLINE_V15_BAND_CURVE, strictRev: SKYLINE_REV_STRICT, std: SKYLINE_STD_SPEC_V15 },
+  // skylineRev 16 (1 Jan 2027): the thrown floor; the height on a straight line to 160, then the level floors.
+  skyline: { field: "skylineRev", rev: SKYLINE_REV_THROW, curve: SKYLINE_V16_BAND_CURVE, strictRev: SKYLINE_REV_STRICT, std: SKYLINE_STD_SPEC_V16 },
   junction: { field: "junctionRev", rev: JUNC_REV_BAND, curve: JUNC_BAND_CURVE },
   // brkRev 11 (the arcade scoring standard): the bricks' straight line to 140; clear 10, speed 20 and gold 30 on top (the help says so).
   // brkRev 12 (the Retro overhaul, 15 Nov 2026): the 9-row wall, its core on the board's 81 bricks.
@@ -254,7 +256,8 @@ export const LIVE_BANDS = {
   // lever and Normal's pars a little later; Normal's course line is unchanged (full at SWING_V17_FULL).
   // swingRev 21 (22 Dec 2026): the race through the jungle, Course 150 and Speed 50.
   // swingRev 22 (24 Dec 2026): the bigger Captain, the same race and parts.
-  swing: { field: "swingRev", rev: SWING_REV_FLOW, curve: SWING_V21_BAND_CURVE, strictRev: SWING_REV_STRICT, std: SWING_FLOW_STD_SPEC },
+  // swingRev 24 (2 Jan 2027): the race through the forest, Course 150 and Time 50.
+  swing: { field: "swingRev", rev: SWING_REV_FOREST, curve: GR_V24_BAND_CURVE, strictRev: SWING_REV_STRICT, std: GR_STD_SPEC },
   // bullRev 9 (the arcade scoring standard, docs/arcade-standard/bullseye.md): the dart total on a straight line, plus the
   // bull streak and dead-centre darts.
   // Flightpath's comeback (bullRev 10, 18 Dec 2026): archery, 12 arrows in 4 ends; arrow total, inner tens, hoops, calm ends.
@@ -363,8 +366,8 @@ export const LIVE_BANDS = {
   alleyroll: { field: "alleyRollRev", rev: ALLEYROLL_REV_FEEL, curve: AR4_BAND_CURVE, std: AR5_STD_SPEC, born: true },
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): born on the arcade standard (the unstamped lane runner had no band).
   // swerveRev 4 (22 Dec 2026, the Lance's own input and the final storm): the same parts on SV4's targets. swerveRev 5 (26 Dec 2026,
-  // the gun fires by itself): 80, 50, 50 and 20. swerveRev 6 (31 Dec 2026, the space race) is the dealt stamp: course 150, time 50.
-  swerve: { field: "swerveRev", rev: SWERVE_REV_RACE, curve: SVR_BAND_CURVE, std: SVR_STD_SPEC, born: true },
+  // the gun fires by itself): 80, 50, 50 and 20. swerveRev 6 (31 Dec 2026, the space race): course 150, time 50. swerveRev 7 (2 Jan 2027, the race made readable) is the dealt stamp, scored alike.
+  swerve: { field: "swerveRev", rev: SWERVE_REV_SIGHT, curve: SVR_BAND_CURVE, std: SVR_STD_SPEC, born: true },
   // Gold Rush (Retro, Dec 2026): born on the arcade scoring standard at goldrushRev 1 (gems out 120, escape 40, lives 25, depth 15).
   // goldrushRev 2 (22 Dec 2026, the surface depot) and 3 (the deep dig): banked value only, one part of 200.
   goldrush: { field: "goldrushRev", rev: GOLDRUSH_REV_DEEP, curve: stdCoreCurve(GOLDRUSH3_STD_SPEC), std: GOLDRUSH3_STD_SPEC, born: true },
@@ -384,8 +387,9 @@ export const LIVE_BANDS = {
   // flailRev 3 (1 Jan 2027, the thrown ball): wrecked 30, big cuts 40, few throws 50, speed 60, shields 20.
   swallow: { field: "swallowRev", rev: SWALLOW_REV2, curve: stdCoreCurve(SWALLOW2_STD_SPEC), std: SWALLOW2_STD_SPEC, born: true },
   flail: { field: "flailRev", rev: FLAIL_REV_THROW, curve: stdCoreCurve(FLAIL_THROW_SPEC), std: FLAIL_THROW_SPEC, born: true },
-  // Outpost: born on the arcade scoring standard (outpostRev 1); outpostRev 2 (22 Dec 2026), The Crossing, three parts.
-  outpost: { field: "outpostRev", rev: OUTPOST_REV_DEALT, curve: OP_X_BAND_CURVE, std: OP_X_STD, born: true },
+  // Outpost: born on the arcade scoring standard (outpostRev 1); outpostRev 2 (22 Dec 2026), The Crossing, three parts;
+  // outpostRev 3 (2 Jan 2027), the forked valleys: base health 100, enemies stopped 60, coins left 20, sent early 20.
+  outpost: { field: "outpostRev", rev: OUTPOST_REV_VALLEYS, curve: VY_BAND_CURVE, std: VY_STD, born: true },
   // Iron Wall (id bastion) bastionRev 3 (3 Nov 2026: eased waves 4–5, a 90 ms green zone, the drones); the tank-defence
   // shooter was born on the arcade scoring standard at bastionRev 2 (the original Bastion, unstamped, never had a score band).
   // bastionRev 4 (15 Nov 2026, the difficulty levels): a gentler game at Easy, Normal and Hard (bastionRev 3's game is
@@ -411,6 +415,8 @@ export const LIVE_BANDS = {
   // One Bolt and Hit Me (27 Dec 2026; docs/arcade-standard/onebolt.md, hitme.md): born on the arcade scoring standard at rev 1.
   onebolt: { field: "boltRev", rev: BOLT_REV_DEALT, curve: stdCoreCurve(ONEBOLT2_STD_SPEC), std: ONEBOLT2_STD_SPEC, born: true },
   hitme: { field: "hitRev", rev: HIT_REV_DEALT, curve: stdCoreCurve(HITME_STD_SPEC_V2), std: HITME_STD_SPEC_V2, born: true },
+  // All-Rounder (2 Jan 2027; docs/arcade-standard/allrounder.md): born on the arcade scoring standard at rev 1.
+  allrounder: { field: "rounderRev", rev: ROUNDER_REV, curve: stdCoreCurve(ROUNDER_STD_SPEC), std: ROUNDER_STD_SPEC, born: true },
 } as const satisfies Record<string, LiveBand>;
 
 export type LiveBandGame = keyof typeof LIVE_BANDS;

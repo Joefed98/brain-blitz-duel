@@ -14,20 +14,21 @@ import {
   type SvrCheckpoint,
   type SvrState,
 } from "@/lib/arcade/swerveRace";
-import { svrCourse, svrLevelOf } from "@/lib/arcade/swerveRaceCourse";
+import { svrCourse, svrLevelOf, svrRevOf } from "@/lib/arcade/swerveRaceCourse";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
 const runs = new Map<string, ReturnType<typeof makeArcadeRun<SvrState, SvrCheckpoint>>>();
-function runFor(level: string | null | undefined, best: number | null | undefined) {
+function runFor(level: string | null | undefined, best: number | null | undefined, stamp: number) {
   const lv = svrLevelOf(level),
+    rev = svrRevOf(stamp),
     ticks = best && best > 0 && best < SVR_RUN_TICKS ? Math.round(best) : SVR_RUN_TICKS - 1,
-    key = `${lv}:${ticks}`;
+    key = `${rev}:${lv}:${ticks}`;
   let r = runs.get(key);
   if (!r) {
     if (runs.size > 40) runs.delete(runs.keys().next().value!);
     r = makeArcadeRun<SvrState, SvrCheckpoint>({
       tag: "swerve",
-      game: swerveRaceGame(lv, ticks),
+      game: swerveRaceGame(lv, ticks, rev),
       checkpoint: svrCheckpoint,
       keys: ["tick", "checksum"],
       interval: SVR_CHECKPOINT_INTERVAL,
@@ -36,8 +37,8 @@ function runFor(level: string | null | undefined, best: number | null | undefine
   }
   return r;
 }
-export const encodeSwerveRaceRun = runFor("normal", 1).encode;
-export const decodeSwerveRaceRun = runFor("normal", 1).decode;
+export const encodeSwerveRaceRun = runFor("normal", 1, 6).encode;
+export const decodeSwerveRaceRun = runFor("normal", 1, 6).decode;
 
 export interface SwerveRaceResult extends FlatReplay<SvrState, SvrCheckpoint> {
   finished: boolean;
@@ -52,17 +53,20 @@ export interface SwerveRaceResult extends FlatReplay<SvrState, SvrCheckpoint> {
 export function replaySwerveRaceRun(
   seed: number,
   raw: string,
-  level?: string | null,
-  best?: number | null,
+  level: string | null | undefined,
+  best: number | null | undefined,
+  stamp: number,
   observe?: (state: SvrState) => void,
 ): SwerveRaceResult {
-  const r = runFor(level, best).replay(seed, raw, observe),
+  const r = runFor(level, best, stamp).replay(seed, raw, observe),
     s = r.state;
   return {
     ...r,
     finished: s.done > 0,
     raceSeconds: Math.round((s.done || s.tick) / 6) / 10,
-    flown: s.done ? 100 : Math.min(99, Math.floor((100 * s.far) / svrCourse(s.seed, s.level).len)),
+    flown: s.done
+      ? 100
+      : Math.min(99, Math.floor((100 * s.far) / svrCourse(s.seed, s.level, s.svr).len)),
     coursePts: svrCoursePoints(s),
     timePts: svrTimePoints(s),
   };

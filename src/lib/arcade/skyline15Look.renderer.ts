@@ -76,11 +76,13 @@ const sx = (cam: Sk15Cam, x: number) => SK15_W / 2 + (x - SK15_W / 2) * cam.z;
 /** Where the tower's edges are drawn, in screen px, for a run that is standing still (the checks read it). */
 export function sk15View(s: SkylineState, size: CanvasSize) {
   const f = sk15Frame(size);
-  const cam = sk15Cam(f, s.placed);
+  // (skylineRev 16's setbacks are storeys too.)
+  const top = s.blocks.length - 1;
+  const cam = sk15Cam(f, top);
   const k = f.k / P;
   const origin = -f.left * f.k;
   const project = (x: number) => origin + x * k;
-  const on = s.blocks[s.placed]!;
+  const on = s.blocks[top]!;
   return { project, k, fh: SK15_FLOOR * f.k, top: Math.round(cam.roof * f.k), centre: project(on.x + on.w / 2) };
 }
 
