@@ -76,9 +76,33 @@ function play(tv: Tv, view: TvView): void {
   feeds.set(tv.page, [...(feeds.get(tv.page) ?? []), setInterval(say, 1_000)]);
 }
 
-/** Everything still: the cross-fades over, the pictures there, the letters fitted. */
-export async function settled(page: Page, ms = 900): Promise<void> {
+/**
+ * Nothing moving: every word and every stack where it was a quarter of a second ago, twice running. A busy machine takes longer
+ * to get there. The clock and what is fading out are left out of it, and it isn't waited for over ten seconds.
+ */
+async function still(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const now = () =>
+      [...document.querySelectorAll<HTMLElement>(".tvs-layer:not([data-tvs-leaving]) :is(.tvs-top, .tvs-name, .tvs-total, .tvs-gain, [data-tv-picture])")]
+        .map((e) => {
+          const r = e.getBoundingClientRect();
+          return `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)},${e.matches(".tvs-top, [data-tv-picture]") ? "" : e.textContent}`;
+        })
+        .join("|");
+    let was = now();
+    for (let same = 0, end = performance.now() + 10_000; same < 2 && performance.now() < end; ) {
+      await new Promise((r) => setTimeout(r, 250));
+      const is = now();
+      same = is === was ? same + 1 : 0;
+      was = is;
+    }
+  });
+}
+
+/** Everything still: the cross-fades over, the pictures there, the letters fitted. `moving`: what is on goes on moving. */
+export async function settled(page: Page, ms = 900, moving = false): Promise<void> {
   await page.waitForTimeout(ms);
+  if (!moving) await still(page);
   await page.evaluate(async () => {
     await document.fonts.ready;
     await Promise.all([...document.images].map((i) => i.decode().catch(() => undefined)));
@@ -123,7 +147,9 @@ export async function bring(tv: Tv, scene: Scene, shot: Shot, wait = 60): Promis
   tv.view(shotView(shot));
   // The pictures take a moment to be made; then the clock goes back to where the sheet has it.
   if (scene.live && feeds.has(tv.page)) {
-    await tv.page.waitForFunction((n) => document.querySelectorAll("[data-tv-picture]").length >= n, shot.players > 8 ? 1 : 2, { timeout: 15_000 }).catch(() => undefined);
-    tv.view(shotView(shot));
+    for (let i = 0, made = false; i < 15 && !made; i++) {
+      made = await tv.page.waitForFunction((n) => [...document.querySelectorAll("[data-tv-picture] canvas")].filter((c) => Number((c as HTMLCanvasElement).dataset["tick"] ?? 0) > 0).length >= n, shot.players > 8 ? 1 : 2, { timeout: 2_000 }).then(() => true, () => false);
+      tv.view(shotView(shot));
+    }
   }
 }
