@@ -2,7 +2,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useGameColumnLayout } from "@/components/puzzles/gameColumn";
 import { Undo2 } from "lucide-react";
 import { playWrong } from "@/lib/sound";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
 
@@ -62,6 +62,8 @@ import "@/polish-number/redesign.css";
 function isLarge(value: number): boolean {
   return LARGE_TILES.includes(value);
 }
+
+const RackPlate = memo(TargetPlate);
 
 type TileState = "idle" | "selected" | "consumed";
 
@@ -432,6 +434,9 @@ function TargetStage({
   const signed = exactRoundsDealt(puzzle) && !inIntroDemo(stateKey);
   const clock = useFinishClock("target");
   const { ref: sceneRef, size: sceneSize } = useSceneSize<HTMLDivElement>();
+  // Taps change the equation, not the brass frame or the target plate.
+  const rack = useMemo(() => signed ? exactScene(sceneSize.width, sceneSize.height) : null,
+    [signed, sceneSize.width, sceneSize.height]);
 
   const steps = history.map((h) => h.step);
   // The steps so far go to the room as a draft, so a reveal that arrives before the auto lock-in still sends them.
@@ -654,7 +659,7 @@ function TargetStage({
   });
 
   if (signed) {
-    const scene = exactScene(sceneSize.width, sceneSize.height);
+    const scene = rack!;
     const { steps: made, tiles: exprs } = expressions(startTiles, history, pool);
     const total = roundIndex === undefined ? 1 : targetRoundsOf(puzzle as TargetNumberPuzzleData).length;
     const won = clock?.outcome.result === "win";
@@ -676,7 +681,7 @@ function TargetStage({
         <div data-game-arena="fixed" ref={sceneRef} style={{ "--arena-max": "none" } as CSSProperties}>
           <NoInstructions />
           <div className="nex-col" style={{ left: scene.left, width: scene.width }}>
-            <TargetPlate spot={scene.plate} font={scene.font.target} target={target} par={par} done={roundIndex ?? 0} total={total}
+            <RackPlate spot={scene.plate} font={scene.font.target} target={target} par={par} done={roundIndex ?? 0} total={total}
               gold={won ? Math.max(0, Math.min(1, (clock.p - 0.3) / 0.1)) : landed ? 1 : 0}
               gap={lost && closest !== null ? { closest, p: clock.p < 0.05 ? 0 : (clock.p - 0.05) / 0.3 } : null} />
             <p className="sr-only" role="status">{`Moves ${steps.length}${par !== null ? `, par ${par}` : ""}${closest !== null && away ? `, ${away} ${closest > target ? "over" : "to go"}` : ""}`}</p>

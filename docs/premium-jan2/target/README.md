@@ -34,7 +34,7 @@ The branch ran first at 375 and last at 390 under the same 4× slowdown.
 
 Removed the shadow on unused figures and the blur under used keys and lamps. The reduced-effects path skips the press transition.
 
-## Six orders
+## Before the last rendering changes
 
 Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b), then combined build (22b27077ca). Slowed Chromium at 4× and DPR 1. Each build took every position twice at each size, running the same script. All six permutations are included. The table pools the sampled frame intervals in milliseconds. No phone measurements.
 
@@ -59,3 +59,7 @@ Each line reads original build (a6bbe3823f), frame-rate branch alone (c6801b255b
 - Original run means — 36.2, 22.5, 25.0, 35.6, 26.2, 29.5
 - Frame-rate branch run means — 34.1, 22.8, 21.7, 26.2, 25.0, 30.0
 - Combined run means — 31.5, 27.1, 22.1, 23.5, 33.6, 27.7
+
+## Rendering cost
+
+Memoize the brass plate and its layout.
