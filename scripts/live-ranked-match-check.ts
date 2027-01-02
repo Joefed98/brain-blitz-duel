@@ -204,6 +204,11 @@ async function matches(p: RankedLive, q: (sql: string) => string): Promise<void>
     }
     await pass(m, 12, [a, b]);
     await oneAtATime(async () => check((await stay(b)).stays, `${label}: their page says they are here`));
+    // The live server tells a result again when it never heard the answer, and a page may speak before the mark is made.
+    const { noShowsLeft } = await import("../src/lib/live/attempt/attempt.server");
+    const gone = () => q(`SELECT count(*) FROM public.mm_match_players WHERE match_id = '${m.id}' AND left_at IS NOT NULL`);
+    await noShowsLeft(p.client, { room: m.room, gi: 0, round: 1 }, [2], Date.now());
+    check(gone() === "0", `${label}: and the same news, told again, doesn't mark them as gone`);
     await pass(m, 15, [a, b]);
     check(p.ended(m) === "playing played", `${label}: the match goes on`);
     await p.playGame(m.room, 2, [[a, p.idle("pinball")], [b, p.good("pinball")]]);

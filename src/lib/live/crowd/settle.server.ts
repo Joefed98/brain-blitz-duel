@@ -57,7 +57,7 @@ export async function storeCrowdMatch(client: Db, body: CrowdSettleBody, games: 
   if (attempt && attempt.state !== "open") {
     if (attempt.record_sum !== (body.record === null ? null : await recordSum(body.record))) return held("another result stands");
     // The first call may have stopped between the two.
-    if (attempt.state === "stored") await noShowsLeft(client, body.room, (body.noShow ?? []).map((seat) => seat + 1), now);
+    if (attempt.state === "stored") await noShowsLeft(client, body, (body.noShow ?? []).map((seat) => seat + 1), now);
     return stands(attempt);
   }
   if (gameIndexOf(room) !== body.gi || !acceptsAnswers(room, body.round)) return held("the round is over");
@@ -106,7 +106,7 @@ export async function storeCrowdMatch(client: Db, body: CrowdSettleBody, games: 
         durationMs: Math.round((replay.result.endTick * 1000) / 60), roomId: room.id, props: { round: body.round, level: setup.level, live: `${stamp.id}@${stamp.rev}`, ...(body.late ? { late: body.late[seat] ?? 0 } : {}) },
       })),
     );
-  if (out.stored) await noShowsLeft(client, room.id, noShow.map((seat) => seat + 1), now);
+  if (out.stored) await noShowsLeft(client, body, noShow.map((seat) => seat + 1), now);
   return out;
 }
 

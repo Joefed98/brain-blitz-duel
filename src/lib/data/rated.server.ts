@@ -485,9 +485,16 @@ export async function markMatchPlayerLeft(client: Db, matchId: string, userId: s
   return { data: null, error };
 }
 
-/** Takes back one mark of having left, the very one read: a Leave pressed since isn't touched. True when it went. */
-export async function clearMatchPlayerLeft(client: Db, matchId: string, userId: string, leftAt: string): Promise<Result<boolean>> {
-  const { data, error } = await client.from("mm_match_players").update({ left_at: null }).eq("match_id", matchId).eq("user_id", userId).eq("left_at", leftAt).is("gone_at", null).select("user_id");
+/** Marks a player who never came to a live game stored at `since` as gone, once; not one who has said since then that they are here. */
+export async function markNoShowLeft(client: Db, matchId: string, userId: string, at: string, since: string): Promise<Result<null>> {
+  const { error } = await client.from("mm_match_players").update({ left_at: at }).eq("match_id", matchId).eq("user_id", userId).is("left_at", null).lt("stayed_at", since);
+  return { data: null, error };
+}
+
+/** They are here, and the mark that was read (null: none yet) goes: a Leave pressed since isn't touched. True when it was written. */
+export async function noteNoShowStays(client: Db, matchId: string, userId: string, leftAt: string | null, at: string): Promise<Result<boolean>> {
+  const mine = client.from("mm_match_players").update({ left_at: null, stayed_at: at }).eq("match_id", matchId).eq("user_id", userId).is("gone_at", null);
+  const { data, error } = await (leftAt === null ? mine.is("left_at", null) : mine.eq("left_at", leftAt)).select("user_id");
   return { data: (data ?? []).length === 1, error };
 }
 

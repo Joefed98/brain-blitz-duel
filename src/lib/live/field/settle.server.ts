@@ -45,7 +45,7 @@ export async function storeLiveMatch(client: Db, body: FieldSettleBody, games: F
   if (attempt && attempt.state !== "open") {
     if (attempt.record_sum !== (body.record === null ? null : await recordSum(body.record))) return held("another result stands");
     // The first call may have stopped between the two.
-    if (attempt.state === "stored") await noShowsLeft(client, body.room, (body.noShow ?? []).map((seat) => body.slots[seat]!), now);
+    if (attempt.state === "stored") await noShowsLeft(client, body, (body.noShow ?? []).map((seat) => body.slots[seat]!), now);
     return stands(attempt);
   }
   if (gameIndexOf(room) !== body.gi || !acceptsAnswers(room, body.round)) return held("the round is over");
@@ -91,7 +91,7 @@ export async function storeLiveMatch(client: Db, body: FieldSettleBody, games: F
         props: { round: body.round, level: puzzleLevel(puzzle), live: `${stamp.id}@${stamp.rev}`, ...(body.late ? { late: body.late[seat] ?? 0 } : {}) },
       })),
     );
-  if (out.stored) await noShowsLeft(client, room.id, noShow.map((seat) => slots[seat]!), now);
+  if (out.stored) await noShowsLeft(client, body, noShow.map((seat) => slots[seat]!), now);
   return out;
 }
 

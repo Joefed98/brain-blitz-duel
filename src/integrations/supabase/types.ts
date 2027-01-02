@@ -1557,6 +1557,7 @@ export type Database = {
           rating_before: number
           rematch_at: string | null
           slot: number
+          stayed_at: string
           user_id: string
         }
         Insert: {
@@ -1567,6 +1568,7 @@ export type Database = {
           rating_before: number
           rematch_at?: string | null
           slot: number
+          stayed_at?: string
           user_id: string
         }
         Update: {
@@ -1577,6 +1579,7 @@ export type Database = {
           rating_before?: number
           rematch_at?: string | null
           slot?: number
+          stayed_at?: string
           user_id?: string
         }
         Relationships: []

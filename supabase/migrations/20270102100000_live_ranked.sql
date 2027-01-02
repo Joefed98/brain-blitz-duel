@@ -15,3 +15,7 @@ CREATE TABLE IF NOT EXISTS public.live_ranked_players (
 ALTER TABLE public.live_ranked_players ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.live_ranked_players FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.live_ranked_players TO service_role;
+
+-- When a player who missed the start of a live game said they are here after all: that game's no-show can't then mark them as
+-- gone, however late or often it is told. 1970 for everybody else.
+ALTER TABLE public.mm_match_players ADD COLUMN IF NOT EXISTS stayed_at timestamptz NOT NULL DEFAULT 'epoch';

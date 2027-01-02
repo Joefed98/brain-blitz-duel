@@ -61,7 +61,7 @@ import {
   claimMatchEnd,
   endRatedRoom,
   endRunOutRoom,
-  clearMatchPlayerLeft,
+  noteNoShowStays,
   markMatchPlayerLeft,
   markMatchPlayersGone,
   markRoomPlayersLeft,
@@ -2038,17 +2038,21 @@ export async function stayAfterNoShow(client: Db, roomId: string, userId: string
   if (!match || match.kind !== "live") return false;
   // Too late is too late: who has gone is looked at first.
   await reviewDepartures(client, match.id, nowMs);
-  const [now, room, roster] = [orThrow(await readRatedMatch(client, match.id), "rated match"), orThrow(await readRoom(client, roomId), "rated room"), orThrow(await readMatchPlayers(client, match.id), "rated match players")];
-  const me = roster.find((p) => p.user_id === userId);
-  if (!now || now.status !== "playing" || now.ended || !room || room.status !== "in_progress" || !me) return false;
-  if (!me.left_at) return true;
+  const [now, room] = [orThrow(await readRatedMatch(client, match.id), "rated match"), orThrow(await readRoom(client, roomId), "rated room")];
+  if (!now || now.status !== "playing" || now.ended || !room || room.status !== "in_progress") return false;
   const round = gamesPlayed(room);
   const settled = orThrow(await readLiveStoredAt(client, { duel_id: roomId, game_index: gameIndexOf(room), round_number: round }), "rated stay: live");
-  if (!settled || msOf(me.left_at) < msOf(settled)) return false;
-  // A pair's no-show has a row that says so; in a race they have none.
-  const mine = (orThrow(await readRoomResults(client, roomId), "rated results") ?? []).find((r) => r.player_slot === me.slot && r.round_number === round);
-  if (mine && liveAbsence(mine.extra).missed !== "me") return false;
-  return orThrow(await clearMatchPlayerLeft(client, match.id, userId, me.left_at), "rated stay") === true;
+  if (!settled) return false;
+  // Twice: the mark may be made between the read and the write.
+  for (let go = 0; go < 2; go++) {
+    const me = orThrow(await readMatchPlayers(client, match.id), "rated match players").find((p) => p.user_id === userId);
+    if (!me || (me.left_at && msOf(me.left_at) < msOf(settled))) return false;
+    // A pair's no-show has a row that says so; in a race they have none.
+    const mine = (orThrow(await readRoomResults(client, roomId), "rated results") ?? []).find((r) => r.player_slot === me.slot && r.round_number === round);
+    if (mine && liveAbsence(mine.extra).missed !== "me") return false;
+    if (orThrow(await noteNoShowStays(client, match.id, userId, me.left_at, nowIso(Math.max(nowMs, msOf(settled)))), "rated stay")) return true;
+  }
+  return false;
 }
 
 /** A player's own Leave in a rated room: noted (it starts their grace, or aborts during set-up), never a disband. */
