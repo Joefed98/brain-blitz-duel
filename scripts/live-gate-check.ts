@@ -282,7 +282,7 @@ for (const name of FIELD_SUPPORTED) {
   const one = new Set(byLevel).size === 1;
   const claims = !!(game as { oneLevel?: true }).oneLevel;
   // Curl Champ's rules are one, and its level is how much of the aim is drawn (view.ts), so its rounds keep theirs.
-  check(id === "curlchamp" ? one && !claims : one === claims, `${name}: ${claims ? "plays the same at every level and says so" : "has levels, and keeps them"}`);
+  check(name === "curlchamp@1" ? one && !claims : one === claims, `${name}: ${claims ? "plays the same at every level and says so" : "has levels, and keeps them"}`);
   const dealt = dealtLive({ type: "rally", seed: 1, level: "hard" } as unknown as PuzzleData, game);
   check(levelOfPuzzle(dealt) === (claims ? null : "hard"), `${name}: a round dealt at Hard is ${claims ? "Normal, the level it plays" : "Hard"}`);
 }
