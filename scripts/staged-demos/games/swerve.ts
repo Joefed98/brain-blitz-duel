@@ -60,7 +60,7 @@ function beat(
   while (!s.done && s.tick < until) {
     svrStep(s, events[i]?.t === s.tick + 1 ? events[i++]! : null);
     held = s.engine && !s.burn && !s.rollT && !s.flipT && !s.boostT && !s.holdT ? held + 1 : 0;
-    if (held === 100) put("fly", s.tick - 100, s.tick);
+    if (held === 100) put("fly", s.tick - 100, s.tick + 22);
     if (s.crashes > was.crashes) hits.push(s.tick);
     if (s.off / 256 > wide || s.speed < 20 * MSU) poor.push(s.tick);
     if (s.burns > was.burns) burn = { from: svrClone(was), tick: s.tick };

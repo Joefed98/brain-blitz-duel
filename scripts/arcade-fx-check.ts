@@ -749,6 +749,12 @@ if (FIRST_PART) {
       (s) => ({ ...s, svr: 6, flips: 1 }),
       (s) => ({ ...s, svr: 6, boosts: 1 }),
       (s) => ({ ...s, svr: 6, done: s.tick }),
+      // And on swerveRev 7 (2 Jan 2027).
+      (s) => ({ ...s, svr: 7, burns: 1 }),
+      (s) => ({ ...s, svr: 7, rolls: 1 }),
+      (s) => ({ ...s, svr: 7, flips: 1 }),
+      (s) => ({ ...s, svr: 7, boosts: 1 }),
+      (s) => ({ ...s, svr: 7, done: s.tick }),
     ],
     // Moon Climb: a Flow step, a sky lantern ridden, a scroll, 50 m, the core's full height.
     ricochet: [
