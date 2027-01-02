@@ -146,70 +146,105 @@ export interface BluePicture {
   cubesOnly?: boolean;
 }
 
+// The board can be repainted by both a clock update and the drop animation.
+const platform = new WeakMap<CanvasRenderingContext2D, { key: string; image: HTMLCanvasElement }>();
+
 export function paintBlueBuild(ctx: CanvasRenderingContext2D, X: BlueLayout, pic: BluePicture, ratio: number): void {
   const { n, e } = X;
-  const P = (x: number, y: number, z: number) => bluePoint(X, pic.turn, x, y, z);
+  const angle = (X.rest - pic.turn * 90) * RAD;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const P = (x: number, y: number, z: number): Pt => {
+    const u = (x - n / 2) * e, v = (y - n / 2) * e;
+    return [X.cx + u * cos + v * sin, X.cy + X.s * (u * sin - v * cos) - z * X.up];
+  };
   const drop = (p: Pt, d: number): Pt => [p[0], p[1] + d];
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, X.w, X.h);
   ctx.lineJoin = "round";
   const corners: Pt[] = [P(0, 0, 0), P(n, 0, 0), P(n, n, 0), P(0, n, 0)];
   if (!pic.cubesOnly) {
-    // The platform: its shadow, the wooden edge on a dark foot, the drafting-blue top, its grid and gold trim.
-    ctx.save();
-    ctx.shadowColor = "rgba(1, 6, 18, 0.75)";
-    ctx.shadowBlur = 12 * ratio;
-    ctx.shadowOffsetY = (X.thick + 8) * ratio;
-    path(ctx, corners);
-    ctx.fillStyle = "#0a1f3a"; // design-lint-ignore: game art (under the platform)
-    ctx.fill();
-    ctx.restore();
-    const wood = Math.round(X.thick * 0.62);
-    for (const [from, deep, color] of [[wood, X.thick, "#24130b"], [0, wood, "#a65c28"]] as const) { // design-lint-ignore: game art (the platform's wood)
-      corners.forEach((p, i) => {
-        const q = corners[(i + 1) % 4]!;
-        path(ctx, [drop(p, from), drop(q, from), drop(q, deep), drop(p, deep)]);
-        ctx.fillStyle = color;
-        ctx.fill();
-        // The side away from the light is in its own shade.
-        if ((p[0] + q[0]) / 2 > X.cx + 1) {
-          ctx.fillStyle = "rgba(18, 7, 4, 0.36)";
+    const paintBase = (ctx: CanvasRenderingContext2D) => {
+      // The platform: its shadow, the wooden edge on a dark foot, the drafting-blue top, its grid and gold trim.
+      ctx.save();
+      ctx.fillStyle = "rgba(1, 6, 18, 0.54)";
+      path(ctx, corners.map((p) => drop(p, X.thick + 5)));
+      ctx.fill();
+      path(ctx, corners);
+      ctx.fillStyle = "#0a1f3a"; // design-lint-ignore: game art (under the platform)
+      ctx.fill();
+      ctx.restore();
+      const wood = Math.round(X.thick * 0.62);
+      for (const [from, deep, color] of [[wood, X.thick, "#24130b"], [0, wood, "#a65c28"]] as const) { // design-lint-ignore: game art (the platform's wood)
+        corners.forEach((p, i) => {
+          const q = corners[(i + 1) % 4]!;
+          path(ctx, [drop(p, from), drop(q, from), drop(q, deep), drop(p, deep)]);
+          ctx.fillStyle = color;
           ctx.fill();
+          // The side away from the light is in its own shade.
+          if ((p[0] + q[0]) / 2 > X.cx + 1) {
+            ctx.fillStyle = "rgba(18, 7, 4, 0.36)";
+            ctx.fill();
+          }
+        });
+      }
+      const front = corners.reduce((a, b) => (b[1] > a[1] ? b : a)), at = corners.indexOf(front);
+      ctx.strokeStyle = "rgba(30, 14, 6, 0.8)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(front[0], front[1]);
+      ctx.lineTo(front[0], front[1] + X.thick);
+      ctx.stroke();
+      path(ctx, corners);
+      ctx.fillStyle = ramp(ctx, [X.cx, corners.reduce((a, b) => Math.min(a, b[1]), Infinity)], [X.cx, front[1]], ["#1d5e9b", "#0d3069"]); // design-lint-ignore: game art (the blueprint top)
+      ctx.fill();
+      ctx.strokeStyle = "rgba(112, 184, 232, 0.72)";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let i = 1; i < n; i++) {
+        ctx.moveTo(...P(i, 0, 0));
+        ctx.lineTo(...P(i, n, 0));
+        ctx.moveTo(...P(0, i, 0));
+        ctx.lineTo(...P(n, i, 0));
+      }
+      ctx.stroke();
+      for (const far of [true, false])
+        corners.forEach((p, i) => {
+          const near = i === at || (i + 1) % 4 === at;
+          if (near === far) return;
+          const q = corners[(i + 1) % 4]!;
+          ctx.beginPath();
+          ctx.moveTo(...p);
+          ctx.lineTo(...q);
+          ctx.strokeStyle = ramp(ctx, p, q, near ? ["#b8702a", "#ffdf8a", "#c98a34"] : ["#c98a34", "#e3b866", "#a8642a"]); // design-lint-ignore: game art (the gold trim)
+          ctx.lineWidth = near ? 3.2 : 1.8;
+          ctx.stroke();
+        });
+    };
+    // Keep just the last stationary platform. A drag draws its current
+    // angle directly rather than allocating a texture for each frame.
+    if (Number.isInteger(pic.turn) && typeof document !== "undefined") {
+      const key = [ratio, X.w, X.h, n, e, X.s, X.cx, X.cy, X.thick, angle].join();
+      const cached = platform.get(ctx);
+      if (cached?.key !== key) {
+        const image = cached?.image ?? document.createElement("canvas");
+        size(image, X, ratio);
+        const g = image.getContext("2d");
+        if (g) {
+          g.setTransform(ratio, 0, 0, ratio, 0, 0);
+          g.clearRect(0, 0, X.w, X.h);
+          g.lineJoin = "round";
+          paintBase(g);
+          platform.set(ctx, { key, image });
         }
-      });
-    }
-    const front = corners.reduce((a, b) => (b[1] > a[1] ? b : a)), at = corners.indexOf(front);
-    ctx.strokeStyle = "rgba(30, 14, 6, 0.8)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(front[0], front[1]);
-    ctx.lineTo(front[0], front[1] + X.thick);
-    ctx.stroke();
-    path(ctx, corners);
-    ctx.fillStyle = ramp(ctx, [X.cx, corners.reduce((a, b) => Math.min(a, b[1]), Infinity)], [X.cx, front[1]], ["#1d5e9b", "#0d3069"]); // design-lint-ignore: game art (the blueprint top)
-    ctx.fill();
-    ctx.strokeStyle = "rgba(112, 184, 232, 0.72)";
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    for (let i = 1; i < n; i++) {
-      ctx.moveTo(...P(i, 0, 0));
-      ctx.lineTo(...P(i, n, 0));
-      ctx.moveTo(...P(0, i, 0));
-      ctx.lineTo(...P(n, i, 0));
-    }
-    ctx.stroke();
-    for (const far of [true, false])
-      corners.forEach((p, i) => {
-        const near = i === at || (i + 1) % 4 === at;
-        if (near === far) return;
-        const q = corners[(i + 1) % 4]!;
-        ctx.beginPath();
-        ctx.moveTo(...p);
-        ctx.lineTo(...q);
-        ctx.strokeStyle = ramp(ctx, p, q, near ? ["#b8702a", "#ffdf8a", "#c98a34"] : ["#c98a34", "#e3b866", "#a8642a"]); // design-lint-ignore: game art (the gold trim)
-        ctx.lineWidth = near ? 3.2 : 1.8;
-        ctx.stroke();
-      });
+      }
+      const layer = platform.get(ctx);
+      if (layer?.key === key) {
+        ctx.save();
+        ctx.resetTransform();
+        ctx.drawImage(layer.image, 0, 0);
+        ctx.restore();
+      } else paintBase(ctx);
+    } else paintBase(ctx);
     // Each stack's shadow falls to the right across the top.
     ctx.save();
     path(ctx, corners);
@@ -458,6 +493,7 @@ export function BlueBoard({ X, deal, heights, atCheck, stale, lamp, lamps, picke
   const goldCanvas = useRef<HTMLCanvasElement>(null);
   /** Where the platform stands now, and the finger's own turn while it drags. */
   const shown = useRef(turn);
+  const rendered = useRef("");
   const drag = useRef<{ id: number; x: number; y: number; by: number; moved: boolean } | null>(null);
   const paint = useRef<() => void>(() => undefined);
   const won = clock?.outcome.result === "win";
@@ -470,7 +506,12 @@ export function BlueBoard({ X, deal, heights, atCheck, stale, lamp, lamps, picke
     const ratio = canvasRatio();
     size(c, X, ratio);
     const k = dropped && !calm ? Math.min(1, (performance.now() - dropped.at) / DROP_MS) : 1;
-    paintBlueBuild(ctx, X, { heights, turn: shown.current + (drag.current?.by ?? 0), picked, spare, marks: true, drop: dropped && k < 1 ? { c: dropped.c, k } : null }, ratio);
+    const angle = shown.current + (drag.current?.by ?? 0);
+    const key = [ratio, X.w, X.h, X.n, X.e, X.up, X.s, X.cx, X.cy, X.thick, X.rest,
+      angle, picked, heights.join(), spare?.join(), dropped?.c, k].join("|");
+    if (key === rendered.current) return;
+    rendered.current = key;
+    paintBlueBuild(ctx, X, { heights, turn: angle, picked, spare, marks: true, drop: dropped && k < 1 ? { c: dropped.c, k } : null }, ratio);
   };
   useLayoutEffect(() => paint.current());
   // The gold layer is drawn once, for the win.
