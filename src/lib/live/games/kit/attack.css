@@ -1,0 +1,37 @@
+/* The words of an attack, beside the table (AttackWord.tsx; docs/live/attack). */
+.atk-word {
+  position: absolute;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-align: center;
+  color: var(--jz-white);
+}
+.atk-word[data-tight] {
+  justify-content: flex-start;
+}
+.atk-big,
+.atk-small {
+  width: 100%;
+}
+.atk-big {
+  font-size: 15px;
+  font-stretch: 108%;
+  font-weight: 800;
+  line-height: 17px;
+}
+.atk-small {
+  color: var(--jz-live-soft);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 13px;
+}
+.atk-word[data-tone="you"] > .atk-big {
+  color: var(--jz-live-you);
+}
+.atk-word[data-tone="them"] > .atk-big {
+  color: var(--jz-live-them-ink);
+}

@@ -1015,6 +1015,28 @@ export function rallyLiveSounds() {
   };
 }
 
+/**
+ * Puck Rush live (live/games/puckrush/action.ts says when): Puck Rush's own cues, and nothing new. A strike is as loud as it is hard,
+ * this player's felt as well as heard, the rival's further away; a goal let in is the keeper's clank and a knock in the hand.
+ */
+export function puckRushLiveSounds() {
+  quiet = new Set();
+  return {
+    hit(hard: number, mine: boolean) {
+      sfx("puckrush.shot", "arc_wood_knock", (0.25 + 0.65 * hard) * (mine ? 1 : 0.6), 1 + 0.2 * hard, true, true);
+      if (mine) cardFeel();
+    },
+    rail: (hard: number) => sfx("puckrush.rail", "arc_bounce", 0.3 + 0.4 * hard, 1.1, true),
+    goal(mine: boolean) {
+      if (mine) sfx("puckrush.goal", "arc_fair_sting", 0.95);
+      else sfx("puckrush.save", "arc_clank", 0.85);
+      feel(mine ? "success" : "impact");
+    },
+    glide: (on: boolean) => loopCue("puckrush.glide", on, SURFACE_VOLUME),
+    stop: () => loopCue("puckrush.glide", false),
+  };
+}
+
 /** Live Curl Champ (src/lib/live/games/curlchamp/action.ts says when): Practice's own cues. */
 export function curlChampLiveSounds() {
   quiet = new Set();
@@ -1044,6 +1066,28 @@ export function curlChampLiveSounds() {
       loopCue("curling.slide", false);
       loopCue("curling.sweep", false);
     },
+  };
+}
+
+/**
+ * An attack in any live game that has one (live/games/kit/attack.ts; live/games/kit/attackWatch.ts says when): sent, on its way to
+ * this player, taken off, landed on them, and the rival's run over. The shared Retro sounds, so it is learnt once; no new files.
+ */
+export function attackSounds() {
+  quiet = new Set();
+  return {
+    send: (n: number) => sfx("arc_retro_pickup", "arc_retro_pickup", 0.7, n > 2 ? 0.9 : 1.15),
+    coming() {
+      const warn = () => sfx("arc_retro_blip", "arc_retro_blip", 0.8, 0.7);
+      warn();
+      later(170, warn);
+    },
+    cancel: () => sfx("arc_retro_note", "arc_retro_note", 0.8, 1.3),
+    land(n: number) {
+      sfx("arc_retro_explode", "arc_retro_explode", n > 2 ? 0.8 : 0.6, 0.75);
+      feel("impact");
+    },
+    out: () => sfx("arc_retro_explode", "arc_retro_explode", 0.7, 1.2),
   };
 }
 
@@ -1764,6 +1808,37 @@ function minigolfStruck(s: MinigolfState): "rail" | "rock" | "planter" {
   if (h.planters.some(touching)) return "planter";
   if (h.rocks.some(touching)) return "rock";
   return "rail";
+}
+
+/** Cue Ball live (src/lib/live/games/cueball/action.ts says when): Practice's own cues, the rival's shot a little quieter. */
+export function cueBallLiveSounds() {
+  quiet = new Set();
+  const at = (mine: boolean) => (mine ? 1 : 0.65);
+  return {
+    strike(hard: boolean, mine: boolean) {
+      if (mine && cueHasFile("pool.cueCrack")) effectCue("pool.cueCrack");
+      else effectCue(hard ? "pool.cueHard" : "pool.cueSoft");
+      if (mine) cardFeel();
+    },
+    click: (force: number, mine: boolean) => sfx("pool.click", "tick", (0.2 + 0.5 * force) * at(mine), 1, true),
+    cushion: (_mine: boolean) => effectCue("pool.cushion", 60),
+    pot(mine: boolean) {
+      ownCue("pool.pocket", "shared.celebrate.countDing", 0.9);
+      if (mine) cardFeel();
+    },
+    foul(mine: boolean) {
+      ownCue("pool.foul", "shared.celebrate.zap", 0.7);
+      if (mine) cardFeel();
+    },
+    turn: () => effectCue("pool.chalk"),
+    hurry: () => sfx("pool.click", "tick", 0.8, 1.5, true),
+    onBlack: () => effectCue("pool.blackUnlock"),
+    end(won: boolean | null) {
+      if (!won) return;
+      ownCue("pool.blackWin", "shared.celebrate.chime");
+      cardFeel();
+    },
+  };
 }
 
 /** Speed Pool: the cue (soft or hard), ball on ball, cushions, pockets, fouls, the chalk at the start and the black. */
@@ -2803,6 +2878,26 @@ export function stormSounds(): GameSounds<StormState> {
     },
     stop() {
       prev = null;
+    },
+  };
+}
+
+/**
+ * The Storm live (live/games/storm/action.ts says when): The Storm's own sounds for this player's run, and its cues again, higher or
+ * lower, for what passes between the two.
+ */
+export function stormLiveSounds() {
+  const own = stormSounds();
+  return {
+    run: (state: StormState, running: boolean) => own.frame(state, running),
+    sent: (n: number) => sfx("storm.cell", "arc_retro_coin", 0.8, 1.2 + 0.08 * Math.min(4, n)),
+    off: () => sfx("storm.close", "arc_pickup", 0.8, 1),
+    coming: () => sfx("storm.warn", "arc_retro_blip", 0.7, 0.55),
+    marked: () => sfx("storm.warn", "arc_retro_blip", 0.7, 1.2),
+    strikes: () => sfx("storm.bolt", "arc_retro_hit", 0.8, 1.15),
+    hitThem() {
+      sfx("storm.hit", "arc_lose_life", 0.6, 1.3);
+      cardFeel();
     },
   };
 }

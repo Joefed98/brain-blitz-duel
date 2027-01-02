@@ -11,11 +11,15 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
-/** What such a build has on, by the file each is in. Nothing else: no whole-room matches, no show channel, no other game. */
+/** What such a build has on, by the file each is in. Nothing else: no whole-room matches and no show channel. */
 export const HOSTS_SWITCHES: Readonly<Record<string, string>> = {
   "src/config/liveFieldConfig.ts": "LIVE_FIELD_ENABLED",
   "src/config/liveRallyConfig.ts": "LIVE_RALLY_ENABLED",
+  "src/config/livePuckRushConfig.ts": "LIVE_PUCK_RUSH_ENABLED",
+  "src/config/liveCueBallConfig.ts": "LIVE_CUE_BALL_ENABLED",
   "src/config/liveCurlChampConfig.ts": "LIVE_CURL_CHAMP_ENABLED",
+  "src/lib/live/games/blockzone/switch.ts": "BLOCKZONE_LIVE_ENABLED",
+  "src/config/liveStormConfig.ts": "LIVE_STORM_ENABLED",
 };
 
 /** `file`'s text with its switch on. Throws when the line isn't there, so no half-made build goes out. */
@@ -42,7 +46,7 @@ export function liveHostsPlugin(on: boolean): LiveHostsPlugin | false {
     enforce: "pre",
     configResolved() {
       for (const [path, file] of files) hostsSource(file, readFileSync(path, "utf8"));
-      console.log("[live-hosts] live Rally is in this build, for the rooms the database's door lets in and no others");
+      console.log(`[live-hosts] live rounds are in this build, for the rooms the database's door lets in and no others (${Object.values(HOSTS_SWITCHES).join(", ")})`);
     },
     transform(code, id) {
       const [path = "", query] = id.split("?");

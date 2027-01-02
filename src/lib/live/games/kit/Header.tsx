@@ -64,6 +64,8 @@ export interface LiveHeaderProps {
   under: readonly [ReactNode, ReactNode];
   /** Between the two: a `RingClock`, or the game's own. */
   clock: ReactNode;
+  /** How wide that is, px (52). */
+  middle?: number;
   /** In place of a player's plain face, e.g. with a shot clock round it. */
   faces?: readonly [ReactNode | null, ReactNode | null];
   /** The big number beside each name; false where the game shows none. */
@@ -79,9 +81,9 @@ export interface LiveHeaderProps {
   onHelp?: (() => void) | undefined;
 }
 
-export function LiveHeader({ type, me, rival, points, under, clock, faces = [null, null], scores = true, waiting, quiet, flash, marks, onHelp }: LiveHeaderProps) {
+export function LiveHeader({ type, me, rival, points, under, clock, middle = 52, faces = [null, null], scores = true, waiting, quiet, flash, marks, onHelp }: LiveHeaderProps) {
   return (
-    <div data-round-heading data-game-topbar className="rll rll-head" data-live-game={type} style={{ flex: "none" }} data-waiting={waiting ? "" : undefined} data-quiet={quiet !== null ? "" : undefined} {...marks}>
+    <div data-round-heading data-game-topbar className="rll rll-head" data-live-game={type} style={{ flex: "none", ["--rll-mid" as string]: `${middle}px` }} data-waiting={waiting ? "" : undefined} data-quiet={quiet !== null ? "" : undefined} {...marks}>
       <div className="rll-side" data-side="me" data-flash={flash === "me" ? "" : undefined}>
         {faces[0] ?? <Disc who={me} size={34} ink="var(--jz-live-you)" />}
         <span className="rll-who">

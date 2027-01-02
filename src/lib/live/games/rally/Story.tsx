@@ -5,7 +5,7 @@ import { RALLY_LIVE_TUNING } from "./tuning";
 
 const NEAR = 21;
 
-export function Story({ match: { points, end }, width, height, pad, now }: { match: Pick<RallyMatch, "points" | "end">; width: number; height: number; pad: number; now?: number }) {
+export function Story({ match: { points, end }, width, height, pad, now, label = "Every point of the match over time" }: { match: Pick<RallyMatch, "points" | "end">; width: number; height: number; pad: number; now?: number; label?: string }) {
   const full = Math.max(RALLY_LIVE_TUNING.seconds * TICKS_PER_SECOND, end);
   const x = (tick: number) => pad + (tick / full) * (width - 2 * pad);
   const mid = height / 2;
@@ -16,7 +16,7 @@ export function Story({ match: { points, end }, width, height, pad, now }: { mat
     highs.push(height > 90 && !!last && last.mine === p.mine && x(p.tick) - x(last.tick) < NEAR && !highs[i - 1]);
   });
   return (
-    <svg className="rll-story" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Every point of the match over time">
+    <svg className="rll-story" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}>
       <line x1={pad} x2={x(end)} y1={mid} y2={mid} stroke="var(--jz-live-lost)" strokeWidth={2} strokeLinecap="round" />
       <line x1={x(end)} x2={width - pad} y1={mid} y2={mid} stroke="var(--jz-live-lost)" strokeWidth={1} strokeDasharray="3 5" opacity={0.5} />
       {points.map((p, i) => {

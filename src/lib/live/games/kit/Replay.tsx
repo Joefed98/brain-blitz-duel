@@ -44,8 +44,10 @@ export interface LiveReplayShellProps {
   step: string;
   moment(tick: number): string;
   story(tick: number): ReactNode;
-  /** What lies under the canvas: a 3D view's own. */
+  /** What lies under the shell's own canvas, for a game whose table is a view of its own. */
   under?: ReactNode;
+  /** Over the table: names, or a place to press. */
+  over?: ReactNode;
   draw(ctx: CanvasRenderingContext2D, size: { width: number; height: number }, moment: ReplayMoment): void;
   /** The place was moved: forget what came before (trails, flashes, sounds). */
   onJump(): void;
@@ -53,6 +55,8 @@ export interface LiveReplayShellProps {
   turns?: boolean;
   /** In place of "Turn round", where the other view isn't the rival's end: the key's words. The line under the name stays, and nobody's name stands over the picture. */
   turnKey?: string;
+  /** One more key, for another way to look at it. */
+  other?: { label: string; on: boolean; onPress(): void };
   /** The game's own mark, for its checks: "playing" or "paused". */
   mark?: `data-${string}`;
   onClose(): void;
@@ -62,7 +66,7 @@ export interface LiveReplayShellProps {
 export const LEAD_TICKS = 150;
 
 export function LiveReplayShell(props: LiveReplayShellProps) {
-  const { name, sub, type, me, rival, end, starts, step, moment, story, onJump, turns = true, turnKey, under, mark, onClose } = props;
+  const { name, sub, type, me, rival, end, starts, step, moment, story, onJump, turns = true, turnKey, other: otherLook, under, over, mark, onClose } = props;
   const [playing, setPlaying] = useState(true);
   const [half, setHalf] = useState(false);
   const [turned, setTurned] = useState(false);
@@ -127,6 +131,7 @@ export function LiveReplayShell(props: LiveReplayShellProps) {
             <FitName text={turned ? "You" : rival.name} />
           </span>
         ) : null}
+        {over}
       </div>
       <div className="rll-dock">
         <p className="rll-moment">
@@ -178,6 +183,11 @@ export function LiveReplayShell(props: LiveReplayShellProps) {
               }}
             >
               {turnKey ?? "Turn round"}
+            </button>
+          ) : null}
+          {otherLook ? (
+            <button type="button" className="press" aria-pressed={otherLook.on} onClick={otherLook.onPress}>
+              {otherLook.label}
             </button>
           ) : null}
         </div>
