@@ -10,7 +10,7 @@
 import { setCheckOverride } from "../src/lib/checkOverride";
 import { dealRoomRounds } from "../src/lib/duel/roomDeal";
 import { encodeRoomSettings, readRoomSettings, ROOM_PICKS, roundCap, type RoomSettings } from "../src/lib/duel/roomSettings";
-import { asKind, drawnFrom, kindSettingsLine, mixedSplit, ROOM_KINDS, roomKind, type RoomKind } from "../src/lib/party/kind";
+import { asKind, kindSettingsLine, mixedSplit, ROOM_KINDS, roomKind, type RoomKind } from "../src/lib/party/kind";
 import { roomCheck, uid, withRoomHarness } from "./room-checks-lib";
 
 const t = roomCheck("room-kinds-check", "Kinds of room: chosen only where its host is let in and its games are built, and a room made the old way is the old room.");
@@ -38,8 +38,8 @@ const { check, section } = t;
         const settings: RoomSettings = asKind({ picks: [pick], rounds: kind === "classic" ? Math.min(rounds, roundCap([pick], false)) : rounds, joulz: false }, kind);
         if (settings.rounds < 1) continue;
         const deal = (s: RoomSettings) => dealRoomRounds(s, { seed: 41 + rounds }).types;
-        if (deal(drawnFrom(settings)).length !== settings.rounds) short++;
-        if (roundCap([pick], false) >= settings.rounds && deal(drawnFrom(settings)).join() !== deal({ picks: [pick], rounds: settings.rounds, joulz: false }).join()) moved++;
+        if (deal(settings).length !== settings.rounds) short++;
+        if (roundCap([pick], false) >= settings.rounds && deal(settings).join() !== deal({ picks: [pick], rounds: settings.rounds, joulz: false }).join()) moved++;
       }
   check(short === 0, `whatever is picked, every round has a game (${short} short)`);
   check(moved === 0, `and a kind changes nothing of what a seed draws where the picks are enough (${moved} changed)`);

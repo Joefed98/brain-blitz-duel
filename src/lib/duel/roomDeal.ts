@@ -18,6 +18,7 @@
  *     1 draws the categories by how many they hold: an even draw would deal the 2-game ones' games about four times as often.
  *     Still no category twice before every one has a round. Rooms, the Daily and tournaments never come this way.
  */
+import { drawnFrom } from "@/lib/party/kind";
 import { PUZZLE_REGISTRY, isRanked } from "./catalogue";
 import { dealPinned } from "./dealEra";
 import { shuffled, weightedPick, withSeededRandom } from "./random";
@@ -133,9 +134,11 @@ export function dealOrder(shares: ReadonlyMap<RoomPick, number>, seed: number): 
 
 /** The room's rounds from its settings. */
 export function dealRoomRounds(
-  settings: RoomSettings,
+  asked: RoomSettings,
   options: { seed: number; recent?: RecentRounds },
 ): RoomDeal {
+  // A Party or Mixed room always has an ordinary game under each of its rounds (party/kind.ts); any other room's settings are its own.
+  const settings = drawnFrom(asked);
   const joulz = dealPinned("roomPreJoulzFinal") ? undefined : settings.joulz;
   const picks = orderPicks(settings.picks);
   if (joulz === undefined) return dealPicks(settings, undefined, clampRounds(settings.rounds, livePicks(settings, undefined)), options);

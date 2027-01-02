@@ -105,7 +105,7 @@ import { dbError, isMissingRelation, isUuid, orThrow } from "./dbError";
 import { DEAL_CLAIM_MS, DEALING_MESSAGE, dealClaimFresh } from "./dealClaim";
 import { checkOverride } from "@/lib/checkOverride";
 import { partyRoomsOn } from "@/lib/live/lastRound";
-import { drawnFrom, ROOM_KINDS, type RoomKind } from "@/lib/party/kind";
+import { ROOM_KINDS, type RoomKind } from "@/lib/party/kind";
 import { bool, compact, listOf, maybe, numIn, oneOf, optional, record, sizedRecord, text, uuid, whole } from "@/lib/validate";
 import { adminDb, asJson, UNIQUE_VIOLATION, type Db } from "@/lib/data/db.server";
 import { playedMs, recordEvents } from "@/lib/data/events.server";
@@ -715,7 +715,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
       ? formatStart.build
       : stored.legacy
         ? undefined
-        : dealRoomRounds(drawnFrom(stored.settings), { seed: roomSeed, recent }).types;
+        : dealRoomRounds(stored.settings, { seed: roomSeed, recent }).types;
     ({ roundOrder, puzzles } = buildRoomPuzzles({
       seed: roomSeed,
       recent,
