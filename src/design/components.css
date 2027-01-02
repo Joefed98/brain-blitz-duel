@@ -889,6 +889,10 @@
   .jz-sheet > .jz-panel {
     margin-inline: var(--jz-space-16);
   }
+  /* Quiet buttons carry 8 px of their own, so their words land on the gutter. */
+  .jz-sheet > [data-report-reasons] {
+    padding: 0 var(--jz-space-8) var(--jz-space-16);
+  }
   /* The ✕ first, then the title (components.png's sheet header); the DOM keeps the title first. */
   .jz-sheet-head {
     display: flex;
