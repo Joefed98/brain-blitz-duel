@@ -87,7 +87,8 @@ check(same(Object.keys(LIVE_SCREENS), LIVE_STAGES), `the screens and the list of
   check(plain([[RALLY], null]) && plain([[RALLY], []]) && plain([[RALLY], ["cueball@1"]]) && plain([]), "one phone that can't, or hasn't said: the round as it was");
   check(plain([[RALLY]]) && plain([[RALLY], [RALLY], [RALLY]]), "nor for one player, nor three");
   check(plain([[RALLY], [RALLY]], { ...ON, field: false }) && plain([[RALLY], [RALLY]], { ...ON, stages: [] }), "nor switched off, nor without a screen");
-  check(plain([["puckrushlive@1"], ["puckrushlive@1"]], { ...ON, stages: ["puckrushlive@1"] }, { ...rally, type: "puckrush" } as PuzzleData), "Puck Rush and Blockzone versus, with their own switches, are dealt by nothing here");
+  for (const [type, name] of [["puckrush", "puckrushlive@1"], ["blockfall", "blockzonelive@2"]] as const)
+    check(plain([[name], [name]], ON, { ...rally, type } as PuzzleData) && !plain([[name], [name]], { ...ON, stages: [name] }, { ...rally, type } as PuzzleData), `${name}: dealt only where its own switch has put it on the list`);
   const race = generateSprintLive(9) as unknown as PuzzleData;
   const says = (n: number) => Array.from({ length: n }, () => ["sprintlive@1"]);
   check(crowdFieldOf(dealOneLive(race, says(3), ON))?.id === "sprintlive" && crowdFieldOf(dealOneLive(race, says(16), ON)) !== null && dealOneLive(race, says(2), ON) === race && dealOneLive(race, says(17), ON) === race, "a whole room's race: three to sixteen players");

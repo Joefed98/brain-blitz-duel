@@ -10,6 +10,15 @@ const [SX, LOW, HIGH] = [S.x / PR_U, S.low / PR_U, S.high / PR_U];
 const REACH = PUCK_RUSH_LIVE_REACH / PR_U;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
+/** Who is to score next: the first goal of the list its player hasn't had yet, so one that goes in by accident costs nobody theirs. */
+export function nextScorer<T>(wins: readonly T[], goals: (who: T) => number): T | undefined {
+  const had = new Map<T, number>();
+  return wins.find((who) => {
+    had.set(who, (had.get(who) ?? 0) + 1);
+    return had.get(who)! > goals(who);
+  });
+}
+
 /** One player's thumb: the scorer strikes at the goal, the other taps the puck over and keeps out of the way, and with nothing to win both stand aside. */
 export class Hand {
   at: Spot = { x: 0, y: -1.35 };
@@ -38,7 +47,7 @@ export class Hand {
       to = { x: clamp(q.x - dir.x * (REACH + 0.18), -SX, SX), y: clamp(q.y - dir.y * (REACH + 0.18), LOW, HIGH) };
       if (Math.hypot(this.at.x - to.x, this.at.y - to.y) < 0.05) this.through = to = { x: clamp(q.x + dir.x * 0.2, -SX, SX), y: clamp(q.y + dir.y * 0.2, LOW, HIGH) };
     }
-    const reach = ((wins ? 0.095 : 0.035) * dt * 60) / 1000;
+    const reach = ((wins ? 0.12 : 0.06) * dt * 60) / 1000;
     const far = Math.hypot(to.x - this.at.x, to.y - this.at.y);
     const k = far > reach ? reach / far : 1;
     this.at = { x: this.at.x + (to.x - this.at.x) * k, y: this.at.y + (to.y - this.at.y) * k };

@@ -18,14 +18,6 @@
   line-height: 14px;
   white-space: nowrap;
 }
-/* Up to three figures either side. */
-.rll-page[data-storm-result] .rll-big {
-  gap: 4px;
-  font-size: 38px;
-}
-.rll-page[data-storm-result] .rll-big > i {
-  font-size: 22px;
-}
 /* The spark waits where the storm starts it, a little under the middle: "You're in" stands above it. */
 .rll[data-storm-live] .rll-seat[data-side="me"] {
   top: 57%;
