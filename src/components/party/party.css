@@ -173,23 +173,23 @@
   .party-parts .party-bar i { transition: none; }
 }
 
-/* Pool controller. Keep the two thumb centres fixed when a rider takes over. */
+/* Captain controller. Keep the two thumb centres fixed when a rider takes over. */
 .party-pulse { position: absolute; inset: 0; pointer-events: none; opacity: 0; border: 12px solid; z-index: 2; }
-.party-pad:is([data-room="offbalance"], [data-room="ringout"]) {
+.party-pad[data-captain] {
   background: radial-gradient(ellipse at 50% 15%, color-mix(in srgb, var(--pc) 20%, var(--pr)), var(--jz-party-mid) 62%, var(--pr) 165%);
 }
-:is([data-room="offbalance"], [data-room="ringout"]) .party-portrait { width: clamp(84px, 14vh, 126px); height: auto; aspect-ratio: 1; }
-:is([data-room="offbalance"], [data-room="ringout"]) .party-mark { width: 40px; height: 40px; }
-:is([data-room="offbalance"], [data-room="ringout"]) .party-hands { gap: 4px; align-items: center; padding-top: min(10vh, 82px); }
-:is([data-room="offbalance"], [data-room="ringout"]) .party-hand { flex: 1; min-width: 0; font-size: 21px; }
-:is([data-room="offbalance"], [data-room="ringout"]) .party-hand:first-child { flex: 1.12; }
-:is([data-room="offbalance"], [data-room="ringout"]) :is(.party-stick, .party-jewel) { width: 100%; }
-:is([data-room="offbalance"], [data-room="ringout"]) .party-me { gap: 12px; }
+[data-captain] .party-portrait { width: clamp(84px, 14vh, 126px); height: auto; aspect-ratio: 1; }
+[data-captain] .party-mark { width: 40px; height: 40px; }
+[data-captain] [data-hands="both"] { gap: 4px; align-items: center; padding-top: min(10vh, 82px); }
+[data-captain] [data-hands="both"] .party-hand { flex: 1; min-width: 0; font-size: 21px; }
+[data-captain] [data-hands="both"] .party-hand:first-child { flex: 1.12; }
+[data-captain] [data-hands="both"] :is(.party-stick, .party-jewel) { width: 100%; }
+[data-captain] .party-me { gap: 12px; }
 @media (min-height: 740px) {
-  :is([data-room="offbalance"], [data-room="ringout"]) .party-top { position: relative; }
-  :is([data-room="offbalance"], [data-room="ringout"]) .party-me { flex-direction: column; text-align: center; }
-  :is([data-room="offbalance"], [data-room="ringout"]) .party-find { position: absolute; top: 0; right: 0; }
-  :is([data-room="offbalance"], [data-room="ringout"]) .party-say { padding-top: 16px; }
-  :is([data-room="offbalance"], [data-room="ringout"]) .party-who { width: 100%; }
+  [data-captain] .party-top { position: relative; }
+  [data-captain] .party-me { flex-direction: column; text-align: center; }
+  [data-captain] .party-find { position: absolute; top: 0; right: 0; }
+  [data-captain] .party-say { padding-top: 16px; }
+  [data-captain] .party-who { width: 100%; }
 }
-:is([data-room="offbalance"], [data-room="ringout"]) .party-knob { will-change: transform; }
+[data-captain] .party-knob { will-change: transform; }

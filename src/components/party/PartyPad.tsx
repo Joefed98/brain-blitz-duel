@@ -425,6 +425,7 @@ export default function PartyPad({
     setTimeout(() => setFinding(false), FIND_MS);
   };
   const room = partyTypeOfKey(liveKeyOf(puzzle) ?? "") ?? "offbalance";
+  const featured = ["offbalance", "joinstorm", "ringout"].includes(room);
   const style = useMemo(
     () =>
       ({ "--pc": inkOf(colour), "--pr": `var(--jz-party-room-${room})` }) as React.CSSProperties,
@@ -436,6 +437,7 @@ export default function PartyPad({
     <div
       className="party-pad"
       data-room={room}
+      data-captain={featured ? "" : undefined}
       style={style}
       data-party-pad={mode}
       data-game-stage={mode === "play" ? "" : undefined}
@@ -448,7 +450,7 @@ export default function PartyPad({
       onPointerCancel={up}
       onContextMenu={(event) => event.preventDefault()}
     >
-      {(room === "offbalance" || room === "ringout") && <div aria-hidden="true" ref={pulse} className="party-pulse" />}
+      {featured && <div aria-hidden="true" ref={pulse} className="party-pulse" />}
       <header className="party-top" data-party-top="">
         <button type="button" className="party-me" onClick={onHelp} aria-label="How to play">
           <PartyPortrait colour={colour} mark={markOf(colour)} />
