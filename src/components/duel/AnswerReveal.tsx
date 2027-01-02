@@ -27,7 +27,7 @@ import { engineLines, statRepeatsPart } from "@/lib/duel/revealBreakdown";
 import { engineScoreLines } from "@/lib/duel/engineBreakdown";
 import { RoomMiniCard, useRoomCardPlayer } from "@/components/duel/RoomPlayer";
 import type { ArcadeRevealData } from "@/lib/arcade/reveal";
-import { ARCADE_REVEAL_RENDERERS } from "@/lib/arcade/revealRenderers";
+import { INTRO_DEMO_TYPES } from "@/lib/duel/introDemoTypes";
 
 import { puzzleDef, puzzleName, puzzleRevealMs, puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import { GameReveal } from "@/components/duel/GameParts";
@@ -764,7 +764,7 @@ export const PUZZLE_REVEAL_ENGINE_TYPES: ReadonlySet<string> = new Set(["tendrop
  * 18 Dec 2026) keep the puzzle reveal; its arcade rounds (btRev ≤ 10) keep the arcade one.
  */
 export function arcadeRevealOf(puzzle: PuzzleData): boolean {
-  if (!ARCADE_REVEAL_RENDERERS[puzzle.type] || PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type)) return false;
+  if (!INTRO_DEMO_TYPES.has(puzzle.type) || PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type)) return false;
   return !(puzzle.type === "balltrack" && btlDealOf(puzzle));
 }
 

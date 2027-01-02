@@ -69,3 +69,9 @@ Under suppressed join broadcasts, Start appeared at 7884 → 8285 and 11522 → 
 | Overall 8000 | 10840/11000 → 6020 F / 7750 F | 7800/7940 → 7150 F / 7710 F |
 
 Late handoff, server delivery and the first rendered frame can still eat into shared windows. The answer can be revisited while lanes are up. No extra time is inserted into an existing match. Keep the late readings as failures even if sampling or an allowed early advance explains some of the difference.
+
+## Practice reveal
+
+A profile during a Nucleus attempt included Flip code. AnswerReveal was importing the whole arcade renderer registry to ask whether a game belongs to it. It now uses the lightweight type set covered by game-code-split-check. The Practice reveal static graph fell from 482 → 204 output files, 6,836,556 → 1,327,303 uncompressed bytes excluding the two shared startup groups from the byte count. These are dependencies, not measured network traffic.
+
+The first Nucleus probe at 390 went from 176.6 to 27.8 ms mean frame gap in the first two seconds. In two fresh runs per size pending took 124/235 and 144/142 ms, all over 100. Verdict took 535/569 and 451/281 ms. Shop took 1700/1842 F and Pass 802/537 P. These runs include the earlier changes, different deals and host variability.
