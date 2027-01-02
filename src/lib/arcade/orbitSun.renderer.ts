@@ -1,3 +1,4 @@
+import { slowPaint } from "./slowFrames";
 /**
  * Orbit's signed look (the December 2026 looks build; docs/design/signed-dec-2026/orbit, camera A): the race to the sun
  * (orbitRev 20) seen from well above the course, every world lit, its orbit a ring of light, the river of dust running on
@@ -1013,7 +1014,7 @@ function soften(ctx: Ctx, w: number, h: number, fit: Fit, foot: number): void {
 
 /** The race as signed: the play screen, the reveal, the still, the desktop board and the TV view all draw through this. */
 export function drawOrbitSun(ctx: Ctx, s: OrbitRaceState, size: CanvasSize): void {
-  const fit = fitOf(size.width, size.height), still = prefersReducedMotion(), lite = arcadeReducedEffects() || framesBehind(ctx);
+  const fit = fitOf(size.width, size.height), still = prefersReducedMotion(), lite = arcadeReducedEffects() || slowPaint(ctx) || framesBehind(ctx);
   const m = remember(ctx, s), x = s.x / FP, y = s.y / FP, end = roundEndNow("orbit");
   const lens = heldLens(m.eye, x, y, fit, size.height);
   const t = typeof (ctx as { getTransform?: () => DOMMatrix }).getTransform === "function" ? ctx.getTransform() : null;

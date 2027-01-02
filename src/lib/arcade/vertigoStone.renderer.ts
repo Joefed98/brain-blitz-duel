@@ -1,3 +1,4 @@
+import { slowPaint } from "./slowFrames";
 /**
  * Vertigo's signed look (the December 2026 looks build; docs/design/signed-dec-2026/vertigo): a stone road through floating
  * islands, a valley far below, and a polished steel ball that rolls. Every race (vertigoRev 2 on) is drawn here; the first
@@ -106,7 +107,7 @@ export function sceneOf(ctx: Ctx, s: VgState, size: CanvasSize, spec?: VgCamSpec
   const H = size.height;
   const L = vgLaid(s);
   const c = spec ?? vgCamSpec(L, s, W / Math.max(1, H));
-  const lean = (s as VgLaidState).laid !== undefined && framesHeavy(ctx);
+  const lean = (s as VgLaidState).laid !== undefined && (slowPaint(ctx) || framesHeavy(ctx));
   const cam = cameraMatrices({ eye: c.eye, target: c.target, up: c.up, fovY: c.fovY, near: 0.05, far: 400 }, W, H);
   const v = cam.view;
   // The scene's frame is (x, up, −ahead); the course's (x, ahead, up).

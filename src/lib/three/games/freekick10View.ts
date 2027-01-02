@@ -1,3 +1,4 @@
+import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 /**
  * Top Bins freekickRev 10's 3D view: the signed night stadium (looks build, December 2026; display only, never read by
  * the sim). Ported from the signed mockup's own scene (claude/sports-mockups-a: topbins/scenes/freekick.ts): mown grass,
@@ -615,6 +616,7 @@ export class Freekick10View implements ThreeView<Fk8State> {
   }
 
   draw(s0: Readonly<Fk8State>, size: CanvasSize, ratio: number, nowMs: number): void {
+    leave3dIfSlow(this.host);
     if (size.width <= 0 || size.height <= 0) return;
     const s = s0 as Fk8State;
     fk8View.h = size.height / (size.width / FK8_W);

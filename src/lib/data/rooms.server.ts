@@ -560,3 +560,18 @@ export async function writeRoundRecords(client: Db, roomId: string, rounds: Json
   return { data: null, error };
 }
 
+
+/** Compare the exact reading round, phase, start and prior set of receipts.
+ * A concurrent tap, replay or later screen cannot be overwritten. */
+export async function saveReadingReceipt(client: Db, room: DuelRow, next: string[]) {
+  return client
+    .from("duels")
+    .update({ selected_categories: asJson(next) })
+    .eq("id", room.id)
+    .eq("status", "in_progress")
+    .eq("phase", room.phase!)
+    .eq("current_round", room.current_round)
+    .eq("phase_started_at", room.phase_started_at!)
+    .eq("selected_categories", JSON.stringify(room.selected_categories))
+    .select("id");
+}
