@@ -13,6 +13,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { setDealPin } from "../src/lib/duel/dealEra";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
+import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { gradeHash, type LegacyRun } from "./arcade-difficulty/legacy";
 import { dealAt } from "./arcade-difficulty/lib";
@@ -43,6 +44,7 @@ for (const game of games.filter((g) => !asked.length || asked.includes(g))) {
     ok(now.score === r.score && now.hash === r.hash, `${game} ${r.level}: a stored ${proof.field} ${(r.puzzle as any)[proof.field]} round grades as before (${r.score}, now ${now.score})`);
   }
   for (const level of levels) {
+    if (proof.levels && level !== "normal") ok(JSON.stringify((GAME_LEVELS as any)[proof.type]?.levels?.[level]?.settings) === JSON.stringify(proof.levels[level]), `${game} ${level}: gameLevels holds the sim's own settings`);
     const was = typeof proof.before === "number" ? proof.before : proof.before[level];
     for (let n = 0; n < 4; n++) {
       const p = dealAt(proof.type, level, n) as any;

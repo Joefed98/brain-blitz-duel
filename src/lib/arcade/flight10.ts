@@ -32,6 +32,9 @@
  * the dot as the hand steadies, stays closed while the breath lasts, then opens again. Slow moves keep the hand steady.
  * Every arrow starts with the sight off the gold (`start`). The scoring is bullRev 11's.
  *
+ * bullRev 13 (2 Jan 2027, the difficulty pass): bullRev 12's sight and controls. Every level starts calm and brings in the
+ * wind, the gusts, the sliding boss and the far range a set at a time (FP13_LEVELS), and arrows pay by how near the gold they are.
+ *
  * Integer only (CLAUDE.md rule 1): positions in 1/256 cm, angles in 65536ths (trig.ts), the seed carried in state.
  */
 import { clampInt, inputRange, TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent, type InputRange } from "./engine";
@@ -46,6 +49,8 @@ export const BULLSEYE_REV_COMEBACK = 10;
 export const BULLSEYE_REV_SETS = 11;
 /** "Sports feel": the sight's dot is where the arrow strikes. */
 export const BULLSEYE_REV_TRUE = 12;
+/** The difficulty pass (2 Jan 2027): its own levels, a range that builds, and arrows that pay by how near the gold they are. */
+export const BULLSEYE_REV_BUILD = 13;
 /** Marks a bullRev 10 or later state (`fp`). */
 export const FP_MARK = 10;
 
@@ -115,6 +120,20 @@ export const FP12_LEVELS: Readonly<Record<FpLevel, Fp12LevelSettings>> = {
   hard: { ...FP11_LEVELS.hard, breath: 108, sway: 12, hold: 40, steady: 36, off: 24, slideBy: 32 },
   expert: { ...FP11_LEVELS.expert, breath: 78, sway: 14, hold: 48, steady: 40, off: 28, slideBy: 38 },
 };
+
+/** bullRev 13's settings: bullRev 12's, plus how hard the wind and the gusts lean (per cent of bullRev 12's) and the boss's slide there and back (ticks: the least, and how many more a deal may take). */
+export interface Fp13LevelSettings extends Fp12LevelSettings {
+  leanPct: number;
+  gustPct: number;
+  slideTicks: readonly [number, number];
+}
+/** The difficulty pass (2 Jan 2027): calm first sets, the wind, the gusts, the slide and the far range coming in a set at a time. */
+export const FP13_LEVELS: Readonly<Record<FpLevel, Fp13LevelSettings>> = {
+  easy: { ...FP12_LEVELS.easy, wind: 1, windMax: 2, windFrom: 3, slideEnds: [4], slideBy: 8, leanPct: 50, gustPct: 50, slideTicks: [400, 81] },
+  normal: { ...FP12_LEVELS.normal, hold: 12, gustSets: [3, 4], farSets: [4], slideBy: 14, leanPct: 50, gustPct: 50, slideTicks: [320, 61] },
+  hard: { ...FP12_LEVELS.hard, hold: 14, gustSets: [2, 3, 4], slideEnds: [3, 4], farSets: [3, 4], slideBy: 16, leanPct: 50, gustPct: 50, slideTicks: [320, 61] },
+  expert: { ...FP12_LEVELS.expert, hold: 14, gustSets: [2, 3, 4], slideEnds: [3, 4], farSets: [2, 3, 4], slideBy: 16, leanPct: 50, gustPct: 50, slideTicks: [320, 61] },
+};
 /** The bow draws itself in this many ticks from the press. */
 export const FP12_DRAW_TICKS = 22;
 /** The arrow's flight (ticks): the near range and the far one. */
@@ -132,7 +151,8 @@ export const FP12_GUST_WARN = 26;
 export const FP12_GUST_LEN = 46;
 
 /** A level's settings on a stamp. */
-export function fpLevelSettings(level: FpLevel, rev: number = BULLSEYE_REV_COMEBACK): FpLevelSettings & Partial<Fp12LevelSettings> {
+export function fpLevelSettings(level: FpLevel, rev: number = BULLSEYE_REV_COMEBACK): FpLevelSettings & Partial<Fp13LevelSettings> {
+  if (rev >= BULLSEYE_REV_BUILD) return FP13_LEVELS[level];
   if (rev >= BULLSEYE_REV_TRUE) return FP12_LEVELS[level];
   return rev >= BULLSEYE_REV_SETS ? FP11_LEVELS[level] : FP_LEVELS[level];
 }
@@ -266,7 +286,7 @@ export function fpSetup(seed: number, level: FpLevel, rev: number = BULLSEYE_REV
     [pool[k], pool[j]] = [pool[j]!, pool[k]!];
   }
   for (const i of pool.slice(0, L.hoops)) hoopSet.add(i);
-  const slidePer = 200 + draw(s, 0, 40, 81);
+  const slidePer = (L.slideTicks?.[0] ?? 200) + draw(s, 0, 40, L.slideTicks?.[1] ?? 81);
   const bobPer = 140 + draw(s, 0, 41, 51);
   const arrows: FpArrowPlan[] = [];
   for (let n = 0; n < FP_ARROWS; n++) {
@@ -329,15 +349,15 @@ export function fpGustAt(seed: number, level: FpLevel, tick: number, rev: number
 }
 
 /** bullRev 12's gust at a round tick: its lean on the sight now (1/256 cm, signed) and what the flags show (steps, signed: from its warning to its end). */
-export function fpGust12(seed: number, level: FpLevel, tick: number, arrow: number): { lean: number; flag: number } {
-  const L = FP12_LEVELS[level];
-  if (!L.gusts || !L.gustSets.includes(Math.floor(arrow / FP_PER_END) + 1)) return { lean: 0, flag: 0 };
+export function fpGust12(seed: number, level: FpLevel, tick: number, arrow: number, rev: number = BULLSEYE_REV_TRUE): { lean: number; flag: number } {
+  const L = fpLevelSettings(level, rev);
+  if (!L.gusts || !L.gustSets!.includes(Math.floor(arrow / FP_PER_END) + 1)) return { lean: 0, flag: 0 };
   const g = Math.floor(tick / FP_GUST_EVERY);
   const from = g * FP_GUST_EVERY + FP12_GUST_WARN + draw(seed >>> 0, g, 70, FP_GUST_EVERY - FP12_GUST_LEN - FP12_GUST_WARN);
   const t = tick - from;
   if (t < -FP12_GUST_WARN || t >= FP12_GUST_LEN) return { lean: 0, flag: 0 };
   const mag = (FP_GUST_MIN + draw(seed >>> 0, g, 71, FP_GUST_MAX - FP_GUST_MIN + 1)) * (draw(seed >>> 0, g, 72, 2) ? 1 : -1);
-  return { lean: t <= 0 ? 0 : Math.floor((mag * 2 * P * isin(Math.floor((t * 32768) / FP12_GUST_LEN))) / 16384), flag: mag };
+  return { lean: t <= 0 ? 0 : Math.floor((mag * 2 * P * isin(Math.floor((t * 32768) / FP12_GUST_LEN)) * (L.gustPct ?? 100)) / 1638400), flag: mag };
 }
 
 /* =============================== State ================================== */
@@ -481,10 +501,11 @@ export function fpSway(s: SwayState & Pick<FpState, "setup" | "tick">): { x: num
 }
 
 /** bullRev 12: how far the wind leans the sight now (1/256 cm): the arrow's own wind, wandering slowly, and a gust. */
-export function fpLean(s: Pick<FpState, "setup" | "arrowIndex" | "tick" | "rng" | "level">): number {
+export function fpLean(s: Pick<FpState, "setup" | "arrowIndex" | "tick" | "rng" | "level" | "rev">): number {
+  const step = Math.floor((FP12_LEAN * (fpSettings(s).leanPct ?? 100)) / 100);
   const wind = s.setup.arrows[Math.min(s.arrowIndex, FP_ARROWS - 1)]!.wind;
   const swing = isin(Math.floor((s.tick * 65536) / FP12_WANDER_TICKS) + s.setup.swayPh[1]);
-  return wind * FP12_LEAN + Math.floor((wind * FP12_LEAN * swing) / 32768) + fpGust12(s.rng, fpLevelName(s), s.tick, s.arrowIndex).lean;
+  return wind * step + Math.floor((wind * step * swing) / 32768) + fpGust12(s.rng, fpLevelName(s), s.tick, s.arrowIndex, s.rev).lean;
 }
 
 /** bullRev 12's flight (ticks) over a range. */
@@ -688,6 +709,26 @@ export const FP11_STD_SPEC: StdSpec = {
 };
 /** bullRev 12 scores as bullRev 11. */
 export const FP12_STD_SPEC: StdSpec = { ...FP11_STD_SPEC, rev: BULLSEYE_REV_TRUE };
+/**
+ * bullRev 13: an arrow pays for how near the gold it is. Gold points are its rings above the level's `FP13_FROM` (7 on Easy, 8
+ * on Normal and Hard, 9 on Expert), so a 10 pays 3, 2 or 1; the twelve fill 140 on a straight line, and an X adds 5.
+ */
+export const FP13_CORE_MAX = 140;
+export const FP13_X_EACH = 5;
+export const FP13_X_MAX = 60;
+export const FP13_FROM: Readonly<Record<FpLevel, number>> = { easy: 7, normal: 8, hard: 8, expert: 9 };
+/** The gold points of an arrow's ring at a level, and the most twelve arrows can make. */
+export const fp13Gold = (level: FpLevel, ring: number): number => Math.max(0, ring - FP13_FROM[level]);
+export const fp13Full = (level: FpLevel): number => FP_ARROWS * (10 - FP13_FROM[level]);
+export const FP13_STD_SPEC: StdSpec = {
+  field: "bullRev",
+  rev: BULLSEYE_REV_BUILD,
+  parts: [
+    { key: "core", label: "Arrow total", max: FP13_CORE_MAX, of: FP_ARROWS * 2, item: "gold point", how: "gold points: a 10 is worth twice a 9 and the outer rings nothing (Easy pays the 8 too, Expert only the 10); every arrow in the 10 for all of it" },
+    { key: "inner", label: "Inner tens", max: FP13_X_MAX, of: FP_ARROWS, item: "X", how: `${FP13_X_EACH} more for each X, the small ring inside the 10` },
+  ],
+};
+export const FP13_BAND_CURVE = bandCurve([0, FP_ARROWS * 2], [0, FP13_CORE_MAX]);
 export const FP11_BAND_CURVE = bandCurve([0, FP_ARROWS * 10], [0, FP11_CORE_MAX]);
 
 /** One set of three: its rings out of 30, its X count and its grouping (cm between its two furthest arrows; null until all three are on the face). */
@@ -734,6 +775,14 @@ export function fpTotals(s: Pick<FpState, "arrows">): { total: number; xs: numbe
 
 export function fpStdParts(state: FpState): StdPart[] {
   const t = fpTotals(state);
+  if (state.rev >= BULLSEYE_REV_BUILD) {
+    const level = fpLevelName(state);
+    const got = state.arrows.reduce((n, a) => n + fp13Gold(level, a.ring), 0);
+    return [
+      stdPart(FP13_STD_SPEC, "core", stdLine(FP13_CORE_MAX, got, fp13Full(level)), `${got} of ${fp13Full(level)} gold points`),
+      stdPart(FP13_STD_SPEC, "inner", stdEach(t.xs, FP13_X_EACH, FP13_X_MAX), `${t.xs} X${t.xs === 1 ? "" : "s"}`),
+    ];
+  }
   if (state.rev >= BULLSEYE_REV_SETS) {
     return [
       stdPart(FP11_STD_SPEC, "core", stdLine(FP11_CORE_MAX, t.total, FP_ARROWS * 10), `${t.total} of ${FP_ARROWS * 10} ring points`),
@@ -781,7 +830,7 @@ const games = new Map<string, ArcadeGame<FpState, ArcadeInputEvent | null>>();
 
 /** Flightpath bullRev 10's game at a level (the deal's; rounds without one are Normal). */
 export function flightGame(level: FpLevel = "normal", rev: number = BULLSEYE_REV_COMEBACK): ArcadeGame<FpState, ArcadeInputEvent | null> {
-  const at = rev >= BULLSEYE_REV_TRUE ? BULLSEYE_REV_TRUE : rev >= BULLSEYE_REV_SETS ? BULLSEYE_REV_SETS : BULLSEYE_REV_COMEBACK;
+  const at = rev >= BULLSEYE_REV_BUILD ? BULLSEYE_REV_BUILD : rev >= BULLSEYE_REV_TRUE ? BULLSEYE_REV_TRUE : rev >= BULLSEYE_REV_SETS ? BULLSEYE_REV_SETS : BULLSEYE_REV_COMEBACK;
   const key = `${level}:${at}`;
   let g = games.get(key);
   if (!g) {

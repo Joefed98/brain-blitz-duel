@@ -3,6 +3,28 @@
 29–30 Oct 2026, batch B of the arcade scoring standard (`src/lib/arcade/arcadeStandard.ts`). Rooms deal **bullRev 9**
 (was bullRev 8). Every older stamp replays and scores exactly as before.
 
+## Levels that step up and a round that builds (bullRev 13, 2 Jan 2027: what rooms deal)
+
+The difficulty pass (`docs/arcade-difficulty-jan2027.md`). On bullRev 12 a beginner hitting 9s scored 154 to 167 at every level, a
+good player about 10 more, and no master reached 200 above Easy: every ring paid one and a half points, so the gold hardly
+counted, and on the harder levels the steady sight still wandered 4 to 5 cm, which no skill could help. Rooms deal
+**bullRev 13** (`BULLSEYE_REV_BUILD`, `FP13_LEVELS`) on bullRev 12's seeds. The controls, the sight (the dot is still exactly
+where the arrow strikes), twelve arrows and 60 seconds are as they were.
+
+| Part        | Max | How it pays                                                                                     |
+| ----------- | --: | ----------------------------------------------------------------------------------------------- |
+| Arrow total | 140 | gold points on a straight line, full with all twelve arrows in the 10: a 10 is worth 2 and a 9 worth 1 (Easy 3, 2 and 1 for an 8; Expert the 10 alone) |
+| Inner tens  |  60 | 5 for each X                                                                                    |
+
+- **Every level starts calm and builds.** Easy: a light wind from set 3, a slow slide on set 4. Normal: wind from set 2, gusts
+  from set 3, the slide and the far range on set 4. Hard: a new wind every arrow, gusts from set 2, the slide and the far range
+  from set 3. Expert: gusts and the far range from set 2, the slide and the bob from set 3.
+- **A steady hand is steady**: the closed sight holds within 1.2 to 1.4 cm at every level (3 to 4.8 before). The wind and the
+  gusts lean half as far, and the boss slides 8, 14, 16 and 16 cm over 5.3 to 8 seconds (26 to 38 cm in 3.3 to 4.7 before).
+- The steady window, the wobble it starts from and how far off the gold an arrow starts are bullRev 12's.
+- All 260 dealt seeds a level are proved again at 200, twelve Xs each (`arcade-difficulty-check bullseye --full`).
+  `arcadePreDifficulty` deals bullRev 12, which replays and grades as before.
+
 ## Sports feel (bullRev 12, 30 Dec 2026)
 
 Joe, on his phone: "aiming is hard and the crosshair never seems to converge on where the throw will go". On bullRev 11 the
