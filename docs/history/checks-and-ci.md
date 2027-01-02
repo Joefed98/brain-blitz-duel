@@ -306,4 +306,9 @@
   a fresh run when the run in hand crashed part way; three-switch-check runs in quarters, as 19 games no longer fit one run's limit.
 - **A harness server watches no files** (`scripts/safe-area-server.ts`, `watch: null`): each one watched the whole repo, mockups included,
   and four at once ran the machine out of file watches (goal-line-check, "ENOSPC"). arcade-standard-check is in eighths.
+- **A board that refuses the frame's nudge** (`translate: none` in Chain, Ascend, Word and Number looks): `PuzzleFrame` took its own nudge off the
+  readings although the board had never moved, so Chain's `--board-shift` grew 7 px at every change (7, 14, 21, 28) and the frame was never settled. Nothing
+  moved on screen. It now takes off only a nudge that is in effect. countdown-preview-check compared two such readings and failed by chance.
+- **countdown-preview-check**: a game whose picture isn't ready in three intros beside two other pages has its turn again alone, with every assertion.
+- **moments-intro-check** runs in halves (`--part=k/2`): 294 s whole, over the 300 s limit on a busy machine.
 - **Swerve and Grappler left the event ticker**: from swerveRev 6 and swingRev 24 they fill the phone, so the strip shrank them (`docs/live/ticker.md`).

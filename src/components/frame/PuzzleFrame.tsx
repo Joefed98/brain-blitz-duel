@@ -281,7 +281,9 @@ function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => 
     // Readings are on screen; an intro demo's copy of the play screen is drawn scaled (PuzzleDemo.tsx), so screen px are
     // turned into the region's own px (`k` screen px to one; 1 on a live round) before anything is placed or measured.
     const k = region.offsetHeight > 0 && r.height > 0 ? r.height / region.offsetHeight : 1;
-    const sh = shift * k;
+    // A board that fills its space refuses the move in its own styles (Chain: `translate: none`): nothing is taken off its readings,
+    // or each one would add the same few px again.
+    const sh = moved.some((el) => getComputedStyle(el).translate !== "none") ? shift * k : 0;
     // On layout's 1/64 px grid, so a scaled copy decides exactly as the live round does at a threshold (the slot's room).
     const own_ = (y: number) => (k === 1 ? y : r.top + Math.round(((y - r.top) / k) * 64) / 64);
     // At rest: every reading taken through the current shift has it taken off again.

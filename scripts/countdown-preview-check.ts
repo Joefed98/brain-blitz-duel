@@ -134,8 +134,9 @@ const go = (page: Page) =>
 const canvases = (page: Page) =>
   page.evaluate(() => [...document.querySelectorAll<HTMLCanvasElement>("[data-preview-still] canvas")].map((c) => c.width && c.toDataURL().length + c.toDataURL().slice(-400)).join("|"));
 
-/** One game's countdown, tapped, dragged and typed at throughout. */
-async function count(page: Page, type: PuzzleType, puzzle: PuzzleData) {
+/** One game's countdown, tapped, dragged and typed at throughout. "late": its picture wasn't ready in three intros beside two other
+ *  pages, so it has its turn again alone, when the rest are done; there it must pass everything. */
+async function count(page: Page, type: PuzzleType, puzzle: PuzzleData, alone = false): Promise<"late" | void> {
   /** Reads the arcade clock from the first intro on (this game's own: the last game's run has gone). */
   const sample = () => page.evaluate(() => {
     const w = window as unknown as W & { __sampling?: number };
@@ -172,10 +173,14 @@ async function count(page: Page, type: PuzzleType, puzzle: PuzzleData) {
     if (drawn) await poke(0);
     done = await page.waitForSelector('[data-countdown-preview="done"]', { state: "attached", timeout: held ? 100 : 8_000 }).then(() => true, () => false);
     if (held || (done && (await page.evaluate(() => Boolean(document.querySelector("[data-preview-still]")?.childElementCount))))) break;
-    if (turn === 2) break;
+    if (turn === 2 && alone) break;
     const l = await leaks();
     early.sent += l.sent;
     early.calls.push(...l.calls);
+  }
+  if (!held && !alone && !(await page.evaluate(() => Boolean(document.querySelector("[data-preview-still]")?.childElementCount)))) {
+    ok(early.sent === 0 && early.calls.length === 0, `${type}: no answer, draft or check leaves the phone (${early.sent}, ${early.calls.join(" ")})`);
+    return "late";
   }
   const before = await page.evaluate(() => {
     const s = document.querySelector("[data-preview-still]");
@@ -284,6 +289,7 @@ const CHROMIUM = [process.env.PLAYWRIGHT_CHROMIUM, "/opt/pw-browsers/chromium", 
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 try {
   const queue = [...TYPES];
+  const late: PuzzleType[] = [];
   const first = TYPES[0];
   if (first) await (await open(browser, server.origin, first, deal(first), true)).context().close(); // warms the dev server
   await Promise.all(
@@ -292,11 +298,17 @@ try {
       for (let type = queue.shift(); type; type = queue.shift()) {
         const puzzle = deal(type);
         page ??= await open(browser, server.origin, type, puzzle, true);
-        await count(page, type, puzzle);
+        if ((await count(page, type, puzzle)) === "late") late.push(type);
       }
       await page?.context().close();
     }),
   );
+  for (const type of late) {
+    const puzzle = deal(type);
+    const page = await open(browser, server.origin, type, puzzle, true);
+    await count(page, type, puzzle, true);
+    await page.context().close();
+  }
   await Promise.all(
     SAME.map(async (type) => {
       const [on, off] = await Promise.all([after(browser, server.origin, type, true), after(browser, server.origin, type, false)]);
