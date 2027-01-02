@@ -81,14 +81,14 @@ function dealt(tokens: string[], players: number, i: number) {
 const NEWER: Partial<Record<string, DealPin>> = { skyline: "skylinePreThrow", swing: "swingPreForest", outpost: "outpostPreValleys", bubble: "bubblePreShots", swerve: "swervePreSight" };
 type Dealt = { type: string; seed?: number };
 function asRecorded<B extends { puzzles: Dealt[] }>(build: () => B): B {
-  const now = steadily(build);
+  const now = steadily(() => withDealOptions({ pins: ["preLevelPace"] }, build));
   let from = 0;
   for (const [i, p] of now.puzzles.entries()) {
     const pin = NEWER[p.type];
     if (!pin) continue;
     const deal = () => generatePuzzle(p.type as never) as Dealt;
-    while (from < 100_000 && steadily(deal, from).seed !== p.seed) from++;
-    const { seed, ...then } = steadily(() => withDealOptions({ pins: [pin] }, deal), from) as Dealt & Record<string, unknown>;
+    while (from < 100_000 && steadily(() => withDealOptions({ pins: ["preLevelPace"] }, deal), from).seed !== p.seed) from++;
+    const { seed, ...then } = steadily(() => withDealOptions({ pins: [pin, "preLevelPace"] }, deal), from) as Dealt & Record<string, unknown>;
     const stamp = Object.keys(then).find((k) => k.endsWith("Rev") && k in p && k !== "puzzleScoreRev")!;
     now.puzzles[i] = Object.fromEntries(Object.entries(p).map(([k, v]) => [k, k === "seed" ? seed : k === stamp ? then[k] : v])) as never;
   }
