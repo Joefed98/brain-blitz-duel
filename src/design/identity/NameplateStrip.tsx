@@ -129,15 +129,18 @@ export function NameplateSheet({
 export function NameplateFullCard({ player, fitName = false }: { player: NameplatePlayer | null | undefined; fitName?: boolean }) {
   if (!nameplateOpens(player)) return null;
   return (
-    <PlayerCard
-      look={nameplateLook(player.card)}
-      name={player.name}
-      playerNumber={player.playerNumber ?? null}
-      title={titleName(player.card.title)}
-      badges={player.card.badges}
-      label={`${player.name}’s card`}
-      fitName={fitName}
-    />
+    // The card is signed art on a page of app chrome, as a game's board is (data-skin-off).
+    <div data-skin-off="" className="contents">
+      <PlayerCard
+        look={nameplateLook(player.card)}
+        name={player.name}
+        playerNumber={player.playerNumber ?? null}
+        title={titleName(player.card.title)}
+        badges={player.card.badges}
+        label={`${player.name}’s card`}
+        fitName={fitName}
+      />
+    </div>
   );
 }
 
