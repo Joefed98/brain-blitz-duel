@@ -19,7 +19,7 @@
  * brkRev 16 (22 Dec 2026, the gameplay record) is `earlier` below: bricks 180 on the wall's hits, the clear 10, speed 10;
  * brkRev 14's entry moved to archive/breaker.ts (release-standard.ts).
  * brkRev 17 (26 Dec 2026, the last launch) is `entry`: bricks 100 on the wall's hits, those made by a charged ball 60, the
- * clear 20, speed 20; `earlierToo` since brkRev 18 (2 Jan 2027, the difficulty pass), which is `entry`: 85, 55, 35 and 25.
+ * clear 20, speed 20; `earlierToo` since brkRev 18 (2 Jan 2027, the difficulty pass), which is `entry`: 90, 60, 25 and 25.
  */
 import { BRK16_DOUBLE, BRK16_SPEC, BRK17_SPEC, BRK18_SPEC, BRK_REV_CHARGE, BRK_REV_DRILL, BRK_REV_LAUNCH, BRK_RUN_TICKS, brk16Parts, brk17Parts, brk17RodeFull, brk18Parts, breakerGameFor, type BrkState } from "../../src/lib/arcade/breaker";
 import { BREAKER16_DEAL_NORMAL } from "../../src/lib/duel/breakerDealV16.server";
@@ -119,17 +119,17 @@ export const entry: StdEntry = {
     }),
   played: () => [{ label: "a launch and nothing hit", score: drill.score({ ...drill.init(4), acted: 1 }), want: 1 }],
   idle: () => [{ label: "an untouched init(12)", score: drill.score(drill.init(12)) }],
-  help: { terms: ["the wall’s hits", "charged ball", "every brick gone", "80 s"] },
+  help: { terms: ["the wall’s hits", "charged ball", "every brick gone", "75 s"] },
   core: { fullAt: 100, at: (v: number) => broken18(v), parts: brk18Parts },
   extra(ok) {
     const full = brk17RodeFull(broken18(0));
     const charge = (n: number) => rec18(broken18(80, n))["charge"]!;
-    ok(charge(0) === 0 && charge(full) === 55 && charge(full + 9) === 55 && charge(full - 1) < 55, `breaker: the charged hits fill at ${full} of a wall of 100`);
-    ok(Array.from({ length: full }, (_, n) => charge(n)).every((v, n) => v === Math.trunc((55 * n) / full)), "breaker: the charged hits pay on a straight line");
+    ok(charge(0) === 0 && charge(full) === 60 && charge(full + 9) === 60 && charge(full - 1) < 60, `breaker: the charged hits fill at ${full} of a wall of 100`);
+    ok(Array.from({ length: full }, (_, n) => charge(n)).every((v, n) => v === Math.trunc((60 * n) / full)), "breaker: the charged hits pay on a straight line");
     const speed = (t: number) => rec18({ ...broken18(100), cleared: true, endedTick: t })["speed"];
-    ok(speed(80 * 60) === 25 && speed(BRK_RUN_TICKS) === 0 && speed(80 * 60 + 1) === 24 && speed(0) === 25, "breaker: speed 25 by 80 s, 0 at the buzzer");
+    ok(speed(75 * 60) === 25 && speed(BRK_RUN_TICKS) === 0 && speed(75 * 60 + 1) === 24 && speed(0) === 25, "breaker: speed 25 by 75 s, 0 at the buzzer");
     ok(rec18({ ...broken18(100), endedTick: 10 })["speed"] === 0 && rec18({ ...broken18(100), endedTick: 10 })["clear"] === 0, "breaker: no clear or speed points without the clear");
-    ok(drill.score({ ...broken18(100), cleared: true, endedTick: 60 * 60 }) === 145, "breaker: the whole wall by plain returns is 145 at most");
-    ok(drill.score({ ...broken18(60), charged: 40, shots: 6, powerUps: 4, queue: [BRK16_DOUBLE], goldBroken: 3, bestChain: 30 }) === 51, "breaker: charged returns, launches, powers, gold and chains pay nothing of their own");
+    ok(drill.score({ ...broken18(100), cleared: true, endedTick: 60 * 60 }) === 140, "breaker: the whole wall by plain returns is 140 at most");
+    ok(drill.score({ ...broken18(60), charged: 40, shots: 6, powerUps: 4, queue: [BRK16_DOUBLE], goldBroken: 3, bestChain: 30 }) === 54, "breaker: charged returns, launches, powers, gold and chains pay nothing of their own");
   },
 };

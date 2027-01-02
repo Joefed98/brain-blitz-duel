@@ -2815,14 +2815,14 @@ export function breakerLaunchGameFor(level?: Level | null): ArcadeGame<BrkState,
  */
 export const BRK_REV_DRILL = 18;
 /** The latest clear that pays all of the speed, in seconds. */
-export const BRK18_SPEED_FULL_S = 80;
+export const BRK18_SPEED_FULL_S = 75;
 export const BRK18_SPEC: StdSpec = {
   field: "brkRev",
   rev: BRK_REV_DRILL,
   parts: [
-    { key: "core", label: "Bricks", max: 85, how: "the share of the wall\u2019s hits you take out" },
-    { key: "charge", label: "Charged hits", max: 55, how: "hits made by a charged ball, all of it for the level\u2019s share of the wall" },
-    { key: "clear", label: "Wall cleared", max: 35, how: "every brick gone" },
+    { key: "core", label: "Bricks", max: 90, how: "the share of the wall\u2019s hits you take out" },
+    { key: "charge", label: "Charged hits", max: 60, how: "hits made by a charged ball, all of it for the level\u2019s share of the wall" },
+    { key: "clear", label: "Wall cleared", max: 25, how: "every brick gone" },
     { key: "speed", label: "Speed", max: 25, how: `a clear by ${BRK18_SPEED_FULL_S} s pays it all, falling to 0 at the buzzer` },
   ],
 };
@@ -2842,7 +2842,7 @@ export function brk18Parts(state: BrkState): StdPart[] {
   ];
 }
 /** The core's straight line, on the points it pays (the help's listed curve). */
-export const BRK_V18_BAND_CURVE = bandCurve([0, 100], [0, 85]);
+export const BRK_V18_BAND_CURVE = bandCurve([0, 100], [0, 90]);
 
 const breakerDrillByLevel = new Map<string, ArcadeGame<BrkState, ArcadeInputEvent | null>>();
 /** brkRev 18 at a level (Normal when none), one cached object a level. */

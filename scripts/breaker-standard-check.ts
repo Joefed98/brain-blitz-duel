@@ -237,8 +237,8 @@ section("6. A perfect run is 200; reveal and help");
   const help = PUZZLE_INSTRUCTIONS.breaker.score;
   // Text pass (4 Nov 2026): one line a part, then the total.
   // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13: the gold bricks part fills at 2 of the 3).
-  // brkRev 18 (2 Jan 2027, the difficulty pass): the live parts, 85 / 55 / 35 / 25.
-  ok(hasScorePart(help, "Bricks", 85) && hasScorePart(help, "Charged hits", 55) && hasScorePart(help, "Wall cleared", 35) && hasScorePart(help, "Speed", 25) && help.endsWith("Total 200."), `the help states every part and the 200: ${help}`);
+  // brkRev 18 (2 Jan 2027, the difficulty pass): the live parts, 90 / 60 / 25 / 25.
+  ok(hasScorePart(help, "Bricks", 90) && hasScorePart(help, "Charged hits", 60) && hasScorePart(help, "Wall cleared", 25) && hasScorePart(help, "Speed", 25) && help.endsWith("Total 200."), `the help states every part and the 200: ${help}`);
   ok(!/combo/i.test(INTRO_SCORE.breaker) && /200|\{max\}/.test(INTRO_SCORE.breaker), `the intro line: ${INTRO_SCORE.breaker}`);
   ok(!PUZZLE_INSTRUCTIONS.breaker.how.some((h) => /combo/i.test(h.action + h.detail)), "the help no longer explains combos (they pay nothing)");
 }

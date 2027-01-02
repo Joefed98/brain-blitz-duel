@@ -40,7 +40,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Scoring
 
-**Agreed** · Waves 20/25/30/35/40 plus up to 6 speed and 4 accuracy per cleared wave. (burstRev 19, 2 Jan 2027: waves 10/20/25/35/40, up to 10 speed and 4 accuracy.) End on all cleared, zero lives or expiry. Later counterable opponent atom transfers must never increase scoring potential.
+**Agreed** · Waves 20/25/30/35/40 plus up to 6 speed and 4 accuracy per cleared wave. (burstRev 19, 2 Jan 2027: waves 20/25/25/30/30, up to 6 speed and 2 accuracy, and 30 for lives kept on a full clear.) End on all cleared, zero lives or expiry. Later counterable opponent atom transfers must never increase scoring potential.
 
 ## At time or failure
 

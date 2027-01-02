@@ -7,7 +7,7 @@
  *     `--full` (scripts/breaker18-deal.ts proved every one before it was listed);
  *  2. the levels step up: nothing gets easier from Easy to Expert;
  *  3. the last launch: each level's own count of bricks and its own wait, and not a tick or a brick sooner;
- *  4. the score: 85 / 55 / 35 / 25, the whole wall by plain returns 145 at most, no gain in waiting;
+ *  4. the score: 90 / 60 / 25 / 25, the whole wall by plain returns 140 at most, no gain in waiting;
  *  5. the replay: a round on brkRev 18 is not one on brkRev 17;
  *  6. brkRev 17 plays as it did: its three bricks, its five seconds and its parts.
  *
@@ -117,12 +117,12 @@ for (const level of LEVELS) {
   const game = breakerGameFor(BRK_REV_DRILL);
   const base = game.init(BREAKER18_DEALS.normal[0]!);
   const parts = (s: BrkState) => brk18Parts(s).map((p) => p.points).join();
-  ok(BRK18_SPEC.parts.map((p) => p.max).join() === "85,55,35,25" && BRK18_SPEC.parts.reduce((a, p) => a + p.max, 0) === 200, "the parts are 85, 55, 35 and 25: 200");
+  ok(BRK18_SPEC.parts.map((p) => p.max).join() === "90,60,25,25" && BRK18_SPEC.parts.reduce((a, p) => a + p.max, 0) === 200, "the parts are 90, 60, 25 and 25: 200");
   const wall = (rode: number, endedTick = 70 * 60) => ({ ...base, bricks: base.maxHp.map(() => 0), cleared: true, endedTick, acted: 1 as const, rode });
   const full = brk17RodeFull(base);
-  ok(parts(wall(full)) === "85,55,35,25" && game.score(wall(full)) === 200 && game.score(wall(full + 20)) === 200, "the wall gone by 80 s with the level's charged hits is 200");
-  ok(parts(wall(0)) === "85,0,35,25" && game.score(wall(0)) === 145, "the same wall by plain returns is 145");
-  ok(brk18Parts(wall(0, BRK_RUN_TICKS))[3]!.points === 0 && brk18Parts(wall(0, 80 * 60))[3]!.points === 25 && brk18Parts(wall(0, 85 * 60))[3]!.points < 25, "waiting past 80 s costs speed points");
+  ok(parts(wall(full)) === "90,60,25,25" && game.score(wall(full)) === 200 && game.score(wall(full + 20)) === 200, "the wall gone by 75 s with the level's charged hits is 200");
+  ok(parts(wall(0)) === "90,0,25,25" && game.score(wall(0)) === 140, "the same wall by plain returns is 140");
+  ok(brk18Parts(wall(0, BRK_RUN_TICKS))[3]!.points === 0 && brk18Parts(wall(0, 75 * 60))[3]!.points === 25 && brk18Parts(wall(0, 80 * 60))[3]!.points < 25, "waiting past 75 s costs speed points");
   let s = base;
   while (!game.isOver(s)) s = game.step(s, null);
   ok(game.score(s) === 0, "an untouched run scores 0");

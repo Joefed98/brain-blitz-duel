@@ -179,7 +179,7 @@ section("Normal: brkRev 12's play exactly, on the refitted lines");
   ok(at(78, 0, false, 0).speed === 0 && at(78, 0, false, 0).clear === 0, "no clear, no clear or speed part");
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.breaker);
   // brkRev 18 (2 Jan 2027, the difficulty pass): the help states the live lines.
-  ok(/hits you take out, up to 85/.test(help) && /charged ball, [^"]*up to 55/.test(help) && /every brick gone, up to 35/.test(help) && /by 80 s pays it all/.test(help), "the help states the live lines (85 on the hits, 55 on the charged ones, 35 for the clear, speed by 80 s)");
+  ok(/hits you take out, up to 90/.test(help) && /charged ball, [^"]*up to 60/.test(help) && /every brick gone, up to 25/.test(help) && /by 75 s pays it all/.test(help), "the help states the live lines (90 on the hits, 60 on the charged ones, 25 for the clear, speed by 75 s)");
 }
 
 /* ============================== 4. The levels ============================== */

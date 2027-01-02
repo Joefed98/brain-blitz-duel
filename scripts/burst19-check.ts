@@ -54,7 +54,7 @@ for (const level of LEVELS) {
     assert(g.score === 200 && g.isCorrect && x["flagged"] === false, `${level} ${seed}: ${g.score}`);
     assert.equal(x["lives"], FUSION19_LEVELS[level].lives, "no life lost");
     const reveal = x["reveal"] as { lines: string[]; outcome: string };
-    assert(reveal.outcome === "finish" && reveal.lines.at(-1) === "Total → 200" && reveal.lines.includes("Clear speed 50 · accuracy 20 +70"), `${level} ${seed}: results ${JSON.stringify(reveal)}`);
+    assert(reveal.outcome === "finish" && reveal.lines.at(-1) === "Total → 200" && reveal.lines.includes("Clear speed 30 · accuracy 10 · lives 30 +70"), `${level} ${seed}: results ${JSON.stringify(reveal)}`);
     fusions += Number(x["fusions"]);
     shields += Number(x["shields"]);
     slowest = Math.max(slowest, Number(x["endedSeconds"]));
@@ -195,7 +195,7 @@ for (const level of LEVELS) {
   for (let w = 0; w < FUSION_WAVES; w++) {
     const at = (done: number, took: number, landed: number, miss: number) => fusionWavePoints({ ...fu, done: fu.done.map((_, i) => (i === w ? done : 0)), took: fu.took.map((_, i) => (i === w ? took : 0)), landed: fu.landed.map((_, i) => (i === w ? landed : 0)), missed: fu.missed.map((_, i) => (i === w ? miss : 0)) }, w);
     const worth = fu.worth[w]!, par = fusionPar(fu, w);
-    assert.deepEqual(at(worth, par, 9, 0), { core: WAVES[w]!, speed: 10, accuracy: 4 });
+    assert.deepEqual(at(worth, par, 9, 0), { core: WAVES[w]!, speed: FUSION19_POINTS.speed, accuracy: FUSION19_POINTS.accuracy });
     assert.deepEqual(at(worth - 1, 0, 9, 0), { core: Math.trunc((WAVES[w]! * (worth - 1)) / worth), speed: 0, accuracy: 0 });
     assert.equal(at(worth, Math.trunc((par * lv.parZeroPct) / 100), 9, 0).speed, 0);
     let was = 11;
@@ -204,6 +204,12 @@ for (const level of LEVELS) {
   }
   const end = until(fire(chamber(5, [{ size: 3, y: 100 * FP }])), (s) => game.isOver(s));
   assert(end.done === 1 && end.ended === 1 && end.tick < 90 * 60);
+  // Lives kept: all of them pay the part in full, each one lost takes an equal share, and only a full clear pays any.
+  for (let left = 0; left <= lv.lives; left++) {
+    const of = (s: BurstState) => burstFusionParts({ ...s, lives: left })!.find((p) => p.key === "lives")!.points;
+    assert.equal(of(end), Math.trunc((FUSION19_POINTS.lives * left) / lv.lives));
+    assert.equal(of({ ...end, done: 0 }), 0);
+  }
   const late = stepN({ ...chamber(4, [{ y: 100 * FP }]), tick: 90 * 60 - 1 }, 1);
   assert(game.isOver(late) && late.done === 0);
   const idle = serverFusion(seed, level, finishRun(seed, level, [], BURST_REV_STEPS).raw, BURST_REV_STEPS);

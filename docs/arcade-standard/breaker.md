@@ -21,14 +21,19 @@ finishes it came only after five seconds with no break.
 | Reinforced, heavy and gold bricks | 8, 2, 1 | 12, 4, 2 (was 14, 5, 2) | 16, 6, 3 (was 20, 8, 3) | 18, 9, 4 (was 26, 12, 4) |
 | Bricks left that bring the launch (was 3) | 4 | 6 | 8 | 10 |
 | The wait for it (was 5 s) | 2 s | 1 s | 0.75 s | 0.75 s |
-| Charged hits full at | 66 % of the wall's hits (50) | 52 % (50) | 54 % (45) | 56 % (40) |
+| Charged hits full at | 78 % of the wall's hits (50) | 52 % (50) | 68 % (45) | 76 % (40) |
 
 | Part | Points | brkRev 17 |
 |---|---|---|
-| Bricks (the core) | 85 | 100 |
-| Charged hits | 55 | 60 |
-| Wall cleared | 35 | 20 |
-| Speed | 25, all of it for a clear by 80 s | 20, by 75 s |
+| Bricks (the core) | 90 | 100 |
+| Charged hits | 60 | 60 |
+| Wall cleared | 25 | 20 |
+| Speed | 25, all of it for a clear by 75 s | 20, by 75 s |
+
+**The step between levels.** A good player nearly always fills the bricks and just misses the clear, so their score barely moved from
+Normal to Expert while the charged hits asked about the same of every wall. They now ask more as the level rises, and a clear pays less.
+Medians over 60 dealt rounds (beginner, good, master): Easy 101, 173, 184.5; Normal 84, 149, 193.5; Hard 55, 140, 179.5; Expert 21, 133,
+172.5. Each of Normal's 60 dealt seeds played once: the master beats the good player on 51 (49 with the second pair of hands).
 
 **The proof** (`scripts/breaker18-deal.ts`, `breaker18-check`): 60 seeds a level of its own, each cleared by
 `scripts/breaker18-oracle.ts` inside a player's limits (0.25 s to react, 0.15 s between taps, 600 px a second) for exactly 200
