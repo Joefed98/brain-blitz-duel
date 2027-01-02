@@ -52,7 +52,7 @@ import type { PuzzleCategory } from "@/lib/duel/types";
 import { noteLinkArrival } from "@/lib/share/shareRef";
 import { unlockAudio } from "@/lib/sound";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
-import { Button, Icon, Input, LoadingMark, Panel, SkeletonPage } from "@/design/components";
+import { Button, Icon, Input, LoadingMark, PageHead, Panel, SkeletonPage } from "@/design/components";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
 import { NameSuggestions } from "@/components/account/AccountParts";
 import { useAccountName } from "@/lib/account/accountApi";
@@ -110,29 +110,6 @@ type Mode =
       /** The board is on its way: nobody's results are drawn as the creator's until it says whose they are. */
       waiting: boolean;
     };
-
-function Header({
-  label,
-  onBack,
-  right,
-}: {
-  label: string;
-  onBack: () => void;
-  right?: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <button
-        type="button"
-        onClick={onBack}
-        className="press tap-target -ml-2 flex items-center gap-1 px-2 font-display text-xs font-semibold uppercase tracking-widest text-muted-foreground"
-      >
-        <Icon name="back" size={18} className="-m-px" /> {label}
-      </button>
-      {right}
-    </div>
-  );
-}
 
 function ChallengeScreen() {
   const router = useRouter();
@@ -318,13 +295,9 @@ function ChallengeScreen() {
         rivals={mode.rivals}
         onDone={(view) => void finish(mode.code, mode.roomId, view)}
         leave={
-          <button
-            type="button"
-            onClick={home}
-            className="press tap-target -ml-2 flex items-center gap-1 px-2 font-display text-xs font-semibold uppercase tracking-widest text-muted-foreground"
-          >
+          <Button variant="quiet" size={44} className="-ml-4" onClick={home}>
             <Icon name="back" size={18} className="-m-px" /> Back
-          </button>
+          </Button>
         }
       />
     );
@@ -369,17 +342,14 @@ function ChallengeScreen() {
     return (
       <PhoneShell skin="play">
         <div data-challenge-screen="create" className="flex flex-1 flex-col gap-4">
-          <Header label="Back" onBack={home} />
+          <PageHead title="Challenge a friend" onBack={home} />
           <div>
-            <h1 className="whitespace-nowrap font-display text-2xl font-bold uppercase">
-              Challenge a friend
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="jz-text-label text-muted-foreground">
               Play a set of rounds, then send the link. Friends play the same rounds against your
               score.
             </p>
             {search.friend && search.friendName ? (
-              <p className="mt-1 text-sm text-foreground" data-challenge-for-friend>
+              <p className="mt-1 jz-text-label text-foreground" data-challenge-for-friend>
                 {search.friendName} gets it when you’ve played it.
               </p>
             ) : null}
@@ -439,8 +409,8 @@ function ChallengeScreen() {
   return (
     <PhoneShell skin="play">
       <div data-challenge-screen="landing" className="flex flex-1 flex-col gap-4">
-        <Header
-          label="Back"
+        <PageHead
+          title={!info.found ? "Challenge" : info.isCreator ? "Your challenge" : `${info.creatorName ?? "A friend"} challenged you`}
           onBack={home}
           right={
             info.found ? (
@@ -452,10 +422,7 @@ function ChallengeScreen() {
         />
         {!info.found ? (
           <>
-            <h1 className="whitespace-nowrap font-display text-2xl font-bold uppercase">
-              Challenge
-            </h1>
-            <p className="jz-empty-box rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
+            <p className="jz-empty-box rounded-xl border border-dashed border-border px-4 py-6 text-center jz-text-label text-muted-foreground">
               This challenge link doesn’t work. Check it with whoever sent it.
             </p>
             <NewChallengeButton onClick={() => setCode(null)} />
@@ -466,12 +433,7 @@ function ChallengeScreen() {
               <p className="jz-kicker flex items-center gap-1.5 text-primary">
                 <Icon name="challenge" size={18} className="-m-px" /> Challenge {info.code}
               </p>
-              <FitText as="h1" className="mt-1 font-display text-2xl font-bold uppercase">
-                {info.isCreator
-                  ? "Your challenge"
-                  : `${info.creatorName ?? "A friend"} challenged you`}
-              </FitText>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 jz-text-label text-muted-foreground">
                 Same rounds, same puzzles. One go. You see how everyone before you did after each
                 round.
               </p>
@@ -483,13 +445,13 @@ function ChallengeScreen() {
             >
               <div className="flex items-baseline justify-between gap-2">
                 <p className="jz-kicker text-primary">{info.roundCount} rounds</p>
-                <p className="whitespace-nowrap font-mono text-xs text-muted-foreground">
+                <p className="whitespace-nowrap font-mono jz-text-caption text-muted-foreground">
                   {info.players} of {info.maxPlayers} played
                 </p>
               </div>
               {info.state === "full" ? (
                 // (An ended link is its own screen above.)
-                <p className="text-sm text-muted-foreground">{`This challenge is full (${info.maxPlayers} players).`}</p>
+                <p className="jz-text-label text-muted-foreground">{`This challenge is full (${info.maxPlayers} players).`}</p>
               ) : (
                 <>
                   {info.state === "play" && editingName && !accountName ? (
@@ -513,7 +475,7 @@ function ChallengeScreen() {
                       />
                     </div>
                   ) : info.state === "play" ? (
-                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <p className="flex items-center gap-2 jz-text-label text-muted-foreground">
                       <FitText className="min-w-0">
                         Playing as <span className="jz-name text-foreground">{accountName ?? name}</span>
                       </FitText>
@@ -521,20 +483,20 @@ function ChallengeScreen() {
                         <button
                           type="button"
                           onClick={() => setEditingName(true)}
-                          className="press tap-target shrink-0 px-2 font-display text-xs font-semibold uppercase tracking-widest text-primary"
+                          className="press tap-target shrink-0 px-2 font-display jz-text-caption font-semibold uppercase tracking-widest text-primary"
                         >
                           Change name
                         </button>
                       )}
                     </p>
                   ) : (
-                    <p className="text-sm text-muted-foreground">
+                    <p className="jz-text-label text-muted-foreground">
                       {info.roundsDone} of {info.roundCount} rounds played
                     </p>
                   )}
                   <Button
                     variant="gold"
-                    size={58}
+                    size={60}
                     block
                     data-challenge-play
                     disabled={busy}
@@ -551,7 +513,7 @@ function ChallengeScreen() {
                 </>
               )}
               {error ? (
-                <p role="alert" className="text-sm text-warn">
+                <p role="alert" className="jz-text-label text-warn">
                   {error}
                 </p>
               ) : null}

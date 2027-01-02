@@ -1,0 +1,56 @@
+# Pace, second lap
+
+Follow-up to the [first table](pace-measurements.md) and [standard](pace-standard.md). All browser observations use the same local production Node setup, throttled Chromium, touch emulation, 2× CPU slowdown and 80 ms at 10/2 Mbps unless noted. No phone or live server. Baseline for this lap is be59f6e9b3. Comparisons are individual runs on a shared four-core host. Values in ms, 390×844 first and 375×667 second.
+
+## Home
+
+| Metric | 390 before → after | 375 before → after |
+|---|---|---|
+| First content, goal ≤1000 | 1760 → 1652 F | 1604 → 1260 F |
+| Home banner and launch dismissed | 8254 → 7601 | 7852 → 6592 |
+
+The dial sheet now starts before the route head. The client build selects active art once and packs the sound manifest without the recording catalogue. The client catalogue chunk fell from 355,255 to about 212,000 bytes before compression. The art now splits across the shared avatar and selected cosmetics modules. The generated values match every original entry. Standalone Node now negotiates gzip, which Cloudflare handles independently. The 390 trace recorded 4,561,842 → 1,278,907 bytes across completed resource entries, excluding the document and opaque responses. Do not extrapolate that transfer saving to a compressed edge. One additional 390 baseline run timed out at 90 s. A third-party challenge script reported a tunnel error in this environment.
+
+The browser still requested about 200 resources. Later imports and hydration remain substantial. Both cold paints failed. On local tester accounts the Shop marker took 1792 → 961 and 3745 → 2717, the Pass marker 259 → 280 and 364 → 1094. Those markers do not guarantee that rewards have arrived.
+
+## Enter and audio
+
+A direct link can unlock audio on the first move. The 375 baseline showed Enter queuing behind sound requests still outstanding nearly six seconds after they started. On HTTP/1.1 during live play, sound prefetch now takes at most four of the browser’s usual six connections. The game’s own cues go first on unlock. A lazy slot index avoids scanning every recording for each group on each readiness test. The set of required files and Ready gate are unchanged. Nucleus guards duplicate input immediately and uses inert while checking to avoid rebuilding the orbit.
+
+| Five-tile attempt | 390 before → after | 375 before → after |
+|---|---|---|
+| Pending feedback ≤100 | 127 → 402, 357 F | 245 → 193 F |
+| Request start to response end | 113 → 104, 114 | 918 → 103 |
+| Visible verdict | 432 → 753, 1111 | 1751 → 540 |
+
+The startup-only build in between gave 142/376 and 127/664 for acknowledgement/verdict. A second 375 attempt timed out before the board was playable. All completed samples were server rejections. The fetch queue is only part of the problem. The browser waited as much as 369 ms before issuing the request. Verify in a device trace with a real audio path.
+
+## Long lists and labels
+
+The 60-level pass can mount hundreds of fitted labels. FitText formerly wrote a size and forced a layout read for each pixel of each label. It now reads a round of widths together before applying the next set of sizes, preserving the floor, tightening and wrapping. ResizeObserver watches the box instead of also forcing a width read on every unchanged clock tick.
+
+| Warm destination ≤1000 | 390 startup build → batched labels and audio | 375 startup build → batched labels and audio |
+|---|---|---|
+| Shop | 961 → 2796 F | 2717 → 3447 F |
+| Pass | 280 → 596 P | 1094 → 512 P |
+
+This run does not establish a Shop improvement. The route marker can precede a populated list. The wait includes the transition out of the preceding screen.
+
+## Startup imports
+
+The compressed build still needed 159 JavaScript files in its static entry graph. The build now groups the entry’s mandatory dependencies, follows whole existing shared groups to avoid splitting them, and keeps the React runtime separate. Dynamic screens and game imports stay independently loadable. An earlier local experiment produced a circular initialization error and was discarded before push.
+
+| Home | 390 compressed → grouped | 375 compressed → grouped |
+|---|---|---|
+| Completed JavaScript resources through marker | 176 → 21 | 176 → 20 |
+| Completed resource bytes | 1,278,907 → 1,135,754 | 1,283,372 → 1,135,813 |
+| First content ≤1000 | 1652 → 1860 F | 1260 → 2604 F |
+| Banner and launch dismissed | 7601 → 5747 | 6592 → 6302 |
+
+The grouped trace ran alongside checks. Time to first response rose from 837 to 1091 and 124 to 1470 ms. The large common chunk is a cache invalidation trade-off. This reduces requests and still leaves work before interactivity.
+
+## Practice play frame
+
+The Practice route used to rebuild the whole play shell at the timer cadence. The static frame now receives only changes to its own props. The timer, live board and finish still receive the current tick and callbacks through context. No deadline or time sample was changed.
+
+At 390 the seven-game probe before → after the frame and startup grouping changes gave these mean gaps in ms. Nucleus 171.9 → 176.6, Box Six 20.9 → 19.8, Ascend 18.1 → 17.3, Tilt insufficient → 22.8, Ink Bridge 38.9 → 19.4, Swing 31.6 → 21.1, Orbit 55.5 → 34.6. The first game still stalls. These short no-input runs cannot isolate the two changes.

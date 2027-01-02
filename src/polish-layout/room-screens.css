@@ -32,13 +32,13 @@
 }
 [data-skin]:not([data-tab-screen]) {
   font-family: var(--jz-font);
-  font-weight: 400;
+  font-weight: var(--jz-weight-regular);
   font-variant-numeric: tabular-nums;
 }
 /* Headings and every label in sentence case (the copy is written that way; the old look upper-cased it). */
 [data-skin]:not([data-tab-screen]) :is(h1, h2, h3):not([data-skin-off] *) {
   font-family: var(--jz-font);
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
   font-stretch: var(--jz-width-body);
   text-transform: none;
   letter-spacing: -0.01em;
@@ -54,7 +54,7 @@
 [data-skin]:not([data-tab-screen]) .jz-kicker:not([data-skin-off] *) {
   font-family: var(--jz-font);
   font-size: var(--jz-size-caption);
-  font-weight: 600;
+  font-weight: var(--jz-weight-medium);
   letter-spacing: 0;
   text-transform: none;
   color: var(--jz-text-3);
@@ -79,19 +79,10 @@
 }
 
 /* ------------------------------------------------------------------ surfaces */
-/* The skin's glass cards are the tab pages' flat panels. */
-[data-skin]:not([data-tab-screen]) .jz-card,
-[data-skin]:not([data-tab-screen]).jz-card {
-  background: var(--jz-surface);
-  background-image: none;
-  border-color: transparent;
-  box-shadow: none;
-}
-[data-skin]:not([data-tab-screen]) .jz-card::before {
-  display: none;
-}
 /* "You": a 3 px bar in the player's own colour (--you, set on the row) and "(you)" after the name; never gold. */
-[data-skin]:not([data-tab-screen]) .jz-card[data-tint="me"],
+[data-skin]:not([data-tab-screen]) .jz-card[data-tint="me"] {
+  box-shadow: inset 3px 0 0 var(--you, var(--jz-text-3)), var(--jz-card-shadow-lit);
+}
 [data-skin]:not([data-tab-screen]) [data-you] {
   box-shadow: inset 3px 0 0 var(--you, var(--jz-text-3));
 }
@@ -109,17 +100,17 @@
 
 [data-skin]:not([data-tab-screen]) .jz-score {
   font-family: var(--jz-font);
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
   letter-spacing: -0.01em;
 }
 [data-skin]:not([data-tab-screen]) .jz-medal {
   font-family: var(--jz-font);
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
 }
 [data-skin]:not([data-tab-screen]) .jz-cat-pill {
   font-family: var(--jz-font);
   font-size: var(--jz-size-caption);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   letter-spacing: 0;
   text-transform: capitalize;
 }
@@ -199,7 +190,7 @@
 @layer components {
   .rs-you {
     color: var(--jz-text-3);
-    font-weight: 500;
+    font-weight: var(--jz-weight-medium);
   }
   .rs-pill {
     display: inline-flex;
@@ -211,7 +202,7 @@
     border-radius: var(--jz-round);
     color: var(--jz-text-3);
     font-size: var(--jz-size-caption);
-    font-weight: 650;
+    font-weight: var(--jz-weight-medium);
     white-space: nowrap;
   }
 
@@ -233,7 +224,7 @@
     gap: 8px;
     margin-top: 8px;
     padding: 8px 0;
-    background: var(--background);
+    background: var(--page-foot, var(--background));
   }
   .room-footer::before {
     content: "";
@@ -242,7 +233,7 @@
     bottom: 100%;
     left: 0;
     height: 16px;
-    background: linear-gradient(to top, var(--background), transparent);
+    background: linear-gradient(to top, var(--page-foot, var(--background)), transparent);
     pointer-events: none;
   }
   .room-footer-main {
@@ -299,7 +290,7 @@
     box-shadow: 0 0 0 2px var(--jz-bg);
     color: var(--jz-bg);
     font-size: var(--jz-size-caption);
-    font-weight: 800;
+    font-weight: var(--jz-weight-bold);
     line-height: 1;
   }
   .rs-status {
@@ -311,7 +302,7 @@
     gap: 8px;
     color: var(--jz-text-3);
     font-size: var(--jz-size-caption);
-    font-weight: 550;
+    font-weight: var(--jz-weight-medium);
     text-align: center;
   }
 
@@ -332,12 +323,8 @@
   [data-inviting] .rs-chat-btn {
     width: 100%;
     gap: 8px;
-    border: 0;
-    background: linear-gradient(180deg, var(--jz-navy-edge), var(--jz-navy));
-    box-shadow: inset 0 1px 0 var(--jz-lit-edge), 0 6px 14px -6px var(--jz-lit-drop);
-    color: var(--jz-art-sheen);
     font: var(--jz-type-label);
-    font-weight: 700;
+    font-weight: var(--jz-weight-strong);
   }
   /* The wide button's word (its label is already the button's accessible name). */
   [data-inviting] .rs-chat-btn::after {
@@ -359,7 +346,7 @@
     padding: 0 4px;
     color: var(--jz-text);
     font: var(--jz-type-label);
-    font-weight: 700;
+    font-weight: var(--jz-weight-strong);
   }
   /* The code on the galaxy: always dark art, so its words keep the art's own light ink in both themes. */
   .rs-invite {
@@ -399,7 +386,7 @@
   .rs-invite-kicker {
     color: var(--jz-cyan);
     font: var(--jz-type-label);
-    font-weight: 700;
+    font-weight: var(--jz-weight-strong);
   }
   .rs-invite-code {
     margin-top: 6px;
@@ -476,10 +463,10 @@
     z-index: 70;
     min-width: 200px;
     overflow: hidden;
-    border: 1px solid var(--jz-line);
+    border: 1px solid var(--jz-lit-line);
     border-radius: var(--jz-radius-md);
-    background: var(--jz-surface);
-    box-shadow: var(--jz-shadow-overlay);
+    background: var(--jz-card-face);
+    box-shadow: inset 0 1px 0 var(--jz-lit-edge), var(--jz-elev-2);
     font-family: var(--jz-font);
   }
   .rs-menu > button {
@@ -491,7 +478,7 @@
     padding: 0 16px;
     color: var(--jz-text);
     font-size: var(--jz-size-label);
-    font-weight: 600;
+    font-weight: var(--jz-weight-medium);
     text-align: left;
     white-space: nowrap;
     -webkit-tap-highlight-color: transparent;
@@ -503,7 +490,7 @@
     background: var(--jz-press-tint);
   }
   .rs-menu > button[data-danger] {
-    color: var(--jz-loss-text);
+    color: var(--jz-loss-lit);
   }
 
   /* ------------------------------------------------------------------ lists and rows */
@@ -516,7 +503,7 @@
   }
   .rs-title {
     font-size: var(--jz-size-heading);
-    font-weight: 800;
+    font-weight: var(--jz-weight-bold);
     font-stretch: var(--jz-width-title);
     line-height: var(--jz-line-heading);
     letter-spacing: -0.015em;
@@ -525,7 +512,7 @@
   }
   .rs-meta {
     font-size: var(--jz-size-caption);
-    font-weight: 500;
+    font-weight: var(--jz-weight-medium);
     color: var(--jz-text-3);
     white-space: nowrap;
   }
@@ -534,7 +521,8 @@
     flex-direction: column;
     overflow: hidden;
     border-radius: var(--jz-radius-lg);
-    background: var(--jz-surface);
+    background: var(--jz-card-face);
+  box-shadow: var(--jz-card-shadow-lit);
   }
   .rs-row {
     position: relative;
@@ -562,7 +550,7 @@
     min-width: 0;
     overflow: hidden;
     font-size: var(--jz-size-label);
-    font-weight: 650;
+    font-weight: var(--jz-weight-medium);
     /* Never cut (Joe, 4 Dec 2026: no "…" anywhere): a long game name or line wraps. */
     overflow-wrap: anywhere;
     color: var(--jz-text-2);
@@ -571,7 +559,7 @@
   .rs-gain {
     white-space: nowrap;
     font-size: var(--jz-size-caption);
-    font-weight: 600;
+    font-weight: var(--jz-weight-medium);
     font-variant-numeric: tabular-nums;
     color: var(--jz-text-3);
   }
@@ -589,7 +577,7 @@
   .rs-sub {
     overflow: hidden;
     font-size: var(--jz-size-caption);
-    font-weight: 500;
+    font-weight: var(--jz-weight-medium);
     line-height: var(--jz-line-caption);
     color: var(--jz-text-3);
     /* Never cut (Joe, 4 Dec 2026: no "…" anywhere): a long game name or line wraps. */
@@ -597,7 +585,7 @@
   }
   .rs-total {
     font-size: var(--jz-size-heading);
-    font-weight: 800;
+    font-weight: var(--jz-weight-bold);
     font-variant-numeric: tabular-nums;
     color: var(--jz-text);
     white-space: nowrap;
@@ -606,12 +594,12 @@
     width: 22px;
     flex: none;
     font-size: var(--jz-size-caption);
-    font-weight: 700;
+    font-weight: var(--jz-weight-strong);
     text-align: center;
     white-space: nowrap;
   }
   .rs-move[data-move="up"] { color: var(--jz-cyan); }
-  .rs-move[data-move="down"] { color: var(--jz-red); }
+  .rs-move[data-move="down"] { color: var(--jz-loss-lit); }
   .rs-move[data-move="same"] { color: var(--jz-text-3); }
   /* A list that can still scroll under the footer: a fade at its bottom while there is more below. */
   /* The lobby's players in two columns (31 Oct 2026, rooms of up to 16). */
@@ -629,7 +617,8 @@
     gap: 4px;
     padding: 4px 4px 4px 10px;
     border-radius: var(--jz-radius-md);
-    background: var(--jz-surface);
+    background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
     text-align: left;
   }
   .rs-cell[data-you] {
@@ -703,7 +692,7 @@
   }
   .rss-note {
     font-size: var(--jz-size-caption);
-    font-weight: 500;
+    font-weight: var(--jz-weight-medium);
     line-height: var(--jz-line-caption);
     color: var(--jz-text-3);
   }
@@ -734,7 +723,7 @@
   .rs-code {
     /* P3, 22 Nov 2026: larger type on the room code (was 36 px). */
     font-size: var(--jz-size-moment);
-    font-weight: 850;
+    font-weight: var(--jz-weight-bold);
     font-stretch: var(--jz-width-title);
     letter-spacing: 0.1em;
     line-height: 1;
@@ -990,7 +979,7 @@
   padding-top: 64px;
 }
 .podium-award-line {
-  font-size: 11px;
+  font-size: var(--jz-size-caption);
   line-height: 1.15;
 }
 .pod-block {
@@ -1031,7 +1020,7 @@
   overflow: hidden;
   color: inherit;
   font-size: clamp(16px, 17cqw, 34px);
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
   line-height: 1;
   text-align: center;
   white-space: nowrap;
@@ -1054,7 +1043,7 @@
   display: flex;
   min-height: 46px;
   align-items: flex-end;
-  border-radius: 14px 14px 0 0;
+  border-radius: var(--jz-radius-lg) var(--jz-radius-lg) 0 0;
   background: var(--jz-surface);
 }
 .pod-block[data-pod-block="2"]:not([data-pod-render]) { min-height: 34px; }
@@ -1122,22 +1111,22 @@
 }
 /* The decided series (Joe, 4 Dec 2026): its headline and score clearly bigger than the panel's other lines. */
 .jz-series-result .jz-series-head {
-  font-size: 1.5rem;
-  font-weight: 800;
+  font-size: var(--jz-size-title);
+  font-weight: var(--jz-weight-bold);
   line-height: 1.2;
 }
 .jz-series-head {
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   color: var(--jz-text);
 }
 .jz-series-sub {
-  font-size: 0.875rem;
+  font-size: var(--jz-size-label);
   color: var(--jz-text-2);
 }
 .jz-series-score {
-  font-size: 3rem;
+  font-size: var(--jz-size-moment);
   line-height: 1;
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
   color: var(--jz-gold-ink);
 }
 .jz-series-pips {

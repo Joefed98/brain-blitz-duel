@@ -6,7 +6,7 @@ import { PhoneShell } from "@/components/duel/PhoneShell";
 import { FeedList } from "@/components/feed/FeedRows";
 import { openFromHome } from "@/components/home/HomeSections";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
-import { Button, EmptyState, Icon, SkeletonPage } from "@/design/components";
+import { EmptyState, Icon, PageHead, SkeletonPage } from "@/design/components";
 import { useAccount } from "@/lib/account/accountApi";
 import { APP_NAME } from "@/lib/brand";
 import { FEED_FILTERS, FEED_FILTER_LABEL, feedEnd, inFilter, type FeedFilter } from "@/lib/feed/feed";
@@ -49,16 +49,9 @@ function Happening() {
   const filters = FEED_FILTERS.filter((f) => f !== "ranked" || feed?.ranked);
   const addFriend = feed?.noFriends && (filter === "all" || filter === "friends") ? <AddFriendRow onClick={() => openFromHome(router, "/friends", { add: "1" })} /> : null;
   return (
-    <PhoneShell skin="profile" bare results slate>
+    <PhoneShell skin="profile" bare results>
       <div className="fd-page" data-feed-page={settled ? (all.length ? "ready" : "empty") : "loading"}>
-        <header className="cz-head">
-          <span className="cz-head-title">
-            <Button variant="icon" aria-label="Back" onClick={() => backOrHome(router as never, "/")} className="-ml-2.5">
-              <Icon name="back" size={22} />
-            </Button>
-            <h1 className="fd-title">Happening now</h1>
-          </span>
-        </header>
+        <PageHead title="Happening now" onBack={() => backOrHome(router as never, "/")} />
         {!settled ? (
           <SkeletonPage label="Loading what’s happening" rows={6} />
         ) : all.length || addFriend ? (

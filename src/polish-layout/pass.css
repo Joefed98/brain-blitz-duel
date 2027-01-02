@@ -51,7 +51,8 @@
   gap: var(--jz-space-12);
   padding: var(--jz-space-16);
   border-radius: var(--jz-radius-lg);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-shadow-lit);
 }
 .pass-level-line {
   display: flex;
@@ -170,7 +171,8 @@
   padding: var(--jz-space-8);
   border: 1.5px solid transparent;
   border-radius: var(--jz-radius-lg);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-shadow-lit);
 }
 .pass-cell[data-state="claimable"] {
   border-color: var(--jz-gold);
@@ -272,7 +274,8 @@
   margin: 0;
   padding: 0 var(--jz-space-16);
   border-radius: var(--jz-radius-lg);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-shadow-lit);
   list-style: none;
 }
 .pass-week-row {
@@ -384,7 +387,8 @@
   gap: var(--jz-space-8);
   padding: var(--jz-space-16);
   border-radius: var(--jz-radius-sm);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
   color: var(--jz-text);
   text-decoration: none;
 }

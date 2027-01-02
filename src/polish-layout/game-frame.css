@@ -70,7 +70,7 @@
   min-width: 0;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--jz-size-caption);
   font-weight: var(--jz-weight-medium);
   line-height: 16px;
   color: var(--jz-text-3);
@@ -293,12 +293,12 @@
 /* ---------------------------------------------------------------- the intro's and help's text (F3)
  * PuzzleInstructions, on the intro and in the "?" help: the type roles of DESIGN.md section 3 in Archivo, the labels
  * in the category colour (section 9), in sentence case (hard rule 6; they used to be the mono face in capitals).
- * The sizes are the ones they had, so the intro's fit (RoundIntro data-compact) is unchanged.
+ * The sizes are the app's scale (one style, 2 Jan 2027).
  */
 .intro-label {
   margin: 0;
   font-family: var(--jz-font);
-  font-size: 12px;
+  font-size: var(--jz-size-caption);
   line-height: 16px;
   font-weight: var(--jz-weight-medium);
   letter-spacing: 0;
@@ -306,17 +306,17 @@
 }
 .intro-goal-text {
   font-family: var(--jz-font);
-  font-size: 22px;
+  font-size: var(--jz-size-heading);
   line-height: 1.25;
   font-weight: var(--jz-weight-bold);
   letter-spacing: 0;
   color: var(--jz-text);
 }
 .intro-goal-text-help {
-  font-size: 24px;
+  font-size: var(--jz-size-title);
 }
 .intro-how-text {
-  font-size: 15px;
+  font-size: var(--jz-size-label);
   color: color-mix(in srgb, var(--jz-text) 86%, transparent);
 }
 .intro-how-action {
@@ -324,7 +324,7 @@
   color: var(--jz-text);
 }
 .intro-score-text {
-  font-size: 14px;
+  font-size: var(--jz-size-label);
   color: color-mix(in srgb, var(--jz-text) 80%, transparent);
 }
 

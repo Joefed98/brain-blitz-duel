@@ -130,7 +130,7 @@ export function PassScreen() {
         </p>
       ) : view.tester && !view.season.ended ? (
         <div className="pass-unlock">
-          <Button variant="gold" size={58} block disabled={busy === "premium"} onClick={() => void buyTest()} data-pass-test-purchase>
+          <Button variant="gold" size={60} block disabled={busy === "premium"} onClick={() => void buyTest()} data-pass-test-purchase>
             Test purchase: unlock Premium
           </Button>
           <p className="pass-note">Testers only: no payment is taken. Included with Joulz Plus.</p>

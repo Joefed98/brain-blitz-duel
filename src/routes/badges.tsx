@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 
 import { BadgeCollection } from "@/components/badges/BadgeCollection";
 import { PhoneShell } from "@/components/duel/PhoneShell";
-import { ProfilePageHead, backToProfile } from "@/components/profile/ProfilePageHead";
-import { SectionHeader, Skeleton } from "@/design/components";
+import { backToProfile } from "@/components/profile/ProfilePageHead";
+import { PageHead, SectionHeader, Skeleton } from "@/design/components";
 import { useAccount } from "@/lib/account/accountApi";
 import { LoadFailed } from "@/components/app/LoadFailed";
 import { refreshBadges, useMyBadges } from "@/lib/badges/badgesApi";
@@ -39,7 +39,7 @@ function BadgesScreen() {
   return (
     <PhoneShell skin="profile" bare>
       <div className="pf-subpage" data-badges-page={mine ? "ready" : "loading"}>
-        <ProfilePageHead
+        <PageHead
           title="Badges"
           onBack={() => backToProfile(router as never)}
         />

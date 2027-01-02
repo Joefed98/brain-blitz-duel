@@ -168,11 +168,11 @@ export function PlayFriends({ onCreate, onJoin, busy, error }: { onCreate: () =>
       </FitText>
       <span className="hp-friends-play-note">Play with friends</span>
       <div className="hp-friends-play-actions">
-        <Button variant="secondary" size={48} onClick={onCreate} loading={busy} data-hp-create>
+        <Button variant="secondary" size={52} onClick={onCreate} loading={busy} data-hp-create>
           {busy ? null : <Icon name="add" size={20} />}
           Create room
         </Button>
-        <Button variant="secondary" size={48} onClick={onJoin} data-hp-join>
+        <Button variant="secondary" size={52} onClick={onJoin} data-hp-join>
           <Icon name="hash" size={20} />
           Join room
         </Button>

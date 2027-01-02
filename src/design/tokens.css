@@ -65,6 +65,19 @@
   --jz-lit-edge: rgb(214 226 255 / 0.2);
   --jz-lit-drop: rgb(2 4 12 / 0.45);
   --jz-lit-glow: 34%; /* how much of a card's own colour lights its corner */
+  --jz-face-1: #2E4280; /* a secondary button: raised navy, its hairline and its ledge */
+  --jz-face-2: #1C2A52;
+  --jz-face-line: #40558F;
+  --jz-face-ledge: #0A1230;
+  /* The one card and the one raised control (one style, 2 Jan 2027; DESIGN.md section 5), whole values so a screen's own box
+     takes them in two lines: a card's face and its edge, hairline and drop; a secondary button's face and ledge. */
+  --jz-card-face: linear-gradient(168deg, var(--jz-lit-1) 0%, var(--jz-lit-2) 100%);
+  --jz-card-edge-light: inset 0 1px 0 var(--jz-lit-edge), inset 0 0 0 1px color-mix(in srgb, var(--jz-lit-line) 70%, transparent);
+  --jz-card-shadow-lit: var(--jz-card-edge-light), 0 8px 18px -6px var(--jz-lit-drop);
+  --jz-face: linear-gradient(180deg, var(--jz-face-1), var(--jz-face-2));
+  --jz-face-edge: inset 0 1px 0 var(--jz-lit-edge), inset 0 0 0 1px var(--jz-face-line);
+  --jz-chosen: linear-gradient(180deg, color-mix(in srgb, var(--jz-navy-edge) 88%, var(--jz-art-sheen)), var(--jz-navy));
+  --jz-chosen-edge: inset 0 1px 0 var(--jz-lit-edge), inset 0 0 0 1px var(--jz-navy-edge), 0 3px 8px -2px var(--jz-lit-drop);
   /* The Daily's results card (Joe's pick A, 25 Dec 2026): a full row's 200 and the perfect total's gold from top to foot,
      and the place and streak chips. */
   --jz-day-name: 72%; /* how much of its category's colour a row's name keeps */
@@ -280,6 +293,7 @@
   --jz-font: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --jz-weight-regular: 400;
   --jz-weight-medium: 600;
+  --jz-weight-strong: 700; /* names, buttons, body titles */
   --jz-weight-bold: 800;
   --jz-weight-black: 900;
   /* The one type scale (style guide round 2; DESIGN.md section 3): six roles, Archivo, never under 13 px. Every size in
@@ -325,8 +339,8 @@
   --jz-space-32: 32px;
   --jz-space-40: 40px;
   --jz-space-48: 48px;
-  --jz-page-pad: 20px;
-  --jz-gutter: 16px; /* the style guide's phone gutter (round 2); page layouts take it in step 3 */
+  --jz-page-pad: 16px; /* every page's gutter (one style, 2 Jan 2027; it was 20 off the tab pages) */
+  --jz-gutter: 16px;
   --jz-section-gap: 24px;
 
   /* ------------------------------------------------ shape (section 4) */
@@ -360,12 +374,14 @@
   --jz-ledge-2: #03050A; /* a secondary button's ledge */
   --jz-gold-ink: #E2C07A; /* gold as text or an icon (darker in the light theme) */
   --jz-loss-text: #FF5A6E; /* losses and rating down as text (the same value as --jz-loss since the components step) */
+  --jz-loss-lit: #FF7285; /* the same on a lit card's brighter top: 4.5 : 1 or more there (one style, 2 Jan 2027) */
   --jz-button-gold-face: var(--jz-gold); /* flat champagne: the metal is for medals and emblems */
   --jz-ledge: 4px;
   --jz-elev-0: none;
   --jz-elev-1: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 4px 0 var(--jz-ledge-2);
   --jz-elev-2: 0 -8px 32px rgb(0 0 0 / 0.5), 0 16px 48px rgb(0 0 0 / 0.6);
   --jz-focus-ring: #22E4FF; /* the guide's "live": focus rings */
+  --jz-radius-xs: 4px; /* bars and marks inside a control */
   --jz-radius-sm: 8px;
   --jz-radius-md: 12px;
   --jz-radius-lg: 16px;
@@ -660,6 +676,10 @@
   --jz-lit-edge: rgb(255 255 255 / 0.9);
   --jz-lit-drop: rgb(24 36 72 / 0.14);
   --jz-lit-glow: 16%;
+  --jz-face-1: #FFFFFF;
+  --jz-face-2: #E6EBF6;
+  --jz-face-line: #C3CCDF;
+  --jz-face-ledge: #B4BED2;
   --jz-day-name: 48%;
   --jz-day-gold-1: #94701F;
   --jz-day-gold-2: #7A5C1C;
@@ -678,6 +698,7 @@
   --jz-text-3: #59617F;
   --jz-gold-ink: #7A5C1C;
   --jz-loss-text: #B81C33;
+  --jz-loss-lit: #B81C33;
   --jz-loss: #B81C33;
   --jz-red: #B81C33;
   --jz-win: #0B6F33;
@@ -821,6 +842,7 @@
   --jz-text-3: #8F9BBF;
   --jz-gold-ink: #E2C07A;
   --jz-loss-text: #FF5A6E;
+  --jz-loss-lit: #FF7285;
   --jz-loss: #FF5A6E;
   --jz-red: #FF3B5C;
   --jz-win: #16C35B;
@@ -859,6 +881,24 @@
   --jz-stage-vignette: rgb(0 0 0 / 0.45);
   --jz-stage-glow: 0.24;
   --jz-stage-band: 0.08;
+  --jz-slate-text-3: #B0BCDA;
+  --jz-lit-1: #22305A;
+  --jz-lit-2: #121B38;
+  --jz-lit-line: #344674;
+  --jz-lit-edge: rgb(214 226 255 / 0.2);
+  --jz-lit-drop: rgb(2 4 12 / 0.45);
+  --jz-lit-glow: 34%;
+  --jz-face-1: #2E4280;
+  --jz-face-2: #1C2A52;
+  --jz-face-line: #40558F;
+  --jz-face-ledge: #0A1230;
+  --jz-card-face: linear-gradient(168deg, var(--jz-lit-1) 0%, var(--jz-lit-2) 100%);
+  --jz-card-edge-light: inset 0 1px 0 var(--jz-lit-edge), inset 0 0 0 1px color-mix(in srgb, var(--jz-lit-line) 70%, transparent);
+  --jz-card-shadow-lit: var(--jz-card-edge-light), 0 8px 18px -6px var(--jz-lit-drop);
+  --jz-face: linear-gradient(180deg, var(--jz-face-1), var(--jz-face-2));
+  --jz-face-edge: inset 0 1px 0 var(--jz-lit-edge), inset 0 0 0 1px var(--jz-face-line);
+  --jz-chosen: linear-gradient(180deg, color-mix(in srgb, var(--jz-navy-edge) 88%, var(--jz-art-sheen)), var(--jz-navy));
+  --jz-chosen-edge: inset 0 1px 0 var(--jz-lit-edge), inset 0 0 0 1px var(--jz-navy-edge), 0 3px 8px -2px var(--jz-lit-drop);
   --jz-results-top: #171D2B;
   --jz-results-bottom: #121825;
   --jz-results-sheen: rgb(226 192 122 / 0.07);

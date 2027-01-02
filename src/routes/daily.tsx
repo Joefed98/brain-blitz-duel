@@ -53,7 +53,7 @@ import { getStoredName, setStoredName } from "@/lib/duel/session";
 import { unlockAudio } from "@/lib/sound";
 import { APP_NAME } from "@/lib/brand";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
-import { Button, Icon, Input, LoadingMark, Panel, SectionHeader, Segmented, SkeletonPage } from "@/design/components";
+import { Button, Icon, Input, LoadingMark, PageHead, Panel, SectionHeader, Segmented, SkeletonPage } from "@/design/components";
 import { TournamentArt } from "@/components/tournaments/TournamentArt";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
 import { NameSuggestions } from "@/components/account/AccountParts";
@@ -291,13 +291,9 @@ function DailyScreen() {
     else void router.navigate({ to: "/", replace: true });
   };
   const backButton = (
-    <button
-      type="button"
-      onClick={() => setMode({ kind: "board" })}
-      className="press tap-target -ml-2 flex items-center gap-1 px-2 jz-text-label font-semibold jz-em-name"
-    >
+    <Button variant="quiet" size={44} className="-ml-4" onClick={() => setMode({ kind: "board" })}>
       <Icon name="back" size={18} className="-m-px" /> Daily
-    </button>
+    </Button>
   );
 
   const play = async () => {
@@ -467,18 +463,11 @@ function DailyScreen() {
   }
 
   const header = (
-    <div className="flex items-center justify-between gap-2">
-      <button
-        type="button"
-        onClick={back}
-        className="press tap-target -ml-2 flex items-center gap-1 px-2 jz-text-label font-semibold jz-em-name"
-      >
-        <Icon name="back" size={18} className="-m-px" /> Back
-      </button>
-      {status.available ? (
-        <span className="rs-pill shrink-0">{closesIn(status.closesAt - now)}</span>
-      ) : null}
-    </div>
+    <PageHead
+      title="The Daily"
+      onBack={back}
+      right={status.available ? <span className="rs-pill shrink-0">{closesIn(status.closesAt - now)}</span> : undefined}
+    />
   );
 
   if (!status.available) {
@@ -486,8 +475,7 @@ function DailyScreen() {
       <PhoneShell skin="play">
         <div className="flex flex-1 flex-col gap-5">
           {header}
-          <h1 className="jz-rail-title jz-text-title">The Daily</h1>
-          <p className="jz-panel px-4 py-6 text-center text-sm text-muted-foreground">
+          <p className="jz-panel px-4 py-6 text-center jz-text-label text-muted-foreground">
             We couldn’t load today’s Daily. Try again in a minute.
           </p>
         </div>
@@ -501,10 +489,7 @@ function DailyScreen() {
     <PhoneShell skin="play">
       <div data-daily-screen className="dl-page">
         {header}
-        <div className="dl-head">
-          <h1 className="dl-title">The Daily</h1>
-          <p className="dl-sub">Same games for everyone. One go each: a round starts when you tap Ready. New at midnight UK time.</p>
-        </div>
+        <p className="dl-sub">Same games for everyone. One go each: a round starts when you tap Ready. New at midnight UK time.</p>
 
         <DailySegmented
           label="Daily"
@@ -549,14 +534,14 @@ function DailyScreen() {
                 />
               </div>
             ) : state.state === "play" ? (
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <p className="flex items-center gap-2 jz-text-label text-muted-foreground">
                 <FitText className="min-w-0">
                   Playing as <span className="jz-name text-foreground">{accountName ?? name}</span>
                 </FitText>
                 {accountName ? null : <button
                   type="button"
                   onClick={() => setEditingName(true)}
-                  className="press tap-target shrink-0 px-2 text-sm font-semibold jz-em-name"
+                  className="press tap-target shrink-0 px-2 jz-text-label font-semibold jz-em-name"
                 >
                   Change name
                 </button>}
@@ -591,7 +576,7 @@ function DailyScreen() {
               </Button>
             )}
             {error ? (
-              <p role="alert" className="text-sm text-warn">
+              <p role="alert" className="jz-text-label text-warn">
                 {error}
               </p>
             ) : null}

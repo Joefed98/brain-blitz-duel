@@ -67,7 +67,7 @@ export function LostPanel({ label = "Connection lost", icon = "offline", title =
           {note}
         </p>
         {children ?? (
-          <Button variant="gold" size={58} block disabled={trying} onClick={onTry}>
+          <Button variant="gold" size={60} block disabled={trying} onClick={onTry}>
             {trying ? <Dots className="bg-primary-foreground" /> : "Try again"}
           </Button>
         )}

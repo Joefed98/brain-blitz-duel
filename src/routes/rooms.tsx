@@ -115,7 +115,7 @@ function Rooms() {
     void room.start(mode, accountName ?? name, code, focusName);
   };
   const problem = room.error ? (
-    <p role="alert" className="text-sm text-warn">
+    <p role="alert" className="jz-text-label text-warn">
       {room.error}
     </p>
   ) : null;
@@ -201,7 +201,7 @@ function Rooms() {
           {tried === "join" ? problem : null}
           <Button
             variant="gold"
-            size={58}
+            size={60}
             block
             onClick={() => {
               if (code.trim().length === 0 && typeof performance !== "undefined" && performance.now() - arrivedAt.current < JOIN_ARRIVAL_GUARD_MS) return;
@@ -222,7 +222,7 @@ function Rooms() {
           {tried === "create" ? problem : null}
           <Button
             variant="secondary"
-            size={48}
+            size={52}
             block
             onClick={() => {
               // Celebrations: the signature zap (lib/fx/celebrations.ts; silent while they're off or muted).

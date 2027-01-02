@@ -53,6 +53,11 @@ export function pageSampler(): void {
   const read = (): Any => {
     const name = screen();
     const out: Any = { screen: name };
+    if (w.__rpPace) {
+      if (seen("[data-race-lanes]")) out.lanes = true;
+      const digit = seen(".intro-countdown-number")?.textContent;
+      if (digit) out.digit = digit;
+    }
     const stage = seen("[data-game-stage]");
     if (stage) {
       out.held = stage.hasAttribute("data-board-held") ? stage.getAttribute("data-board-held") || "yes" : undefined;

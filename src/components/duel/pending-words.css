@@ -18,23 +18,23 @@
   max-width: 100%;
   padding: 4px 12px;
   border: 2px dashed var(--jz-cyan);
-  border-radius: 8px;
+  border-radius: var(--jz-radius-sm);
   background: var(--jz-surface);
   color: var(--jz-text);
-  font-size: 15px;
-  font-weight: 800;
-  line-height: 20px;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-bold);
+  line-height: var(--jz-line-label);
   text-align: center;
 }
 .pw-why {
   margin-top: 4px;
   padding: 0 8px;
-  border-radius: 8px;
+  border-radius: var(--jz-radius-sm);
   background: var(--jz-surface);
   color: var(--jz-text);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 18px;
+  font-size: var(--jz-size-caption);
+  font-weight: var(--jz-weight-strong);
+  line-height: var(--jz-line-caption);
   text-align: center;
 }
 /* Refused: it says so, then drops back to where it was sent from (REFUSED_MS). */

@@ -436,6 +436,25 @@ export function useDuel(roomCode: string): DuelState {
       window.clearInterval(id);
     };
   }, [me?.id, hidden]);
+  // A join can race a full room read or land during a channel gap. An existing
+  // heartbeat then names a player missing from the lobby, leaving the host with
+  // no Start button. Read only on that mismatch, never once per ordinary beat.
+  const repairing = useRef(false);
+  useEffect(() => {
+    if (hidden || !roomId || row?.status !== "waiting" || repairing.current) return;
+    const before = playersRef.current;
+    const missing = [...seenRef.current].some(([key, at]) =>
+      answeredRef.current - at < UNANSWERED_MS && !before.some((player) => isSeat(player, key)),
+    );
+    if (!missing) return;
+    repairing.current = true;
+    void fetchPlayers(roomId).then((list) => {
+      const current = duelRef.current;
+      if (current?.id === roomId && current.status === "waiting" && playersRef.current === before) {
+        setPlayers(notePlayers(list));
+      }
+    }, () => undefined).finally(() => { repairing.current = false; });
+  }, [seenTick, hidden, roomId, row?.status, notePlayers]);
   const seenAt = Math.min(now, answeredRef.current);
   const unanswered = askingSinceRef.current !== null && now - Math.max(answeredRef.current, askingSinceRef.current) > UNANSWERED_MS;
   // The TV as the show (5 Dec 2026): out of the room, this phone plays every sound again (the heartbeat sets it in one).

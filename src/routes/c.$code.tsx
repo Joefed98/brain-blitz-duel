@@ -157,13 +157,9 @@ function OneGameScreen() {
         ghost={ghost}
         onDone={() => void load()}
         leave={
-          <button
-            type="button"
-            onClick={home}
-            className="press tap-target -ml-2 flex items-center gap-1 px-2 font-display text-xs font-semibold uppercase tracking-widest text-muted-foreground"
-          >
+          <Button variant="quiet" size={44} className="-ml-4" onClick={home}>
             <Icon name="back" size={18} className="-m-px" /> Play
-          </button>
+          </Button>
         }
       />
     );

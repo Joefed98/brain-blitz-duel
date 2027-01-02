@@ -344,7 +344,7 @@ function HomeButton({ label = "Back to home" }: { label?: string }) {
     <button
       type="button"
       onClick={() => void navigate({ to: "/" })}
-      className="tap-target w-full max-w-xs rounded-xl bg-primary px-6 font-display text-base font-bold uppercase tracking-wide text-primary-foreground"
+      className="tap-target w-full max-w-xs rounded-xl bg-primary px-6 font-display jz-text-label font-bold uppercase tracking-wide text-primary-foreground"
     >
       {label}
     </button>
@@ -1439,8 +1439,8 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   if (duel.disbanded_at) {
     return (
       <Centered>
-        <h1 className="font-display text-2xl">Room disbanded</h1>
-        <p className="text-sm text-muted-foreground">The host closed this room.</p>
+        <h1 className="font-display jz-text-title">Room disbanded</h1>
+        <p className="jz-text-label text-muted-foreground">The host closed this room.</p>
         <HomeButton />
       </Centered>
     );
@@ -1459,7 +1459,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
         type={roundType}
         instead={
           rivalMatch ? (
-            <PhoneShell skin="profile" bare results slate>
+            <PhoneShell skin="profile" bare results>
               <RivalMatch {...rivalMatch} />
             </PhoneShell>
           ) : null
@@ -1579,8 +1579,8 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   if (me.status === "left" && duel.status === "in_progress") {
     return (
       <Centered>
-        <h1 className="font-display text-2xl">You left this game</h1>
-        <p className="text-sm text-muted-foreground">The others are still playing.</p>
+        <h1 className="font-display jz-text-title">You left this game</h1>
+        <p className="jz-text-label text-muted-foreground">The others are still playing.</p>
         <HomeButton />
       </Centered>
     );
@@ -1789,7 +1789,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
       <>
       {withPanel(
       <PhoneShell skin="room" results
-        slate={inviting}
+       
         gameHeader={inviting ? <h1 className="rs-room-title">Your room</h1> : undefined}
         topAction={
           inviting ? (
@@ -2160,7 +2160,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
                 source={{ kind: "room", ref: roomResultRef(duel.id, duel.tournament_history?.length ?? 0, round) }}
                 type={puzzle.type}
                 score={myResult.score}
-                size={36}
+               
               />
             ) : undefined
           }
@@ -2539,10 +2539,10 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
               </div>
             ) : (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
-                <span className="animate-stamp-in rounded-lg border-2 border-primary px-4 py-2 font-display text-lg font-bold uppercase tracking-[0.2em] text-primary">
+                <span className="animate-stamp-in rounded-lg border-2 border-primary px-4 py-2 font-display jz-text-body font-bold uppercase tracking-widest text-primary">
                   Locked
                 </span>
-                <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                <span className="flex items-center gap-2 jz-text-label text-muted-foreground">
                   {isMulti ? "Waiting for other players" : opponent?.display_name ? `Waiting for ${opponent.display_name}` : "Waiting for opponent"} <Dots />
                 </span>
               </div>

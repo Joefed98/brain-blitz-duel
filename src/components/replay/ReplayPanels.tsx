@@ -69,7 +69,7 @@ export function ReplayFrame({
       ) : null}
       {caption ? (
         <FitText as="p"
-          className="w-full px-1 text-center font-display text-xs font-bold uppercase tracking-wide text-foreground"
+          className="w-full px-1 text-center font-display jz-text-caption font-bold uppercase tracking-wide text-foreground"
           data-replay-caption="">
           {caption}
         </FitText>
@@ -212,11 +212,11 @@ export function FullRunViewer({
       data-replay-viewer
     >
       <div className="flex w-full max-w-md items-center justify-between">
-        <FitText as="p" className="font-display text-sm font-bold text-foreground">{name}’s run</FitText>
+        <FitText as="p" className="font-display jz-text-label font-bold text-foreground">{name}’s run</FitText>
         <button
           type="button"
           onClick={onClose}
-          className="press rounded border border-border px-3 py-1 font-mono text-xs font-bold uppercase"
+          className="press rounded border border-border px-3 py-1 font-mono jz-text-caption font-bold uppercase"
           data-replay-close
         >
           Close
@@ -248,7 +248,7 @@ export function FullRunViewer({
       />
       <div className="flex w-full max-w-md items-center gap-2">
         <Button
-          size={36}
+          size={44}
           onClick={() => {
             if (ended) {
               setSeek((s) => ({ to: 0, id: s.id + 1 }));
@@ -265,7 +265,7 @@ export function FullRunViewer({
             {value === 0.5 ? "Slow" : `${value}x`}
           </Chip>
         ))}
-        <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
+        <span className="ml-auto font-mono jz-text-caption tabular-nums text-muted-foreground">
           {seconds(tick)}
         </span>
       </div>
@@ -286,7 +286,7 @@ export function MomentCardView({ card }: { card: MomentCard }) {
       <span className="font-mono jz-text-caption font-bold uppercase tracking-widest text-muted-foreground">
         {card.title}
       </span>
-      <span className="font-display text-3xl font-bold tabular-nums text-primary">
+      <span className="font-display jz-text-display font-bold tabular-nums text-primary">
         {card.value}
       </span>
       <span className="font-mono jz-text-caption text-foreground/80">{card.detail}</span>

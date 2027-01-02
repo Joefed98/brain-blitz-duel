@@ -77,17 +77,17 @@ export function ReportSheet({ name, onReport, onClose, player }: ReportSheetProp
             <RoomFullCard player={player} />
           </div>
         ) : null}
-        <p className="break-words px-3 py-2 text-center font-mono text-xs uppercase text-muted-foreground">
+        <p className="break-words px-3 py-2 text-center font-mono jz-text-caption uppercase text-muted-foreground">
           Report {name}
         </p>
         {done ? (
-          <p role="status" className="px-3 py-3 text-center text-sm text-foreground">
+          <p role="status" className="px-3 py-3 text-center jz-text-label text-foreground">
             {done}
           </p>
         ) : (
           <>
             <ReportReasons onPick={pick} />
-            <p className="px-3 py-2 text-xs text-muted-foreground">{REPORT_HELP}</p>
+            <p className="px-3 py-2 jz-text-caption text-muted-foreground">{REPORT_HELP}</p>
             <Button variant="quiet" block data-report-cancel onClick={onClose} className="justify-start">
               Cancel
             </Button>

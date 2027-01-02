@@ -141,7 +141,7 @@
 }
 /* "No match this time" on one line of a phone. */
 .rt-radar[data-search-state="failed"] .rt-radar-title h1 {
-  font-size: 26px;
+  font-size: var(--jz-size-title);
 }
 .rt-radar .rt-vs-kind {
   white-space: nowrap;
@@ -226,7 +226,7 @@
   }
   /* A short phone: the words closer together, Cancel at the 44 px a thumb needs. */
   .rt-radar .rt-radar-title h1 {
-    font-size: 26px;
+    font-size: var(--jz-size-title);
   }
   .rt-radar .rt-vs-foot {
     padding-top: 0;

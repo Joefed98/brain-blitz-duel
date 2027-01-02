@@ -86,13 +86,13 @@ export function Sheet({
   return (
     <Drawer.Root open={open} onOpenChange={(next) => (next ? undefined : onClose())} repositionInputs={repositionInputs ?? true}>
       <Drawer.Portal>
-        <Drawer.Overlay ref={overlayRef} data-skin={skin} className="jz-sheet-scrim" />
+        <Drawer.Overlay ref={overlayRef} data-skin={skin ?? "room"} className="jz-sheet-scrim" />
         <Drawer.Content
           ref={contentRef}
           aria-label={title}
           aria-describedby={undefined}
           data-jz="sheet"
-          data-skin={skin}
+          data-skin={skin ?? "room"}
           {...data}
           className={`jz-sheet${className ? ` ${className}` : ""}`}
           style={style}

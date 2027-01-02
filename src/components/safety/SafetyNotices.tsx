@@ -66,8 +66,8 @@ export function SafetyNotices() {
   const body =
     current.kind === "rename" ? (
       <>
-        <p className="text-lg font-extrabold">Pick a new name</p>
-        <p className="text-sm text-muted-foreground">
+        <p className="jz-text-body font-extrabold">Pick a new name</p>
+        <p className="jz-text-label text-muted-foreground">
           {current.account ? "Your username was changed after a report." : "Your name was changed after a report."}
           {current.temp ? ` For now you’re ${current.temp}.` : ""} This change doesn’t count towards your name changes.
         </p>
@@ -79,7 +79,7 @@ export function SafetyNotices() {
           maxLength={16}
         />
         {problem ? (
-          <p role="status" className="text-sm text-warn">
+          <p role="status" className="jz-text-label text-warn">
             {problem}
           </p>
         ) : null}
@@ -112,8 +112,8 @@ export function SafetyNotices() {
       </>
     ) : (
       <>
-        <p className="text-lg font-extrabold">{current.kind === "banned" ? "Rooms and chat are off" : "A note from Joulz"}</p>
-        <p className="text-sm text-muted-foreground">{current.text}</p>
+        <p className="jz-text-body font-extrabold">{current.kind === "banned" ? "Rooms and chat are off" : "A note from Joulz"}</p>
+        <p className="jz-text-label text-muted-foreground">{current.text}</p>
         <Button
           variant="secondary"
           block

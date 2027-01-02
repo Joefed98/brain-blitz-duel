@@ -44,8 +44,8 @@
   min-height: 52px;
   padding: var(--jz-space-8);
   border-radius: var(--jz-radius-md);
-  background: var(--jz-surface);
-  box-shadow: inset 0 0 0 1px var(--jz-line);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
   color: var(--jz-text);
   text-align: left;
   transition: opacity var(--jz-fast) var(--jz-ease);
@@ -82,8 +82,8 @@
   border-radius: var(--jz-radius-sm);
   background: var(--jz-red);
   color: var(--jz-bg);
-  font-size: 11px;
-  line-height: 16px;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
   font-weight: var(--jz-weight-bold);
   white-space: nowrap;
 }
@@ -99,14 +99,14 @@
 .vt-tally > s {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--jz-radius-xs);
   background: var(--jz-red);
   text-decoration: none;
 }
 .vt-none,
 .vt-more {
-  font-size: 11px;
-  line-height: 16px;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
   color: var(--jz-text-3);
   white-space: nowrap;
 }
@@ -168,8 +168,8 @@
   flex: none;
   padding: var(--jz-space-12);
   border-radius: var(--jz-radius-md);
-  background: var(--jz-surface);
-  box-shadow: inset 0 0 0 1px var(--jz-line);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
 }
 .vt-out {
   margin: 0;
@@ -462,7 +462,7 @@
   color: var(--jz-cyan);
 }
 .ko-row[data-ko="out"] .ko-mark {
-  color: var(--jz-red);
+  color: var(--jz-loss-lit);
 }
 .ko-row[data-ko="earlier"] {
   opacity: 0.62;
@@ -495,7 +495,7 @@
   color: var(--jz-text-2);
 }
 .ko-row[data-ko="out"] .ko-tag {
-  color: var(--jz-red);
+  color: var(--jz-loss-lit);
 }
 .ko-line {
   display: flex;
@@ -506,7 +506,7 @@
   font-weight: var(--jz-weight-bold);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--jz-red);
+  color: var(--jz-loss-lit);
 }
 .ko-line::before,
 .ko-line::after {
@@ -585,7 +585,8 @@
   align-items: center;
   padding: var(--jz-space-4) 2px;
   border-radius: var(--jz-radius-sm);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
   color: var(--jz-text-3);
   text-align: center;
 }
@@ -598,16 +599,16 @@
   color: var(--jz-cyan);
 }
 .df-step-what {
-  font-size: 11px;
-  line-height: 16px;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
   font-weight: var(--jz-weight-bold);
   white-space: nowrap;
 }
 .df-step-who {
   max-width: 100%;
   overflow: hidden;
-  font-size: 11px;
-  line-height: 16px;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
   font-weight: var(--jz-weight-medium);
   white-space: nowrap;
 }
@@ -631,8 +632,8 @@
   color: var(--jz-text-2);
 }
 .df-tag {
-  font-size: 11px;
-  line-height: 16px;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
   font-weight: var(--jz-weight-bold);
   color: var(--jz-cyan);
   white-space: nowrap;
@@ -640,17 +641,17 @@
 .df-tag-who {
   max-width: 100%;
   overflow: hidden;
-  font-size: 11px;
-  line-height: 14px;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
   font-weight: var(--jz-weight-bold);
   color: var(--jz-cyan);
   white-space: nowrap;
 }
 .df-tag-who[data-mark="ban"] {
-  color: var(--jz-red);
+  color: var(--jz-loss-lit);
 }
 .df-tag[data-mark="ban"] {
-  color: var(--jz-red);
+  color: var(--jz-loss-lit);
 }
 .df-tag[data-mark="choice"] {
   color: var(--jz-text);
@@ -678,8 +679,8 @@
   gap: var(--jz-space-4);
   padding: var(--jz-space-12) var(--jz-space-4);
   border-radius: var(--jz-radius-md);
-  background: var(--jz-surface);
-  box-shadow: inset 0 0 0 1px var(--jz-line);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
   opacity: 0;
   transform: translateY(8px);
   transition:
@@ -694,8 +695,8 @@
   box-shadow: inset 0 0 0 1.5px var(--jz-cyan);
 }
 .df-card-label {
-  font-size: 11px;
-  line-height: 16px;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
   font-weight: var(--jz-weight-bold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -722,8 +723,8 @@
   overflow-wrap: anywhere;
 }
 .df-card-by {
-  font-size: 11px;
-  line-height: 16px;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
   color: var(--jz-text-2);
   white-space: nowrap;
 }

@@ -76,13 +76,13 @@ export function ShareWelcomeCard({
         <Icon name="close" size={20} />
       </button>
       <div className="pr-9">
-        <h2 className="whitespace-nowrap font-display text-lg font-extrabold uppercase leading-tight tracking-[0.02em] text-primary">
+        <h2 className="whitespace-nowrap font-display jz-text-body font-extrabold uppercase leading-tight text-primary">
           Your friend played {APP_NAME}
         </h2>
         {/* Two set lines, each kept whole (the sentence on one line doesn't fit a 375 px phone): plain text with a line
             break, 14 px (DESIGN.md's meta size). Block spans gave each line a second, taller box in Archivo, which
             share-check's line count read as an extra line (6 Nov 2026). */}
-        <p data-share-welcome-line className="mt-1 whitespace-nowrap text-sm text-muted-foreground">
+        <p data-share-welcome-line className="mt-1 whitespace-nowrap jz-text-label text-muted-foreground">
           Quick multiplayer puzzle and arcade games.{" "}
           <br />
           No sign-up.

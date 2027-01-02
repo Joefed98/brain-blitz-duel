@@ -107,7 +107,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       // activates the full sheet in its original position, preserving the route styles' precedence.
       ...(import.meta.env.PROD
         ? [
-            { rel: "stylesheet", href: openingCss },
             { rel: "preload", as: "style", href: appCss },
             { rel: "stylesheet", href: appCss, media: "print, (scripting: none)", id: "app-styles" },
           ]
@@ -150,6 +149,8 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Start the opening shell before the route's module preloads compete for connections. */}
+        {import.meta.env.PROD && <link rel="stylesheet" href={openingCss} fetchPriority="high" />}
         <HeadContent />
         {/* Before the first paint: which late Play tab cards to reserve (lib/playCards.ts). */}
         <script dangerouslySetInnerHTML={{ __html: PLAY_CARDS_BOOT }} />

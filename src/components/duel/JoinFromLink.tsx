@@ -111,7 +111,7 @@ export function JoinFromLink({
   const home = (
     <Button
       variant="secondary"
-      size={50}
+      size={52}
       block
       onClick={() => void navigate({ to: "/" })}
       className="max-w-xs"
@@ -168,7 +168,7 @@ export function JoinFromLink({
       <>
         <p className="rs-code">{roomCode}</p>
         <h1 className="jz-text-title font-extrabold">{title}</h1>
-        <p className="text-sm text-muted-foreground">{line}</p>
+        <p className="jz-text-label text-muted-foreground">{line}</p>
         {home}
       </>,
     );
@@ -180,7 +180,7 @@ export function JoinFromLink({
       <>
         <p className="rs-code">{roomCode}</p>
         <h1 className="jz-text-title font-extrabold">This room is locked</h1>
-        <p className="text-sm text-muted-foreground">Ask the host to open it, then reopen the link.</p>
+        <p className="jz-text-label text-muted-foreground">Ask the host to open it, then reopen the link.</p>
         {home}
       </>,
     );
@@ -218,7 +218,7 @@ export function JoinFromLink({
           onChange={(event) => setName(event.target.value)}
         />
       </div>
-      {error && <p className="text-sm text-warn">{error}</p>}
+      {error && <p className="jz-text-label text-warn">{error}</p>}
       <NameSuggestions
         names={suggestions}
         onPick={(picked) => {
@@ -247,7 +247,7 @@ export function JoinFromLink({
       </Button>
       <Button
         variant="secondary"
-        size={50}
+        size={52}
         block
         onClick={() => void navigate({ to: "/" })}
       >

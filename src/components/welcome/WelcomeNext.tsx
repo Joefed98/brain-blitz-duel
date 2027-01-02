@@ -78,7 +78,7 @@ export function WelcomeNext({ name, cards, onOpen, onHome }: {
   const title = useRef<HTMLDivElement | null>(null);
   useEffect(() => title.current?.focus({ preventScroll: true }), []);
   return (
-    <PhoneShell bare slate results skin="play">
+    <PhoneShell bare results skin="play">
       <div className="wl-page wl-next" data-welcome="next" data-three={shown.length > 2 ? "" : undefined}>
         <div className="wl-top">
           <AppWordmark />

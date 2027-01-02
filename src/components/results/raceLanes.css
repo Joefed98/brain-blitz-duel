@@ -76,7 +76,7 @@
 .race-name {
   color: var(--jz-white);
   font-size: var(--jz-size-caption);
-  font-weight: 600;
+  font-weight: var(--jz-weight-medium);
   line-height: 16px;
   text-shadow: 0 1px 2px var(--lane-edge);
 }
@@ -99,7 +99,7 @@
   top: 50%;
   height: 2px;
   margin-top: -1px;
-  border-radius: 2px;
+  border-radius: var(--jz-radius-xs);
   background: var(--lane-colour);
   box-shadow: 0 0 0 1px var(--lane-edge);
 }

@@ -56,15 +56,15 @@
 }
 .reveal-head .reveal-head-name {
   font-family: var(--jz-font);
-  font-size: 20px;
+  font-size: var(--jz-size-heading);
   font-weight: var(--jz-weight-bold);
   line-height: 24px;
   color: var(--jz-text);
 }
 .reveal-head-context {
-  font-size: 13px;
+  font-size: var(--jz-size-caption);
   font-weight: var(--jz-weight-medium);
-  line-height: 16px;
+  line-height: var(--jz-line-caption);
   color: var(--jz-text-2);
 }
 .reveal-head-right {
@@ -72,9 +72,9 @@
   flex: none;
   align-items: center;
   gap: 6px;
-  font-size: 15px;
+  font-size: var(--jz-size-label);
   font-weight: var(--jz-weight-bold);
-  line-height: 20px;
+  line-height: var(--jz-line-label);
   color: var(--jz-text);
   white-space: nowrap;
 }
@@ -97,7 +97,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 22px;
+  font-size: var(--jz-size-heading);
   font-variant-numeric: tabular-nums;
   line-height: 26px;
 }
@@ -105,8 +105,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 13px;
-  line-height: 16px;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
   color: var(--jz-metal-gold-4);
 }
 .reveal-head-actions {
@@ -176,7 +176,7 @@ button.reveal-strip-main {
 .reveal-strip-score {
   margin: 0;
   font-family: var(--jz-font);
-  font-size: 32px;
+  font-size: var(--jz-size-display);
   font-weight: var(--jz-weight-black);
   font-stretch: var(--jz-width-score);
   font-variant-numeric: tabular-nums;
@@ -186,7 +186,7 @@ button.reveal-strip-main {
 }
 .reveal-strip-of {
   margin-top: -2px;
-  font-size: 13px;
+  font-size: var(--jz-size-caption);
   font-weight: var(--jz-weight-medium);
   line-height: 14px;
   color: var(--jz-text-2);
@@ -209,7 +209,7 @@ button.reveal-strip-main {
   color: var(--jz-on-gold);
 }
 .reveal-strip-plate.is-perfect .reveal-strip-score {
-  font-size: 38px;
+  font-size: var(--jz-size-display);
   line-height: 44px;
   color: var(--jz-on-gold);
 }
@@ -228,7 +228,7 @@ button.reveal-strip-main {
 .reveal-strip-word,
 .reveal-strip-words .reveal-band-word {
   font-family: var(--jz-font);
-  font-size: 17px;
+  font-size: var(--jz-size-body);
   font-weight: var(--jz-weight-bold);
   line-height: 20px;
   color: var(--jz-text);
@@ -242,15 +242,15 @@ button.reveal-strip-main {
 .reveal-strip-words .reveal-tier-slot {
   justify-content: flex-start;
   min-height: 20px;
-  font-size: 17px;
+  font-size: var(--jz-size-body);
   line-height: 20px;
 }
 .reveal-strip-line-text {
   display: block;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--jz-size-caption);
   font-weight: var(--jz-weight-medium);
-  line-height: 16px;
+  line-height: var(--jz-line-caption);
   color: var(--jz-text-2);
 }
 .reveal-strip-line-text > * {
@@ -269,7 +269,7 @@ button.reveal-strip-main {
   border-radius: var(--jz-radius-md);
   background: color-mix(in srgb, var(--jz-bg) 55%, transparent);
   font-family: var(--jz-font);
-  font-size: 15px;
+  font-size: var(--jz-size-label);
   font-weight: var(--jz-weight-bold);
   line-height: 18px;
   color: var(--jz-text);
@@ -307,15 +307,15 @@ button.reveal-strip-main {
     height: 55px;
   }
   .reveal-strip-score {
-    font-size: 42px;
-    line-height: 42px;
+    font-size: var(--jz-size-moment);
+    line-height: 1;
   }
   .reveal-strip-plate.is-perfect {
     height: 50px;
   }
   .reveal-strip-plate.is-perfect .reveal-strip-score {
-    font-size: 40px;
-    line-height: 50px;
+    font-size: var(--jz-size-moment);
+    line-height: var(--jz-line-moment);
   }
 }
 /* The Captain's lane along the strip's foot stops short of Breakdown (never over a button). */
@@ -329,14 +329,14 @@ button.reveal-strip-main {
    two lines at 10 px at most. */
 @container reveal-strip (max-width: 309px) {
   .reveal-strip-score {
-    font-size: 34px;
+    font-size: var(--jz-size-display);
   }
   .reveal-strip-plate.is-perfect .reveal-strip-score {
-    font-size: 32px;
+    font-size: var(--jz-size-display);
   }
   .reveal-strip-breakdown {
     padding-inline: 8px 4px;
-    font-size: 13px;
+    font-size: var(--jz-size-caption);
   }
 }
 

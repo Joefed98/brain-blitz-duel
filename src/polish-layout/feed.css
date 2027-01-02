@@ -56,32 +56,32 @@
 .fd-line {
   display: block;
   font-size: var(--jz-size-label);
-  font-weight: 600;
+  font-weight: var(--jz-weight-medium);
   line-height: 19px;
   overflow-wrap: anywhere;
 }
 .fd-line b,
 .fd-wire-line b {
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
 }
 .fd-name,
 .fd-thing {
   display: block;
 }
 .fd-name {
-  font-size: 16px;
-  line-height: 21px;
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
 }
 .fd-thing {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 19px;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-medium);
+  line-height: var(--jz-line-label);
 }
 .fd-when {
   color: var(--jz-text-2);
   font: var(--jz-type-caption);
-  font-size: 13px;
-  line-height: 16px;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
   white-space: nowrap;
 }
 .fd-right {
@@ -92,10 +92,10 @@
 }
 .fd-fig {
   line-height: 24px;
-  font-size: 22px;
+  font-size: var(--jz-size-heading);
   font-stretch: var(--jz-width-title);
   font-variant-numeric: tabular-nums;
-  font-weight: 900;
+  font-weight: var(--jz-weight-black);
 }
 .fd-right > :is(.fd-badge, .fd-emblem):not(:last-child) {
   margin-block: -3px;
@@ -112,9 +112,9 @@
   padding: 6px var(--jz-space-12);
   border-radius: var(--jz-round);
   background: color-mix(in srgb, var(--fd-c) 55%, var(--jz-lit-1));
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 20px;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-bold);
+  line-height: var(--jz-line-label);
 }
 /* The trophy (a tournament) or the add-a-friend mark, where a player's disc would be. */
 .fd-round {
@@ -140,7 +140,7 @@
   min-height: 55px;
   align-items: center;
   padding: 9px 10px;
-  border-radius: 14px;
+  border-radius: var(--jz-radius-lg);
   gap: 10px;
   grid-template-columns: 34px minmax(0, 1fr) auto;
   background: linear-gradient(96deg, color-mix(in srgb, var(--fd-c, var(--jz-lit-2)) 42%, var(--jz-lit-1)), var(--jz-lit-1) 60%);
@@ -157,9 +157,9 @@
 }
 .fd-wire-line {
   min-width: 0;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 18px;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-medium);
+  line-height: var(--jz-line-label);
   overflow-wrap: anywhere;
 }
 .fd-more {
@@ -167,11 +167,11 @@
   align-items: center;
   color: var(--jz-cyan);
   font-size: var(--jz-size-caption);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   white-space: nowrap;
 }
 .fd-wire .fd-name {
-  font-size: 15px;
+  font-size: var(--jz-size-label);
   line-height: 18px;
 }
 .fd-row:focus-visible,
@@ -203,9 +203,6 @@
   color: var(--jz-text);
   font-family: var(--jz-font);
 }
-.fd-page .fd-title {
-  font-stretch: var(--jz-width-title);
-}
 .fd-chips {
   display: flex;
   gap: var(--jz-space-8);
@@ -216,11 +213,11 @@
   /* 13 px at 390; a narrower phone takes it from the chips, so the row ends with the panel. */
   padding: 0 clamp(6px, calc(10vw - 26px), 13px);
   border-radius: var(--jz-round);
-  background: var(--jz-lit-1);
-  box-shadow: inset 0 0 0 1px var(--jz-lit-line);
+  background: linear-gradient(180deg, var(--jz-lit-1), var(--jz-lit-2));
+  box-shadow: var(--jz-card-edge-light);
   color: var(--jz-text);
-  font-size: 14px;
-  font-weight: 700;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-strong);
   white-space: nowrap;
 }
 /* A 44 px target round the 36 px chip. */
@@ -231,8 +228,8 @@
 }
 .fd-chip[aria-pressed="true"],
 .fd-pill {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-level-normal) 50%, var(--jz-navy)), color-mix(in srgb, var(--jz-level-normal) 34%, var(--jz-navy)));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jz-level-normal) 70%, var(--jz-navy));
+  background: var(--jz-chosen);
+  box-shadow: var(--jz-chosen-edge);
   color: var(--jz-art-sheen);
 }
 .fd-end {
@@ -271,17 +268,17 @@
 .fd-sheet-name {
   margin: 0;
   color: var(--jz-text);
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 28px;
+  font-size: var(--jz-size-heading);
+  font-weight: var(--jz-weight-bold);
+  line-height: var(--jz-line-heading);
 }
 .fd-sheet-when,
 .fd-sheet-game p {
   margin: 0;
   color: var(--jz-text-2);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 19px;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-medium);
+  line-height: var(--jz-line-label);
 }
 .fd-sheet-game {
   margin-top: 18px;
@@ -290,27 +287,21 @@
 .fd-sheet-game h3 {
   margin: 0;
   color: var(--jz-text);
-  font-size: 19px;
-  font-weight: 800;
-  line-height: 24px;
+  font-size: var(--jz-size-heading);
+  font-weight: var(--jz-weight-bold);
+  line-height: var(--jz-line-heading);
 }
 .fd-huge {
   display: block;
   color: var(--jz-text);
-  font-size: 46px;
+  font-size: var(--jz-size-moment);
   font-stretch: var(--jz-width-score);
   font-variant-numeric: tabular-nums;
-  font-weight: 900;
+  font-weight: var(--jz-weight-black);
   line-height: 48px;
 }
 .fd-sheet-body > .jz-btn {
   margin-top: 18px;
-}
-/* The tab pages' gold metal (slate.css) on the sheet's one gold button. */
-.fd-sheet .jz-btn[data-variant="gold"]:not(:active)::before {
-  background:
-    var(--jz-gold-metal) top / 100% calc(100% - var(--jz-ledge)) no-repeat,
-    var(--jz-gold-ledge);
 }
 .fd-sheet-more {
   display: grid;
@@ -323,7 +314,7 @@
 }
 .fd-pill {
   height: 46px;
-  border-radius: 12px;
-  font-size: 16px;
-  font-weight: 800;
+  border-radius: var(--jz-radius-md);
+  font-size: var(--jz-size-body);
+  font-weight: var(--jz-weight-bold);
 }

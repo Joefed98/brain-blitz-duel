@@ -22,7 +22,7 @@
   background: none;
   color: var(--jz-text);
   font-family: var(--jz-font);
-  font-size: 15px;
+  font-size: var(--jz-size-label);
   font-weight: var(--jz-weight-bold);
   font-variant-numeric: tabular-nums;
   -webkit-tap-highlight-color: transparent;
@@ -66,8 +66,8 @@
   gap: var(--jz-space-12);
   padding: var(--jz-space-16);
   color: var(--jz-text-2);
-  font-size: 14px;
-  line-height: 18px;
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
 }
 
 /* ------------------------------------------------------------------ Customise */
@@ -75,26 +75,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--jz-section-gap);
-}
-.cz-head {
-  display: flex;
-  height: 48px;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--jz-space-8);
-}
-.cz-head-title {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: var(--jz-space-4);
-}
-.cz-head h1 {
-  margin: 0;
-  color: var(--jz-text);
-  font: var(--jz-type-title);
-  letter-spacing: 0;
-  text-transform: none;
 }
 .cz-section {
   display: flex;
@@ -141,9 +121,7 @@
 }
 .cz-avatar > span:last-child {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .cz-avatar[aria-checked="true"] {
   border-color: var(--jz-gold);
@@ -215,7 +193,8 @@
   padding: var(--jz-space-12);
   border: 2px solid transparent;
   border-radius: var(--jz-radius-lg);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-shadow-lit);
   color: var(--jz-text-2);
   font-family: var(--jz-font);
   text-align: left;
@@ -227,11 +206,9 @@
   opacity: 0.8;
 }
 .cz-item-name {
-  overflow: hidden;
   color: var(--jz-text);
   font: var(--jz-type-label);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .cz-item-sub {
   display: flex;
@@ -244,8 +221,7 @@
   white-space: nowrap;
 }
 .cz-item-sub > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .cz-item[aria-checked="true"] .cz-item-sub {
   color: var(--jz-cyan);
@@ -262,7 +238,7 @@
 @media (max-width: 359px) {
   .jz-seg.cz-tabs > button {
     padding: 0 var(--jz-space-4);
-    font-size: 13px;
+    font-size: var(--jz-size-caption);
   }
 }
 /* Customise's Games tab (12 Nov 2026): a game look's picture, the whole still shown on the page background. */
@@ -331,17 +307,18 @@
   border: 1.5px dashed var(--jz-surface-2);
   border-radius: var(--jz-radius-sm);
   color: var(--jz-text-3);
-  font-size: 13px;
+  font-size: var(--jz-size-caption);
 }
 .cz-message {
   margin: 0;
   padding: var(--jz-space-12);
   border-left: 3px solid var(--jz-red);
   border-radius: var(--jz-radius-sm);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
   color: var(--jz-text);
-  font-size: 14px;
-  line-height: 18px;
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
 }
 /* Sticky as the page column's last item (28 Nov 2026; it was fixed over the page, so a full-page capture or print drew
    it mid-page over the gem row): in view at the screen's bottom while the page scrolls, resting after the last section
@@ -393,8 +370,8 @@ html:has(.cz-footer) {
   box-shadow: 0 0 0 2px var(--jz-bg), 0 0 0 4px var(--jz-text);
 }
 .cz-gem-unlock {
-  font-size: 11px;
-  line-height: 14px;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
   text-align: center;
 }
 button.cz-gem {
@@ -490,9 +467,9 @@ button.cz-gem {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--jz-surface-2);
+  background: color-mix(in srgb, var(--jz-text) 18%, transparent);
   box-shadow: inset 0 0 0 1px var(--jz-line);
-  color: var(--jz-text-2);
+  color: var(--jz-text);
   font-weight: var(--jz-weight-bold);
 }
 /* The name in the guide's Body role (700); 16 / 20 so a 44 px strip keeps its size (the components step). */
@@ -500,9 +477,9 @@ button.cz-gem {
   overflow: hidden;
   min-width: 0;
   color: var(--jz-text);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 20px;
+  font-size: var(--jz-size-body);
+  font-weight: var(--jz-weight-strong);
+  line-height: var(--jz-line-body);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -616,7 +593,7 @@ button.cz-gem {
   gap: var(--jz-space-8);
 }
 .room-player .nameplate-name {
-  font-size: 15px;
+  font-size: var(--jz-size-label);
 }
 /* The lobby's name chips (RoomLobby): the strip in the name's place, in its half of the two columns. */
 .rs-plate {
@@ -627,7 +604,7 @@ button.cz-gem {
   height: 40px;
 }
 .rs-plate .nameplate-name {
-  font-size: 14px;
+  font-size: var(--jz-size-label);
 }
 .rs-plate .nameplate-disc,
 .rs-plate [data-player-badge] {
@@ -680,7 +657,7 @@ button.cz-gem {
   margin: 0;
   padding: var(--jz-space-12) var(--jz-space-16) 0;
   color: var(--jz-text-2);
-  font-size: 13px;
+  font-size: var(--jz-size-caption);
   line-height: 1.4;
 }
 

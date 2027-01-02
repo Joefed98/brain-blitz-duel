@@ -74,7 +74,7 @@ export function ErrorState({
             autoComplete="off"
             className="min-w-0 flex-1 uppercase tracking-widest"
           />
-          <Button variant="secondary" size={50} type="submit" disabled={roomCode.trim().length < 4} className="w-21">
+          <Button variant="secondary" size={52} type="submit" disabled={roomCode.trim().length < 4} className="w-21">
             Join
           </Button>
         </form>

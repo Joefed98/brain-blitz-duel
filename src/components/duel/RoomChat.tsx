@@ -91,7 +91,7 @@ export function ReactionLayer({ chat }: { chat: RoomChatState }) {
           <span className="font-mono jz-text-caption uppercase tracking-widest text-muted-foreground">
             {reaction.name}
           </span>
-          {emoteOf(reaction.emoji) ? <Emote code={reaction.emoji} height={34} /> : <span className="text-3xl leading-none">{reaction.emoji}</span>}
+          {emoteOf(reaction.emoji) ? <Emote code={reaction.emoji} height={34} /> : <span className="jz-text-display leading-none">{reaction.emoji}</span>}
         </div>
       ))}
     </div>
@@ -142,7 +142,7 @@ function MessageRow({
       onClick={() => {
         if (!mine) onLongPress();
       }}
-      className="px-1 py-1 text-left text-sm leading-snug"
+      className="px-1 py-1 text-left jz-text-label leading-snug"
     >
       {/* The sender's mini card (a guest's colour and initial), inline before the name. */}
       <span className="room-chat-card" data-chat-sender-card="">
@@ -362,7 +362,7 @@ export function RoomChat({
             type="button"
             aria-label={`React ${emoji}`}
             onClick={() => void chat.react(emoji)}
-            className="press flex h-11 w-11 items-center justify-center rounded-xl text-xl leading-none"
+            className="press flex h-11 w-11 items-center justify-center rounded-xl jz-text-heading leading-none"
           >
             {emoji}
           </button>
@@ -413,7 +413,7 @@ export function RoomChat({
             aria-label={expanded ? "Collapse messages" : "Expand messages"}
           >
             <span className="truncate font-bold text-foreground">Messages</span>
-            <span className="text-xs text-muted-foreground">{screenLabel}</span>
+            <span className="jz-text-caption text-muted-foreground">{screenLabel}</span>
             {expanded ? <Icon name="collapse" size={18} className="-m-px" /> : <Icon name="expand" size={18} className="-m-px" />}
           </JzButton>
           <JzButton variant="icon" onClick={close} aria-label="Close messages" className="shrink-0">
@@ -436,7 +436,7 @@ export function RoomChat({
             className="chat-scroll h-0 min-h-0 flex-1 px-3 py-2"
           >
             {!chat.messages.length && (
-              <li className="py-6 text-center text-xs text-muted-foreground">Quiet in here.</li>
+              <li className="py-6 text-center jz-text-caption text-muted-foreground">Quiet in here.</li>
             )}
             {chat.messages.map((message) => (
               <MessageRow
@@ -450,7 +450,7 @@ export function RoomChat({
             ))}
           </ul>
           {newBelow && (
-            <JzButton variant="secondary" onClick={toBottom} className="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs">
+            <JzButton variant="secondary" onClick={toBottom} className="absolute bottom-2 left-1/2 -translate-x-1/2 jz-text-caption">
               New messages ↓
             </JzButton>
           )}
@@ -458,7 +458,7 @@ export function RoomChat({
         <footer className="chat-sheet-footer min-h-0 shrink-0 border-t border-border px-2 pt-2">
           {composer}
           {(chat.notice || chat.error) && (
-            <p className="pt-1 text-center text-xs text-muted-foreground">
+            <p className="pt-1 text-center jz-text-caption text-muted-foreground">
               {chat.error ?? chat.notice}
             </p>
           )}
@@ -498,7 +498,7 @@ export function RoomChat({
         )}
         {/* Safety (10 Nov 2026): the second tap is the reason (offensive name, abusive chat, cheating). */}
         {reported ? (
-          <p role="status" data-report-thanks className="px-3 py-3 text-center text-sm text-foreground">
+          <p role="status" data-report-thanks className="px-3 py-3 text-center jz-text-label text-foreground">
             {reported}
           </p>
         ) : (senderKey(menuFor) ?? "") !== myUserId ? (
@@ -518,7 +518,7 @@ export function RoomChat({
           />
         ) : null}
         {reported ? null : (
-          <p className="px-3 py-2 text-xs text-muted-foreground">
+          <p className="px-3 py-2 jz-text-caption text-muted-foreground">
             {MUTE_HELP} {REPORT_HELP}
           </p>
         )}
@@ -552,7 +552,7 @@ export function RoomChat({
     >
       <RoomMiniCard slot={slotOf(senderKey(toast) ?? "")} look={lookOf(senderKey(toast) ?? "")} name={toast.sender_name} size={24} />
       {/* Never cut (Joe, 4 Dec 2026: no "…" anywhere): the name and the first words wrap; the words are already short. */}
-      <span className="min-w-0 flex-1 break-words text-sm leading-tight" data-wrap-ok="">
+      <span className="min-w-0 flex-1 break-words jz-text-label leading-tight" data-wrap-ok="">
         <span className="font-display font-semibold text-foreground" data-wrap-ok="">{toast.sender_name}</span>{" "}
         <span className="text-muted-foreground">{chatToastText(toast.text)}</span>
       </span>

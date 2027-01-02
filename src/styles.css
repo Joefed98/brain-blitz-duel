@@ -1526,8 +1526,8 @@ html,
 @utility pad-safe {
   padding-top: max(1.5rem, env(safe-area-inset-top));
   padding-bottom: max(2rem, env(safe-area-inset-bottom));
-  padding-left: max(1.25rem, env(safe-area-inset-left));
-  padding-right: max(1.25rem, env(safe-area-inset-right));
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
 }
 
 /* Game screens: the home bar's inset plus a 16px margin under the bottom controls. */
@@ -1676,7 +1676,7 @@ html,
   right: 0;
   bottom: 100%;
   height: 16px;
-  background: linear-gradient(to top, var(--background), transparent);
+  background: linear-gradient(to top, var(--page-foot, var(--background)), transparent);
   pointer-events: none;
 }
 

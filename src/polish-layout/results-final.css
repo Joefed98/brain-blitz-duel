@@ -25,11 +25,6 @@
 [data-results-screen] .rsx:not([data-compact]) > .room-footer::before {
   display: none;
 }
-[data-results-screen] .rs-chat-btn {
-  border-color: var(--jz-line);
-  background: var(--jz-surface);
-  color: var(--jz-text);
-}
 
 /* ------------------------------------------------------------------ the head */
 .rsx-head {
@@ -48,7 +43,7 @@
 .rsx-title {
   color: var(--jz-text);
   font-size: var(--jz-size-title);
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
   font-stretch: var(--jz-width-title);
   line-height: 28px;
 }
@@ -58,14 +53,14 @@
 .rsx-kicker {
   color: var(--jz-cyan);
   font-size: var(--jz-size-label);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   line-height: 18px;
 }
 .rsx-meta {
   flex: none;
   color: var(--jz-text-2);
   font-size: var(--jz-size-label);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -98,7 +93,7 @@
   clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 0 100%);
   color: var(--jz-bg);
   font-size: var(--jz-size-label);
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -130,10 +125,10 @@
 .rsx-headline {
   max-width: 100%;
   color: var(--jz-text);
-  font-size: 26px; /* off the scale: the signed mockup's line about you */
-  font-weight: 800;
+  font-size: var(--jz-size-title); /* off the scale: the signed mockup's line about you */
+  font-weight: var(--jz-weight-bold);
   font-stretch: var(--jz-width-title);
-  line-height: 32px;
+  line-height: var(--jz-line-title);
 }
 .rsx-you-sub {
   display: flex;
@@ -146,7 +141,7 @@
 .rsx-sub-line {
   color: var(--jz-gold-ink);
   font-size: var(--jz-size-label);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   line-height: 20px;
 }
 .rsx-sub-line[data-tone="live"] {
@@ -175,7 +170,7 @@
   padding: 0 10px;
   color: var(--jz-text-2);
   font-size: var(--jz-size-caption);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   line-height: 24px;
   white-space: nowrap;
 }
@@ -200,7 +195,8 @@
   min-height: var(--rsx-row);
   padding: 0 10px;
   border-radius: var(--jz-radius-md);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
 }
 .rsx .rsx-list > .rs-row::before {
   display: none;
@@ -243,7 +239,7 @@
 .rsx-gain > :first-child {
   color: var(--jz-text-2);
   font-size: var(--jz-size-label);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   line-height: 18px;
 }
 .rsx-gain > * {
@@ -257,9 +253,9 @@
   color: var(--jz-cyan);
 }
 .rsx-best {
-  font-size: 11px; /* off the scale: the signed mockup's "Best" under the gain */
-  font-weight: 800;
-  line-height: 12px;
+  font-size: var(--jz-size-caption); /* off the scale: the signed mockup's "Best" under the gain */
+  font-weight: var(--jz-weight-bold);
+  line-height: 1;
 }
 
 /* A player in a results row: the avatar ringed in their colour, the name, and the small line under it. The card's art
@@ -328,7 +324,7 @@
 [data-skin]:not([data-tab-screen]) .rsx .rsx-row .jz-name:not([data-skin-off] *) {
   color: var(--rsx-ink);
   font-size: var(--jz-size-label);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
   line-height: 18px;
   text-shadow: none;
 }
@@ -341,8 +337,8 @@
   align-items: center;
   margin-left: 38px;
   color: var(--jz-text-2);
-  font-size: 12px; /* off the scale: the signed mockup's line under the name */
-  font-weight: 600;
+  font-size: var(--jz-size-caption); /* off the scale: the signed mockup's line under the name */
+  font-weight: var(--jz-weight-medium);
   line-height: 14px;
 }
 .rsx-note > * + *::before {
@@ -351,7 +347,7 @@
 }
 .rsx .rs-row[data-you] .rsx-note {
   color: var(--jz-gold-ink);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
 }
 .rsx-note > [data-left-tag] {
   min-height: 0;
@@ -368,6 +364,11 @@
   flex: none;
   padding-top: 10px;
 }
+/* Each row is its own card here, so the list draws none round them. */
+.rsx .rs-list {
+  background: none;
+  box-shadow: none;
+}
 .rsx-next-dock .rs-list {
   border-radius: var(--jz-radius-lg);
 }
@@ -378,7 +379,7 @@
 .rsx-next .rs-name {
   color: var(--jz-text);
   font-size: var(--jz-size-body);
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
   line-height: 22px;
 }
 .rsx-next .rs-sub {
@@ -388,7 +389,7 @@
   flex: none;
   color: var(--jz-text-2);
   font-size: var(--jz-size-caption);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
 }
 
 /* ------------------------------------------------------------------ rooms of 11 and more */
@@ -451,8 +452,8 @@
   border-radius: var(--jz-radius-md);
   background: var(--jz-surface-2);
   color: var(--jz-gold-ink);
-  font-size: 28px; /* off the scale: the signed mockup's place tile */
-  font-weight: 800;
+  font-size: var(--jz-size-title); /* off the scale: the signed mockup's place tile */
+  font-weight: var(--jz-weight-bold);
   font-stretch: var(--jz-width-score);
 }
 .rsx-place-tile::after {
@@ -480,7 +481,7 @@
 .rsx-place-sub {
   color: var(--jz-text-2);
   font-size: var(--jz-size-label);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
 }
 /* Each row's edge in the player's own colour; mine has the gold one outside it. */
 .rsx .rsx-duel-table .rsx-list > .rs-row,
@@ -549,12 +550,13 @@
   margin-top: 10px;
   padding: 10px 12px;
   border-radius: var(--jz-radius-md);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
 }
 .rsx-share-figure {
   color: var(--jz-text);
   font-size: var(--jz-size-body);
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
   line-height: 20px;
   text-align: center;
 }
@@ -576,7 +578,7 @@
   gap: 8px;
   color: var(--jz-text-2);
   font-size: var(--jz-size-caption);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
 }
 .rsx-share-names > :last-child {
   text-align: right;
@@ -711,7 +713,8 @@
   gap: 0;
   overflow: hidden;
   border-radius: var(--jz-radius-sm);
-  background: var(--jz-surface);
+  background: var(--jz-card-face);
+  box-shadow: var(--jz-card-edge-light);
 }
 .rsx-finish > .rsx-cols {
   margin-top: 6px;
@@ -794,7 +797,7 @@
 }
 .rsx-rounds th {
   color: var(--jz-text-2);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
 }
 .rsx-rounds tr > :first-child {
   width: 22%;
@@ -811,7 +814,7 @@
   border-top: 1px solid var(--jz-line);
 }
 .rsx-rounds td {
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
 }
 .rsx-rounds td[data-best] {
   color: var(--jz-cyan);
@@ -828,13 +831,13 @@
 .rsx-stats dt {
   color: var(--jz-text-2);
   font-size: var(--jz-size-caption);
-  font-weight: 700;
+  font-weight: var(--jz-weight-strong);
 }
 .rsx-stats dd {
   margin: 0;
   color: var(--jz-text);
   font-size: var(--jz-size-heading);
-  font-weight: 800;
+  font-weight: var(--jz-weight-bold);
   font-stretch: var(--jz-width-score);
   font-variant-numeric: tabular-nums;
 }

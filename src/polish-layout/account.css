@@ -8,25 +8,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--jz-space-20);
-  min-height: 100dvh;
-  padding: calc(env(safe-area-inset-top, 0px) + var(--jz-space-8)) var(--jz-page-pad)
-    calc(env(safe-area-inset-bottom, 0px) + var(--jz-space-24));
-  background: var(--jz-bg);
+  flex: 1;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--jz-space-24));
   color: var(--jz-text);
 }
 /* Plain page (the style guide: no decorative backgrounds); data-striped is kept as a marker only. */
 
-.acct-head {
-  display: grid;
-  grid-template-columns: 44px 1fr 44px;
-  align-items: center;
-  min-height: 48px;
-}
-.acct-head-title {
-  text-align: center;
-  color: var(--jz-text-2);
-  font: var(--jz-type-label);
-}
 
 .acct-steps {
   display: grid;
@@ -82,7 +69,7 @@
 }
 .acct-error {
   margin: 0;
-  color: var(--jz-loss-text);
+  color: var(--jz-loss-lit);
   font: var(--jz-type-caption);
 }
 .acct-ok {
@@ -319,7 +306,7 @@
   font-weight: var(--jz-weight-medium);
 }
 .acct-danger {
-  color: var(--jz-loss-text);
+  color: var(--jz-loss-lit);
 }
 .acct-confirm {
   display: flex;
@@ -327,8 +314,9 @@
   gap: var(--jz-space-12);
   padding: var(--jz-space-16);
   border-radius: var(--jz-radius-sm);
-  background: var(--jz-surface);
-  border: 1.5px solid var(--jz-surface-2);
+  background: var(--jz-card-face);
+  box-shadow: inset 0 1px 0 var(--jz-lit-edge);
+  border: 1.5px solid var(--jz-lit-line);
 }
 
 /* The terms link inside the sign-in line: a 44 px hit area round the word. */
@@ -369,7 +357,8 @@
     margin: max(24px, 6vh) auto var(--jz-space-24);
     padding: var(--jz-space-24) var(--jz-space-32) var(--jz-space-32);
     border-radius: var(--jz-radius-lg);
-    background: var(--jz-surface);
+    background: var(--jz-card-face);
+  box-shadow: var(--jz-card-shadow-lit);
   }
   .acct-page[data-account-flow] .acct-grow {
     flex: 0 0 var(--jz-space-8);

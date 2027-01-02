@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { TierLadder } from "@/components/rated/TierLadder";
-import { Button, Icon, SkeletonPage } from "@/design/components";
+import { PageHead, SkeletonPage } from "@/design/components";
 import { APP_NAME } from "@/lib/brand";
 import type { TierLadderRung } from "@/lib/data/ratings";
 import { tierLadder } from "@/lib/rated/tiers";
@@ -54,14 +54,7 @@ function TiersScreen() {
   return (
     <PhoneShell skin="profile" bare>
       <div className="rt-page" data-tiers-page={status ? "ready" : "loading"}>
-        <header className="cz-head">
-          <span className="cz-head-title">
-            <Button variant="icon" aria-label="Back" onClick={() => backOrHome(router as never, "/tournaments")} className="-ml-2.5">
-              <Icon name="back" size={22} />
-            </Button>
-            <h1>Tiers</h1>
-          </span>
-        </header>
+        <PageHead title="Tiers" onBack={() => backOrHome(router as never, "/tournaments")} />
         {status ? (
           <TierLadder rank={status.standing.state === "placed" ? status.standing.rank : null} rungs={rungs} />
         ) : (
