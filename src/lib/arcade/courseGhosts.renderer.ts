@@ -75,6 +75,9 @@ export function nearestCourseGhosts<T extends { gx: number; gy: number }>(list: 
 export const GHOST_ALPHA = 0.4;
 /** How strongly the player's colour washes over the figure's own colours (its shading stays readable). */
 export const GHOST_TINT = 0.6;
+/** The ranked race's one ghost is drawn stronger, as in its signed picture (13 Dec 2026): there is only it to follow, and it has no name. */
+export const RIVAL_ALPHA = 0.62;
+export const RIVAL_TINT = 0.75;
 /** What is left of a ghost's strength that near the player's own figure. */
 export const ghostClear = (g: Pick<CourseGhostView, "clear">): number => 0.35 + 0.65 * Math.max(0, Math.min(1, g.clear ?? 1));
 /** The name tag's height in screen pixels (Joe, 4 Dec 2026: 10 px or more). */
@@ -148,13 +151,13 @@ export function drawGhostFigure(ctx: Ctx, ghost: CourseGhostView, box: GhostBox,
       c.save();
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.globalCompositeOperation = "source-atop";
-      c.globalAlpha = GHOST_TINT;
+      c.globalAlpha = ghost.rival ? RIVAL_TINT : GHOST_TINT;
       c.fillStyle = colour;
       c.fillRect(0, 0, w, h);
       c.restore();
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.globalAlpha = GHOST_ALPHA * ghostClear(ghost);
+      ctx.globalAlpha = (ghost.rival ? RIVAL_ALPHA : GHOST_ALPHA) * ghostClear(ghost);
       ctx.drawImage(l.canvas as CanvasImageSource, 0, 0, w, h, rx, ry, w, h);
       ctx.restore();
       drawGhostTag(ctx, ghost, box, worldW, scale);
@@ -162,7 +165,7 @@ export function drawGhostFigure(ctx: Ctx, ghost: CourseGhostView, box: GhostBox,
     }
   }
   ctx.save();
-  ctx.globalAlpha = GHOST_ALPHA * ghostClear(ghost);
+  ctx.globalAlpha = (ghost.rival ? RIVAL_ALPHA : GHOST_ALPHA) * ghostClear(ghost);
   figure(ctx as CanvasRenderingContext2D);
   ctx.restore();
   drawGhostTag(ctx, ghost, box, worldW, scale);
