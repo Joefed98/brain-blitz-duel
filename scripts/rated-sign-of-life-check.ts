@@ -271,6 +271,8 @@ await runReliability("rated-sign-of-life-check", "a player whose calls get throu
     ratedGhostFn: "a recorded opponent only: nobody can leave them",
     ratedRematchFn: "after the match",
     tvShowTicketFn: "a TV's, by its code",
+    lobbyReadyFn: "the lobby",
+    crowdRecordFn: "a whole room's live game, which rated play never deals",
   };
   const FILES = ["duel/duel", "duel/chat", "duel/fairPlay", "rated/rated", "live/field/live", "live/crowd/crowd", "live/show/show"];
   const missing: string[] = [];
