@@ -60,6 +60,8 @@ const HERO_GAMES: Record<string, string[]> = {
   sprint: ["src/puzzles/sprintLook.renderer.ts"],
   // Past Lives (27 Dec 2026; follows from adding the game): the gold Captain for everyone, so a player finds himself among his cyan ghosts.
   pastlives: ["src/lib/arcade/pastlives.renderer.ts"],
+  // All-Rounder (2 Jan 2027; follows from adding the game): the gold Captain for everyone.
+  allrounder: ["src/lib/three/games/allrounder3d.ts"],
 };
 const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []));
 type Run = { type: string; label: string; puzzle: PuzzleData & Record<string, unknown>; answer: string; score?: number };

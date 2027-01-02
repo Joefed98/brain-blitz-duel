@@ -179,6 +179,7 @@ import {
   DIVIDE_TIME_MS,
   HITME_TIME_MS,
   ONEBOLT_TIME_MS,
+  ALLROUNDER_TIME_MS,
   REACTOR_TIME_MS,
   OUTPOST_TIME_MS,
 } from "./types";
@@ -245,6 +246,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   divide: DIVIDE_TIME_MS,
   onebolt: ONEBOLT_TIME_MS,
   hitme: HITME_TIME_MS,
+  allrounder: ALLROUNDER_TIME_MS,
   reactor: REACTOR_TIME_MS,
   outpost: OUTPOST_TIME_MS,
   minigolf: MINIGOLF_TIME_MS,
@@ -1621,6 +1623,19 @@ const hitmeSummary: SummaryBuilder = (result) => {
   };
 };
 
+/** All-Rounder (2 Jan 2027): the five marks, as the stadium shows them (1/100 s for the sprint, cm for the rest, -1 none). */
+const allrounderSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? -1);
+  const mark = (key: string, unit: string) => {
+    const v = n(key);
+    return v < 0 ? "no mark" : `${Math.trunc(v / 100)}.${String(v % 100).padStart(2, "0")} ${unit}`;
+  };
+  return {
+    summary: `100 m ${mark("sprint", "s")}, long jump ${mark("long", "m")}`,
+    detail: [`High jump ${mark("high", "m")}, hammer ${mark("hammer", "m")}, pole vault ${mark("vault", "m")}`],
+  };
+};
+
 const divideSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const cuts = n("cuts");
@@ -2820,6 +2835,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   divide: divideSummary,
   onebolt: oneboltSummary,
   hitme: hitmeSummary,
+  allrounder: allrounderSummary,
   reactor: reactorSummary,
   outpost: outpostSummary,
   minigolf: minigolfSummary,
@@ -2974,6 +2990,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   divide: () => null,
   onebolt: () => null,
   hitme: () => null,
+  allrounder: () => null,
   reactor: () => null,
   outpost: () => null,
   minigolf: () => null,

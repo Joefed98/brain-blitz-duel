@@ -25,6 +25,7 @@ import { CROSS_CHECKPOINT_INTERVAL, crossCheckpoint } from "@/lib/arcade/cross";
 import { curlingCheckpoint } from "@/lib/arcade/curling";
 import { DIVIDE_CHECKPOINT_INTERVAL, divideCheckpoint } from "@/lib/arcade/divide";
 import { HM_CHECKPOINT_INTERVAL, hitmeCheckpoint } from "@/lib/arcade/hitme";
+import { AR_CHECKPOINT_INTERVAL as ROUNDER_INTERVAL, rounderCheckpoint } from "@/lib/arcade/allrounder";
 import { OB_CHECKPOINT_INTERVAL, oneboltCheckpoint } from "@/lib/arcade/onebolt";
 import { DH_CHECKPOINT_INTERVAL, downhillCheckpoint } from "@/lib/arcade/downhill";
 import { FP_CHECKPOINT_INTERVAL, fpCheckpoint } from "@/lib/arcade/flight10";
@@ -88,6 +89,7 @@ import { encodeCrossRun } from "@/lib/duel/cross";
 import { encodeCurlingRun } from "@/lib/duel/curling";
 import { encodeDivideRun } from "@/lib/duel/divide";
 import { encodeHitmeRun } from "@/lib/duel/hitme";
+import { encodeRounderRun } from "@/lib/duel/allrounder";
 import { encodeOneboltRun } from "@/lib/duel/onebolt";
 import { encodeDownhillRun } from "@/lib/duel/downhill";
 import { encodeFlight10Run } from "@/lib/duel/flight10";
@@ -218,6 +220,7 @@ export const PHONE_LOGS: Readonly<Record<string, PhoneLog>> = {
   divide: { stage: "divide", names: ["divideCheckpoint", "DIVIDE_CHECKPOINT_INTERVAL", "encodeDivideRun"], checkpoint: divideCheckpoint, interval: DIVIDE_CHECKPOINT_INTERVAL, encode: (run) => encodeDivideRun(run) },
   onebolt: { stage: "onebolt", names: ["oneboltCheckpoint", "OB_CHECKPOINT_INTERVAL", "encodeOneboltRun"], checkpoint: oneboltCheckpoint, interval: OB_CHECKPOINT_INTERVAL, encode: (run) => encodeOneboltRun(run) },
   hitme: { stage: "hitme", names: ["hitmeCheckpoint", "HM_CHECKPOINT_INTERVAL", "encodeHitmeRun"], checkpoint: hitmeCheckpoint, interval: HM_CHECKPOINT_INTERVAL, encode: (run) => encodeHitmeRun(run) },
+  allrounder: { stage: "allrounder", names: ["rounderCheckpoint", "AR_CHECKPOINT_INTERVAL", "encodeRounderRun"], checkpoint: rounderCheckpoint, interval: ROUNDER_INTERVAL, encode: (run) => encodeRounderRun(run) },
 };
 
 /** A finger's next input: any the game takes, its values a little past the edge now and then. */

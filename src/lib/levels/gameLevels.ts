@@ -75,6 +75,7 @@ import { STAMPEDE_LEVELS } from "@/lib/arcade/stampedeLevels";
 import { FLAIL_THROW_PLAIN, SWALLOW_LEVELS_PLAIN } from "./spaceLevels.data";
 import { DIVIDE_LEVELS_V3 } from "@/lib/arcade/divide3Levels";
 import { HITME_LEVELS } from "@/lib/arcade/hitmeLevels";
+import { ROUNDER_LEVELS } from "@/lib/arcade/allrounderLevels";
 import { ONEBOLT_LEVELS } from "@/lib/arcade/oneboltLevels";
 import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
 import { SVR_LEVELS_7 } from "@/lib/arcade/swerveRaceLevels";
@@ -827,6 +828,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // One Bolt and Hit Me (27 Dec 2026; docs/arcade-standard/onebolt.md, hitme.md): the tables the sims read, each level dealt from its own proved deal.
   onebolt: retroGameLevels(ONEBOLT_LEVELS),
   hitme: retroGameLevels(HITME_LEVELS),
+  // All-Rounder (2 Jan 2027; docs/arcade-standard/allrounder.md): the table the sim reads, each level dealt from its own proved deal.
+  allrounder: retroGameLevels(ROUNDER_LEVELS),
   // beatRev 16 (22 Dec 2026): the tracks' lanes, windows and fall (beatSongTuning.ts); the charts themselves are written
   // for each level.
   beat: retroGameLevels(SONG_LEVELS),

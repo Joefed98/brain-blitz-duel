@@ -252,6 +252,8 @@ export const OUTCOMES = {
     losses: ["clock", "outsprinted"],
     readFrom: "phone score",
   },
+  // All-Rounder (2 Jan 2027): a meeting won is 120 points, an average of 24 an event (ROUNDER_WIN, allrounder.renderer.ts).
+  allrounder: { win: "the five events are worth 120 or more", losses: ["short"], readFrom: "phone score" },
   puckrush: {
     win: "the goal quota is reached",
     losses: ["clock", "conceded", "save"],

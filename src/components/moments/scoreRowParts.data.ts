@@ -5,6 +5,7 @@
 import type { RowEntry } from "./scoreRowParse";
 
 export const SCORE_ROW: Record<string, RowEntry> = {
+  "allrounder": {"total":200,"parts":[{"label":"Sprint","short":"Sprint","kind":"main","amount":40},{"label":"Long jump","short":"Long","kind":"bonus","amount":40},{"label":"High jump","short":"High","kind":"bonus","amount":40},{"label":"Hammer","short":"Hammer","kind":"bonus","amount":40}],"more":1,"rest":40},
   "balance": {"total":200,"parts":[{"label":"Finish","short":"Finish","kind":"finish","amount":150},{"label":"Speed","short":"Speed","kind":"speed","amount":30},{"label":"Par hangs","short":"Par hangs","kind":"bonus","amount":20}],"more":0,"rest":0},
   "balltrack": {"total":200,"parts":[{"label":"Finish","short":"Finish","kind":"finish","amount":150},{"label":"Speed","short":"Speed","kind":"speed","amount":30},{"label":"Changes","short":"Changes","kind":"bonus","amount":20}],"more":0,"rest":0},
   "bastion": {"total":200,"parts":[{"label":"Armour","short":"Armour","kind":"main","amount":150},{"label":"Base health","short":"Base health","kind":"bonus","amount":50}],"more":0,"rest":0},

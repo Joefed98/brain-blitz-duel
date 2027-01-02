@@ -170,6 +170,10 @@ const DEC27_CUES = [
   ...["deal", "jam", "fire", "twentyOne", "allGuns", "kill", "dent", "shield", "block", "land", "pack", "won", "lost"].map((c) => `hitme.${c}`),
 ];
 const DEC27_CUES_PENDING = "waits for its recording; plays its library stand-in until then (docs/sound-cues/onebolt.md, hitme.md)";
+/** All-Rounder (2 Jan 2027; pre-approved: follows from adding the game): every cue url null, a library sound in its place (docs/sound-cues/allrounder.md). */
+const ROUNDER_CUES = [
+  "gun", "falseStart", "step", "trip", "line", "push", "leap", "through", "land", "foul", "plant", "clear", "down", "turn", "away", "net", "dizzy", "peg", "spring", "points", "next", "clap", "won", "lost",
+].map((c) => `allrounder.${c}`);
 /** Roofbound's lava sprint (flipRev 19, 1 Jan 2027): its new slots with no recording yet (docs/sound-cues/roofbound.md). */
 const ROOFBOUND_RACE_CUES = ["flip.leap", "flip.dash", "flip.smash", "flip.stumble"];
 /** Past Lives and Return to Sender (27 Dec 2026): every slot waits for its recording and plays the library sound its cue table names
@@ -262,6 +266,7 @@ const EXEMPT: Record<string, string> = {
   ...Object.fromEntries(PAST_SENDER_CUES.map((id) => [id, "waits for its recording; plays its library sound until then"])),
   ...Object.fromEntries(NEW_PUZZLE_CUES.map((id) => [id, NEW_PUZZLE_CUES_PENDING])),
   ...Object.fromEntries(DEC27_CUES.map((id) => [id, DEC27_CUES_PENDING])),
+  ...Object.fromEntries(ROUNDER_CUES.map((id) => [id, "waits for its recording; plays its library stand-in until then (docs/sound-cues/allrounder.md)"])),
   ...Object.fromEntries([...SWERVE_RACE_CUES, ...GRAPPLER_RACE_CUES].map((id) => [id, "waits for its recording; plays a shared sound until then"])),
   // Vertigo's rolling race (vertigoRev 4, 31 Dec 2026): its new moments play a library sound until their recordings come.
   ...Object.fromEntries(["shot", "square", "spin", "bite", "hook", "run"].map((id) => [`vertigo.${id}`, "waits for its recording; plays its library sound until then"])),

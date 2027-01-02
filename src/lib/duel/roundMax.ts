@@ -146,6 +146,7 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   divide: 200,
   onebolt: 200,
   hitme: 200,
+  allrounder: 200,
   alleyroll: 200,
   // Downhill (Sports, Dec 2026): born on the standard.
   downhill: 200,

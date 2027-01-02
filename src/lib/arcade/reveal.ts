@@ -238,6 +238,8 @@ const BUILDERS: Record<string, Builder> = {
   // Blockfall and Alley Roll (1 Nov 2026): the same shape (the lines come from the standard parts).
   blockfall: sportsBuilder("Lines points", (r) => !b(r, "toppedOut")),
   alleyroll: sportsBuilder("Ring points", (r) => b(r, "finished")),
+  // All-Rounder (2 Jan 2027): the sprint (the standard's first part) on the axis, the other four events as tiles.
+  allrounder: sportsBuilder("Sprint points", (r) => b(r, "finished")),
   // Downhill (Dec 2026): gates on the axis, gold flags and speed as tiles; downhillRev 2: the course on the axis, time a tile.
   downhill: (r, s) => sportsBuilder(((r["parts"] as { label: string }[] | undefined) ?? [])[0]?.label === "Course" ? "Course points" : "Gate points", (q) => b(q, "finished"))(r, s),
   // Slipstream (Dec 2026): slipstreamRev 2 the race on the axis, its finish time as a tile; slipstreamRev 1 rivals beaten

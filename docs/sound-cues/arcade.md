@@ -247,6 +247,30 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `hitme.pack` | Hit Me | The next pack of 52 is opened | `arc_marble_roll` (0.4) | 0–2 | 500 ms |
 | `hitme.won` | Hit Me | Every ship is dealt with (the win finish) | `arc_retro_pickup` (0.9) | 0–1 | 1500 ms |
 | `hitme.lost` | Hit Me | The last life goes (with the impact haptic) | `arc_big_explode` (0.9) | 0–1 | 1200 ms |
+| `allrounder.gun` | All-Rounder | The sprint's gun | `arc_blaster` (0.9, rate 0.7) | 1 | 400 ms |
+| `allrounder.falseStart` | All-Rounder | Off before the gun (with the error haptic) | `arc_horn` (0.6) | 0–1 | 500 ms |
+| `allrounder.step` | All-Rounder | A tap on a stride; a better one, a little higher | `arc_wood_knock` (0.35, rate 0.8 to 1.2) | 30–45 | 90 ms |
+| `allrounder.trip` | All-Rounder | Two taps to a stride: he trips (with the error haptic) | `arc_fair_thud` (0.7) | 0–5 | 350 ms |
+| `allrounder.line` | All-Rounder | Through the tape | `arc_fair_bell` (0.7) | 1 | 600 ms |
+| `allrounder.push` | All-Rounder | Long jump: down on the gold | `arc_wood_knock` (0.5, rate 1.1) | 0–8 | 200 ms |
+| `allrounder.leap` | All-Rounder | Long jump: off the board; nearer the line, higher | `arc_hover_tap` (0.7, rate 0.8 to 1.2) | 0–2 | 350 ms |
+| `allrounder.through` | All-Rounder | Long jump: no take-off, he runs through the sand | `arc_orchard_miss` (0.6) | 0–2 | 400 ms |
+| `allrounder.land` | All-Rounder | Long jump: down in the sand (with the impact haptic) | `arc_fair_thud` (0.8, rate 0.9) | 0–2 | 450 ms |
+| `allrounder.foul` | All-Rounder | Long jump: past the red line (with the error haptic) | `arc_horn` (0.6, rate 0.8) | 0–2 | 700 ms |
+| `allrounder.plant` | All-Rounder | High jump: the foot planted; pole vault: the pole in the box | `arc_clank` (0.6, rate 0.8) | 2–6 | 300 ms |
+| `allrounder.clear` | All-Rounder | A bar cleared (with the success haptic) | `arc_fair_sting` (0.9) | 0–6 | 900 ms |
+| `allrounder.down` | All-Rounder | The bar comes down | `arc_clank` (0.7, rate 1.3) | 0–6 | 500 ms |
+| `allrounder.turn` | All-Rounder | Hammer: another turn done, each one higher | `arc_thruster` (0.4, rate 0.9 to 1.8) | 4–16 | 350 ms |
+| `allrounder.away` | All-Rounder | Hammer: let go, out of the cage (with the impact haptic) | `arc_laser_beam` (0.6, rate 0.7 to 1.1) | 0–2 | 600 ms |
+| `allrounder.net` | All-Rounder | Hammer: into the net | `arc_crash` (0.6, rate 0.8) | 0–2 | 600 ms |
+| `allrounder.dizzy` | All-Rounder | Hammer: one turn too many, he sits down | `arc_honk` (0.7) | 0–2 | 900 ms |
+| `allrounder.peg` | All-Rounder | Pole vault: the bar moved 5 cm | `arc_latch` (0.5, rate 1.2) | 0–60 | 90 ms |
+| `allrounder.spring` | All-Rounder | Pole vault: let go as the pole springs; nearer the moment, higher | `arc_bounce` (0.8, rate 0.8 to 1.2) | 0–3 | 400 ms |
+| `allrounder.points` | All-Rounder | An event's points go up, more of them higher | `arc_retro_coin` (0.6, rate 0.9 to 1.3) | 5 | 500 ms |
+| `allrounder.next` | All-Rounder | The next event is called | `arc_fair_bell` (0.5, rate 1.2) | 4 | 700 ms |
+| `allrounder.clap` | All-Rounder | The stand claps through each run-up and spin, quicker and louder with each event | `arc_fair_bucket` (0.18 to 0.5, rate 1.3) | 40–90 | 300 ms |
+| `allrounder.won` | All-Rounder | The meeting ends on 120 or more (with the celebrate haptic) | `arc_retro_pickup` (0.9) | 0–1 | 1995 ms |
+| `allrounder.lost` | All-Rounder | The meeting ends under 120 | `arc_lose_life` (0.6) | 0–1 | 1995 ms |
 | `reactor.alarm` | The Reactor | An alarm sounds (its sequence and timer appear) | `arc_siren` (0.5) | 0–9 | 600 ms |
 | `reactor.step` | The Reactor | A step of the alarm sequence tapped in order | `arc_retro_pickup` (0.6) | 0–54 | 120 ms |
 | `reactor.slip` | The Reactor | A wrong step: the sequence restarts | `arc_clank` (0.6) | 0–20 | 200 ms |

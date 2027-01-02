@@ -621,7 +621,9 @@ const CALL_SITES: Record<string, Record<string, number>> = {
 // error 16 → 17, impact 60 → 62, tick 11 → 12, go 2 → 3.
 // Grappler's forest race (swingRev 24, 2 Jan 2027; Joe: see and feel the moment to let go): a knock and a dunk (impact 67 → 69), the gold
 // opening on the wheel (tick 12 → 13) and the flag (celebrate 10 → 11).
-const FEEL = { success: 40, error: 17, impact: 71, tick: 14, go: 3, celebrate: 11 };
+// All-Rounder (2 Jan 2027; follows from adding the game): a bar cleared (success 39 → 40), a false start, a trip and a foul (error 16 → 19), a
+// landing and a throw (impact 67 → 69) and the meeting won (celebrate 10 → 11).
+const FEEL = { success: 41, error: 20, impact: 73, tick: 14, go: 3, celebrate: 12 };
 // Hover hoverRev 17 (31 Dec 2026, routine consequence of the new stamp): a skip (go 1 → 2), a power skip and a crash (impact 54 → 56), a roll (success 33 → 34), a scrape (error 14 → 15).
 // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
 // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, success 16 → 17, impact 24 → 25.

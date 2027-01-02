@@ -172,6 +172,7 @@ export type PuzzleType =
   | "divide"
   | "onebolt"
   | "hitme"
+  | "allrounder"
   | "pastlives"
   | "sender"
   | "swallow"
@@ -664,6 +665,7 @@ export type PuzzleData =
   | DividePuzzleData
   | OneboltPuzzleData
   | HitmePuzzleData
+  | AllrounderPuzzleData
   | ReactorPuzzleData
   | OutpostPuzzleData
   | SwallowPuzzleData
@@ -2882,6 +2884,18 @@ export interface OneboltPuzzleData {
   /** Rules revision (1 = the first rules, on the arcade scoring standard). */
   /** 1; 2 (30 Dec 2026) is the drawn line. */
   boltRev: 1 | 2;
+  /** Absent = Normal. */
+  level?: Level;
+}
+
+/** All-Rounder's round clock: the meeting's 90 s at the slowest + 3 s (rounderRev 1). */
+export const ALLROUNDER_TIME_MS = 93_000;
+/** All-Rounder (2 Jan 2027; docs/arcade-standard/allrounder.md): a seed from the level's proved deal (allrounderDeal.server.ts). */
+export interface AllrounderPuzzleData {
+  type: "allrounder";
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
+  rounderRev: 1;
   /** Absent = Normal. */
   level?: Level;
 }

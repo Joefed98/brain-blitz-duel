@@ -104,6 +104,9 @@ import { HM_CHECKPOINT_INTERVAL, hitmeCheckpoint, hitmeGameFor } from "@/lib/arc
 import { OB_CHECKPOINT_INTERVAL, oneboltCheckpoint, oneboltGameFor } from "@/lib/arcade/onebolt";
 import { encodeHitmeRun, replayHitmeRun } from "@/lib/duel/hitme";
 import { HITME_DEALS } from "@/lib/duel/hitmeDeal.server";
+import { AR_CHECKPOINT_INTERVAL as ROUNDER_INTERVAL, rounderCheckpoint, rounderGameFor } from "@/lib/arcade/allrounder";
+import { encodeRounderRun, replayRounderRun } from "@/lib/duel/allrounder";
+import { allrounderDealSeed } from "@/lib/duel/allrounderDeal.server";
 import { encodeOneboltRun, replayOneboltRun } from "@/lib/duel/onebolt";
 import { ONEBOLT_DEALS } from "@/lib/duel/oneboltDeal.server";
 import { beatCheckpoint, beatGame, beatGameFor, BEAT_REV } from "@/lib/arcade/beat";
@@ -2017,6 +2020,8 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `bubble/shots-${lv}`, game: bubbleGameFor(BUB_REV_SHOTS, lv), checkpoint: bubCheckpoint, mode: "events" as const, rate: 15, encode: encodeBubbleRun, replay: (seed: number, raw: string) => replayBubbleRun(seed, raw, BUB_REV_SHOTS, lv), seedFor: (n: number) => BUBBLE_DEAL_V17[lv][n % BUBBLE_DEAL_V17[lv].length]! })),
   // swerveRev 7 (2 Jan 2027, the race made readable and tuned again), every level on its own dealt courses, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swerve/sight-${level}`, interval: SVR_CHECKPOINT_INTERVAL, game: swerveRaceGame(level, 4200, 7), checkpoint: svrCheckpoint, mode: "events" as const, rate: 10, seedFor: (seed: number) => swerveDealV7(level, seed).seed, encode: encodeSwerveRaceRun, replay: (seed: number, raw: string) => replaySwerveRaceRun(seed, raw, level, 4200, 7) })),
+  // All-Rounder (rounderRev 1, 2 Jan 2027), every level on its own proved seeds, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `allrounder/${level}`, interval: ROUNDER_INTERVAL, game: rounderGameFor(level), checkpoint: rounderCheckpoint, mode: "events" as const, rate: 30, encode: encodeRounderRun, replay: (seed: number, raw: string) => replayRounderRun(seed, raw, level), seedFor: (n: number) => allrounderDealSeed(n, level) })),
 ];
 
 /** The par Downhill's race deals beside a seed. */

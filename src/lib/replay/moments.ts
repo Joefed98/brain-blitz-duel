@@ -216,6 +216,9 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("hitme", "lane-cleared", 25, "A 21 that shot down a ship"),
   own("hitme", "two-card-21", 50, "A two-card 21: all four guns"),
   own("hitme", "sky-clear", 90, "Every ship dealt with", "finish"),
+  own("allrounder", "big-mark", 25, "An event worth 30 or more"),
+  own("allrounder", "full-marks", 60, "An event worth its whole 40"),
+  own("allrounder", "five-marks", 90, "A mark in all five events", "finish"),
   own("divide", "beacon-claimed", 40, "A gold beacon claimed"),
   own("divide", "spark-caged", 35, "A spark caged"),
   own("divide", "line-near", 20, "Home ahead of the fire", "near-miss"),
@@ -619,6 +622,12 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
         { row: row("lane-cleared"), count: (s) => s.goals, label: () => "TWENTY-ONE!" },
         { row: row("two-card-21"), count: (s) => s.naturals, label: () => "ALL FOUR GUNS!" },
         { row: row("sky-clear"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "TABLE CLEAR!" },
+      ];
+    case "allrounder":
+      return [
+        { row: row("big-mark"), count: (s) => s.pts.filter((v: number) => v >= 30).length, label: () => "BIG MARK!" },
+        { row: row("full-marks"), count: (s) => s.pts.filter((v: number) => v >= 40).length, label: () => "ALL 40!" },
+        { row: row("five-marks"), count: (s) => (s.ended === 1 && s.best.every((v: number) => v >= 0) ? 1 : 0), label: () => "FIVE FOR FIVE!" },
       ];
     case "divide":
       return [

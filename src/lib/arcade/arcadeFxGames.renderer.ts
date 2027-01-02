@@ -47,6 +47,7 @@ import { CHARGEBANK_FX } from "./chargebank.renderer";
 import { CIRCUIT_FX } from "./circuit.renderer";
 import { BASTION_FX } from "./bastionTank.renderer";
 import { DIVIDE_FX } from "./divide.renderer";
+import { ROUNDER_FX } from "./allrounderFx";
 import { HITME_FX } from "./hitme.renderer";
 import { ONEBOLT_FX } from "./onebolt.renderer";
 import { REACTOR_FX } from "./reactor.renderer";
@@ -379,6 +380,7 @@ export const ARCADE_GAME_WORLDS = {
   // One Bolt (Action, 27 Dec 2026): a robot hall at night; Hit Me (Cards & Board): the card table.
   onebolt: "space",
   hitme: "cards",
+  allrounder: "realworld",
   // The Reactor (19 Dec 2026, Action): a control room.
   reactor: "realworld",
 } as const satisfies Record<string, ArcadeWorld>;
@@ -2155,6 +2157,7 @@ export const ARCADE_FX_SPECS = {
   divide: DIVIDE_FX,
   onebolt: ONEBOLT_FX,
   hitme: HITME_FX,
+  allrounder: ROUNDER_FX,
   outpost: OUTPOST_ANY_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 

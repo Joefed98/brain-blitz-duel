@@ -2139,3 +2139,11 @@ Stage 2 of `docs/gameplay/games/bubble.md`, signed 24 December and found unbuilt
   on 27 or a master done in 17 seconds. Normal now: beginner 67, good 156, master 187 on all 120 reefs (`scripts/coral-shots-players.ts`).
 - The pin `bubblePreShots` deals bubbleRev 16 as before. Proof: `scripts/coral-shots-check.ts`; older runs: `scripts/fixtures/coral-shots-legacy.json` (174 runs, every stamp,
   recorded on 18fdbb37b). New deals: `scripts/coral-shots-deal.ts` (rebuild after any change to the reef or the rules).
+## All-Rounder (2 Jan 2027)
+
+- **All-Rounder** (`allrounder`, **`rounderRev` 1**, Sports; drawn on draft PR 988, 26 Dec 2026, Joe's pick the meeting): a sprint, long jump, high
+  jump, hammer and pole vault in one round, 40 points each, the vault always last and the other four in a dealt order. One thumb and one verb an
+  event: tap, hold, slide, circle, pull. `docs/arcade-standard/allrounder.md`.
+- 120 proved seeds a level (`scripts/allrounder-deal.ts`), all 200 through the server replay. Normal medians of the computer players: beginner 70,
+  good 163, master 198. Checks: allrounder-check, allrounder-3d-check.
+- Practice only until Joe has played it. Hundred Metres is unchanged.

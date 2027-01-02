@@ -157,6 +157,7 @@ import { decodeSwallowRun, replaySwallowRun } from "./swallow";
 import { decodeDivideRun, replayDivideRun } from "./divide";
 import { decodeHitmeRun, replayHitmeRun } from "./hitme";
 import { decodeOneboltRun, replayOneboltRun } from "./onebolt";
+import { decodeRounderRun, replayRounderRun } from "./allrounder";
 import { decodeReactorRun, replayReactorRun } from "./reactor";
 import { decodeOutpostRun, replayOutpostRun } from "./outpost";
 import { decodeValleysRun, replayValleysRun } from "./outpostValleys";
@@ -2223,6 +2224,38 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeOneboltRun(answer).events.length,
         claimedScore: decodeOneboltRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // All-Rounder (rounderRev 1, Sports, 2 Jan 2027): the thumb's log replayed on the stored seed at the stored level.
+    case "allrounder": {
+      const replayStart = performance.now();
+      const run = replayRounderRun(puzzle.seed, answer, puzzleLevel(puzzle));
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.finished && run.marked === run.marks.length;
+      correctCount = run.marked;
+      score = run.score;
+      extraDetail = {
+        rounderRev: puzzle.rounderRev,
+        finished: run.finished,
+        events: run.events,
+        marked: run.marked,
+        full: run.full,
+        sprint: run.marks[0]!,
+        long: run.marks[1]!,
+        high: run.marks[2]!,
+        hammer: run.marks[3]!,
+        vault: run.marks[4]!,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeRounderRun(answer).events.length,
+        claimedScore: decodeRounderRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;
