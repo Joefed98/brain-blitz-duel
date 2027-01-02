@@ -191,7 +191,8 @@ function ok(cond: unknown, label: string): void {
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Speed overhaul): Tenfall deals tenRev 6.
   // Changed with Joe's approval, 22 Nov 2026 (D3): Tenfall deals tenRev 7.
   // Changed 25 Dec 2026 (Joe's standing rule): Tenfall deals tenRev 9; before: tenRev=7.
-  ok(PRACTICE_STAMPS.tendrop === "puzzleScoreRev=3 speedPar=1 tenRev=9", `Tenfall's stamps are unchanged (${PRACTICE_STAMPS.tendrop})`);
+  // Changed 2 Jan 2027: the level pace, paceRev 1; before: puzzleScoreRev=3 speedPar=1 tenRev=9.
+  ok(PRACTICE_STAMPS.tendrop === "paceRev=1 puzzleScoreRev=3 speedPar=1 tenRev=9", `Tenfall's stamps are unchanged (${PRACTICE_STAMPS.tendrop})`);
 }
 
 console.log(`minefield-logic-check: ${passes} passed, ${failures.length} failed`);
